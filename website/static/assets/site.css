@@ -119,6 +119,19 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px);
 .block-head h2 { font-size: clamp(30px, 4.2vw, 52px); }
 .note { color: var(--soft); margin: 24px 0 0; }
 
+/* the fine grid also shows up here and there further down, fading out to the sides */
+.block { position: relative; }
+.block::before { content: ""; position: absolute; z-index: -1; pointer-events: none; top: -40px; bottom: -40px; width: min(720px, 70vw);
+  background-image: linear-gradient(rgba(197,255,58,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(197,255,58,.06) 1px, transparent 1px);
+  background-size: 48px 48px; }
+.block:nth-of-type(odd)::before { right: calc(50% - 50vw); -webkit-mask-image: radial-gradient(ellipse at 100% 40%, #000 0%, transparent 70%); mask-image: radial-gradient(ellipse at 100% 40%, #000 0%, transparent 70%); }
+.block:nth-of-type(even)::before { left: calc(50% - 50vw); -webkit-mask-image: radial-gradient(ellipse at 0% 60%, #000 0%, transparent 70%); mask-image: radial-gradient(ellipse at 0% 60%, #000 0%, transparent 70%); }
+html, body { overflow-x: clip; }
+.docs .doc { position: relative; }
+.docs .doc::before { content: ""; position: absolute; z-index: -1; pointer-events: none; top: 40%; right: -120px; width: 520px; height: 520px;
+  background-image: linear-gradient(rgba(197,255,58,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(197,255,58,.04) 1px, transparent 1px);
+  background-size: 48px 48px; -webkit-mask-image: radial-gradient(circle at 70% 50%, #000 0%, transparent 70%); mask-image: radial-gradient(circle at 70% 50%, #000 0%, transparent 70%); }
+
 /* gallery */
 .stage { position: relative; }
 .stage .frame img { transition: opacity .45s var(--ease); cursor: zoom-in; }
