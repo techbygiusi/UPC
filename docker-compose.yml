@@ -1,0 +1,174 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        # 1.5.45: PORTAL_DB_DRIVER=sqlite3 in .env installs and uses the old sqlite3 package again (as before 1.5.45).
+        PORTAL_DB_DRIVER: ${PORTAL_DB_DRIVER:-node}
+    container_name: hosting-portal-backend
+    cap_add:
+      - NET_RAW
+    # 1.4.197: processes in the container cannot gain additional privileges (setuid binaries etc.)
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:3001:3001"
+    environment:
+      NODE_ENV: production
+      BACKEND_PORT: 3001
+      JWT_SECRET: ${JWT_SECRET:-}  # leer lassen = wird automatisch generiert und in ./backend/data persistiert
+      JWT_EXPIRATION: 24h
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}  # leer lassen = wird automatisch generiert (data/.encryption-key)
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-}  # z. B. https://portal.example.com – in Produktion setzen!
+      FRONTEND_URL: ${FRONTEND_URL:-}  # optional; leer lassen = wird aus der Portal-URL erkannt
+      DB_PATH: ./data/hosting.db
+      # 1.5.45: database driver. node = node:sqlite built into Node (default); sqlite3 = old package (needs a rebuild).
+      PORTAL_DB_DRIVER: ${PORTAL_DB_DRIVER:-node}
+      # v3.0: Monitoring & Branding
+      MONITOR_INTERVAL_SECONDS: ${MONITOR_INTERVAL_SECONDS:-60}
+      MONITOR_DEBOUNCE_CHECKS: ${MONITOR_DEBOUNCE_CHECKS:-2}
+      SELF_SERVICE_DNS_SERVERS: "${SELF_SERVICE_DNS_SERVERS:-1.1.1.1 1.0.0.1}"
+      SELF_SERVICE_BLOCKED_NETWORKS: "${SELF_SERVICE_BLOCKED_NETWORKS:-}"
+      # 1.5.50: name in mail subjects and texts of the self-hosting edition
+      BRAND_NAME: ${BRAND_NAME:-UPC}
+      GUACD_HOST: guacd
+      GUACD_PORT: 4822
+      # 1.4.197 security switches (all optional, the defaults are the recommended values):
+      # TRUSTED_IP_HEADER: header with the visitor address. "cf-connecting-ip" (default) for Cloudflare,
+      #   "none" when the portal is not behind Cloudflare, so nobody can forge the address.
+      TRUSTED_IP_HEADER: ${TRUSTED_IP_HEADER:-cf-connecting-ip}
+      # WS_ORIGIN_CHECK=off: console/RDP WebSockets accept every origin again (only if a proxy rewrites the host name).
+      WS_ORIGIN_CHECK: ${WS_ORIGIN_CHECK:-on}
+      # API_CSP=off: no Content-Security-Policy on API responses (as before 1.4.197).
+      API_CSP: ${API_CSP:-on}
+      # PROXMOX_TLS_VERIFY=true: check the certificate of the Proxmox API (needs a certificate the portal trusts).
+      PROXMOX_TLS_VERIFY: ${PROXMOX_TLS_VERIFY:-false}
+      # File manager (1.5.1). Sizes in MB. Uploads wait in backend/data/file-transfers until the container fetched them.
+      # FILE_MANAGER_STREAMING=0: downloads go through a temp file on the portal again (as before 1.5.1, max 200 MB).
+      FILE_MANAGER_MAX_UPLOAD_MB: ${FILE_MANAGER_MAX_UPLOAD_MB:-2048}
+      FILE_MANAGER_MAX_DOWNLOAD_MB: ${FILE_MANAGER_MAX_DOWNLOAD_MB:-4096}
+      FILE_MANAGER_SPOOL_MB: ${FILE_MANAGER_SPOOL_MB:-8192}
+      FILE_MANAGER_PART_MB: ${FILE_MANAGER_PART_MB:-16}
+      FILE_MANAGER_STREAMING: ${FILE_MANAGER_STREAMING:-1}
+      # FILE_MANAGER_AGENT_FS=0: do not use the file actions of UPC agent 1.4.0 (shell commands as in 1.5.1).
+      FILE_MANAGER_AGENT_FS: ${FILE_MANAGER_AGENT_FS:-1}
+      # 1.5.66 HIDE_TIK_FEATURES=0: always show the Files button of containers, even when no Tik is online on the node.
+      HIDE_TIK_FEATURES: ${HIDE_TIK_FEATURES:-1}
+      # 1.5.67 IPAM=0: no "IP addresses" page and no switch "Add to IP addresses" (API answers 404).
+      IPAM: ${IPAM:-1}
+      # 1.5.69 RACKS=0: no "Racks" page and no switch for it in the settings (API answers 404).
+      # IP addresses and Racks are off per account until it turns them on under Settings > Features.
+      RACKS: ${RACKS:-1}
+      # 1.5.96 PATCH_MANAGEMENT=0: no daily update check of nodes and Linux VMs; the "Updates" page only says it is off and installs nothing.
+      PATCH_MANAGEMENT: ${PATCH_MANAGEMENT:-1}
+      # 1.5.99 daily update check: every morning at PATCH_CHECK_TIME (HH:MM) local time of PORTAL_TIMEZONE (IANA name, e.g. Europe/Berlin, America/New_York).
+      PATCH_CHECK_TIME: ${PATCH_CHECK_TIME:-05:00}
+      PORTAL_TIMEZONE: ${PORTAL_TIMEZONE:-Europe/Berlin}
+      # 1.5.100 vulnerabilities: VULN_CHECK=0 stops the online comparison with OSV (osv.dev; only package names and versions are sent).
+      VULN_CHECK: ${VULN_CHECK:-1}
+      # 1.5.100 PATCH_AUTO_INSTALL=0 locks "Install security updates automatically" (nothing is ever restarted automatically).
+      PATCH_AUTO_INSTALL: ${PATCH_AUTO_INSTALL:-1}
+      # 1.5.97 CLUSTER_HEALTH=0: no cluster health on the overview of "Only for me" (the tiles of 1.5.96 come back).
+      CLUSTER_HEALTH: ${CLUSTER_HEALTH:-1}
+      # FILE_MANAGER_SERVERS=0: no file manager for containers and VMs (only App Store installations, as before 1.5.4).
+      FILE_MANAGER_SERVERS: ${FILE_MANAGER_SERVERS:-1}
+      # 1.5.51: CUSTOM_DASHBOARD_OPEN=true: the dashboard data is open without sign-in again (old kiosk URL, as before 1.5.51).
+      CUSTOM_DASHBOARD_OPEN: ${CUSTOM_DASHBOARD_OPEN:-false}
+      # 1.5.51: PERSONAL_AUTO_IMPORT=0: with "Only for me" new Proxmox guests are not added to the user view automatically.
+      PERSONAL_AUTO_IMPORT: ${PERSONAL_AUTO_IMPORT:-1}
+      # 1.5.54: ORION_MAX_STEPS: tool calls per answer when Orion uses a model API directly (1 to 40).
+      ORION_MAX_STEPS: ${ORION_MAX_STEPS:-12}
+      # FILE_MANAGER_SFTP=0: no SFTP fallback for VMs without QEMU guest agent.
+      FILE_MANAGER_SFTP: ${FILE_MANAGER_SFTP:-1}
+      # OIDC_PROVIDER_ICON=0: show the key symbol instead of the icon loaded from the Pocket ID instance.
+      OIDC_PROVIDER_ICON: ${OIDC_PROVIDER_ICON:-1}
+      # HERMES_APP_TESTS=0: Hermes cannot create test installations or run commands in them (the permissions stay without effect).
+      HERMES_APP_TESTS: ${HERMES_APP_TESTS:-1}
+      # Test installations that may exist at the same time and hours until they are removed automatically (0 = never).
+      HERMES_APP_TEST_MAX: ${HERMES_APP_TEST_MAX:-5}
+      HERMES_APP_TEST_TTL_HOURS: ${HERMES_APP_TEST_TTL_HOURS:-24}
+      # Proxmox tag of Hermes test containers (in addition to app-store); 0 = no extra tag.
+      HERMES_TEST_TAG: ${HERMES_TEST_TAG:-app-test}
+      # ADMIN_MODE=0: no admin mode for users (button hidden, open admin tabs end).
+      ADMIN_MODE: ${ADMIN_MODE:-1}
+      # ADMIN_MODE_REQUIRE_STRONG=0: admin mode also after a sign-in with the password only (not recommended).
+      ADMIN_MODE_REQUIRE_STRONG: ${ADMIN_MODE_REQUIRE_STRONG:-1}
+      # TASK_BACKUPS=1: backups can be created as tasks again (recurring backups normally live under Backups).
+      TASK_BACKUPS: ${TASK_BACKUPS:-0}
+      # CLONE_SERVERS=0: hides "Clone" for own containers and refuses POST /api/user/resources/:id/clone.
+      CLONE_SERVERS: ${CLONE_SERVERS:-1}
+      # 1.5.32: APP_AUTO_RELINK=0 stops the automatic relink of App Store installations to servers.
+      APP_AUTO_RELINK: ${APP_AUTO_RELINK:-1}
+      # 1.5.32: APP_RELINK_CLEANUP=0 skips the one-time undo of wrong automatic links from 1.5.30/1.5.31.
+      APP_RELINK_CLEANUP: ${APP_RELINK_CLEANUP:-1}
+      # 1.5.43: APP_STALE_LINK_CLEANUP=0 shows all installations in Apps again and skips removing
+      # links of installations to servers that belong to another installation (behaviour of 1.5.42).
+      APP_STALE_LINK_CLEANUP: ${APP_STALE_LINK_CLEANUP:-1}
+      # 1.5.29: public TCP/UDP ports. RAW_PORT_POOL limits what a cluster policy may allow
+      # ("20000-26000" = behaviour up to 1.5.28); reserved ports are never allowed (Pangolin's own).
+      RAW_PORT_POOL: ${RAW_PORT_POOL:-1-65535}
+      RAW_PORT_RESERVED_TCP: ${RAW_PORT_RESERVED_TCP:-80,443}
+      RAW_PORT_RESERVED_UDP: ${RAW_PORT_RESERVED_UDP:-51820,21820}
+    volumes:
+      - ./backend/data:/app/data
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - hosting-network
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          node -e "const http = require('http'); const port = process.env.BACKEND_PORT || 3001; const req = http.get({ hostname: '127.0.0.1', port, path: '/api/health', timeout: 3000 }, (res) => { process.exit(res.statusCode === 200 ? 0 : 1); }); req.on('timeout', () => { req.destroy(); process.exit(1); }); req.on('error', () => process.exit(1));"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  # 1.4.34: Apache Guacamole proxy daemon – remote desktop (RDP) in the browser.
+  # Only reachable inside the compose network; the backend relays sessions.
+  guacd:
+    # 1.4.190: 1.6.0 (newer base image); set GUACD_VERSION=1.5.5 in .env to go back if RDP misbehaves
+    image: guacamole/guacd:${GUACD_VERSION:-1.6.0}
+    container_name: hosting-portal-guacd
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - hosting-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: hosting-portal-frontend
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # 1.4.197: Content-Security-Policy of the application. "enforce" (default), "report" (only report
+      # violations in the browser console) or "off". Change it in .env and run: docker compose up -d
+      PORTAL_CSP: ${PORTAL_CSP:-enforce}
+    ports:
+      # PORTAL_BIND=127.0.0.1 publishes the portal only on this host (reverse proxy or tunnel on the same machine).
+      - "${PORTAL_BIND:-0.0.0.0}:3000:80"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - hosting-network
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -qO- http://127.0.0.1/ >/dev/null || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+networks:
+  hosting-network:
+    driver: bridge

@@ -1,0 +1,209 @@
+/* 1.5.88: server and app detail page ("svd"), neon kit.
+   Hero band with emblem and power group, a vertical section rail with numbered entries and facts,
+   readouts with segment bars. No box in a box: the rail and main column have no frame of their own. */
+
+html body .svd { display: flex; flex-direction: column; gap: 22px; width: 100%; min-width: 0; }
+
+/* ---------- hero ---------- */
+html body .svd-hero {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px;
+  padding: 26px 0 26px; border-bottom: 1px solid var(--line);
+  background:
+    linear-gradient(90deg, var(--neon-soft), transparent 46%) bottom left / 100% 1px no-repeat;
+}
+html body .svd-hero::after { /* neon tick at the left end of the hero line */
+  content: ""; position: absolute; left: 0; bottom: -1px; width: 96px; height: 2px; background: var(--neon); box-shadow: 0 0 12px rgba(197, 255, 58, 0.45);
+}
+html body .svd-hero-id { display: flex; align-items: center; gap: 22px; min-width: 0; }
+html body .svd-emblem {
+  position: relative; flex: 0 0 auto; width: 96px; height: 96px; display: grid; place-items: center;
+  background: repeating-linear-gradient(135deg, transparent 0 7px, rgba(197, 255, 58, 0.05) 7px 8px), var(--surface);
+  border: 1px solid var(--line-strong);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+html body .svd-emblem.on { border-color: var(--neon-line); }
+html body .svd-emblem::before, html body .svd-emblem::after { content: ""; position: absolute; width: 12px; height: 12px; }
+html body .svd-emblem::before { left: 4px; top: 4px; border-left: 2px solid var(--neon); border-top: 2px solid var(--neon); }
+html body .svd-emblem::after { right: 4px; bottom: 4px; border-right: 2px solid var(--line-strong); border-bottom: 2px solid var(--line-strong); }
+html body .svd-emblem.off::before { border-color: var(--danger); }
+html body .svd-emblem .svd-emblem-logo { position: static; width: auto !important; height: auto !important; min-width: 0; margin: 0; padding: 0; display: grid; place-items: center; background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--neon); }
+html body .svd-hero-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+html body .svd-kicker { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--neon); }
+html body .svd-kicker b { color: var(--text-soft); font-weight: 500; letter-spacing: 0.08em; }
+html body .svd-hero h2 { margin: 0; font-family: var(--font-display); font-size: clamp(30px, 3.4vw, 46px); line-height: 1.02; letter-spacing: 0.01em; text-transform: uppercase; color: var(--heading); overflow-wrap: anywhere; }
+html body .svd-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 4px; color: var(--text-soft); font-size: 13px; }
+html body .svd-meta-item { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; }
+
+/* status with a pulsing dot */
+html body .svd-state { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--neon); }
+html body .svd-state i { width: 8px; height: 8px; background: currentColor; box-shadow: 0 0 0 0 rgba(197, 255, 58, 0.55); animation: svd-pulse 2.2s ease-out infinite; }
+html body .svd-state.off { color: var(--danger-text); }
+html body .svd-state.off i { animation: none; }
+html body .svd-state em { font-style: normal; color: var(--text-soft); letter-spacing: 0.04em; text-transform: none; }
+@keyframes svd-pulse { 0% { box-shadow: 0 0 0 0 rgba(197, 255, 58, 0.55); } 70% { box-shadow: 0 0 0 8px rgba(197, 255, 58, 0); } 100% { box-shadow: 0 0 0 0 rgba(197, 255, 58, 0); } }
+@media (prefers-reduced-motion: reduce) { html body .svd-state i { animation: none; } }
+
+html body .svd-ip {
+  display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; cursor: pointer;
+  font-family: var(--font-mono); font-size: 12px; color: var(--heading); background: var(--field); border: 1px solid var(--line-strong); border-radius: 0;
+}
+html body .svd-ip:hover { border-color: var(--neon-line); color: var(--neon); }
+
+/* actions: power group + tools, right aligned and equal height */
+html body .svd-hero-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+html body .svd-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+html body .svd-tools > :is(a, button) { height: 40px; min-height: 40px; display: inline-flex; align-items: center; gap: 8px; }
+html body .svd-power { display: inline-flex; border: 1px solid var(--line-strong); background: var(--field); }
+html body .svd-power button {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; cursor: pointer;
+  font-family: var(--font-display); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--text); background: transparent; border: 0; border-right: 1px solid var(--line); border-radius: 0;
+}
+html body .svd-power button:last-child { border-right: 0; }
+html body .svd-power button:not(:disabled):hover { color: var(--neon); background: var(--neon-soft); }
+html body .svd-power button.is-stop:not(:disabled):hover { color: var(--danger-text); background: var(--danger-soft); }
+html body .svd-power button:disabled { color: var(--line-strong); cursor: default; }
+
+/* ---------- body: rail + main ---------- */
+html body .svd-body { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 36px; align-items: start; }
+html body .svd-rail { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 26px; }
+html body .svd-nav { display: flex; flex-direction: column; }
+html body .svd-nav button {
+  position: relative; display: flex; align-items: baseline; gap: 14px; width: 100%; padding: 12px 12px 12px 16px; cursor: pointer; text-align: left;
+  background: transparent; border: 0; border-left: 1px solid var(--line); border-radius: 0; color: var(--text-soft);
+}
+html body .svd-nav button:hover { color: var(--heading); background: rgba(255, 255, 255, 0.02); }
+html body .svd-nav button.active { color: var(--heading); background: linear-gradient(90deg, var(--neon-soft), transparent); border-left: 2px solid var(--neon); padding-left: 15px; }
+html body .svd-nav-num { font-family: var(--font-mono); font-size: 11px; color: var(--line-strong); letter-spacing: 0.06em; }
+html body .svd-nav button.active .svd-nav-num { color: var(--neon); }
+html body .svd-nav-label { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+html body .svd-nav button.is-danger .svd-nav-label { color: var(--danger-text); }
+html body .svd-nav button.is-danger.active { border-left-color: var(--danger); background: linear-gradient(90deg, var(--danger-soft), transparent); }
+html body .svd-facts { margin: 0; display: flex; flex-direction: column; gap: 0; border-top: 1px dashed var(--line); }
+html body .svd-facts > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+html body .svd-facts dt { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-soft); }
+html body .svd-facts dd { margin: 0; color: var(--heading); font-size: 13px; text-align: right; overflow-wrap: anywhere; }
+
+html body .svd-main { display: flex; flex-direction: column; gap: 30px; min-width: 0; }
+html body .svd-label { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-soft); }
+
+/* readouts: four columns separated by lines, no cards */
+html body .svd-readouts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+html body .svd-readout { display: flex; flex-direction: column; gap: 10px; padding: 20px 22px; border-left: 1px solid var(--line); min-width: 0; }
+html body .svd-readout:first-child { border-left: 0; padding-left: 0; }
+html body .svd-readout strong { font-family: var(--font-display); font-size: 34px; line-height: 1; color: var(--heading); }
+html body .svd-readout em { font-style: normal; font-family: var(--font-mono); font-size: 11px; color: var(--text-soft); letter-spacing: 0.06em; }
+html body .svd-segments { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; height: 10px; }
+html body .svd-segments i { background: var(--line); }
+html body .svd-segments i.on { background: var(--neon); box-shadow: 0 0 6px rgba(197, 255, 58, 0.35); }
+html body .svd-readout.is-mid .svd-segments i.on { background: var(--warn); box-shadow: none; }
+html body .svd-readout.is-high .svd-segments i.on { background: var(--danger); box-shadow: none; }
+
+/* sections inside main: a heading line, content without an outer frame */
+html body .svd-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+html body .svd-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+html body .svd-section-head h3 { margin: 0; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--heading); }
+html body .svd-section-head span { color: var(--text-soft); font-size: 13px; }
+html body .svd-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+html body .svd-charts.has-storage { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html body .svd-spec { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; }
+html body .svd-spec > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+html body .svd-spec dt { color: var(--text-soft); font-size: 13px; }
+html body .svd-spec dd { margin: 0; color: var(--heading); font-size: 14px; text-align: right; overflow-wrap: anywhere; }
+
+/* App section */
+html body .svd-app { display: flex; flex-direction: column; gap: 26px; }
+html body .svd-app-url { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 22px; border-bottom: 1px solid var(--line); }
+html body .svd-app-url > a:first-of-type, html body .svd-app-url > strong {
+  display: inline-flex; align-items: center; gap: 14px; width: fit-content; max-width: 100%;
+  font-family: var(--font-display); font-size: clamp(22px, 2.6vw, 34px); letter-spacing: 0.02em; color: var(--neon); text-decoration: none; overflow-wrap: anywhere;
+}
+html body .svd-app-url > a:first-of-type:hover { text-shadow: 0 0 14px rgba(197, 255, 58, 0.45); }
+html body .svd-app-url-more { font-family: var(--font-mono); font-size: 13px; color: var(--text); }
+html body .svd-app-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html body .svd-app-cell { display: flex; flex-direction: column; gap: 10px; padding: 20px 24px 22px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+html body .svd-app-cell:nth-child(2n) { padding-left: 24px; border-left: 1px solid var(--line); }
+html body .svd-app-cell > strong { color: var(--heading); font-size: 16px; }
+html body .svd-app-cell p { margin: 0; color: var(--text-soft); font-size: 13px; line-height: 1.5; }
+html body .svd-update { display: inline-flex; align-items: center; gap: 10px; }
+html body .svd-update i { width: 8px; height: 8px; background: var(--neon); }
+html body .svd-update.warn i { background: var(--warn); }
+html body .svd-update.danger i { background: var(--danger); }
+html body .svd-app-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: auto; }
+html body .svd-app-actions button { height: 40px; }
+html body .svd-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+
+html body .svd-danger .svd-section-head h3 { color: var(--danger-text); }
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 1180px) {
+  html body .svd-hero { grid-template-columns: 1fr; align-items: start; }
+  html body .svd-hero-actions { align-items: stretch; }
+  html body .svd-tools { justify-content: flex-start; }
+  html body .svd-body { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  html body .svd-rail { position: static; gap: 14px; min-width: 0; }
+  html body .svd-nav { flex-direction: row; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+  html body .svd-nav button { width: auto; flex: 0 0 auto; border-left: 0; border-bottom: 2px solid transparent; padding: 12px 14px; }
+  html body .svd-nav button.active { border-left: 0; border-bottom-color: var(--neon); padding-left: 14px; background: transparent; }
+  html body .svd-facts { flex-direction: row; flex-wrap: wrap; border-top: 0; gap: 6px 22px; }
+  html body .svd-facts > div { border-bottom: 0; padding: 0; gap: 8px; }
+  html body .svd-readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html body .svd-readout:nth-child(3) { border-left: 0; padding-left: 0; }
+  html body .svd-readout:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+  html body .svd-charts, html body .svd-charts.has-storage { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  html body .svd-hero-id { gap: 16px; }
+  html body .svd-emblem { width: 72px; height: 72px; }
+  html body .svd-power { width: 100%; }
+  html body .svd-power button { flex: 1 1 0; justify-content: center; padding: 0 8px; }
+  html body .svd-tools > :is(a, button) { flex: 1 1 calc(50% - 4px); justify-content: center; padding: 0 10px; font-size: 12px; white-space: nowrap; }
+  html body .svd-spec, html body .svd-app-grid { grid-template-columns: 1fr; }
+  html body .svd-app-cell, html body .svd-app-cell:nth-child(2n) { padding: 18px 0; border-left: 0; }
+  html body .svd-readout strong { font-size: 26px; }
+}
+
+/* ---------- reused tab content (access, resources, sharing, install) in the open svd look ---------- */
+html body .svd-main .svc-access { display: flex; flex-direction: column; gap: 30px; }
+html body .svd-main .section-card.svc-section {
+  margin: 0; padding: 0; background: transparent !important; border: 0 !important; box-shadow: none !important; clip-path: none !important;
+  display: flex; flex-direction: column; gap: 16px;
+}
+html body .svd-main .section-card.svc-section::before, html body .svd-main .section-card.svc-section::after { display: none !important; }
+html body .svd-main .section-card.svc-section > .section-card-header {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 0; padding: 0 0 10px; border-bottom: 1px solid var(--line);
+}
+html body .svd-main .section-card.svc-section > .section-card-header h2 {
+  margin: 0; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--heading);
+}
+html body .svd-main .section-card.svc-section > .section-card-header p { margin: 4px 0 0; color: var(--text-soft); font-size: 13px; }
+html body .svd-main .section-card.svc-section > .section-card-content {
+  margin: 0; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+html body .svd-main .svc-facts { margin: 0; }
+html body .svd-main input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+html body .svd-main input[type=number]::-webkit-outer-spin-button,
+html body .svd-main input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* 1.5.90: server list (table view) uses segment bars too */
+html body .svc-table-usage-track.svd-segments { height: 8px; min-width: 60px; border-radius: 0; background: transparent; overflow: visible; gap: 2px; }
+html body .svc-table-usage-track.svd-segments i { border-radius: 0; }
+html body .svc-table-usage-track.svd-segments.is-mid i.on { background: var(--warn); box-shadow: none; }
+html body .svc-table-usage-track.svd-segments.is-high i.on { background: var(--danger); box-shadow: none; }
+@container svctable (max-width: 820px) { html body .svc-table-usage-track.svd-segments { display: none; } }
+@container svctable (max-width: 560px) { html body .svc-table-usage-track.svd-segments { display: grid; } }
+
+/* 1.5.90: every usage bar in the portal is a segment bar (20 segments), like the detail readouts.
+   The track is cut into segments with a mask, so the fill keeps its width and colour logic. */
+html body .resource-usage-stat-track,
+html body .admin-cluster-load-track,
+html body .cluster-card-bar,
+html body .cdw-meter {
+  height: 8px !important; border-radius: 0 !important; overflow: hidden; background: var(--line) !important; box-shadow: none !important;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(5% - 3px), transparent calc(5% - 3px) 5%);
+  mask-image: repeating-linear-gradient(90deg, #000 0 calc(5% - 3px), transparent calc(5% - 3px) 5%);
+}
+html body .resource-usage-stat-track > span,
+html body .admin-cluster-load-track > span,
+html body .cluster-card-bar > span,
+html body .cdw-meter > span { height: 100% !important; border-radius: 0 !important; box-shadow: none !important; }

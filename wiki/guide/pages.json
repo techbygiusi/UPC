@@ -1,0 +1,258 @@
+{
+  "groups": {
+    "start": "Getting started",
+    "servers": "Servers",
+    "apps": "Apps",
+    "ops": "Operations",
+    "account": "Account",
+    "admin": "Administration"
+  },
+  "order": [
+    "start",
+    "servers",
+    "apps",
+    "ops",
+    "account",
+    "admin"
+  ],
+  "pages": [
+    {
+      "group": "start",
+      "title": "Welcome",
+      "summary": "What UPC is and how this help is organised.",
+      "file": "welcome.md",
+      "admin": false
+    },
+    {
+      "group": "start",
+      "title": "Navigation and account",
+      "summary": "Sidebar, account menu, admin mode, glitch effects.",
+      "file": "navigation.md",
+      "admin": false
+    },
+    {
+      "group": "start",
+      "title": "Search",
+      "summary": "Find servers, apps, pages and settings with Ctrl K.",
+      "file": "search.md",
+      "admin": false
+    },
+    {
+      "group": "start",
+      "title": "Dashboard",
+      "summary": "All servers, apps and usage at a glance.",
+      "file": "dashboard.md",
+      "admin": false
+    },
+    {
+      "group": "start",
+      "title": "Own overview",
+      "summary": "Choose modules and arrange them freely in a grid.",
+      "file": "overview-custom.md",
+      "admin": false
+    },
+    {
+      "group": "servers",
+      "title": "Server list",
+      "summary": "All servers as tiles or table, search and filter.",
+      "file": "servers.md",
+      "admin": false
+    },
+    {
+      "group": "servers",
+      "title": "Create a new server",
+      "summary": "A container from a template or a VM from an ISO image.",
+      "file": "server-create.md",
+      "admin": false
+    },
+    {
+      "group": "servers",
+      "title": "Clone a server",
+      "summary": "Quickly copy a container with the same size and the same SSH keys.",
+      "file": "server-clone.md",
+      "admin": false
+    },
+    {
+      "group": "servers",
+      "title": "Server details",
+      "summary": "Start, stop, console, files and the sections of a server.",
+      "file": "server-detail.md",
+      "admin": false
+    },
+    {
+      "group": "servers",
+      "title": "Access & SSH",
+      "summary": "IP, SSH, links and stored credentials.",
+      "file": "server-access.md",
+      "admin": false
+    },
+    {
+      "group": "servers",
+      "title": "Resources & start",
+      "summary": "Automatic start and expanding CPU, RAM and storage.",
+      "file": "server-resources.md",
+      "admin": false
+    },
+    {
+      "group": "servers",
+      "title": "Sharing and danger zone",
+      "summary": "Invite other users, hand over ownership, delete a server.",
+      "file": "server-sharing.md",
+      "admin": false
+    },
+    {
+      "group": "servers",
+      "title": "Console and files",
+      "summary": "Terminal, graphical console, Remote Desktop and file manager.",
+      "file": "console.md",
+      "admin": false
+    },
+    {
+      "group": "apps",
+      "title": "App Store",
+      "summary": "Find, install or request ready-made applications.",
+      "file": "appstore.md",
+      "admin": false
+    },
+    {
+      "group": "apps",
+      "title": "Manage apps",
+      "summary": "Open, update, configure and delete installed apps.",
+      "file": "apps.md",
+      "admin": false
+    },
+    {
+      "group": "apps",
+      "title": "Public Access",
+      "summary": "Make servers and apps reachable from the internet under their own address.",
+      "file": "public-access.md",
+      "admin": false
+    },
+    {
+      "group": "ops",
+      "title": "Backups and snapshots",
+      "summary": "Back up, restore and schedule regular backups.",
+      "file": "backups.md",
+      "admin": false
+    },
+    {
+      "group": "ops",
+      "title": "Updates (patch management)",
+      "summary": "Install pending updates of the Proxmox nodes and Linux VMs and restart them.",
+      "file": "updates.md",
+      "admin": true
+    },
+    {
+      "group": "ops",
+      "title": "Vulnerabilities",
+      "summary": "Which security issues the pending updates fix, with CVSS, warning and mail.",
+      "file": "vulnerabilities.md",
+      "admin": true
+    },
+    {
+      "group": "ops",
+      "title": "Tasks",
+      "summary": "Run updates, restarts and your own scripts on a schedule.",
+      "file": "tasks.md",
+      "admin": false
+    },
+    {
+      "group": "ops",
+      "title": "Logs",
+      "summary": "Read the operations and console sessions of your servers.",
+      "file": "logs.md",
+      "admin": false
+    },
+    {
+      "group": "account",
+      "title": "Settings",
+      "summary": "Profile, picture, appearance, e-mail and password.",
+      "file": "settings.md",
+      "admin": false
+    },
+    {
+      "group": "account",
+      "title": "Two-factor and devices",
+      "summary": "Protect your account with a code and sign out devices.",
+      "file": "security.md",
+      "admin": false
+    },
+    {
+      "group": "account",
+      "title": "Notifications and network",
+      "summary": "E-mails on outages and which servers reach each other.",
+      "file": "notifications.md",
+      "admin": false
+    },
+    {
+      "group": "account",
+      "title": "SSH keys",
+      "summary": "Sign in to your servers via SSH without a password.",
+      "file": "ssh-keys.md",
+      "admin": false
+    },
+    {
+      "group": "account",
+      "title": "Feedback",
+      "summary": "Report bugs, request features or apps.",
+      "file": "feedback.md",
+      "admin": false
+    },
+    {
+      "group": "admin",
+      "title": "First setup",
+      "summary": "What the setup assistant asks on the first start.",
+      "file": "setup.md",
+      "admin": true
+    },
+    {
+      "group": "admin",
+      "title": "Usage mode",
+      "summary": "\"Share with friends\" or \"Only for me\".",
+      "file": "usage-mode.md",
+      "admin": true
+    },
+    {
+      "group": "admin",
+      "title": "Admin mode",
+      "summary": "Switch between user view and administration.",
+      "file": "admin-mode.md",
+      "admin": true
+    },
+    {
+      "group": "admin",
+      "title": "Administration overview",
+      "summary": "Key figures, cluster usage and operations.",
+      "file": "admin-overview.md",
+      "admin": true
+    },
+    {
+      "group": "admin",
+      "title": "Clusters and Tiks",
+      "summary": "Connect Proxmox and when you need Tiks.",
+      "file": "clusters-tiks.md",
+      "admin": true
+    },
+    {
+      "group": "admin",
+      "title": "Orion",
+      "summary": "The assistant: Hermes, OpenClaw or a model API directly.",
+      "file": "orion.md",
+      "admin": true
+    },
+    {
+      "group": "admin",
+      "title": "Custom Dashboard",
+      "summary": "A status display for a screen, e.g. a 7 inch display.",
+      "file": "custom-dashboard.md",
+      "admin": true
+    },
+    {
+      "group": "admin",
+      "title": "Pangolin",
+      "summary": "Make servers and apps reachable on the internet with your own domains.",
+      "file": "pangolin-admin.md",
+      "admin": true
+    }
+  ]
+}

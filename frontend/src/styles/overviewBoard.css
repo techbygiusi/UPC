@@ -1,0 +1,64 @@
+/* 1.5.56: own overview with modules in a fixed grid of 12 columns */
+html body .ov-board { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; width: 100%; min-width: 0; }
+.ov-toolbar { display: flex; justify-content: flex-end; }
+.ov-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: minmax(110px, auto);
+  gap: 16px;
+  min-width: 0;
+}
+.ov-cell { position: relative; min-width: 0; display: flex; flex-direction: column; }
+.ov-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ov-content > * { flex: 1; margin: 0 !important; min-width: 0; }
+.ov-empty { display: grid; place-items: center; border: 1px dashed var(--line, rgba(255,255,255,.15)); color: var(--text-soft, #9aa); font-size: 13px; padding: 16px; }
+
+/* editing */
+.ov-board.is-editing .ov-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--neon, #c5ff3a) 10%, transparent) 1px, transparent 1px);
+  background-size: calc((100% + 16px) / 12) 100%;
+  padding-bottom: 120px;
+}
+.ov-board.is-editing .ov-cell { outline: 1px dashed var(--neon, #c5ff3a); outline-offset: 3px; }
+.ov-board.is-editing .ov-content { pointer-events: none; user-select: none; opacity: .82; }
+.ov-edit-bar { position: absolute; z-index: 3; top: 6px; left: 6px; right: 6px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
+.ov-edit-bar > * { pointer-events: auto; }
+.ov-handle, .ov-remove {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px;
+  border: 1px solid var(--neon, #c5ff3a); background: var(--surface, #0e1111); color: var(--heading, #f2f2f2);
+  font: 600 12px/1 var(--font-mono, monospace); letter-spacing: .06em; text-transform: uppercase; cursor: grab; touch-action: none;
+}
+.ov-handle svg { color: var(--neon, #c5ff3a); }
+.ov-remove { cursor: pointer; border-color: var(--line-strong, rgba(255,255,255,.3)); }
+.ov-resize {
+  position: absolute; z-index: 3; right: -4px; bottom: -4px; width: 18px; height: 18px;
+  background: var(--neon, #c5ff3a); cursor: nwse-resize; touch-action: none;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.ov-palette { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line, rgba(255,255,255,.15)); background: var(--surface, #0e1111); }
+.ov-palette-head { display: grid; gap: 4px; }
+.ov-palette-head strong { font: 700 15px/20px var(--font-display, inherit); text-transform: uppercase; letter-spacing: .06em; color: var(--heading, #f2f2f2); }
+.ov-palette-head span { color: var(--text-soft, #9aa); font-size: 13px; line-height: 19px; }
+.ov-palette-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 20px; }
+.ov-palette-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; border-bottom: 1px solid var(--line, rgba(255,255,255,.1)); }
+.ov-palette-item span { color: var(--heading, #f2f2f2); font-size: 14px; }
+.ov-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.ov-actions > * { min-height: 42px; }
+
+/* phones and small tablets: one column in the saved order */
+@media (max-width: 760px) {
+  .ov-grid { grid-template-columns: 1fr; }
+  .ov-cell { grid-column: 1 / -1 !important; grid-row: auto !important; }
+  .ov-board.is-editing .ov-grid { background-image: none; padding-bottom: 0; }
+}
+/* the edit bar sits above the content, not on it */
+.ov-board.is-editing .ov-cell { padding-top: 40px; }
+.ov-board.is-editing .ov-edit-bar { top: 0; left: 0; right: 0; }
+/* 1.5.58: long titles (German) stay inside small modules */
+.ov-handle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ov-handle { min-width: 0; flex: 0 1 auto; }
+.ov-edit-bar { flex-wrap: nowrap; }
+.ov-remove { flex: 0 0 auto; }
+html body .resource-usage-card-head { min-width: 0; }
+html body .resource-usage-card-head .stat-label { white-space: normal; min-width: 0; }

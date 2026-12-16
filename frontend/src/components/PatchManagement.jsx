@@ -1,0 +1,299 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { adminApi, getErrorMessage, translateMessage } from '../services/api';
+import { ChevronDownIcon, ChevronRightIcon, RefreshIcon } from './Icons';
+import { EmptyState, InlineNotice, SectionCard } from './UiBits';
+import PageSkeleton from './PageSkeleton';
+
+/*
+ * 1.5.96: patch management. Lists the pending package updates of the Proxmox nodes and the
+ * Linux VMs (checked once a day by the Portal), installs them on request and restarts when
+ * a restart is required. Nodes restart one at a time per cluster.
+ */
+
+function formatWhen(value, de) {
+  if (!value) return de ? 'noch nie' : 'never';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  const minutes = Math.round((Date.now() - date.getTime()) / 60000);
+  if (minutes < 1) return de ? 'gerade eben' : 'just now';
+  if (minutes < 60) return de ? `vor ${minutes} Min.` : `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return de ? `vor ${hours} Std.` : `${hours} h ago`;
+  return date.toLocaleString();
+}
+
+function stateInfo(target, de) {
+  if (target.action === 'install') return { tone: 'info', label: de ? 'Wird installiert' : 'Installing' };
+  if (target.action === 'rebooting' || target.action === 'reboot') return { tone: 'info', label: de ? 'Startet neu' : 'Restarting' };
+  if (target.action === 'check') return { tone: 'info', label: de ? 'Wird geprüft' : 'Checking' };
+  if (!target.online) return { tone: 'neutral', label: target.kind === 'node' ? 'Offline' : (de ? 'Gestoppt' : 'Stopped') };
+  switch (target.state) {
+    case 'updates': return { tone: 'warning', label: de ? `${target.updates.length} Update${target.updates.length === 1 ? '' : 's'}` : `${target.updates.length} update${target.updates.length === 1 ? '' : 's'}` };
+    case 'current': return { tone: 'success', label: de ? 'Aktuell' : 'Up to date' };
+    case 'error': return { tone: 'danger', label: de ? 'Fehler' : 'Error' };
+    case 'unsupported': return { tone: 'neutral', label: de ? 'Nicht unterstützt' : 'Not supported' };
+    case 'stopped': return { tone: 'neutral', label: de ? 'Gestoppt' : 'Stopped' };
+    default: return { tone: 'neutral', label: de ? 'Nicht geprüft' : 'Not checked' };
+  }
+}
+
+// 1.5.100: CVSS score with its severity tone
+const scoreTone = (score) => (score === null || score === undefined ? 'neutral' : score >= 9 ? 'danger' : score >= 7 ? 'warning' : 'info');
+const scoreText = (score) => (score === null || score === undefined ? '?' : Number(score).toFixed(1));
+const cveCount = (n, de) => (de ? `${n} ${n === 1 ? 'Schwachstelle' : 'Schwachstellen'}` : `${n} vulnerabilit${n === 1 ? 'y' : 'ies'}`);
+
+const pkgCount = (n, de) => (de ? `${n} ${n === 1 ? 'Paket' : 'Pakete'}` : `${n} package${n === 1 ? '' : 's'}`);
+
+function agentNote(target, de) {
+  if (target.kind !== 'node') return '';
+  if (target.agent === 'ready') return '';
+  if (target.agent === 'too-old') return de ? 'Zum Installieren den Hosting Portal agent auf 1.5.0 aktualisieren (Clusters).' : 'To install, update the Hosting Portal agent to 1.5.0 (Clusters).';
+  if (target.agent === 'offline') return de ? 'Der Hosting Portal agent ist offline. Installieren geht nur über ihn.' : 'The Hosting Portal agent is offline. Installing works only through it.';
+  return de ? 'Zum Installieren den Hosting Portal agent auf diesem Node einrichten (Clusters).' : 'To install, set up the Hosting Portal agent on this node (Clusters).';
+}
+
+function PatchRow({ target, de, busy, rebootingNode, onAction }) {
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState('');
+  const [showLog, setShowLog] = useState(false);
+  const info = stateInfo(target, de);
+  const working = !!target.action;
+  const canInstall = target.online && target.state === 'updates' && target.updates.length > 0 && !working && (target.kind !== 'node' || target.agent === 'ready');
+  const otherNodeRebooting = target.kind === 'node' && rebootingNode && rebootingNode !== target.node;
+  const canReboot = target.online && target.rebootRequired && !working && !otherNodeRebooting;
+  const note = agentNote(target, de);
+  const run = (action) => { setConfirm(''); onAction(target, action); };
+  const confirmText = confirm === 'install'
+    ? (target.kind === 'node'
+      ? (de ? `${pkgCount(target.updates.length, de)} auf ${target.name} installieren. Laufende Server bleiben an; ein Neustart des Nodes ist danach eventuell nötig.` : `Install ${pkgCount(target.updates.length, de)} on ${target.name}. Running servers stay on; the node may need a restart afterwards.`)
+      : (de ? `${pkgCount(target.updates.length, de)} in ${target.name} installieren. Dienste in der VM können kurz neu starten.` : `Install ${pkgCount(target.updates.length, de)} in ${target.name}. Services in the VM may restart briefly.`))
+    : (target.kind === 'node'
+      ? (de ? `${target.name} startet neu. Server auf diesem Node sind solange nicht erreichbar, außer sie werden vorher migriert. Andere Nodes starten erst danach neu.` : `${target.name} restarts. Servers on this node are unreachable until it is back, unless you migrate them first. Other nodes can restart only afterwards.`)
+      : (de ? `${target.name} startet neu und ist für kurze Zeit nicht erreichbar.` : `${target.name} restarts and is unreachable for a short time.`));
+
+  return (
+    <div className={`patch-row ${open ? 'is-open' : ''}`}>
+      <div className="patch-row-main">
+        <button type="button" className="patch-row-toggle" onClick={() => setOpen((value) => !value)} aria-expanded={open} disabled={!target.updates.length && !target.log && !target.message}>
+          {open ? <ChevronDownIcon size={16} /> : <ChevronRightIcon size={16} />}
+        </button>
+        <div className="patch-row-name">
+          <strong>{target.name}</strong>
+          <span>{target.kind === 'node' ? target.clusterName : `${target.clusterName} · ${target.node} · ${target.vmid}`}</span>
+        </div>
+        <div className="patch-row-state">
+          <span className={`patch-badge tone-${info.tone}`}>{working ? <i className="patch-spinner" aria-hidden="true" /> : null}{info.label}</span>
+          {target.state === 'updates' && target.vulnCount ? <span className={`patch-badge tone-${scoreTone(target.vulnMax)}`} title={de ? 'Höchster CVSS-Wert der Schwachstellen, die das Update behebt' : 'Highest CVSS score of the vulnerabilities the update fixes'}>{cveCount(target.vulnCount, de)} · CVSS {scoreText(target.vulnMax)}</span> : null}
+          {target.rebootRequired && !working ? <span className="patch-badge tone-danger">{de ? 'Neustart nötig' : 'Restart required'}</span> : null}
+        </div>
+        <span className="patch-row-checked">{de ? 'Geprüft' : 'Checked'} {formatWhen(target.checkedAt, de)}</span>
+        <div className="patch-row-actions">
+          <button type="button" className="btn-secondary" disabled={busy || working || !target.online} onClick={() => run('check')}>{de ? 'Prüfen' : 'Check'}</button>
+          {target.rebootRequired ? <button type="button" className="btn-secondary" disabled={busy || !canReboot} title={otherNodeRebooting ? (de ? `${rebootingNode} startet gerade neu` : `${rebootingNode} is restarting`) : undefined} onClick={() => setConfirm('reboot')}>{de ? 'Neu starten' : 'Restart'}</button> : null}
+          {target.state === 'updates' || target.action === 'install' ? <button type="button" className="btn-primary" disabled={busy || !canInstall} onClick={() => setConfirm('install')}>{target.action === 'install' ? (de ? 'Installiert…' : 'Installing…') : (de ? 'Installieren' : 'Install')}</button> : null}
+        </div>
+      </div>
+      {note && target.state === 'updates' ? <p className="patch-row-note">{note}</p> : null}
+      {target.message && !working ? <p className={`patch-row-note ${target.state === 'error' ? 'is-error' : ''}`}>{translateMessage(target.message)}</p> : null}
+      {confirm ? (
+        <div className={`patch-confirm ${confirm === 'reboot' ? 'is-danger' : ''}`} role="group">
+          <p>{confirmText}</p>
+          <div className="patch-confirm-actions">
+            <button type="button" className="btn-secondary" onClick={() => setConfirm('')}>{de ? 'Abbrechen' : 'Cancel'}</button>
+            <button type="button" className={confirm === 'reboot' ? 'btn-danger' : 'btn-primary'} onClick={() => run(confirm)}>{confirm === 'reboot' ? (de ? 'Jetzt neu starten' : 'Restart now') : (de ? 'Jetzt installieren' : 'Install now')}</button>
+          </div>
+        </div>
+      ) : null}
+      {open ? (
+        <div className="patch-row-detail">
+          {target.updates.length ? (
+            <div className="patch-packages" role="table">
+              <div className="patch-packages-head" role="row"><span>{de ? 'Paket' : 'Package'}</span><span>{de ? 'Installiert' : 'Installed'}</span><span>{de ? 'Neu' : 'New'}</span><span>{de ? 'Behebt' : 'Fixes'}</span></div>
+              {target.updates.map((item) => {
+                const fixes = (target.vulns || []).find((entry) => entry.name === item.name)?.vulns || [];
+                return (
+                  <div className="patch-packages-row" role="row" key={item.name}>
+                    <span title={item.title || undefined}>{item.name}</span><span>{item.from || '—'}</span><span>{item.to || '—'}</span>
+                    <span className="patch-cves">
+                      {fixes.length ? fixes.slice(0, 4).map((vuln) => (
+                        <a key={vuln.cve} href={`https://osv.dev/vulnerability/${encodeURIComponent(vuln.cve)}`} target="_blank" rel="noreferrer" className={`patch-cve tone-${scoreTone(vuln.score)}`} title={vuln.summary || undefined}>
+                          <b>{scoreText(vuln.score)}{vuln.estimated ? '*' : ''}</b>{vuln.cve}
+                        </a>
+                      )) : <em>{target.vulnState === 'unsupported' ? (de ? 'nicht prüfbar' : 'not checkable') : '—'}</em>}
+                      {fixes.length > 4 ? <em>{de ? `und ${fixes.length - 4} weitere` : `and ${fixes.length - 4} more`}</em> : null}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : <p className="patch-row-empty">{de ? 'Keine offenen Updates.' : 'No pending updates.'}</p>}
+          {target.log ? (
+            <div className="patch-log">
+              <button type="button" className="patch-log-toggle" onClick={() => setShowLog((value) => !value)}>{showLog ? (de ? 'Log ausblenden' : 'Hide log') : (de ? 'Log der letzten Installation' : 'Log of the last installation')}</button>
+              {showLog ? <pre>{target.log}</pre> : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Switch({ on, label, disabled, onChange }) {
+  return <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} className={`toggle-clean ${on ? 'active' : ''}`} onClick={() => onChange(!on)}><span /></button>;
+}
+
+// 1.5.100: automatic security updates (never a restart) and the mail about vulnerable nodes
+function SecurityCard({ security, de, onSave, busy }) {
+  const locked = !security.autoAllowed;
+  return (
+    <SectionCard title={de ? 'Schwachstellen' : 'Vulnerabilities'} subtitle={security.online
+      ? (de ? 'Die ausstehenden Pakete werden nach jeder Prüfung online mit OSV (osv.dev) abgeglichen. Dabei gehen nur Paketnamen und Versionen hinaus. Gezeigt werden die Schwachstellen, die das Update behebt, mit ihrem CVSS-Wert.' : 'After every check the pending packages are compared online with OSV (osv.dev). Only package names and versions leave the portal. Shown are the vulnerabilities the update fixes, with their CVSS score.')
+      : (de ? 'Der Online-Abgleich ist mit VULN_CHECK=0 abgeschaltet.' : 'The online comparison is switched off with VULN_CHECK=0.')}>
+      <div className="patch-security">
+        <div className="patch-security-row">
+          <div>
+            <strong>{de ? 'Sicherheitsupdates automatisch installieren' : 'Install security updates automatically'}</strong>
+            <p>{locked
+              ? (de ? 'Mit PATCH_AUTO_INSTALL=0 abgeschaltet.' : 'Switched off with PATCH_AUTO_INSTALL=0.')
+              : (de ? 'Nach der täglichen Prüfung, ein System nach dem anderen. Neu gestartet wird nie automatisch: Nodes und VMs mit „Neustart nötig“ startest du selbst.' : 'After the daily check, one system after another. Nothing restarts automatically: you restart nodes and VMs marked "Restart required" yourself.')}</p>
+          </div>
+          <Switch on={security.autoInstall && !locked} disabled={busy || locked || !security.online} label={de ? 'Automatisch installieren' : 'Install automatically'} onChange={(value) => onSave({ autoInstall: value })} />
+        </div>
+        <div className="patch-security-row">
+          <div>
+            <strong>{de ? 'Ab CVSS-Wert' : 'From CVSS score'}</strong>
+            <p>{de ? 'Gilt für das automatische Installieren, die Warnung im Dashboard und die Mail.' : 'Applies to the automatic installation, the warning on the dashboard and the mail.'}</p>
+          </div>
+          <div className="patch-threshold" role="radiogroup" aria-label={de ? 'Ab CVSS-Wert' : 'From CVSS score'}>
+            {[7, 8, 9].map((value) => (
+              <button key={value} type="button" role="radio" aria-checked={security.threshold === value} className={security.threshold === value ? 'is-active' : ''} disabled={busy} onClick={() => onSave({ threshold: value })}>{value.toFixed(1)}</button>
+            ))}
+          </div>
+        </div>
+        <div className="patch-security-row">
+          <div>
+            <strong>{de ? 'Mail an die Administratoren' : 'Mail to the administrators'}</strong>
+            <p>{de ? 'Nennt die betroffenen Nodes und führt direkt zu den Updates. Kommt einmal je neuem Befund.' : 'Names the affected nodes and links straight to the updates. Sent once per new finding.'}</p>
+          </div>
+          <Switch on={security.notify} disabled={busy} label={de ? 'Mail senden' : 'Send mail'} onChange={(value) => onSave({ notify: value })} />
+        </div>
+      </div>
+    </SectionCard>
+  );
+}
+
+export default function PatchManagement({ language = 'en' }) {
+  const de = language === 'de';
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const timer = useRef(null);
+
+  const load = useCallback(async () => {
+    try {
+      const response = await adminApi.getPatches();
+      setData(response.data || { targets: [] });
+      setError('');
+      return response.data;
+    } catch (err) {
+      setError(getErrorMessage(err, de ? 'Updates konnten nicht geladen werden.' : 'Updates could not be loaded.'));
+      setData((current) => current || { targets: [] });
+      return null;
+    }
+  }, [de]);
+
+  useEffect(() => { load(); return () => window.clearTimeout(timer.current); }, [load]);
+
+  // While something runs (check, installation, node restart) the list refreshes itself.
+  const active = !!data && (data.checking || Object.keys(data.rebooting || {}).length > 0 || (data.targets || []).some((item) => item.action));
+  useEffect(() => {
+    window.clearTimeout(timer.current);
+    if (active) timer.current = window.setTimeout(load, 4000);
+    return () => window.clearTimeout(timer.current);
+  }, [active, data, load]);
+
+  const targets = useMemo(() => data?.targets || [], [data]);
+  const nodes = targets.filter((item) => item.kind === 'node');
+  const vms = targets.filter((item) => item.kind === 'vm');
+  // 1.5.97: VM rows only count when VMs are shown at all
+  const pendingPackages = targets.reduce((sum, item) => sum + (item.state === 'updates' ? item.updates.length : 0), 0);
+  const withUpdates = targets.filter((item) => item.state === 'updates').length;
+  const restartCount = targets.filter((item) => item.rebootRequired).length;
+  const vulnerable = targets.filter((item) => item.state === 'updates' && item.vulnCount > 0);
+  const vulnTotal = vulnerable.reduce((sum, item) => sum + item.vulnCount, 0);
+  const vulnMax = vulnerable.reduce((max, item) => (item.vulnMax !== null && (max === null || item.vulnMax > max) ? item.vulnMax : max), null);
+
+  const saveSecurity = async (patch) => {
+    setBusy(true); setError('');
+    try {
+      const response = await adminApi.setPatchSecurity(patch);
+      setData((current) => ({ ...current, security: { ...current.security, ...response.data } }));
+    } catch (err) { setError(getErrorMessage(err, de ? 'Die Einstellung konnte nicht gespeichert werden.' : 'The setting could not be saved.')); }
+    finally { setBusy(false); }
+  };
+
+  const checkAll = async () => {
+    setBusy(true); setNotice(''); setError('');
+    try {
+      await adminApi.checkPatches();
+      setNotice(de ? 'Prüfung gestartet. Die Liste aktualisiert sich von selbst.' : 'Check started. The list refreshes by itself.');
+      await load();
+    } catch (err) { setError(getErrorMessage(err, de ? 'Prüfung konnte nicht gestartet werden.' : 'The check could not be started.')); }
+    finally { setBusy(false); }
+  };
+
+  const onAction = async (target, action) => {
+    setBusy(true); setNotice(''); setError('');
+    try {
+      const response = await adminApi.patchAction(target.kind, target.clusterId, target.kind === 'node' ? target.node : target.vmid, action);
+      if (action === 'install') setNotice(de ? `Installation auf ${target.name} gestartet.` : `Installation on ${target.name} started.`);
+      else if (action === 'reboot') setNotice(de ? `${target.name} startet neu.` : `${target.name} is restarting.`);
+      else if (response?.data?.rebootRequired) setNotice(de ? `${target.name}: Neustart nötig.` : `${target.name}: restart required.`);
+      await load();
+    } catch (err) {
+      setError(getErrorMessage(err, de ? 'Die Aktion ist fehlgeschlagen.' : 'The action failed.'));
+      await load();
+    } finally { setBusy(false); }
+  };
+
+  if (!data) return <PageSkeleton variant="backups" />;
+  if (data.disabled) return <SectionCard><EmptyState title={de ? 'Patchmanagement ist aus' : 'Patch management is off'} text={de ? 'Es wurde mit PATCH_MANAGEMENT=0 abgeschaltet.' : 'It was switched off with PATCH_MANAGEMENT=0.'} /></SectionCard>;
+
+  const rebooting = data.rebooting || {};
+  const rowsFor = (list) => list.map((target) => (
+    <PatchRow key={target.key} target={target} de={de} busy={busy} rebootingNode={rebooting[target.clusterId] || ''} onAction={onAction} />
+  ));
+
+  return (
+    <div className="patch-page">
+      {error ? <InlineNotice tone="danger" persistent>{error}</InlineNotice> : null}
+      {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
+
+      <div className={`patch-summary ${data.nodesOnly ? 'is-nodes-only' : ''}`}>
+        <div><span>{de ? 'Offene Pakete' : 'Pending packages'}</span><strong>{pendingPackages}</strong><small>{de ? `auf ${withUpdates} Systemen` : `on ${withUpdates} system${withUpdates === 1 ? '' : 's'}`}</small></div>
+        <div><span>Nodes</span><strong>{nodes.filter((item) => item.state === 'updates').length} / {nodes.length}</strong><small>{de ? 'mit Updates' : 'with updates'}</small></div>
+        {data.nodesOnly ? null : <div><span>{de ? 'Linux VMs' : 'Linux VMs'}</span><strong>{vms.filter((item) => item.state === 'updates').length} / {vms.length}</strong><small>{de ? 'mit Updates' : 'with updates'}</small></div>}
+        <div className={vulnMax !== null && vulnMax >= (data.security?.threshold || 8) ? 'is-alert' : ''}><span>{de ? 'Schwachstellen' : 'Vulnerabilities'}</span><strong>{vulnTotal}</strong><small>{vulnTotal ? `${de ? 'höchster CVSS' : 'highest CVSS'} ${scoreText(vulnMax)}` : (de ? 'durch Updates behebbar' : 'fixable by updates')}</small></div>
+        <div className={restartCount ? 'is-alert' : ''}><span>{de ? 'Neustart nötig' : 'Restart required'}</span><strong>{restartCount}</strong><small>{de ? 'Nodes einzeln nacheinander' : 'nodes one at a time'}</small></div>
+        <div className="patch-summary-check">
+          <span>{de ? 'Letzte Prüfung' : 'Last check'}</span>
+          <strong>{data.checking ? (de ? 'Läuft…' : 'Running…') : formatWhen(data.lastCheck, de)}</strong>
+          {data.schedule ? <small>{de ? `Täglich um ${data.schedule.time} Uhr (${data.schedule.zone})` : `Daily at ${data.schedule.time} (${data.schedule.zone})`}</small> : null}
+          <button type="button" className="btn-secondary" disabled={busy || data.checking} onClick={checkAll}><RefreshIcon size={15} />{de ? 'Alle prüfen' : 'Check all'}</button>
+        </div>
+      </div>
+
+      <SectionCard title={de ? 'Proxmox Nodes' : 'Proxmox nodes'} subtitle={de ? 'Updates werden über den Hosting Portal agent installiert. Pro Cluster startet immer nur ein Node neu, und nur wenn alle anderen online sind.' : 'Updates are installed through the Hosting Portal agent. Per cluster only one node restarts at a time, and only while all other nodes are online.'}>
+        <div className="patch-list">{nodes.length ? rowsFor(nodes) : <EmptyState title={de ? 'Keine Nodes' : 'No nodes'} text={de ? 'Es ist noch kein Cluster verbunden.' : 'No cluster is connected yet.'} />}</div>
+      </SectionCard>
+
+      {data.nodesOnly ? null : <SectionCard title={de ? 'Linux VMs' : 'Linux VMs'} subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent (apt oder dnf). Windows VMs sind nicht dabei.' : 'Checked and installed through the QEMU guest agent (apt or dnf). Windows VMs are not included.'}>
+        <div className="patch-list">{vms.length ? rowsFor(vms) : <EmptyState title={de ? 'Keine Linux VMs' : 'No Linux VMs'} text={de ? 'Es wurden keine laufenden Linux VMs gefunden.' : 'No Linux VMs were found.'} />}</div>
+      </SectionCard>}
+
+      {data.security ? <SecurityCard security={data.security} de={de} busy={busy} onSave={saveSecurity} /> : null}
+    </div>
+  );
+}

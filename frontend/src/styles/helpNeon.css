@@ -1,0 +1,282 @@
+/* 1.5.60: help in the neon design kit. Chapter list on the left, article on the right, no box around
+   both (no box in a box), square corners, no coloured icons. The page itself scrolls. */
+.upc-help-page { width: 100%; min-width: 0; }
+.upc-help {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+
+/* chapter list */
+.upc-help-nav {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding-right: 20px;
+  border-right: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+.upc-help-nav-toggle { display: none; }
+.upc-help-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--field);
+  color: var(--text-soft);
+}
+.upc-help-search:focus-within { border-color: var(--neon); }
+html body .upc-help-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0 !important;
+  outline: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--heading);
+  font: 14px/1 var(--font-sans);
+  padding: 0 !important;
+  min-height: 0 !important;
+  height: 40px;
+}
+.upc-help-group { display: grid; gap: 2px; margin-top: 22px; }
+.upc-help-group-label {
+  margin: 0 0 6px 12px;
+  font: 500 11px/1 var(--font-mono);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+.upc-help-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font: 500 14px/20px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast);
+}
+.upc-help-item:hover { color: var(--heading); background: var(--surface-raised); }
+.upc-help-item.active {
+  color: var(--neon);
+  background: var(--neon-soft);
+  border-color: var(--neon-line);
+}
+.upc-help-item.active::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  background: var(--neon);
+}
+.upc-help-item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.upc-help-empty { display: block; padding: 14px 12px; color: var(--text-soft); font-size: 13px; }
+
+/* article */
+.upc-help-article { min-width: 0; padding-bottom: 32px; scroll-margin-top: 16px; }
+.upc-help-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 22px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.upc-help-eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  font: 500 11px/1 var(--font-mono);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--neon);
+}
+.upc-help-head h1 {
+  margin: 0;
+  font: 700 30px/1.1 var(--font-display);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--heading);
+}
+.upc-help-head p { margin: 10px 0 0; color: var(--text-soft); font-size: 15px; line-height: 22px; }
+.upc-help-open { flex: 0 0 auto; }
+.upc-help-h {
+  margin: 34px 0 12px;
+  font: 700 18px/1.2 var(--font-display);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--heading);
+}
+.upc-help-p { margin: 14px 0; max-width: 980px; color: var(--text); font-size: 15px; line-height: 25px; }
+.upc-help-list { margin: 12px 0; padding: 0; list-style: none; display: grid; gap: 10px; max-width: 980px; }
+.upc-help-list li { position: relative; padding-left: 22px; color: var(--text); font-size: 15px; line-height: 24px; }
+.upc-help-list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 9px;
+  width: 7px;
+  height: 7px;
+  background: var(--neon);
+}
+.upc-help-steps { margin: 14px 0; padding: 0; list-style: none; display: grid; gap: 12px; max-width: 980px; }
+.upc-help-steps li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; color: var(--text); font-size: 15px; line-height: 24px; }
+.upc-help-step-no {
+  display: grid;
+  place-items: center;
+  height: 26px;
+  border: 1px solid var(--neon-line);
+  color: var(--neon);
+  font: 600 12px/1 var(--font-mono);
+  letter-spacing: .06em;
+}
+.upc-help-tip {
+  margin: 22px 0;
+  max-width: 980px;
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--info);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 22px;
+}
+.upc-help-tip span {
+  display: block;
+  margin-bottom: 4px;
+  font: 600 11px/1 var(--font-mono);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--info);
+}
+.upc-help-tip.is-warn { border-left-color: var(--warn); }
+.upc-help-tip.is-warn span { color: var(--warn); }
+.upc-help-figure { position: relative; margin: 22px 0 26px; max-width: 1200px; }
+.upc-help-figure a { position: relative; display: block; border: 1px solid var(--line-strong); background: var(--bg); }
+.upc-help-figure a::before,
+.upc-help-figure a::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+.upc-help-figure a::before { left: -1px; top: -1px; border-left: 2px solid var(--neon); border-top: 2px solid var(--neon); }
+.upc-help-figure a::after { right: -1px; bottom: -1px; border-right: 2px solid var(--neon); border-bottom: 2px solid var(--neon); }
+.upc-help-figure a:hover { border-color: var(--neon-line); }
+.upc-help-figure img { display: block; width: 100%; height: auto; }
+.upc-help-figure figcaption {
+  margin-top: 10px;
+  font: 12px/18px var(--font-mono);
+  letter-spacing: .04em;
+  color: var(--text-soft);
+}
+.upc-help-next-row { display: flex; justify-content: flex-end; margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--line); }
+.upc-help-next { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; }
+.upc-help-next span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* tablets and phones: the chapter list folds into a button above the article */
+@media (max-width: 960px) {
+  .upc-help { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .upc-help-nav { position: static; max-height: none; overflow: visible; padding: 0; border: 0; }
+  .upc-help-nav-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--heading);
+    font: 600 13px/1 var(--font-display);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .upc-help-nav-toggle svg { transition: transform var(--dur-fast); color: var(--neon); }
+  .upc-help.list-open .upc-help-nav-toggle svg { transform: rotate(180deg); }
+  .upc-help-nav-body { display: none; padding: 14px 0 4px; border-bottom: 1px solid var(--line); }
+  .upc-help.list-open .upc-help-nav-body { display: block; }
+  .upc-help-item.active::before { left: 0; }
+  .upc-help-head { flex-direction: column; }
+  .upc-help-head h1 { font-size: 24px; }
+}
+
+/* 1.5.61: search field without an inner frame (the generic input rule drew a second box) */
+html body .upc-help .upc-help-search input:not(#nx-none) {
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  height: 40px;
+}
+
+/* 1.5.61: on wider screens the page title, search and chapter list stay put; only the article scrolls */
+@media (min-width: 961px) {
+  html body .portal-main-area:has(.upc-help-page) { display: flex; flex-direction: column; overflow: hidden; }
+  html body .portal-main-area:has(.upc-help-page) > .portal-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  html body .portal-content > .upc-help-page { flex: 1 1 auto; min-height: 0; }
+  .upc-help-page > .upc-help { height: 100%; min-height: 0; align-items: stretch; }
+  .upc-help-page .upc-help-nav { position: static; max-height: none; min-height: 0; overflow-y: auto; }
+  .upc-help-page .upc-help-article { min-height: 0; overflow-y: auto; padding-right: 12px; scrollbar-width: thin; }
+}
+
+/* 1.5.61: "Help & documentation" row at the top of the settings, as a plain neon row */
+html body .upc-help-entry {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 18px 0 18px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+html body .upc-help-entry-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--neon-line);
+  background: var(--neon-soft);
+  color: var(--neon);
+}
+html body .upc-help-entry-text { display: grid; gap: 2px; min-width: 0; }
+html body .upc-help-entry > svg { align-self: center; }
+html body .upc-help-entry-text strong { font: 700 16px/36px var(--font-display); letter-spacing: .02em; text-transform: uppercase; color: var(--heading); }
+html body .upc-help-entry-text small { font-size: 15px; line-height: 22px; color: var(--text-soft); }
+html body .upc-help-entry > svg { color: var(--text-soft); transition: color var(--dur-fast), transform var(--dur-fast); }
+html body .upc-help-entry:hover .upc-help-entry-text strong,
+html body .upc-help-entry:hover > svg { color: var(--neon); }
+html body .upc-help-entry:hover > svg { transform: translateX(3px); }
+html body .upc-help-entry:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* 1.5.63: the help search stays put; only the chapter list below it scrolls */
+@media (min-width: 961px) {
+  .upc-help-page .upc-help-nav { display: flex; flex-direction: column; overflow: hidden; }
+  .upc-help-page .upc-help-nav-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .upc-help-page .upc-help-nav-body > .upc-help-search { flex: 0 0 auto; }
+  .upc-help-page .upc-help-item.active::before { left: 0; }
+  .upc-help-page .upc-help-nav-body > nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-right: 4px; margin-right: -4px; }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "upc-website",
+  "private": true,
+  "type": "module",
+  "description": "Website and documentation of UPC, built from the wiki folder",
+  "scripts": {
+    "guide": "node scripts/gen-guide.mjs",
+    "build": "node scripts/gen-guide.mjs && node scripts/build.mjs",
+    "serve": "npx --yes serve dist"
+  },
+  "devDependencies": {
+    "marked": "^15.0.0"
+  }
+}

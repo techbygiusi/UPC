@@ -1,0 +1,870 @@
+import axios from 'axios';
+import { contextHeader, isAdminContext, clearAdminContext, userStorageKey } from './portalContext';
+import { readStoredLanguage } from '../components/LanguageSwitch';
+import { translatePortalText } from '../i18n';
+
+const configuredApiUrl = process.env.REACT_APP_API_URL || '';
+const API_URL = configuredApiUrl.trim() || '/api';
+
+// Absolute URL for API-served assets such as App Store logos (<img src>).
+// 1.4.2: base URL for keepalive fetches (recordings).
+export const API_BASE_URL = API_URL;
+
+export function apiAssetUrl(path) {
+  const value = String(path || '');
+  if (!value || /^(data:|https?:)/i.test(value)) return value;
+  return `${API_URL.replace(/\/+$/, '')}${value.startsWith('/') ? '' : '/'}${value}`;
+}
+
+const MESSAGE_TRANSLATIONS = {
+  "Another system update is already running": "Es läuft bereits eine andere System-Aktualisierung.",
+  "Invalid host timezone": "Ungültige Host-Zeitzone.",
+  "Upload a portal package before starting the portal update": "Lade zuerst ein Portal-Paket hoch.",
+  "No uploaded portal package is ready": "Es ist kein hochgeladenes Portal-Paket bereit.",
+  "Portal package is empty": "Das Portal-Paket ist leer.",
+  "Portal package is too large": "Das Portal-Paket ist zu groß.",
+  "Portal package must be a ZIP archive": "Das Portal-Paket muss eine ZIP-Datei sein.",
+  "The ZIP does not look like a UPC package": "Die ZIP-Datei scheint kein UPC-Paket zu sein.",
+  "Choose a portal version to roll back to": "Wähle eine Portal-Version für das Rollback aus.",
+  "The selected rollback version was not found": "Die ausgewählte Rollback-Version wurde nicht gefunden.",
+  "The selected portal version is already installed": "Die ausgewählte Portal-Version ist bereits installiert.",
+  "The selected rollback package is no longer available on disk": "Das ausgewählte Rollback-Paket ist nicht mehr auf der Festplatte vorhanden.",
+  "The selected portal package is no longer available": "Das ausgewählte Portal-Paket ist nicht mehr verfügbar.",
+  "Host updater helper is not installed": "Der Host-Updater ist nicht installiert.",
+  "Host updater helper is outdated": "Der Host-Updater ist veraltet.",
+  "Another update is already running": "Es läuft bereits eine andere Aktualisierung.",
+  "Invalid timezone": "Ungültige Zeitzone.",
+  'Invalid email or password': 'E-Mail-Adresse oder Passwort ist falsch.',
+  'Invalid email address': 'Bitte eine gültige E-Mail-Adresse eingeben.',
+  'User with this email already exists': 'Ein Benutzer mit dieser E-Mail-Adresse existiert bereits.',
+  'User not found': 'Benutzer wurde nicht gefunden.',
+  'Unauthorized': 'Nicht angemeldet.',
+  'Forbidden': 'Keine Berechtigung.',
+  'Unsupported theme': 'Nicht unterstütztes Design.',
+  'Setup has already been completed': 'Die Erstkonfiguration wurde bereits abgeschlossen.',
+  'The remote desktop session has expired. Please log in again.': 'Die Remote-Desktop-Sitzung ist abgelaufen. Bitte melde dich erneut an.',
+  // 1.4.197: security hardening
+  'Enter the e-mail address and password of the existing administrator to continue the setup': 'Gib E-Mail-Adresse und Passwort des vorhandenen Administrators ein, um die Erstkonfiguration fortzusetzen.',
+  'This password is too common. Please choose a different one.': 'Dieses Passwort ist zu verbreitet. Bitte wähle ein anderes.',
+  'New password must be a text value': 'Das neue Passwort ist ungültig.',
+  'New password must not exceed 200 characters': 'Das neue Passwort darf höchstens 200 Zeichen lang sein.',
+  'Password must be a text value': 'Das Passwort ist ungültig.',
+  'Password must not exceed 200 characters': 'Das Passwort darf höchstens 200 Zeichen lang sein.',
+  'Admin password must be a text value': 'Das Admin-Passwort ist ungültig.',
+  'Admin password must not exceed 200 characters': 'Das Admin-Passwort darf höchstens 200 Zeichen lang sein.',
+  'The last administrator cannot be changed to a normal user': 'Der letzte Administrator kann nicht zum normalen Benutzer gemacht werden.',
+  'The last administrator cannot be deleted': 'Der letzte Administrator kann nicht gelöscht werden.',
+  'URL must start with http:// or https://': 'Die URL muss mit http:// oder https:// beginnen.',
+  'URL contains invalid characters': 'Die URL enthält ungültige Zeichen.',
+  'URL is not a valid address': 'Die URL ist keine gültige Adresse.',
+  'URL is too long (max. 2000 characters)': 'Die URL ist zu lang (höchstens 2000 Zeichen).',
+  'Too many attempts. Please try again later.': 'Zu viele Versuche. Bitte versuche es später erneut.',
+  'Route not found': 'Diese Funktion wurde nicht gefunden.',
+  'Setup wizard is required': 'Die Erstkonfiguration ist erforderlich.',
+  'Invalid or expired token': 'Die Sitzung ist ungültig oder abgelaufen.',
+  'Internal server error': 'Interner Serverfehler.',
+  'Setup completed successfully': 'Erstkonfiguration erfolgreich abgeschlossen.',
+  'Password changed successfully': 'Passwort erfolgreich geändert.',
+  'Password reset successfully': 'Passwort erfolgreich zurückgesetzt.',
+  'Password reset link sent to your email': 'Der Link zum Zurücksetzen des Passworts wurde per E-Mail versendet.',
+  'If email exists, password reset link has been sent': 'Falls die E-Mail-Adresse existiert, wurde ein Link zum Zurücksetzen versendet.',
+  'Logged out successfully': 'Erfolgreich abgemeldet.',
+  'User deleted successfully': 'Benutzer erfolgreich gelöscht.',
+  'Cluster deleted successfully': 'Cluster erfolgreich gelöscht.',
+  'Assignment deleted successfully': 'Zuweisung erfolgreich gelöscht.',
+  'Resource deleted successfully': 'Dienst erfolgreich entfernt.',
+  'Resource, cluster, and user are required': 'Dienst, Cluster und Benutzer sind erforderlich.',
+  'Resource not found': 'Dienst wurde nicht gefunden.',
+  'Resource not accessible': 'Dieser Dienst ist nicht freigegeben.',
+  'Selected Proxmox resource was not found': 'Der ausgewählte Proxmox-Dienst wurde nicht gefunden.',
+  'Web link must start with http:// or https://': 'Der Weblink muss mit http:// oder https:// beginnen.',
+  'Public link must start with http:// or https://': 'Die öffentliche Seite muss mit http:// oder https:// beginnen.',
+  'Public page must start with http:// or https://': 'Die öffentliche Seite muss mit http:// oder https:// beginnen.',
+  'Public page must be a valid URL': 'Die öffentliche Seite muss eine gültige URL sein.',
+  'Public page URL is too long': 'Die URL der öffentlichen Seite ist zu lang.',
+  'Only the assigned user can manage this public page': 'Nur der direkt zugewiesene Benutzer kann diese öffentliche Seite bearbeiten.',
+  'Only the assigned user can manage publishing for this service': 'Nur der direkt zugewiesene Benutzer kann diesen Dienst veröffentlichen.',
+  'Only self-created services can be published': 'Nur selbst erstellte Services können veröffentlicht werden.',
+  'Only the assigned user can manage the public page for this service': 'Nur der direkt zugewiesene Benutzer kann die öffentliche Seite dieses Dienstes verwalten.',
+  'Public page URL is required': 'Bitte gib eine URL für die öffentliche Seite ein.',
+  'Public page URL must be a valid http:// or https:// URL': 'Die öffentliche Seite muss eine gültige URL mit http:// oder https:// sein.',
+  'Public page URL must not contain login credentials': 'Die URL der öffentlichen Seite darf keine Anmeldedaten enthalten.',
+  'Manual public page links are only available when Pangolin publishing is disabled': 'Manuelle Webseiten-Links sind nur verfügbar, wenn die Pangolin-Veröffentlichung deaktiviert ist.',
+  'Public page saved': 'Die öffentliche Seite wurde gespeichert.',
+  'Public page removed': 'Die öffentliche Seite wurde entfernt.',
+  'Management page URL is required': 'Bitte gib eine URL für die Verwaltungsseite ein.',
+  'Management page URL must be a valid http:// or https:// URL': 'Die Verwaltungsseite muss eine gültige URL mit http:// oder https:// sein.',
+  'Management page URL must not contain login credentials': 'Die URL der Verwaltungsseite darf keine Anmeldedaten enthalten.',
+  'Management page saved': 'Die Verwaltungsseite wurde gespeichert.',
+  'Management page removed': 'Die Verwaltungsseite wurde entfernt.',
+  'Only the assigned user can remove publishing for this service': 'Nur der direkt zugewiesene Benutzer kann die Veröffentlichung dieses Dienstes entfernen.',
+  'Public publishing is not configured': 'Die Veröffentlichung ist vom Administrator noch nicht eingerichtet.',
+  'Public publishing is disabled for this cluster': 'Die Veröffentlichung ist für diesen Cluster vom Administrator deaktiviert.',
+  'No reachable IPv4 address was found for this service': 'Für diesen Dienst wurde keine erreichbare IPv4-Adresse gefunden.',
+  'Subdomain is required': 'Bitte gib eine Subdomain ein.',
+  'Subdomain may only contain lowercase letters, numbers and hyphens': 'Die Subdomain darf nur Kleinbuchstaben, Zahlen und Bindestriche enthalten.',
+  'This subdomain is already in use': 'Diese Subdomain wird bereits verwendet.',
+  'Publication not found': 'Die Veröffentlichung wurde nicht gefunden.',
+  'The protocol of an existing publication cannot be changed': 'Das Protokoll einer bestehenden Veröffentlichung kann nicht geändert werden.',
+  'This TCP public port is already in use': 'Dieser öffentliche TCP-Port wird bereits verwendet.',
+  'This UDP public port is already in use': 'Dieser öffentliche UDP-Port wird bereits verwendet.',
+  'Target port must be between 1 and 65535': 'Der Dienst-Port muss zwischen 1 und 65535 liegen.',
+  'Public port must be between 1 and 65535': 'Der öffentliche Port muss zwischen 1 und 65535 liegen.',
+  'Public access added': 'Der öffentliche Zugriff wurde hinzugefügt.',
+  'Public access saved': 'Der öffentliche Zugriff wurde gespeichert.',
+  'Public access removed': 'Der öffentliche Zugriff wurde entfernt.',
+  'This subdomain is reserved by the administrator': 'Diese Subdomain ist vom Administrator reserviert.',
+  'Manual public URLs are no longer supported. Use the publishing dialog.': 'Manuelle öffentliche URLs werden nicht mehr unterstützt. Verwende den Veröffentlichungsdialog.',
+  'Pangolin settings updated successfully': 'Pangolin-Einstellungen erfolgreich gespeichert.',
+  'Public access is disabled for this cluster': 'Public Access ist für diesen Cluster deaktiviert.',
+  'Pangolin connection successful': 'Pangolin-Verbindung erfolgreich.',
+  'Pangolin API hostname could not be resolved': 'Der Hostname der Pangolin API konnte nicht aufgelöst werden.',
+  'Pangolin API refused the connection': 'Die Pangolin API hat die Verbindung abgelehnt.',
+  'Pangolin API connection timed out': 'Zeitüberschreitung beim Verbinden mit der Pangolin API.',
+  'Pangolin API TLS certificate could not be verified': 'Das TLS-Zertifikat der Pangolin API konnte nicht überprüft werden.',
+  'Pangolin API URL must start with http:// or https://': 'Die Pangolin API URL muss mit http:// oder https:// beginnen.',
+  'Pangolin API key is required': 'Der Pangolin API-Schlüssel ist erforderlich.',
+  'Pangolin organization ID is required': 'Die Pangolin Organization ID ist erforderlich.',
+  'Pangolin site ID is required': 'Die numerische Pangolin Site ID ist erforderlich.',
+  'Pangolin domain ID is required': 'Die Pangolin Domain ID ist erforderlich.',
+  'Pangolin base domain is required': 'Die Pangolin-Basisdomain ist erforderlich.',
+  'The configured Pangolin site was not found': 'Der konfigurierte Pangolin-Standort wurde nicht gefunden.',
+  'The configured Pangolin domain was not found': 'Die konfigurierte Pangolin-Domain wurde nicht gefunden.',
+  'The configured base domain does not match the selected Pangolin domain': 'Die Basisdomain stimmt nicht mit der ausgewählten Pangolin-Domain überein.',
+  'TCP port ranges must stay within 20000-26000': 'TCP-Portbereiche müssen vollständig innerhalb von 20000-26000 liegen.',
+  'UDP port ranges must stay within 20000-26000': 'UDP-Portbereiche müssen vollständig innerhalb von 20000-26000 liegen.',
+  'Public TCP ports must be between 20000 and 26000': 'Öffentliche TCP-Ports müssen zwischen 20000 und 26000 liegen.',
+  'Public UDP ports must be between 20000 and 26000': 'Öffentliche UDP-Ports müssen zwischen 20000 und 26000 liegen.',
+  'Admin link must start with http:// or https://': 'Die Verwaltungsseite muss mit http:// oder https:// beginnen.',
+  'Settings updated successfully': 'Einstellungen erfolgreich gespeichert.',
+  'Email service not configured': 'Der E-Mail-Dienst ist noch nicht konfiguriert.',
+  'Connection successful': 'Verbindung erfolgreich.',
+  'Connection failed: unexpected Proxmox API response': 'Verbindung fehlgeschlagen: Unerwartete Antwort der Proxmox API.',
+  'Setup is not complete yet. Please finish the initial configuration first.': 'Die Erstkonfiguration ist noch nicht abgeschlossen.',
+  'Email and name are required': 'E-Mail-Adresse und Name sind erforderlich.',
+  'Password must be at least 6 characters': 'Das Passwort muss mindestens 6 Zeichen lang sein.',
+  'Invalid role': 'Ungültige Rolle.',
+  'Cannot delete your own account': 'Du kannst dein eigenes Konto nicht löschen.',
+  'Name, URL, and API token are required': 'Name, URL und API-Token sind erforderlich.',
+  'Missing required fields': 'Pflichtfelder fehlen.',
+  'Cluster not found': 'Cluster wurde nicht gefunden.',
+  'Assignment not found': 'Zuweisung wurde nicht gefunden.',
+  'SMTP host, port, user, and password are required': 'SMTP-Host, Port, Benutzer und Passwort sind erforderlich.',
+  'SMTP port is invalid': 'Der SMTP-Port ist ungültig.',
+  'Current and new password required': 'Aktuelles und neues Passwort sind erforderlich.',
+  'Current password is incorrect': 'Das aktuelle Passwort ist falsch.',
+  'New password must be at least 6 characters': 'Das neue Passwort muss mindestens 6 Zeichen lang sein.',
+  'New password must be at least 8 characters': 'Das neue Passwort muss mindestens 8 Zeichen lang sein.',
+  'Account temporarily locked. Try again later.': 'Konto vorübergehend gesperrt. Bitte später erneut versuchen.',
+  'Too many login attempts. Please try again later.': 'Zu viele Anmeldeversuche. Bitte später erneut versuchen.',
+  'Rate limit exceeded.': 'Zu viele Anfragen. Bitte kurz warten.',
+  'Invalid power action': 'Ungültige Power-Aktion.',
+  'Power management is not permitted for this cluster token': 'Der API-Token dieses Clusters erlaubt keine Power-Aktionen.',
+  'Console access is not permitted for this cluster token': 'Der API-Token dieses Clusters erlaubt keinen Konsolen-Zugriff.',
+  'Only the assigned user can manage the service IP': 'Nur der direkt zugewiesene Benutzer kann die Dienst-IP bearbeiten.',
+  'Manual service IPs are only available for administrator-assigned QEMU VMs': 'Manuelle Dienst-IPs sind nur für vom Administrator zugewiesene QEMU-VMs verfügbar.',
+  'The service IP must be a valid IPv4 address': 'Die Dienst-IP muss eine gültige IPv4-Adresse sein.',
+  'The SSH port must be between 1 and 65535': 'Der SSH-Port muss zwischen 1 und 65535 liegen.',
+  'Add SSH credentials with a username and password in the Credentials tab before opening the IP console': 'Hinterlege vor dem Öffnen der IP-Konsole im Tab Zugangsdaten einen SSH-Eintrag mit Benutzername und Passwort.',
+  'SSH console credentials require a username and password': 'Für die SSH-Konsole werden Benutzername und Passwort benötigt.',
+  'Service IP saved': 'Dienst-IP wurde gespeichert.',
+  'Service IP removed': 'Dienst-IP wurde entfernt.',
+  'Provisioning is not permitted for this cluster token': 'Der API-Token dieses Clusters erlaubt kein Erstellen von Maschinen.',
+  'Provisioning is not fully configured for this cluster': 'Self-Service ist für diesen Cluster nicht vollständig konfiguriert.',
+  'Credential not found': 'Zugangsdaten wurden nicht gefunden.',
+  'Credential saved': 'Zugangsdaten gespeichert.',
+  'Credential deleted': 'Zugangsdaten gelöscht.',
+  'Label is required': 'Bitte eine Bezeichnung eingeben.',
+  'Group not found': 'Gruppe wurde nicht gefunden.',
+  'Group name is required': 'Bitte einen Gruppennamen eingeben.',
+  'Group deleted successfully': 'Gruppe erfolgreich gelöscht.',
+  'VMID range is invalid': 'Der VMID-Bereich ist ungültig.',
+  'IP range or gateway is invalid': 'IP-Bereich oder Gateway ist ungültig.',
+  'Hostname is invalid': 'Der Hostname ist ungültig (nur Kleinbuchstaben, Zahlen, Bindestriche).',
+  'Template is invalid': 'Das Template ist ungültig.',
+  'Template is not allowed': 'Dieses Template ist für den Self-Service nicht freigegeben.',
+  'Template disk size exceeds the portal limit': 'Die Mindestgröße dieses Templates überschreitet das Portal-Limit.',
+  'Prepared LXC templates require the Proxmox VM.Clone privilege': 'Für vorbereitete LXC-Templates benötigt der Proxmox-Token die Berechtigung VM.Clone.',
+  'The node containing the prepared LXC template is not online': 'Die Node mit dem vorbereiteten LXC-Template ist nicht online.',
+  'Prepared LXC template is no longer present on Proxmox': 'Das vorbereitete LXC-Template ist in Proxmox nicht mehr vorhanden.',
+  'Template archive is no longer present on Proxmox': 'Das CT-Archiv ist in Proxmox nicht mehr vorhanden.',
+  'No usable LXC storage found': 'Es wurde kein verwendbarer LXC-Speicher gefunden.',
+  'At least one template must be allowed': 'Wähle mindestens ein CT-Template für den Self-Service aus.',
+  'Community scripts are not available': 'Community Scripts sind nicht verfügbar. Verwende ein freigegebenes CT-Template.',
+  'Provisioning firewall permission is missing': 'Dem Proxmox-Token fehlt VM.Config.Network für die verpflichtende Container-Isolation.',
+  'Provisioning firewall audit permission is missing': 'Dem Proxmox-Token fehlt Sys.Audit zur Prüfung der Datacenter-Firewall.',
+  'Proxmox datacenter firewall status could not be verified': 'Der Status der Proxmox-Datacenter-Firewall konnte nicht geprüft werden.',
+  'Proxmox datacenter firewall is disabled': 'Die Proxmox-Datacenter-Firewall ist deaktiviert. Sie muss für den Self-Service aktiviert bleiben; das Portal schaltet sie nicht ab.',
+  'No approved container template is currently available': 'Aktuell ist kein freigegebenes Container-Template verfügbar.',
+  'Self-service is temporarily unavailable': 'Der Container-Self-Service ist vorübergehend nicht verfügbar.',
+  'Self-service activation prerequisites could not be verified': 'Die Voraussetzungen zum Aktivieren des Self-Service konnten nicht geprüft werden.',
+  'Container network isolation failed': 'Die Netzwerk-Isolation konnte nicht angewendet werden. Der Container wurde nicht gestartet.',
+  'Self-service DNS servers must be public IPv4 addresses': 'Die Self-Service-DNS-Server müssen öffentliche IPv4-Adressen sein.',
+  'Container network isolation failed and cleanup was unsuccessful': 'Die Netzwerk-Isolation ist fehlgeschlagen. Der gestoppte Container konnte nicht automatisch entfernt werden und muss in Proxmox geprüft werden.',
+  'Root password must be at least 8 characters': 'Das Root-Passwort muss mindestens 8 Zeichen lang sein.',
+  'No free IP address available in the configured range': 'Keine freie IP-Adresse im konfigurierten Bereich verfügbar.',
+  'No online node available': 'Kein Node ist gerade online.',
+  'Machine creation started': 'Maschine wird erstellt.',
+  'Machine deleted': 'Maschine wurde gelöscht.',
+  'Only self-created machines can be deleted by the user': 'Nur selbst erstellte Maschinen können gelöscht werden.',
+  'Machine deletion is not permitted for this cluster token': 'Der API-Token dieses Clusters erlaubt kein Löschen von Maschinen.',
+  'Power action started': 'Aktion wurde gestartet.',
+  'ISO is invalid': 'Das ISO-Image ist ungültig.',
+  'Container are not allowed on this cluster': 'Auf diesem Cluster sind keine Container erlaubt.',
+  'VMs are not allowed on this cluster': 'Auf diesem Cluster sind keine VMs erlaubt.',
+  'Provisioning updated': 'Self-Service-Konfiguration gespeichert.',
+  'Admin-provided credentials cannot be edited': 'Vom Admin hinterlegte Zugangsdaten können nicht bearbeitet werden.',
+  'Admin-provided credentials cannot be deleted': 'Vom Admin hinterlegte Zugangsdaten können nicht gelöscht werden.',
+  'Administrator-provided service URLs are read-only': 'Vom Administrator hinterlegte Service-URLs sind schreibgeschützt.',
+  'Administrator-provided management access is read-only': 'Vom Administrator hinterlegter Verwaltungszugriff ist schreibgeschützt.',
+  'Administrator-provided access settings are read-only': 'Vom Administrator hinterlegte Zugriffseinstellungen sind schreibgeschützt.',
+  'Administrator-provided service IP and SSH settings are read-only': 'Vom Administrator hinterlegte Service-IP- und SSH-Einstellungen sind schreibgeschützt.',
+  'Website link must start with http:// or https://': 'Die Webseiten-URL muss mit http:// oder https:// beginnen.',
+  'Management credential already exists': 'Für diese Verwaltungsseite sind bereits Zugangsdaten hinterlegt.',
+  'Provisioning is not permitted for this cluster token': 'Der Proxmox-Token erlaubt keine Container-Erstellung.',
+  'Maintenance title is required': 'Bitte einen Titel für die Wartung eingeben.',
+  'Maintenance time window is invalid': 'Der Wartungszeitraum ist ungültig (Ende muss nach dem Beginn liegen).',
+  'Maintenance severity is invalid': 'Die Wartungsstufe ist ungültig.',
+  'Maintenance window not found': 'Das Wartungsfenster wurde nicht gefunden.',
+  'Maintenance window created': 'Wartungsfenster wurde angelegt.',
+  'Maintenance window updated': 'Wartungsfenster wurde aktualisiert.',
+  'Maintenance window deleted': 'Wartungsfenster wurde gelöscht.',
+  'Notification preferences updated': 'Benachrichtigungseinstellungen gespeichert.',
+  'Test email sent': 'Test-E-Mail wurde versendet.',
+  'Admin password must be at least 8 characters': 'Das Admin-Passwort muss mindestens 8 Zeichen lang sein.',
+  'Password must be at least 8 characters': 'Das Passwort muss mindestens 8 Zeichen lang sein.',
+  'Please select a valid location from the search results': 'Bitte einen gültigen Standort aus den Suchergebnissen auswählen.',
+  'Location search failed': 'Standortsuche fehlgeschlagen.',
+  'Invalid token purpose': 'Ungültiger Token-Zweck.',
+  'Timed out while starting Proxmox node command': 'Zeitüberschreitung beim Starten des Proxmox-Node-Befehls.',
+  'Name is required': 'Name ist erforderlich.',
+  'No available Proxmox storage found on the selected node': 'Auf der ausgewählten Node wurde kein verfügbarer Proxmox-Speicher gefunden.',
+  'Proxmox name, URL, and API token are required': 'Proxmox-Name, URL und API-Token sind erforderlich.',
+  'Proxmox URL must start with http:// or https://': 'Die Proxmox-URL muss mit http:// oder https:// beginnen.',
+  'Admin name, email, and password are required': 'Name, E-Mail-Adresse und Passwort für den Administrator sind erforderlich.',
+  'Email and password required': 'E-Mail-Adresse und Passwort sind erforderlich.',
+  'Email is required': 'E-Mail-Adresse ist erforderlich.',
+  'Token and new password required': 'Token und neues Passwort sind erforderlich.',
+  'Node name is invalid': 'Node-Name ist ungültig.',
+  'Disk storage is not available on the selected Proxmox node': 'Der Disk-Storage ist auf der ausgewählten Proxmox-Node nicht verfügbar.',
+  'This credential belongs to the user and cannot be viewed': 'Diese Zugangsdaten gehören dem Benutzer und können nicht angezeigt werden.',
+  'This credential belongs to the user and cannot be edited': 'Diese Zugangsdaten gehören dem Benutzer und können nicht bearbeitet werden.',
+  'This credential belongs to the user and cannot be deleted': 'Diese Zugangsdaten gehören dem Benutzer und können nicht gelöscht werden.',
+  'Only Self-service services can be shared': 'Nur Self-Service-Services können freigegeben werden.',
+  'Your role does not allow sharing this service': 'Deine Rolle erlaubt keine weiteren Freigaben.',
+  'Only regular users can be invited to a service': 'Zu einem Service können nur normale Benutzer eingeladen werden.',
+  'Please select a user': 'Bitte einen Benutzer auswählen.',
+  'Invalid service role': 'Ungültige Rolle.',
+  'The creator already has full access': 'Der Ersteller hat bereits vollständigen Zugriff.',
+  'The current owner already has full access': 'Der aktuelle Eigentümer hat bereits vollständigen Zugriff.',
+  'This user already has access to the service': 'Dieser Benutzer hat bereits Zugriff auf den Service.',
+  'Service share not found': 'Die Service-Freigabe wurde nicht gefunden.',
+  'Service access shared': 'Der Service wurde freigegeben.',
+  'Service role updated': 'Die Rolle wurde aktualisiert.',
+  'Service access removed': 'Die Service-Freigabe wurde entfernt.',
+  'Only the current Self-service owner can transfer this service': 'Nur der aktuelle Eigentümer kann diesen Self-Service-Service übertragen.',
+  'Only regular users can receive a transferred service': 'Ein Self-Service-Service kann nur an einen normalen Benutzer übertragen werden.',
+  'You cannot transfer a service to yourself': 'Du kannst einen Service nicht an dich selbst übertragen.',
+  'Invalid ownership transfer data': 'Die Daten für die Eigentumsübertragung sind ungültig.',
+  'Service ownership transfer could not be verified': 'Die Eigentumsübertragung des Services konnte nicht verifiziert werden.',
+  'Service ownership transferred': 'Der Service wurde vollständig übertragen.',
+  'Your role does not allow changing allocated resources': 'Deine Rolle erlaubt keine Änderung der zugewiesenen Ressourcen.',
+  'Self-service resize is currently available for LXC containers only': 'Die nachträgliche Self-Service-Ressourcenanpassung ist derzeit nur für LXC-Container verfügbar.',
+  'Resource resizing is not permitted for this cluster token': 'Der Cluster-Token erlaubt keine Ressourcenanpassung.',
+  'CPU, memory and storage values must be whole numbers': 'CPU, RAM und Speicher müssen als ganze Zahlen angegeben werden.',
+  'Self-service resources can only be expanded, not reduced': 'Self-Service-Ressourcen können nur erweitert, nicht reduziert werden.',
+  'Autostart is available for Self-service services only': 'Autostart ist nur für Self-Service-Services verfügbar.',
+  'Your role does not allow changing automatic start': 'Deine Rolle erlaubt keine Änderung des automatischen Starts.',
+  'Automatic start is not permitted for this cluster token': 'Der automatische Start ist mit dem aktuellen Cluster-Token nicht erlaubt.',
+  'Automatic start must be enabled or disabled': 'Der automatische Start muss aktiviert oder deaktiviert werden.',
+  'Resource allocation updated': 'Die Ressourcen wurden erweitert.'
+};
+
+export function translateMessage(message) {
+  if (!message) return '';
+  const language = readStoredLanguage();
+
+  if (language !== 'de') {
+    return translatePortalText(message, 'en');
+  }
+
+  if (MESSAGE_TRANSLATIONS[message]) return MESSAGE_TRANSLATIONS[message];
+
+  if (message.startsWith('Connection failed with HTTP')) {
+    return message.replace('Connection failed with HTTP', 'Verbindung fehlgeschlagen mit HTTP');
+  }
+  if (message.startsWith('Connection failed:')) {
+    return message.replace('Connection failed:', 'Verbindung fehlgeschlagen:');
+  }
+  if (message.startsWith('Failed to connect to Proxmox:')) {
+    return message.replace('Failed to connect to Proxmox:', 'Proxmox-Verbindung fehlgeschlagen:');
+  }
+  if (message.startsWith('Proxmox test failed:')) {
+    return message.replace('Proxmox test failed:', 'Proxmox-Test fehlgeschlagen:');
+  }
+  if (message.startsWith('SMTP test failed:')) {
+    return message.replace('SMTP test failed:', 'SMTP-Test fehlgeschlagen:');
+  }
+  if (message.startsWith('Prepared LXC template requires at least ')) {
+    return message.replace('Prepared LXC template requires at least ', 'Das vorbereitete LXC-Template benötigt mindestens ').replace(' GB disk space', ' GB Speicherplatz');
+  }
+
+  return translatePortalText(message, 'de');
+}
+
+// 1.4.199: what went wrong and what to do next, for failures that carry no message of the
+// portal itself (no connection, timeout, an answer of the proxy instead of the backend).
+// Before, the raw text of the HTTP library was shown ("Request failed with status code 502").
+function transportReason(error) {
+  const de = readStoredLanguage() === 'de';
+  const pick = (german, english) => (de ? german : english);
+  const status = Number(error?.response?.status) || 0;
+  if (!error?.response) {
+    if (error?.code === 'ERR_CANCELED') return '';
+    if (error?.code === 'ECONNABORTED' || /timeout/i.test(String(error?.message || ''))) {
+      return pick('Das Portal hat nicht rechtzeitig geantwortet. Bitte versuche es gleich noch einmal.', 'The portal did not answer in time. Please try again in a moment.');
+    }
+    if (error?.code === 'ERR_NETWORK' || error?.message === 'Network Error' || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      return pick('Das Portal ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.', 'The portal cannot be reached. Check your internet connection and try again.');
+    }
+    return '';
+  }
+  if (status === 413) return pick('Die Datei oder Anfrage ist zu groß.', 'The file or request is too large.');
+  if (status === 429) return pick('Zu viele Anfragen in kurzer Zeit. Bitte warte einen Moment und versuche es erneut.', 'Too many requests in a short time. Please wait a moment and try again.');
+  if (status === 403) return pick('Dafür fehlt dir die Berechtigung.', 'You do not have permission for this.');
+  if (status === 404) return pick('Der Eintrag wurde nicht gefunden. Lade die Seite neu, falls er gerade geändert wurde.', 'The entry was not found. Reload the page in case it was just changed.');
+  if (status === 408 || status === 504) return pick('Das Portal hat nicht rechtzeitig geantwortet. Bitte versuche es gleich noch einmal.', 'The portal did not answer in time. Please try again in a moment.');
+  if (status === 502 || status === 503) return pick('Der Portal-Dienst startet gerade neu oder ist kurz nicht erreichbar. Bitte versuche es in einer Minute erneut.', 'The portal service is restarting or briefly unavailable. Please try again in a minute.');
+  if (status >= 500) return pick('Im Portal ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut. Bleibt der Fehler, informiere den Administrator.', 'An unexpected error occurred in the portal. Please try again. If it persists, inform the administrator.');
+  return '';
+}
+
+// Text of the HTTP library that says nothing to a user.
+const LIBRARY_MESSAGE = /^(Request failed with status code \d+|Network Error|timeout of \d+ms exceeded|Request aborted|canceled)$/i;
+
+export function getErrorMessage(error, fallback = 'Ein Fehler ist aufgetreten.') {
+  const serverMessage = error?.response?.data?.message;
+  if (typeof serverMessage === 'string' && serverMessage.trim()) return translateMessage(serverMessage) || fallback;
+  const reason = transportReason(error);
+  const translatedFallback = translateMessage(fallback) || fallback;
+  if (reason) return fallback ? `${translatedFallback} ${reason}` : reason;
+  const own = String(error?.message || '');
+  if (own && !LIBRARY_MESSAGE.test(own)) return translateMessage(own) || translatedFallback;
+  return translatedFallback;
+}
+
+function fileHeaders() {
+  try { return { 'X-Portal-Api-Base': new URL(API_URL, window.location.origin).href.replace(/\/+$/, '') }; }
+  catch (_) { return {}; }
+}
+
+// 1.4.0: the session lives in an HttpOnly cookie (not readable by scripts).
+// X-Portal-Request marks requests from the portal itself (CSRF guard).
+const apiClient = axios.create({
+  baseURL: API_URL,
+  withCredentials: true,
+  headers: { 'Content-Type': 'application/json', 'X-Portal-Request': '1' }
+});
+try { localStorage.removeItem('token'); } catch (_) { /* storage unavailable */ }
+
+// 1.5.17: every request says whether it comes from the admin mode tab.
+apiClient.interceptors.request.use((config) => {
+  config.headers = config.headers || {};
+  config.headers['X-Portal-Context'] = contextHeader();
+  return config;
+});
+
+// 1.4.199: connection state for the hint "portal not reachable" (components/ConnectionBanner.jsx).
+// Two failed requests in a row without an answer of the portal (no network, 502/503/504 of the
+// proxy) count as "offline"; the next answer of the portal ends it.
+let transportFailures = 0;
+let reportedOffline = false;
+function trackConnection(error) {
+  const status = Number(error?.response?.status) || 0;
+  const unreachable = error ? ((!error.response && error.code !== 'ERR_CANCELED') || [502, 503, 504].includes(status)) : false;
+  if (unreachable) {
+    transportFailures += 1;
+    if (transportFailures >= 2 && !reportedOffline) { reportedOffline = true; window.dispatchEvent(new CustomEvent('portal-connection', { detail: { online: false } })); }
+    return;
+  }
+  if (error && !error.response) return; // cancelled request: says nothing
+  transportFailures = 0;
+  if (reportedOffline) { reportedOffline = false; window.dispatchEvent(new CustomEvent('portal-connection', { detail: { online: true } })); }
+}
+
+apiClient.interceptors.response.use(
+  (response) => { trackConnection(null); return response; },
+  (error) => {
+    trackConnection(error);
+    const isSetupRoute = window.location.pathname.startsWith('/setup');
+    const requestUrl = String(error.config?.url || '');
+    // Wrong passwords / codes in auth forms are answered with 401 too – only an
+    // ended session sends the user back to the login page.
+    const isAuthFormRequest = requestUrl.startsWith('/auth/') && !requestUrl.startsWith('/auth/verify') && !requestUrl.startsWith('/auth/sessions') && !requestUrl.startsWith('/auth/mfa/status');
+    const serverMessage = error.response?.data?.message;
+
+    if (error.response?.status === 401 && !isSetupRoute && !isAuthFormRequest) {
+      if (isAdminContext()) {
+        // 1.5.17: the admin mode ended (logout, user session ended, switched off): back to the own account.
+        try { localStorage.removeItem(userStorageKey()); } catch (_) { /* storage unavailable */ }
+        clearAdminContext();
+        window.location.href = '/dashboard?admin_mode=ended';
+      } else {
+        localStorage.removeItem('user');
+        if (!window.location.pathname.startsWith('/login')) window.location.href = '/login';
+      }
+    }
+
+    if (error.response?.status === 403 && error.response?.data?.code === 'MFA_SETUP_REQUIRED') {
+      window.dispatchEvent(new CustomEvent('portal-mfa-required'));
+    }
+
+    if (error.response?.status === 403 && serverMessage === 'Setup wizard is required') {
+      window.location.href = '/setup';
+    }
+
+    if (error.response?.data?.message) {
+      // 1.5.3: the untranslated text stays available for code that has to tell cases apart.
+      error.response.data.rawMessage = error.response.data.message;
+      error.response.data.message = translateMessage(error.response.data.message);
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+export const authApi = {
+  setupRequired: () => apiClient.get('/auth/setup-required'),
+  setup: (data) => apiClient.post('/auth/setup', data),
+  setupTestSmtp: (data) => apiClient.post('/auth/setup/test-smtp', data),
+  setupTestProxmox: (data) => apiClient.post('/auth/setup/test-proxmox', data),
+  login: (email, password, preferredLanguage) => apiClient.post('/auth/login', { email, password, preferredLanguage }),
+  verify: () => apiClient.get('/auth/verify'),
+  // 1.5.17: admin mode (own tab)
+  adminModeTicket: () => apiClient.post('/auth/admin-mode/ticket', {}),
+  adminModeStart: (ticket) => apiClient.post('/auth/admin-mode/start', { ticket }),
+  // 1.4.186: single sign-on (Pocket ID)
+  oidcInfo: () => apiClient.get('/auth/oidc/info'),
+  oidcLinkState: () => apiClient.get('/auth/oidc/link'),
+  oidcLinkStart: () => apiClient.post('/auth/oidc/link-start'),
+  oidcUnlink: () => apiClient.delete('/auth/oidc/link'),
+  logout: () => apiClient.post('/auth/logout'),
+  changePassword: (currentPassword, newPassword) => apiClient.post('/auth/change-password', { currentPassword, newPassword }),
+  forgotPassword: (email, preferredLanguage) => apiClient.post('/auth/forgot-password', { email, preferredLanguage }),
+  resetPassword: (token, newPassword) => apiClient.post('/auth/reset-password', { token, newPassword }),
+  // 1.4.161: invitation link of a new user
+  getInvite: (token) => apiClient.get('/auth/invite', { params: { token } }),
+  acceptInvite: (token, newPassword) => apiClient.post('/auth/accept-invite', { token, newPassword }),
+  // 1.4.0: two-factor authentication and signed-in devices.
+  mfaLogin: (mfaToken, code) => apiClient.post('/auth/mfa/login', { mfaToken, code }),
+  mfaStatus: () => apiClient.get('/auth/mfa/status'),
+  mfaSetup: () => apiClient.post('/auth/mfa/setup', {}),
+  mfaEnable: (code) => apiClient.post('/auth/mfa/enable', { code }),
+  mfaDisable: (password, code) => apiClient.post('/auth/mfa/disable', { password, code }),
+  mfaRecoveryCodes: (code) => apiClient.post('/auth/mfa/recovery-codes', { code }),
+  getSessions: () => apiClient.get('/auth/sessions'),
+  revokeSession: (id) => apiClient.delete(`/auth/sessions/${encodeURIComponent(id)}`),
+  revokeOtherSessions: () => apiClient.post('/auth/sessions/revoke-others', {})
+};
+
+export const adminApi = {
+  // 1.5.96: patch management (Proxmox nodes and Linux VMs)
+  getPatches: () => apiClient.get('/admin/patches'),
+  checkPatches: () => apiClient.post('/admin/patches/check', {}),
+  setPatchSecurity: (settings) => apiClient.put('/admin/patches/security', settings), // 1.5.100
+  patchAction: (kind, clusterId, id, action) => apiClient.post(`/admin/patches/${encodeURIComponent(kind)}/${encodeURIComponent(clusterId)}/${encodeURIComponent(id)}/${encodeURIComponent(action)}`, {}),
+  getUsers: () => apiClient.get('/admin/users'),
+  createUser: (data) => apiClient.post('/admin/users', data),
+  resendUserInvite: (userId) => apiClient.post(`/admin/users/${userId}/invite`, {}),
+  updateUser: (userId, data) => apiClient.put(`/admin/users/${userId}`, data),
+  deleteUser: (userId) => apiClient.delete(`/admin/users/${userId}`),
+  resetUserMfa: (userId) => apiClient.post(`/admin/users/${userId}/mfa-reset`, {}),
+  getSecurityPolicy: () => apiClient.get('/admin/security-policy'),
+  getOidcSettings: () => apiClient.get('/admin/oidc-settings'),
+  saveOidcSettings: (data) => apiClient.put('/admin/oidc-settings', data),
+  testOidcSettings: (data) => apiClient.post('/admin/oidc-settings/test', data),
+  updateSecurityPolicy: (data) => apiClient.put('/admin/security-policy', data),
+  getClusters: () => apiClient.get('/admin/clusters'),
+  getBuddyConnectorStatus: (clusterId, node) => apiClient.get(`/admin/clusters/${clusterId}/buddy-connector/${encodeURIComponent(node)}`),
+  getBuddyConnectorStatuses: (clusterId) => apiClient.get(`/admin/clusters/${clusterId}/buddy-connectors`),
+  updateBuddyConnector: (clusterId, node) => apiClient.post(`/admin/clusters/${clusterId}/buddy-connector/${encodeURIComponent(node)}/update`),
+  issueBuddyConnectorKey: (clusterId, node) => apiClient.post(`/admin/clusters/${clusterId}/buddy-connector-key`, { node }),
+  getClusterStats: () => apiClient.get('/admin/cluster-stats'),
+  getClusterHealth: () => apiClient.get('/admin/cluster-health'), // 1.5.97
+  getDashboardSummary: () => apiClient.get('/admin/dashboard-summary'),
+  getBackupSettings: () => apiClient.get('/admin/backup-settings'),
+  updateBackupSettings: (clusterId, data) => apiClient.put(`/admin/backup-settings/${clusterId}`, data),
+  createCluster: (data) => apiClient.post('/admin/clusters', data),
+  updateCluster: (clusterId, data) => apiClient.put(`/admin/clusters/${clusterId}`, data),
+  deleteCluster: (clusterId, confirmName = '') => apiClient.delete(`/admin/clusters/${clusterId}`, { data: { confirmName } }),
+  getClusterContainers: (clusterId) => apiClient.get(`/admin/clusters/${clusterId}/containers`),
+  getAssignments: () => apiClient.get('/admin/assignments'),
+  createAssignment: (data) => apiClient.post('/admin/assignments', data),
+  deleteAssignment: (assignmentId) => apiClient.delete(`/admin/assignments/${assignmentId}`),
+  getResources: () => apiClient.get('/admin/resources'),
+  getResourceMetrics: (resourceId, timeframe = 'hour') => apiClient.get(`/admin/resources/${encodeURIComponent(resourceId)}/metrics?timeframe=${encodeURIComponent(timeframe)}`),
+  createResource: (data) => apiClient.post('/admin/resources', data),
+  updateResource: (resourceId, data) => apiClient.put(`/admin/resources/${resourceId}`, data),
+  updateSelfServiceResourceIp: (resourceId, ip) => apiClient.put(`/admin/resources/${resourceId}/self-service-ip`, { ip }),
+  deleteResource: (resourceId) => apiClient.delete(`/admin/resources/${resourceId}`),
+  deletePortalResourceEntry: (resourceId) => apiClient.delete(`/admin/resources/${resourceId}/portal-entry`),
+  getSettings: () => apiClient.get('/admin/settings'),
+  updateSettings: (data) => apiClient.put('/admin/settings', data),
+  getInfrastructureNotificationPreferences: () => apiClient.get('/admin/settings/infrastructure-notifications'),
+  updateInfrastructureNotificationPreferences: (data) => apiClient.put('/admin/settings/infrastructure-notifications', data),
+  // 1.5.49: share with friends ('shared') or only for the owner ('personal')
+  getPortalMode: () => apiClient.get('/admin/settings/portal-mode'),
+  updatePortalMode: (portalMode) => apiClient.put('/admin/settings/portal-mode', { portalMode }),
+  getPangolinSettings: (clusterId) => apiClient.get(`/admin/pangolin-settings${clusterId ? `?clusterId=${encodeURIComponent(clusterId)}` : ''}`),
+  getPangolinPublications: (clusterId) => apiClient.get(`/admin/pangolin-publications${clusterId ? `?clusterId=${encodeURIComponent(clusterId)}` : ''}`),
+  deletePangolinPublication: (publicationId) => apiClient.delete(`/admin/pangolin-publications/${publicationId}`),
+  updatePangolinSettings: (data, clusterId) => apiClient.put('/admin/pangolin-settings', { ...data, clusterId: clusterId || data?.clusterId }),
+  testPangolin: (data, clusterId) => apiClient.post('/admin/pangolin-settings/test', { ...data, clusterId: clusterId || data?.clusterId }),
+  discoverPangolin: (data, clusterId) => apiClient.post('/admin/pangolin-settings/discover', { ...data, clusterId: clusterId || data?.clusterId }),
+  testSmtp: (data) => apiClient.post('/admin/settings/test-smtp', data),
+  testProxmox: (data) => apiClient.post('/admin/clusters/test-connection', data),
+  getGroups: () => apiClient.get('/admin/groups'),
+  createGroup: (data) => apiClient.post('/admin/groups', data),
+  updateGroup: (groupId, data) => apiClient.put(`/admin/groups/${groupId}`, data),
+  deleteGroup: (groupId) => apiClient.delete(`/admin/groups/${groupId}`),
+  getClusterCapabilities: (clusterId) => apiClient.get(`/admin/clusters/${clusterId}/capabilities`),
+  getClusterTemplates: (clusterId, storage) => apiClient.get(`/admin/clusters/${clusterId}/templates${storage ? `?storage=${encodeURIComponent(storage)}` : ''}`),
+  getClusterIsos: (clusterId, storage) => apiClient.get(`/admin/clusters/${clusterId}/isos${storage ? `?storage=${encodeURIComponent(storage)}` : ''}`),
+  getClusterStorages: (clusterId, content) => apiClient.get(`/admin/clusters/${clusterId}/storages${content ? `?content=${encodeURIComponent(content)}` : ''}`),
+  getClusterProvisioning: (clusterId) => apiClient.get(`/admin/clusters/${clusterId}/provisioning`),
+  getTemplates: (clusterId) => apiClient.get(`/admin/templates?clusterId=${encodeURIComponent(clusterId)}`),
+  syncTemplates: (clusterId) => apiClient.post('/admin/templates/sync', { clusterId }),
+  updateTemplate: (templateId, data) => apiClient.put(`/admin/templates/${templateId}`, data),
+  getProvisioningJobs: () => apiClient.get('/admin/provisioning-jobs'),
+  updateClusterProvisioning: (clusterId, data) => apiClient.put(`/admin/clusters/${clusterId}/provisioning`, data),
+  testRdpGateway: (clusterId, data) => apiClient.post(`/admin/clusters/${clusterId}/rdp-gateway/test`, data, { timeout: 20000 }),
+  repairSelfServiceFirewall: () => apiClient.post('/admin/self-service/firewall-repair', {}, { timeout: 600000 }),
+  getAudit: ({ page = 1, search = '' } = {}) => apiClient.get(`/admin/audit?page=${page}&limit=50${search ? `&search=${encodeURIComponent(search)}` : ''}`),
+  getAdminCredentials: () => apiClient.get('/admin/credentials'),
+  revealAdminCredential: (credId) => apiClient.get(`/admin/credentials/${credId}/reveal`),
+  createAdminCredential: (data) => apiClient.post('/admin/credentials', data),
+  updateAdminCredential: (credId, data) => apiClient.put(`/admin/credentials/${credId}`, data),
+  deleteAdminCredential: (credId) => apiClient.delete(`/admin/credentials/${credId}`),
+  getResourceCredentials: (resourceId) => apiClient.get(`/admin/resources/${resourceId}/credentials`),
+  revealResourceCredential: (resourceId, credId) => apiClient.get(`/admin/resources/${resourceId}/credentials/${credId}/reveal`),
+  createResourceCredential: (resourceId, data) => apiClient.post(`/admin/resources/${resourceId}/credentials`, data),
+  updateResourceCredential: (resourceId, credId, data) => apiClient.put(`/admin/resources/${resourceId}/credentials/${credId}`, data),
+  deleteResourceCredential: (resourceId, credId) => apiClient.delete(`/admin/resources/${resourceId}/credentials/${credId}`),
+  getMaintenanceWindows: () => apiClient.get('/admin/maintenance'),
+  createMaintenanceWindow: (data) => apiClient.post('/admin/maintenance', data),
+  updateMaintenanceWindow: (windowId, data) => apiClient.put(`/admin/maintenance/${windowId}`, data),
+  deleteMaintenanceWindow: (windowId) => apiClient.delete(`/admin/maintenance/${windowId}`),
+  getStatusEvents: (limit = 25) => apiClient.get(`/admin/status-events?limit=${limit}`),
+  sendTestMail: () => apiClient.post('/admin/settings/send-test-mail'),
+  searchLocations: (query) => apiClient.get(`/admin/geocode?q=${encodeURIComponent(query)}`),
+  getClusterHealthDisplay: () => apiClient.get('/admin/cluster-health-display'),
+  updateClusterHealthDisplay: (data) => apiClient.put('/admin/cluster-health-display', data),
+  newClusterHealthShareToken: () => apiClient.post('/admin/cluster-health-display/share-token', {}),
+  getHermesSettings: () => apiClient.get('/admin/hermes/settings'),
+  updateHermesSettings: (data) => apiClient.put('/admin/hermes/settings', data),
+  testHermesConnection: (data) => apiClient.post('/admin/hermes/settings/test', data),
+  regenerateHermesPortalToken: () => apiClient.post('/admin/hermes/settings/regenerate-token'),
+  // 1.3.144: step-by-step chat API (the bubble shows approvals while polling).
+  startHermesChat: (messages) => apiClient.post('/admin/hermes/chat', { messages }),
+  pollHermesChat: (jobId) => apiClient.get(`/admin/hermes/chat/${jobId}`),
+  answerHermesChat: (jobId, data) => apiClient.post(`/admin/hermes/chat/${jobId}/answer`, data),
+  stopHermesChat: (jobId) => apiClient.post(`/admin/hermes/chat/${jobId}/stop`, {}),
+  sendHermesChat: async (messages) => {
+    // Starts a background job and polls until Hermes answered (avoids proxy timeouts).
+    const start = await apiClient.post('/admin/hermes/chat', { messages });
+    const jobId = start.data?.jobId;
+    if (!jobId) return start;
+    const deadline = Date.now() + 11 * 60 * 1000;
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      const poll = await apiClient.get(`/admin/hermes/chat/${jobId}`);
+      if (poll.data?.status !== 'running') return poll;
+    }
+    throw new Error('Orion did not answer in time.');
+  },
+  getAppStoreSettings: () => apiClient.get('/admin/app-store/settings'),
+  updateAppStoreSettings: (data) => apiClient.put('/admin/app-store/settings', data),
+  prepareAppStoreBaseImage: () => apiClient.post('/admin/app-store/settings/prepare-base-image', {}),
+  getAppStoreApps: () => apiClient.get('/admin/app-store/apps'),
+  getAppStoreApp: (id) => apiClient.get(`/admin/app-store/apps/${id}`),
+  discoverAppStoreLogo: (data) => apiClient.post('/admin/app-store/logo/discover', data),
+  createAppStoreApp: (data) => apiClient.post('/admin/app-store/apps', data),
+  updateAppStoreApp: (id, data) => apiClient.put(`/admin/app-store/apps/${id}`, data),
+  setAppStoreAppEnabled: (id, enabled) => apiClient.put(`/admin/app-store/apps/${id}/enabled`, { enabled }),
+  setAppStoreAppVerified: (id, verified) => apiClient.put(`/admin/app-store/apps/${id}/verified`, { verified }),
+  deleteAppStoreApp: (id) => apiClient.delete(`/admin/app-store/apps/${id}`),
+  getAppStoreDeployments: (limit = 50) => apiClient.get(`/admin/app-store/deployments?limit=${encodeURIComponent(limit)}`),
+  getAppStoreDeployment: (id) => apiClient.get(`/admin/app-store/deployments/${id}`),
+  retryAppStoreDeployment: (id) => apiClient.post(`/admin/app-store/deployments/${id}/retry`),
+  // 1.5.30: repair a broken link to the server / restore the deleted catalog entry
+  relinkAppStoreDeployment: (id, data = {}) => apiClient.post(`/admin/app-store/deployments/${id}/relink`, data),
+  restoreAppFromDeployment: (id) => apiClient.post(`/admin/app-store/deployments/${id}/restore-app`),
+  cancelAppStoreDeployment: (id) => apiClient.post(`/admin/app-store/deployments/${id}/cancel`),
+  dismissAppStoreDeployment: (id) => apiClient.delete(`/admin/app-store/deployments/${id}`),
+  deployAppStoreApp: (data) => apiClient.post('/admin/app-store/deploy', data)
+};
+
+
+export const displayApi = {
+  getClusterHealth: (key = '') => apiClient.get('/display/cluster-health', key ? { params: { key } } : undefined)
+};
+
+// 1.5.56: own overview layout (scope "user" = user view, "admin" = administration)
+export const overviewLayoutApi = {
+  get: (scope) => apiClient.get(scope === 'admin' ? '/admin/overview-layout' : '/user/overview-layout'),
+  save: (scope, layout) => apiClient.put(scope === 'admin' ? '/admin/overview-layout' : '/user/overview-layout', layout || { reset: true })
+};
+
+export const userApi = {
+  // 1.3.146: Hermes chat for users an administrator enabled.
+  getHermesChatStatus: () => apiClient.get('/user/hermes/status'),
+  startHermesChat: (messages) => apiClient.post('/user/hermes/chat', { messages }),
+  pollHermesChat: (jobId) => apiClient.get(`/user/hermes/chat/${jobId}`),
+  answerHermesChat: (jobId, data) => apiClient.post(`/user/hermes/chat/${jobId}/answer`, data),
+  stopHermesChat: (jobId) => apiClient.post(`/user/hermes/chat/${jobId}/stop`, {}),
+  getResources: () => apiClient.get('/user/resources'),
+  getResourceMetrics: (timeframe = 'hour') => apiClient.get(`/user/resource-metrics?timeframe=${encodeURIComponent(timeframe)}`),
+  getResourceDetails: (resourceId) => apiClient.get(`/user/resources/${resourceId}`),
+  getPublishingOptions: (resourceId) => apiClient.get(`/user/publishing/options${resourceId ? `?resourceId=${encodeURIComponent(resourceId)}` : ''}`),
+  getPublications: (resourceId) => apiClient.get(`/user/resources/${resourceId}/publications`),
+  createPublication: (resourceId, data) => apiClient.post(`/user/resources/${resourceId}/publications`, data),
+  adoptPublication: (resourceId, pangolinResourceId) => apiClient.post(`/user/resources/${resourceId}/publications/adopt`, { pangolinResourceId }),
+  updatePublication: (resourceId, publicationId, data) => apiClient.put(`/user/resources/${resourceId}/publications/${publicationId}`, data),
+  deletePublication: (resourceId, publicationId) => apiClient.delete(`/user/resources/${resourceId}/publications/${publicationId}`),
+  saveManualPublicPage: (resourceId, url) => apiClient.put(`/user/resources/${resourceId}/public-page`, { url }),
+  removeManualPublicPage: (resourceId) => apiClient.delete(`/user/resources/${resourceId}/public-page`),
+  getManagementPage: (resourceId) => apiClient.get(`/user/resources/${resourceId}/management-page`),
+  saveManagementPage: (resourceId, data) => apiClient.put(`/user/resources/${resourceId}/management-page`, data),
+  removeManagementPage: (resourceId) => apiClient.delete(`/user/resources/${resourceId}/management-page`),
+  // Backward-compatible aliases for callers that still expect the singular API.
+  getPublication: (resourceId) => apiClient.get(`/user/resources/${resourceId}/publication`),
+  savePublication: (resourceId, data) => apiClient.put(`/user/resources/${resourceId}/publication`, data),
+  getContainers: () => apiClient.get('/user/containers'),
+  getContainerDetails: (containerId) => apiClient.get(`/user/containers/${containerId}`),
+  getProfile: () => apiClient.get('/user/profile'),
+  updateProfile: (data) => apiClient.put('/user/profile', data),
+  setServicesView: (view) => apiClient.put('/user/preferences/services-view', { view }),
+  updateAvatar: (avatar) => apiClient.put('/user/avatar', { avatar }),
+  updateEmail: (email) => apiClient.put('/user/email', { email }),
+  deleteAvatar: () => apiClient.delete('/user/avatar'),
+  updateLanguage: (language) => apiClient.put('/user/language', { language }),
+  updateTheme: (theme) => apiClient.put('/user/theme', { theme }),
+  updateNavStyle: (style) => apiClient.put('/user/preferences/nav-style', { style }),
+  updateMotionStyle: (style) => apiClient.put('/user/preferences/motion', { style }),
+  powerAction: (resourceId, action) => apiClient.post(`/user/resources/${resourceId}/power`, { action }),
+  getResourceAutostart: (resourceId) => apiClient.get(`/user/resources/${resourceId}/autostart`),
+  setResourceAutostart: (resourceId, enabled) => apiClient.put(`/user/resources/${resourceId}/autostart`, { enabled }),
+  resizeResource: (resourceId, data) => apiClient.put(`/user/resources/${resourceId}/resize`, data),
+  getResourceShares: (resourceId) => apiClient.get(`/user/resources/${resourceId}/shares`),
+  shareResource: (resourceId, data) => apiClient.post(`/user/resources/${resourceId}/shares`, data),
+  updateResourceShare: (resourceId, shareId, data) => apiClient.put(`/user/resources/${resourceId}/shares/${shareId}`, data),
+  removeResourceShare: (resourceId, shareId) => apiClient.delete(`/user/resources/${resourceId}/shares/${shareId}`),
+  transferResource: (resourceId, data) => apiClient.post(`/user/resources/${resourceId}/transfer`, data),
+  getTasks: (resourceId, limit = 500) => apiClient.get(`/user/resources/${resourceId}/tasks?limit=${encodeURIComponent(limit)}`),
+  getTaskLog: (resourceId, upid) => apiClient.get(`/user/resources/${resourceId}/tasks/${encodeURIComponent(upid)}/log`),
+  getProvisioningLog: (resourceId) => apiClient.get(`/user/resources/${resourceId}/provisioning-log`),
+  saveServiceIp: (resourceId, ip, sshPort = 22) => apiClient.put(`/user/resources/${resourceId}/service-ip`, { ip, sshPort }),
+  openConsole: (resourceId) => apiClient.post(`/user/resources/${resourceId}/console`),
+  sendBootKeys: (resourceId) => apiClient.post(`/user/resources/${resourceId}/boot-keys`, {}),
+  // 1.4.34: remote desktop (RDP via guacd)
+  // 1.4.58: scheduled tasks
+  getScheduledTasks: () => apiClient.get('/user/tasks'),
+  createTask: (data) => apiClient.post('/user/tasks', data),
+  updateTask: (id, data) => apiClient.put(`/user/tasks/${id}`, data),
+  deleteTask: (id) => apiClient.delete(`/user/tasks/${id}`),
+  runTask: (id) => apiClient.post(`/user/tasks/${id}/run`, {}),
+  getTaskRuns: (id) => apiClient.get(`/user/tasks/${id}/runs`),
+  getTaskRun: (runId) => apiClient.get(`/user/task-runs/${runId}`),
+  getTaskTarget: (resourceId) => apiClient.get(`/user/resources/${resourceId}/task-target`, { timeout: 30000 }),
+  // 1.5.67: IPAM
+  getIpamEntries: () => apiClient.get('/user/ipam'),
+  addIpamEntry: (data) => apiClient.post('/user/ipam', data),
+  updateIpamEntry: (id, data) => apiClient.put(`/user/ipam/${id}`, data),
+  deleteIpamEntry: (id) => apiClient.delete(`/user/ipam/${id}`),
+  // 1.5.69: optional features and racks
+  setFeatures: (data) => apiClient.put('/user/preferences/features', data),
+  getRacks: () => apiClient.get('/user/racks'),
+  getRackDevices: () => apiClient.get('/user/racks/devices', { timeout: 30000 }),
+  createRack: (data) => apiClient.post('/user/racks', data),
+  updateRack: (id, data) => apiClient.put(`/user/racks/${id}`, data),
+  deleteRack: (id) => apiClient.delete(`/user/racks/${id}`),
+  getGuestDisk: (resourceId) => apiClient.get(`/user/resources/${resourceId}/guest-disk`, { timeout: 30000 }),
+  getRdpLogin: (resourceId) => apiClient.get(`/user/resources/${resourceId}/rdp-login`),
+  getRdpStatus: (resourceId) => apiClient.get(`/user/resources/${resourceId}/rdp-status`, { timeout: 45000 }),
+  openRdp: (resourceId, payload) => apiClient.post(`/user/resources/${resourceId}/rdp`, payload),
+  // 1.4.198
+  forgetRdp: (resourceId, resume) => apiClient.post(`/user/resources/${resourceId}/rdp/forget`, { resume }),
+  getConsolePrefs: (resourceId) => apiClient.get(`/user/resources/${resourceId}/console-prefs`),
+  saveConsolePrefs: (resourceId, prefs) => apiClient.put(`/user/resources/${resourceId}/console-prefs`, { prefs }),
+  // 1.4.33: file upload into a VM (lands in Downloads)
+  startVmUpload: (resourceId, payload) => apiClient.post(`/user/resources/${resourceId}/vm-uploads`, payload, { headers: fileHeaders() }),
+  uploadVmChunk: (uploadId, seq, blob) => apiClient.put(`/user/vm-uploads/${uploadId}/chunks/${seq}`, blob, { headers: { 'Content-Type': 'application/octet-stream' }, timeout: 120000 }),
+  finishVmUpload: (uploadId) => apiClient.post(`/user/vm-uploads/${uploadId}/finish`, {}, { headers: fileHeaders() }),
+  getVmUpload: (uploadId) => apiClient.get(`/user/vm-uploads/${uploadId}`),
+  cancelVmUpload: (uploadId) => apiClient.delete(`/user/vm-uploads/${uploadId}`),
+  // 1.4.17: VM graphics adapter (VirtIO-GPU = smooth mouse)
+  getVmDisplay: (resourceId) => apiClient.get(`/user/resources/${resourceId}/display`),
+  hardRestartForDisplay: (resourceId) => apiClient.post(`/user/resources/${resourceId}/display/hard-restart`, {}, { timeout: 300000 }),
+  setVmDisplay: (resourceId, vga) => apiClient.put(`/user/resources/${resourceId}/display`, { vga }),
+  // 1.4.6: static network values for self-service VMs
+  getNetworkSetup: (resourceId) => apiClient.get(`/user/resources/${resourceId}/network-setup`),
+  // 1.4.2: console recordings
+  listRecordings: (resourceId = null) => apiClient.get('/user/recordings', { params: resourceId ? { resourceId } : {} }),
+  startRecording: (payload) => apiClient.post('/user/recordings', payload),
+  uploadRecordingChunk: (id, seq, blob) => apiClient.put(`/user/recordings/${id}/chunks/${seq}`, blob, { headers: { 'Content-Type': 'application/octet-stream' }, timeout: 60000 }),
+  heartbeatRecording: (id) => apiClient.post(`/user/recordings/${id}/heartbeat`, {}),
+  finishRecording: (id, durationMs) => apiClient.post(`/user/recordings/${id}/finish`, { durationMs }),
+  deleteRecording: (id) => apiClient.delete(`/user/recordings/${id}`),
+  recordingDownloadUrl: (id) => `${API_URL}/user/recordings/${id}/download`,
+  getConsoleReadiness: (resourceId) => apiClient.get(`/user/resources/${resourceId}/console-readiness`),
+  getCredentials: (resourceId) => apiClient.get(`/user/resources/${resourceId}/credentials`),
+  revealCredential: (resourceId, credId) => apiClient.get(`/user/resources/${resourceId}/credentials/${credId}/reveal`),
+  createCredential: (resourceId, data) => apiClient.post(`/user/resources/${resourceId}/credentials`, data),
+  updateCredential: (resourceId, credId, data) => apiClient.put(`/user/resources/${resourceId}/credentials/${credId}`, data),
+  deleteCredential: (resourceId, credId) => apiClient.delete(`/user/resources/${resourceId}/credentials/${credId}`),
+  getProvisioningOptions: () => apiClient.get('/user/provisioning/options'),
+  createMachine: (data) => apiClient.post('/user/provisioning/create', data),
+  // 1.5.27: full copy of an own container
+  cloneResource: (resourceId, data) => apiClient.post(`/user/resources/${resourceId}/clone`, data),
+  getProvisioningJobs: (limit = 20) => apiClient.get(`/user/provisioning/jobs?limit=${limit}`),
+  getProvisioningJob: (jobId) => apiClient.get(`/user/provisioning/jobs/${jobId}`),
+  deleteMachine: (resourceId) => apiClient.delete(`/user/resources/${resourceId}`),
+  getOwnNetwork: () => apiClient.get('/user/network'),
+  // 1.4.171: SSH public keys
+  getSshKeys: () => apiClient.get('/user/ssh-keys'),
+  addSshKey: (data) => apiClient.post('/user/ssh-keys', data),
+  updateSshKey: (keyId, data) => apiClient.put(`/user/ssh-keys/${keyId}`, data),
+  deleteSshKey: (keyId) => apiClient.delete(`/user/ssh-keys/${keyId}`),
+  getResourceSshKeys: (resourceId) => apiClient.get(`/user/resources/${resourceId}/ssh-keys`),
+  applyResourceSshKey: (resourceId, keyId, data) => apiClient.post(`/user/resources/${resourceId}/ssh-keys/${keyId}`, data, { timeout: 90000 }),
+  updateOwnNetwork: (data) => apiClient.put('/user/network', data),
+  getNotificationPreferences: () => apiClient.get('/user/notifications'),
+  updateNotificationPreferences: (data) => apiClient.put('/user/notifications', data),
+  sendNotificationTestMail: () => apiClient.post('/user/notifications/send-test-mail'),
+  getBackups: () => apiClient.get('/user/backups'),
+  getBackupState: (resourceId) => apiClient.get(`/user/backups/${resourceId}`),
+  createSnapshot: (resourceId) => apiClient.post(`/user/backups/${resourceId}/snapshots`),
+  restoreSnapshot: (resourceId, snapshotName) => apiClient.post(`/user/backups/${resourceId}/snapshots/${encodeURIComponent(snapshotName)}/restore`),
+  deleteSnapshot: (resourceId, snapshotName) => apiClient.delete(`/user/backups/${resourceId}/snapshots/${encodeURIComponent(snapshotName)}`),
+  runBackup: (resourceId) => apiClient.post(`/user/backups/${resourceId}/run`),
+  restoreBackup: (resourceId, volid) => apiClient.post(`/user/backups/${resourceId}/restore`, { volid }),
+  deleteBackup: (resourceId, volid) => apiClient.post(`/user/backups/${resourceId}/delete`, { volid }),
+  saveBackupSchedule: (resourceId, data) => apiClient.put(`/user/backups/${resourceId}/schedule`, data),
+  deleteBackupSchedule: (resourceId) => apiClient.delete(`/user/backups/${resourceId}/schedule`),
+  getAppStoreAvailability: () => apiClient.get('/user/app-store/availability'),
+  getCustomAppClusters: () => apiClient.get('/user/app-store/custom-apps-clusters'),
+  getCustomApp: (id) => apiClient.get(`/user/app-store/custom-apps/${id}`),
+  createCustomApp: (payload) => apiClient.post('/user/app-store/custom-apps', payload),
+  updateCustomApp: (id, payload) => apiClient.put(`/user/app-store/custom-apps/${id}`, payload),
+  getAppStoreCatalog: () => apiClient.get('/user/app-store/catalog'),
+  getAppStoreDeployments: () => apiClient.get('/user/app-store/deployments'),
+  getAppStoreDeployment: (id) => apiClient.get(`/user/app-store/deployments/${id}`),
+  deployAppStoreApp: (data) => apiClient.post('/user/app-store/deploy', data),
+  retryAppStoreDeployment: (id) => apiClient.post(`/user/app-store/deployments/${id}/retry`),
+  cancelAppStoreDeployment: (id) => apiClient.post(`/user/app-store/deployments/${id}/cancel`),
+  dismissAppStoreDeployment: (id) => apiClient.delete(`/user/app-store/deployments/${id}`),
+  checkAppStoreDeploymentUpdates: (id) => apiClient.post(`/user/app-store/deployments/${id}/check-updates`),
+  updateAppStoreDeployment: (id) => apiClient.post(`/user/app-store/deployments/${id}/update`),
+  setAppStoreDeploymentAutoUpdate: (id, enabled) => apiClient.put(`/user/app-store/deployments/${id}/auto-update`, { enabled }),
+  checkAllAppStoreUpdates: () => apiClient.post('/user/app-store/deployments/check-updates'),
+  getAppStoreDeploymentSettings: (id) => apiClient.get(`/user/app-store/deployments/${id}/settings`),
+  saveAppStoreDeploymentSettings: (id, values) => apiClient.put(`/user/app-store/deployments/${id}/settings`, { values }),
+  exportAppStoreConfig: (id) => apiClient.get(`/user/app-store/deployments/${id}/export`),
+  revealAppStoreValue: (id, key) => apiClient.get(`/user/app-store/deployments/${id}/values/${encodeURIComponent(key)}`),
+  refreshAppStoreOutputs: (id) => apiClient.post(`/user/app-store/deployments/${id}/outputs/refresh`),
+  getAppStoreDeploymentLogs: (id, tail = 200) => apiClient.get(`/user/app-store/deployments/${id}/logs?tail=${encodeURIComponent(tail)}`),
+  // File manager (1.3.89). The header tells the backend which URL the
+  // container can use to reach the portal for larger transfers.
+  listAppFiles: (id, path = '', fresh = false) => apiClient.get(`/user/app-store/deployments/${id}/files`, { params: fresh ? { path, fresh: 1 } : { path }, headers: fileHeaders() }),
+  readAppFile: (id, path, tail = 0) => apiClient.get(`/user/app-store/deployments/${id}/files/content`, { params: tail ? { path, tail } : { path }, headers: fileHeaders() }),
+  // 1.5.1: `version` (from reading) makes the backend refuse the save when the file changed meanwhile.
+  saveAppFile: (id, path, content, version = '') => apiClient.put(`/user/app-store/deployments/${id}/files/content`, { path, content, version }, { headers: fileHeaders() }),
+  // 1.5.1: several entries at once. action: delete | move | copy
+  batchAppFiles: (id, action, paths, target = '', overwrite = false) => apiClient.post(`/user/app-store/deployments/${id}/files/batch`, { action, paths, target, overwrite }, { headers: fileHeaders(), timeout: 0 }),
+  // 1.5.1: resumable upload (services/fileTransfer.js drives these).
+  startAppUpload: (id, folder, name, size) => apiClient.post(`/user/app-store/deployments/${id}/files/uploads`, { folder, name, size }, { headers: fileHeaders() }),
+  sendAppUploadChunk: (id, uploadId, offset, blob, options = {}) => apiClient.put(`/user/app-store/deployments/${id}/files/uploads/${uploadId}`, blob, {
+    params: { offset }, headers: { 'Content-Type': 'application/octet-stream' }, timeout: 0, ...options
+  }),
+  finishAppUpload: (id, uploadId) => apiClient.post(`/user/app-store/deployments/${id}/files/uploads/${uploadId}/finish`, {}, { headers: fileHeaders() }),
+  getAppUpload: (id, uploadId) => apiClient.get(`/user/app-store/deployments/${id}/files/uploads/${uploadId}`),
+  cancelAppUpload: (id, uploadId) => apiClient.delete(`/user/app-store/deployments/${id}/files/uploads/${uploadId}`),
+  // 1.5.1: streamed download. The ticket reports problems as a message; its URL is a plain download.
+  createAppDownloadTicket: (id, paths, format = 'tar.gz', inline = false) => apiClient.post(`/user/app-store/deployments/${id}/files/download-ticket`, { paths, format, inline }, { headers: fileHeaders() }),
+  // 1.5.3: recursive search by name below a folder
+  searchAppFiles: (id, path, q) => apiClient.get(`/user/app-store/deployments/${id}/files/search`, { params: { path, q }, headers: fileHeaders(), timeout: 45000 }),
+  appDownloadUrl: (id, ticket) => `${API_URL}/user/app-store/deployments/${id}/files/stream/${ticket}`,
+  uploadAppFile: (id, folder, file, onUploadProgress) => apiClient.post(`/user/app-store/deployments/${id}/files/upload`, file, {
+    params: { folder, name: file.name },
+    headers: { ...fileHeaders(), 'Content-Type': 'application/octet-stream' },
+    onUploadProgress,
+    timeout: 0
+  }),
+  downloadAppFile: (id, path) => apiClient.get(`/user/app-store/deployments/${id}/files/download`, { params: { path }, headers: fileHeaders(), responseType: 'blob', timeout: 0 }),
+  createAppFolder: (id, folder, name) => apiClient.post(`/user/app-store/deployments/${id}/files/folder`, { folder, name }, { headers: fileHeaders() }),
+  renameAppFile: (id, path, name) => apiClient.post(`/user/app-store/deployments/${id}/files/rename`, { path, name }, { headers: fileHeaders() }),
+  deleteAppFile: (id, path) => apiClient.delete(`/user/app-store/deployments/${id}/files`, { params: { path }, headers: fileHeaders() }),
+  restartAppFromFiles: (id) => apiClient.post(`/user/app-store/deployments/${id}/files/restart`, {}, { headers: fileHeaders() })
+};
+
+export const publicApi = {
+  getAnnouncements: () => apiClient.get('/announcements')
+};
+
+/**
+ * 1.5.4: file manager of a server (containers and VMs). Users reach their servers below
+ * /user/resources/:id/files, administrators admin-assigned servers below /admin/....
+ */
+export function serverFilesApi(resourceId, { admin = false } = {}) {
+  const base = `/${admin ? 'admin' : 'user'}/resources/${resourceId}/files`;
+  const headers = fileHeaders();
+  return {
+    list: (path = '', fresh = false) => apiClient.get(base, { params: fresh ? { path, fresh: 1 } : { path }, headers }),
+    read: (path, tail = 0) => apiClient.get(`${base}/content`, { params: tail ? { path, tail } : { path }, headers }),
+    save: (path, content, version = '') => apiClient.put(`${base}/content`, { path, content, version }, { headers }),
+    mkdir: (folder, name) => apiClient.post(`${base}/folder`, { folder, name }, { headers }),
+    rename: (path, name) => apiClient.post(`${base}/rename`, { path, name }, { headers }),
+    batch: (action, paths, target = '', overwrite = false) => apiClient.post(`${base}/batch`, { action, paths, target, overwrite }, { headers, timeout: 0 }),
+    search: (path, q) => apiClient.get(`${base}/search`, { params: { path, q }, headers, timeout: 60000 }),
+    startUpload: (folder, name, size) => apiClient.post(`${base}/uploads`, { folder, name, size }, { headers }),
+    sendChunk: (uploadId, offset, blob, options = {}) => apiClient.put(`${base}/uploads/${uploadId}`, blob, {
+      params: { offset }, headers: { 'Content-Type': 'application/octet-stream' }, timeout: 0, ...options
+    }),
+    finishUpload: (uploadId) => apiClient.post(`${base}/uploads/${uploadId}/finish`, {}, { headers }),
+    getUpload: (uploadId) => apiClient.get(`${base}/uploads/${uploadId}`),
+    cancelUpload: (uploadId) => apiClient.delete(`${base}/uploads/${uploadId}`),
+    ticket: (paths, format = 'tar.gz', inline = false) => apiClient.post(`${base}/download-ticket`, { paths, format, inline }, { headers }),
+    streamUrl: (ticket) => `${API_URL}${base}/stream/${ticket}`
+  };
+}
+
+// 1.5.4: per resource: file manager allowed for its users, and its root folder.
+export const adminFileManagerApi = {
+  get: (resourceId) => apiClient.get(`/admin/resources/${resourceId}/file-manager`),
+  save: (resourceId, payload) => apiClient.put(`/admin/resources/${resourceId}/file-manager`, payload)
+};
+
+// 1.5.9: bug reports ("Fehler melden")
+export const bugReportApi = {
+  config: () => apiClient.get('/user/bug-reports/config'),
+  list: () => apiClient.get('/user/bug-reports'),
+  // One image per request as raw body; the server checks the type by its content.
+  uploadImage: (file, onUploadProgress) => apiClient.post('/user/bug-reports/images', file, {
+    headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(String(file.name || '').slice(0, 120)) },
+    onUploadProgress,
+    timeout: 120000
+  }),
+  create: (payload) => apiClient.post('/user/bug-reports', payload)
+};
+
+export const adminBugReportApi = {
+  list: (status = '') => apiClient.get('/admin/bug-reports', { params: status ? { status } : {} }),
+  get: (id) => apiClient.get(`/admin/bug-reports/${id}`),
+  setStatus: (id, status) => apiClient.patch(`/admin/bug-reports/${id}`, { status }),
+  remove: (id) => apiClient.delete(`/admin/bug-reports/${id}`),
+  settings: () => apiClient.get('/admin/bug-reports/settings'),
+  saveSettings: (payload) => apiClient.put('/admin/bug-reports/settings', payload),
+  imageUrl: (id, imageId) => `/api/admin/bug-reports/${id}/images/${imageId}`
+};
+
+export default apiClient;

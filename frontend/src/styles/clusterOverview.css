@@ -1,0 +1,107 @@
+/* 1.5.97: cluster modules on the overview of "Only for me" (neon kit; portal colours as fallback) */
+.coh-seg { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; height: 10px; width: 100%; }
+.coh-seg i { background: var(--line, var(--portal-border)); }
+.coh-seg i.on { background: var(--neon, var(--portal-primary)); box-shadow: 0 0 6px rgba(197, 255, 58, .35); }
+.coh-seg.is-mid i.on { background: var(--warn, var(--portal-warning)); box-shadow: none; }
+.coh-seg.is-high i.on { background: var(--danger, var(--portal-danger)); box-shadow: none; }
+.coh-seg.is-small { height: 7px; gap: 2px; }
+
+/* Health band */
+.coh-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 24px;
+  border: 1px solid var(--line, var(--portal-border));
+  border-left: 3px solid var(--neon, var(--portal-success));
+  background: var(--panel, var(--portal-surface-strong));
+  min-width: 0;
+}
+.coh-band.is-warning { border-left-color: var(--warn, var(--portal-warning)); }
+.coh-band.is-danger { border-left-color: var(--danger, var(--portal-danger)); }
+.coh-eyebrow { margin: 0 0 6px; font-family: var(--font-mono, monospace); font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--neon, var(--portal-primary)); }
+.coh-band.is-warning .coh-eyebrow { color: var(--warn, var(--portal-warning)); }
+.coh-band.is-danger .coh-eyebrow { color: var(--danger, var(--portal-danger)); }
+.coh-band h2 { margin: 0; font-family: var(--font-display, inherit); font-size: 1.55rem; text-transform: uppercase; letter-spacing: .03em; color: var(--heading, var(--portal-heading)); }
+.coh-sub { margin: 6px 0 0; color: var(--muted, var(--portal-text-soft)); }
+.coh-issues { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.coh-issues li { position: relative; padding-left: 14px; font-size: .86rem; color: var(--text, var(--portal-text)); }
+.coh-issues li::before { content: ''; position: absolute; left: 0; top: .45em; width: 7px; height: 7px; background: var(--warn, var(--portal-warning)); }
+.coh-issues li.is-danger::before { background: var(--danger, var(--portal-danger)); }
+.coh-issues li.is-more::before { background: var(--line, var(--portal-border)); }
+.coh-band-facts { margin: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(110px, auto); gap: 0; }
+.coh-band-facts > div { position: relative; display: grid; gap: 2px; padding: 4px 22px; border-left: 1px solid var(--line, var(--portal-border)); min-width: 0; }
+.coh-band-facts dt { font-family: var(--font-mono, monospace); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted, var(--portal-text-soft)); }
+.coh-band-facts dd { margin: 0; font-family: var(--font-display, inherit); font-size: 1.45rem; font-weight: 700; color: var(--heading, var(--portal-heading)); white-space: nowrap; }
+.coh-band-facts small { color: var(--muted, var(--portal-text-soft)); font-size: .76rem; white-space: nowrap; }
+.coh-band-facts .is-link:hover dd { text-decoration: underline; }
+.coh-cover { position: absolute; inset: 0; border: 0; background: transparent; cursor: pointer; }
+.coh-cover:focus-visible { outline: 1px solid var(--neon, var(--portal-primary)); }
+dd.is-ok, .coh-facts dd.is-ok { color: var(--neon, var(--portal-success)); }
+dd.is-warning { color: var(--warn, var(--portal-warning)) !important; }
+dd.is-danger { color: var(--danger, var(--portal-danger)) !important; }
+
+/* Meter tiles */
+.coh-tile { display: grid; align-content: space-between; gap: 10px; }
+.coh-tile .stat-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Panels */
+.coh-badge { display: inline-flex; align-items: center; padding: 4px 10px; font-family: var(--font-mono, monospace); font-size: 11px; letter-spacing: .12em; border: 1px solid currentColor; color: var(--neon, var(--portal-success)); white-space: nowrap; }
+.coh-badge.is-warning { color: var(--warn, var(--portal-warning)); }
+.coh-badge.is-danger { color: var(--danger, var(--portal-danger)); }
+.coh-ceph-cluster { display: grid; gap: 16px; min-width: 0; }
+.coh-ceph-cluster + .coh-ceph-cluster { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line, var(--portal-border)); }
+.coh-ceph-cluster h4 { margin: 0; color: var(--heading, var(--portal-heading)); }
+.coh-facts { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; }
+.coh-facts > div { display: grid; gap: 2px; min-width: 0; }
+.coh-facts dt { font-family: var(--font-mono, monospace); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted, var(--portal-text-soft)); }
+.coh-facts dd { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--heading, var(--portal-heading)); }
+.coh-facts small { color: var(--muted, var(--portal-text-soft)); font-size: .76rem; overflow-wrap: anywhere; }
+.coh-row-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: .8rem; color: var(--muted, var(--portal-text-soft)); }
+.coh-row-head strong { color: var(--heading, var(--portal-heading)); font-weight: 700; white-space: nowrap; }
+.coh-row-head span strong { margin-right: 4px; }
+.coh-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.coh-checks li { display: flex; gap: 10px; align-items: baseline; font-size: .82rem; color: var(--text, var(--portal-text)); padding-left: 10px; border-left: 2px solid var(--warn, var(--portal-warning)); }
+.coh-checks li.is-danger { border-left-color: var(--danger, var(--portal-danger)); }
+.coh-checks b { font-family: var(--font-mono, monospace); font-size: .74rem; color: var(--warn, var(--portal-warning)); }
+.coh-checks li.is-danger b { color: var(--danger, var(--portal-danger)); }
+.coh-calm { margin: 0; color: var(--muted, var(--portal-text-soft)); font-size: .84rem; }
+
+.coh-node-list { display: grid; min-width: 0; }
+.coh-node-row { display: grid; grid-template-columns: minmax(90px, 1.1fr) repeat(3, minmax(70px, 1fr)) minmax(80px, .8fr); gap: 14px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line, var(--portal-border)); min-width: 0; }
+.coh-node-row.is-head { border-top: 0; padding-top: 0; font-family: var(--font-mono, monospace); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted, var(--portal-text-soft)); }
+.coh-node-row.is-offline { opacity: .65; }
+.coh-node-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.coh-node-name strong { color: var(--heading, var(--portal-heading)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coh-node-name small { color: var(--muted, var(--portal-text-soft)); font-size: .72rem; }
+.coh-node-name i { flex: none; width: 8px; height: 8px; background: var(--neon, var(--portal-success)); box-shadow: 0 0 6px rgba(197, 255, 58, .5); }
+.coh-node-name i.off { background: var(--danger, var(--portal-danger)); box-shadow: none; }
+.coh-node-meter { display: grid; gap: 4px; min-width: 0; }
+.coh-node-meter em { font-style: normal; font-size: .74rem; color: var(--text, var(--portal-text)); font-variant-numeric: tabular-nums; }
+.coh-node-up { display: grid; gap: 2px; font-size: .8rem; color: var(--text, var(--portal-text)); white-space: nowrap; }
+.coh-node-up small { color: var(--muted, var(--portal-text-soft)); font-size: .72rem; }
+
+.coh-storage-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px 28px; min-width: 0; }
+.coh-storage-row { min-width: 0; }
+.coh-storage-row .coh-row-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 1100px) {
+  .coh-band { grid-template-columns: 1fr; }
+  .coh-band-facts { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 0; }
+  .coh-band-facts > div:nth-child(odd) { border-left: 0; padding-left: 0; }
+}
+@media (max-width: 640px) {
+  .coh-band { padding: 18px; }
+  .coh-node-row { grid-template-columns: minmax(80px, 1fr) repeat(2, minmax(60px, 1fr)); }
+  .coh-node-row > :nth-child(4), .coh-node-row > :nth-child(5) { display: none; }
+  .coh-facts { grid-template-columns: 1fr 1fr; }
+}
+
+/* 1.5.98: panels fill their grid cell, so Ceph and Nodes side by side end at the same height */
+.ov-content > .section-card.coh-ceph,
+.ov-content > .section-card.coh-nodes,
+.ov-content > .section-card.coh-storage { display: flex; flex-direction: column; }
+.ov-content > .section-card.coh-ceph > .section-card-content,
+.ov-content > .section-card.coh-nodes > .section-card-content,
+.ov-content > .section-card.coh-storage > .section-card-content { flex: 1; }

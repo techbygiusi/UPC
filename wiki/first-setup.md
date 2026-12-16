@@ -1,0 +1,39 @@
+# First setup
+
+On the first start UPC shows a setup assistant at `/setup`. It runs once; afterwards the page is locked.
+
+## Steps
+
+1. **Usage**: choose how you use UPC.
+   - **Only for me** (single user): a clean cockpit for your own Proxmox. Everything about users, groups and sharing is hidden.
+   - **Share with friends** (multi user): invite friends and give them servers, containers, VMs and apps, with users, groups, self-service and access rights.
+   You can switch later under *Admin › Settings*, nothing is lost.
+2. **Administrator**: create the first account (e-mail and password). It manages clusters, users and every server.
+3. **Proxmox**: connect the Proxmox API with an API token. A single node works as well as a whole cluster. *Test* checks the connection; *Next* only continues once it works.
+4. **Email**: SMTP details for invitations, password reset links and alerts. *Test* signs in at the mail server; *Next* only continues once it works.
+5. **Finish**: check your entries and finish. You are signed in right away.
+
+If the setup was interrupted, open `/setup` again and sign in with the administrator you already created to continue.
+
+## Create a Proxmox API token
+
+In the Proxmox web interface:
+
+1. *Datacenter › Permissions › API Tokens › Add*.
+2. User `root@pam`, Token ID e.g. `upc`. Untick **Privilege Separation** so the token gets the rights of the user.
+3. Copy the Token ID and the Secret right away, Proxmox shows the secret only once.
+4. Enter both in UPC as `root@pam!upc=<secret>`.
+
+Or in the shell of a node:
+
+```bash
+pveum user token add root@pam upc --privsep 0
+```
+
+Prefer fewer rights? Create your own user under *Permissions › Users* and give it the role `PVEVMAdmin` or `Administrator` on `/`. A read-only token works too, but then UPC cannot start, stop or create servers.
+
+In a cluster the address of any node is enough; UPC finds the other nodes itself.
+
+## SMTP
+
+Your mail provider lists the details under *SMTP*, *outgoing mail* or *mail client setup*. Port `587` with STARTTLS is the usual choice, `465` uses SSL. The user is mostly the full e-mail address of the mailbox.

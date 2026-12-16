@@ -1,0 +1,641 @@
+// 1.5.96: patch management for Proxmox nodes and Linux VMs.
+//
+// Nodes: the package list comes from the Proxmox API (POST/GET /nodes/<node>/apt/update);
+// installing runs the fixed action "node_patch" of the Hosting Portal agent on that node
+// (agent 1.5.0+, nothing else can be run that way). A node restart goes through the API;
+// per cluster only one node restarts at a time, and only while all other nodes are online.
+// VMs: everything runs through the QEMU guest agent (apt or dnf); restart through the API.
+// A check runs once a day for every target; results are kept in the table patch_targets.
+const { run, get, all } = require('../config/database');
+const { decrypt } = require('./cryptoService');
+const proxmox = require('./proxmoxService');
+const nodeAgent = require('./buddyConnectorService');
+const vuln = require('./vulnService');
+
+const NODE_PATCH_MIN_AGENT = '1.5.0';
+const INSTALL_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+const NODE_BACK_TIMEOUT_MS = 20 * 60 * 1000;
+const KERNEL_PACKAGE = /^(proxmox-kernel|pve-kernel|linux-image|kernel(-core)?$|kernel-[0-9]|systemd$|libc6$|glibc$)/;
+
+let schemaReady = null;
+function ensureSchema() {
+  if (!schemaReady) {
+    schemaReady = run(`CREATE TABLE IF NOT EXISTS patch_targets (
+      target_key TEXT PRIMARY KEY,
+      kind TEXT NOT NULL,
+      cluster_id INTEGER NOT NULL,
+      node TEXT NOT NULL,
+      vmid INTEGER,
+      name TEXT,
+      state TEXT NOT NULL DEFAULT 'unknown',
+      manager TEXT,
+      updates_json TEXT,
+      reboot_required INTEGER NOT NULL DEFAULT 0,
+      message TEXT,
+      action TEXT,
+      action_log TEXT,
+      checked_at DATETIME,
+      installed_at DATETIME,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`).then(async () => {
+      // 1.5.100: vulnerabilities of the pending updates
+      for (const column of ['os_json TEXT', 'vulns_json TEXT', 'vuln_max REAL', 'vuln_count INTEGER', 'vuln_state TEXT', 'vuln_checked_at DATETIME', 'security_reboot_max REAL']) {
+        // eslint-disable-next-line no-await-in-loop
+        await run(`ALTER TABLE patch_targets ADD COLUMN ${column}`).catch(() => {});
+      }
+    }).catch((error) => { schemaReady = null; throw error; });
+  }
+  return schemaReady;
+}
+
+const targetKey = (kind, clusterId, node, vmid) => (kind === 'node' ? `node:${clusterId}:${node}` : `vm:${clusterId}:${vmid}`);
+const httpError = (message, status = 400) => Object.assign(new Error(message), { status, statusCode: status });
+const running = new Map(); // target_key -> action
+const rebootingClusters = new Map(); // cluster id -> node
+
+async function clusters() {
+  return all('SELECT id, name, url, api_token FROM proxmox_clusters ORDER BY name');
+}
+
+async function clusterById(id) {
+  const row = await get('SELECT id, name, url, api_token FROM proxmox_clusters WHERE id = ?', [Number(id)]);
+  if (!row) throw httpError('Cluster not found.', 404);
+  return { ...row, token: decrypt(row.api_token) };
+}
+
+async function save(key, fields) {
+  await ensureSchema();
+  const columns = Object.keys(fields);
+  const existing = await get('SELECT target_key FROM patch_targets WHERE target_key = ?', [key]);
+  if (existing) {
+    await run(`UPDATE patch_targets SET ${columns.map((column) => `${column} = ?`).join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE target_key = ?`, [...columns.map((column) => fields[column]), key]);
+  } else {
+    await run(`INSERT INTO patch_targets (target_key, ${columns.join(', ')}) VALUES (?, ${columns.map(() => '?').join(', ')})`, [key, ...columns.map((column) => fields[column])]);
+  }
+}
+
+function needsReboot(updates) {
+  return updates.some((item) => KERNEL_PACKAGE.test(String(item.name || '')));
+}
+
+/* ---------------------------------------------------------------- nodes */
+
+async function apiClient(cluster, timeoutMs) {
+  return proxmox.createProxmoxClient(cluster.url, cluster.token, timeoutMs);
+}
+
+async function checkNode(cluster, node) {
+  const key = targetKey('node', cluster.id, node);
+  const client = await apiClient(cluster, 120000);
+  try {
+    // Refresh the package index first (a task on the node), then read the list.
+    const refresh = await client.post(`/api2/json/nodes/${encodeURIComponent(node)}/apt/update`, {});
+    if (refresh.status < 300 && refresh.data?.data) {
+      await proxmox.waitForProxmoxTask(client, node, refresh.data.data, 300000).catch(() => {});
+    }
+    const response = await client.get(`/api2/json/nodes/${encodeURIComponent(node)}/apt/update`);
+    if (response.status >= 300) throw new Error(response.data?.message || `HTTP ${response.status}`);
+    const updates = (response.data?.data || []).map((item) => ({
+      name: String(item.Package || item.package || ''),
+      from: String(item.OldVersion || ''),
+      to: String(item.Version || ''),
+      title: String(item.Title || item.Description || '').slice(0, 200)
+    })).filter((item) => item.name);
+    const previous = await get('SELECT reboot_required, installed_at FROM patch_targets WHERE target_key = ?', [key]).catch(() => null);
+    const reboot = Number(previous?.reboot_required || 0) === 1 && !(await nodeRestartedSince(cluster, node, previous?.installed_at));
+    const version = await client.get(`/api2/json/nodes/${encodeURIComponent(node)}/version`).catch(() => null);
+    const os = vuln.pveOs(version?.data?.data?.version || version?.data?.data?.release);
+    await save(key, { kind: 'node', cluster_id: cluster.id, node, name: node, state: updates.length ? 'updates' : 'current', manager: 'apt',
+      os_json: os ? JSON.stringify(os) : null, updates_json: JSON.stringify(updates), reboot_required: reboot ? 1 : 0, checked_at: new Date().toISOString(),
+      message: refresh.status === 403 ? 'The package lists could not be refreshed (the API token needs Sys.Modify on /nodes); the list may be old.' : null });
+    await scanTarget(key);
+  } catch (error) {
+    const denied = /permission|403/i.test(String(error.message));
+    await save(key, { kind: 'node', cluster_id: cluster.id, node, name: node, state: 'error',
+      message: denied ? 'The API token needs the privilege Sys.Audit on /nodes to read the updates.' : String(error.message || error).slice(0, 300),
+      checked_at: new Date().toISOString() });
+  }
+}
+
+async function nodeUptime(cluster, node) {
+  const client = await apiClient(cluster, 15000);
+  const response = await client.get(`/api2/json/nodes/${encodeURIComponent(node)}/status`).catch(() => null);
+  if (!response || response.status >= 300) return null;
+  return Number(response.data?.data?.uptime || 0);
+}
+
+async function nodeRestartedSince(cluster, node, since) {
+  if (!since) return false;
+  const uptime = await nodeUptime(cluster, node);
+  if (!uptime) return false;
+  return Date.now() - uptime * 1000 > new Date(since).getTime();
+}
+
+async function nodeAgentReady(clusterId, node) {
+  const support = await nodeAgent.taskSupport(clusterId, node).catch(() => ({ ok: false, reason: 'unknown' }));
+  if (!support.ok) return { ok: false, reason: support.reason };
+  return nodeAgent.supportsNodePatch(clusterId, node) ? { ok: true } : { ok: false, reason: 'too-old' };
+}
+
+async function installNode(cluster, node) {
+  const key = targetKey('node', cluster.id, node);
+  const ready = await nodeAgentReady(cluster.id, node);
+  if (!ready.ok) {
+    throw httpError(ready.reason === 'too-old'
+      ? `The Hosting Portal agent on ${node} must be updated to ${NODE_PATCH_MIN_AGENT} (Clusters, Hosting Portal agent, Update).`
+      : `The Hosting Portal agent on ${node} is not installed or offline. Updates of nodes are installed through it.`, 409);
+  }
+  const before = await get('SELECT updates_json FROM patch_targets WHERE target_key = ?', [key]);
+  let updates = [];
+  try { updates = JSON.parse(before?.updates_json || '[]'); } catch (_) { updates = []; }
+  const result = await nodeAgent.runNodePatch({ clusterId: cluster.id, node, timeoutMs: INSTALL_TIMEOUT_MS });
+  const output = `${result.stdout || ''}${result.stderr ? `\n${result.stderr}` : ''}`.trim();
+  if (result.exitCode !== 0) {
+    await save(key, { state: 'error', message: `Installation failed (exit code ${result.exitCode}).`, action_log: output.slice(-20000) });
+    throw httpError(`Installing the updates on ${node} failed. See the log.`, 502);
+  }
+  const reboot = /PM_REBOOT=1/.test(output) || needsReboot(updates);
+  const security = await get('SELECT vuln_max FROM patch_targets WHERE target_key = ?', [key]).catch(() => null);
+  await save(key, { state: 'current', updates_json: '[]', reboot_required: reboot ? 1 : 0, message: null, action_log: output.slice(-20000), installed_at: new Date().toISOString(),
+    vulns_json: '[]', vuln_count: 0, vuln_max: null, security_reboot_max: reboot && security?.vuln_max !== null && security?.vuln_max !== undefined ? security.vuln_max : null });
+  checkNode(cluster, node).catch(() => {});
+  return { rebootRequired: reboot };
+}
+
+async function rebootNode(cluster, node) {
+  const key = targetKey('node', cluster.id, node);
+  const busy = rebootingClusters.get(Number(cluster.id));
+  if (busy) throw httpError(`Node ${busy} of this cluster is restarting right now. Only one node restarts at a time.`, 409);
+  const nodes = await proxmox.getClusterNodes(cluster.url, cluster.token);
+  const offline = nodes.filter((item) => item.node !== node && item.status !== 'online');
+  if (offline.length) throw httpError(`Node ${offline.map((item) => item.node).join(', ')} is not online. Restart ${node} only when all other nodes are online.`, 409);
+  const client = await apiClient(cluster, 30000);
+  const response = await client.post(`/api2/json/nodes/${encodeURIComponent(node)}/status`, { command: 'reboot' });
+  if (response.status >= 300) throw httpError(response.data?.message || 'The node could not be restarted.', 502);
+  rebootingClusters.set(Number(cluster.id), node);
+  await save(key, { action: 'rebooting', message: 'Restarting' });
+  // Watch in the background until the node is back; only then may the next node restart.
+  (async () => {
+    const started = Date.now();
+    await new Promise((resolve) => setTimeout(resolve, 60000));
+    while (Date.now() - started < NODE_BACK_TIMEOUT_MS) {
+      // eslint-disable-next-line no-await-in-loop
+      const uptime = await nodeUptime(cluster, node).catch(() => null);
+      if (uptime && uptime < (Date.now() - started) / 1000 + 60) break;
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise((resolve) => setTimeout(resolve, 15000));
+    }
+    rebootingClusters.delete(Number(cluster.id));
+    await save(key, { action: null, reboot_required: 0, message: null }).catch(() => {});
+    checkNode(cluster, node).catch(() => {});
+  })().catch(() => rebootingClusters.delete(Number(cluster.id)));
+  return { ok: true };
+}
+
+/* ---------------------------------------------------------------- VMs */
+
+const VM_CHECK = [
+  'if command -v apt-get >/dev/null 2>&1; then',
+  '  export DEBIAN_FRONTEND=noninteractive; echo PM_MANAGER=apt',
+  '  apt-get update -qq >/dev/null 2>&1 || echo PM_WARN=update-failed',
+  "  apt list --upgradable 2>/dev/null | sed -n 's#^\\([^/]*\\)/[^ ]* \\([^ ]*\\) [^ ]* \\[upgradable from: \\([^]]*\\)\\]#PM_PKG \\1 \\3 \\2#p'",
+  // 1.5.100: source package of each pending package (vulnerability data is kept per source package)
+  "  apt list --upgradable 2>/dev/null | sed -n 's#^\\([^/]*\\)/.*#\\1#p' | xargs -r dpkg-query -W -f='PM_SRC ${Package} ${source:Package}\\n' 2>/dev/null",
+  'elif command -v dnf >/dev/null 2>&1; then',
+  '  echo PM_MANAGER=dnf',
+  "  dnf -q check-update 2>/dev/null | awk 'NF==3 && $1 ~ /\\./ {print \"PM_PKG\", $1, \"-\", $2}'",
+  '  if command -v needs-restarting >/dev/null 2>&1; then needs-restarting -r >/dev/null 2>&1 || echo PM_REBOOT=1; fi',
+  'else echo PM_MANAGER=none; fi',
+  '[ -f /var/run/reboot-required ] && echo PM_REBOOT=1',
+  '[ -r /etc/os-release ] && . /etc/os-release && echo "PM_OS ${ID:-unknown} ${VERSION_ID:-0}"',
+  'exit 0'
+].join('\n');
+
+const VM_INSTALL = [
+  'if command -v apt-get >/dev/null 2>&1; then',
+  '  export DEBIAN_FRONTEND=noninteractive',
+  '  apt-get update -q && apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade && apt-get -y -q autoremove; code=$?',
+  'elif command -v dnf >/dev/null 2>&1; then',
+  '  dnf -y upgrade; code=$?',
+  '  if command -v needs-restarting >/dev/null 2>&1; then needs-restarting -r >/dev/null 2>&1 || echo PM_REBOOT=1; fi',
+  'else echo "No supported package manager (apt or dnf)."; code=2; fi',
+  '[ -f /var/run/reboot-required ] && echo PM_REBOOT=1',
+  'exit $code'
+].join('\n');
+
+function parseVmCheck(output) {
+  const manager = (output.match(/PM_MANAGER=(\w+)/) || [])[1] || 'none';
+  const updates = output.split('\n').filter((line) => line.startsWith('PM_PKG ')).map((line) => {
+    const [, name, from, to] = line.trim().split(/\s+/);
+    return { name: String(name || '').replace(/\.(x86_64|noarch|aarch64|i686)$/, ''), from: from === '-' ? '' : String(from || ''), to: String(to || ''), title: '' };
+  }).filter((item) => item.name);
+  const sources = new Map(output.split('\n').filter((line) => line.startsWith('PM_SRC ')).map((line) => line.trim().split(/\s+/).slice(1, 3)));
+  updates.forEach((item) => { if (sources.get(item.name) && sources.get(item.name) !== item.name) item.src = sources.get(item.name); });
+  const osLine = (output.match(/^PM_OS (\S+) (\S+)/m) || []);
+  const os = osLine[1] ? { id: osLine[1].replace(/"/g, ''), version: osLine[2].replace(/"/g, '') } : null;
+  return { manager, updates, os, reboot: /PM_REBOOT=1/.test(output), warn: /PM_WARN=update-failed/.test(output) };
+}
+
+const isWindows = (guest) => /^(win|w2k)/i.test(String(guest.ostype || '')) || /windows/i.test(String(guest.name || '') + String(guest.tags || ''));
+
+async function checkVm(cluster, guest) {
+  const key = targetKey('vm', cluster.id, guest.node, guest.vmid);
+  const base = { kind: 'vm', cluster_id: cluster.id, node: guest.node, vmid: Number(guest.vmid), name: guest.name, checked_at: new Date().toISOString() };
+  if (guest.status !== 'running') {
+    await save(key, { ...base, state: 'stopped', message: 'The VM is not running.' });
+    return;
+  }
+  try {
+    // Windows is not handled here (Windows Update); such VMs are left out of the list.
+    const os = await proxmox.vmAgentOsInfo(cluster.url, cluster.token, guest.node, guest.vmid).catch(() => null);
+    if (os && (os.id === 'mswindows' || /windows/i.test(String(os.name || '')))) {
+      await save(key, { ...base, state: 'windows', updates_json: '[]', message: null });
+      return;
+    }
+    const result = await proxmox.vmAgentExec(cluster.url, cluster.token, guest.node, guest.vmid, ['/bin/sh', '-c', VM_CHECK], { timeoutMs: 10 * 60 * 1000 });
+    const parsed = parseVmCheck(`${result.out}\n${result.err}`);
+    if (parsed.manager === 'none') {
+      await save(key, { ...base, state: 'unsupported', manager: null, updates_json: '[]', message: 'No supported package manager (apt or dnf).' });
+      return;
+    }
+    // A restart found earlier stays required until the VM was really restarted (dnf without
+    // needs-restarting, or a kernel update the check cannot see).
+    const previous = await get('SELECT reboot_required, installed_at FROM patch_targets WHERE target_key = ?', [key]).catch(() => null);
+    const uptime = Number(guest.uptime || 0);
+    const restartedSince = uptime > 0 && previous?.installed_at && Date.now() - uptime * 1000 > new Date(previous.installed_at).getTime();
+    const keepReboot = Number(previous?.reboot_required || 0) === 1 && !restartedSince;
+    await save(key, { ...base, state: parsed.updates.length ? 'updates' : 'current', manager: parsed.manager, updates_json: JSON.stringify(parsed.updates), os_json: parsed.os ? JSON.stringify(parsed.os) : null,
+      reboot_required: parsed.reboot || keepReboot ? 1 : 0, message: parsed.warn ? 'The package lists could not be refreshed; the list may be old.' : null });
+    await scanTarget(key);
+  } catch (error) {
+    const agentMissing = /agent|QEMU guest agent|not running/i.test(String(error.message));
+    await save(key, { ...base, state: 'error', message: agentMissing ? 'The QEMU guest agent does not answer. Install and start qemu-guest-agent in the VM.' : String(error.message || error).slice(0, 300) });
+  }
+}
+
+async function findGuest(cluster, vmid) {
+  const guests = await proxmox.getClusterResources(cluster.url, cluster.token);
+  const guest = guests.find((item) => Number(item.vmid) === Number(vmid) && item.type === 'qemu');
+  if (!guest) throw httpError('VM not found.', 404);
+  return guest;
+}
+
+async function installVm(cluster, vmid) {
+  const guest = await findGuest(cluster, vmid);
+  const key = targetKey('vm', cluster.id, guest.node, guest.vmid);
+  if (guest.status !== 'running') throw httpError('The VM is not running.', 409);
+  const before = await get('SELECT updates_json FROM patch_targets WHERE target_key = ?', [key]);
+  let updates = [];
+  try { updates = JSON.parse(before?.updates_json || '[]'); } catch (_) { updates = []; }
+  const result = await proxmox.vmAgentExec(cluster.url, cluster.token, guest.node, guest.vmid, ['/bin/sh', '-c', VM_INSTALL], { timeoutMs: INSTALL_TIMEOUT_MS });
+  const output = `${result.out || ''}${result.err ? `\n${result.err}` : ''}`.trim();
+  if (result.exitcode !== 0) {
+    await save(key, { state: 'error', message: `Installation failed (exit code ${result.exitcode}).`, action_log: output.slice(-20000) });
+    throw httpError(`Installing the updates in ${guest.name} failed. See the log.`, 502);
+  }
+  const reboot = /PM_REBOOT=1/.test(output) || needsReboot(updates);
+  const security = await get('SELECT vuln_max FROM patch_targets WHERE target_key = ?', [key]).catch(() => null);
+  await save(key, { state: 'current', updates_json: '[]', reboot_required: reboot ? 1 : 0, message: null, action_log: output.slice(-20000), installed_at: new Date().toISOString(),
+    vulns_json: '[]', vuln_count: 0, vuln_max: null, security_reboot_max: reboot && security?.vuln_max !== null && security?.vuln_max !== undefined ? security.vuln_max : null });
+  checkVm(cluster, guest).catch(() => {});
+  return { rebootRequired: reboot };
+}
+
+async function rebootVm(cluster, vmid) {
+  const guest = await findGuest(cluster, vmid);
+  const key = targetKey('vm', cluster.id, guest.node, guest.vmid);
+  await proxmox.powerAction(cluster.url, cluster.token, guest.node, 'qemu', guest.vmid, 'reboot');
+  await save(key, { reboot_required: 0, message: null });
+  setTimeout(() => checkVm(cluster, { ...guest, status: 'running' }).catch(() => {}), 120000).unref?.();
+  return { ok: true };
+}
+
+/* ---------------------------------------------------------------- overview and actions */
+
+// 1.5.97: in "Share with friends" the VMs belong to the users; the administrator patches only the nodes.
+async function nodesOnly() {
+  const row = await get("SELECT value FROM settings WHERE key = 'portal_mode'").catch(() => null);
+  return String(row?.value || '') !== 'personal';
+}
+
+async function discover() {
+  const skipVms = await nodesOnly();
+  const list = [];
+  for (const row of await clusters()) {
+    const cluster = { ...row, token: decrypt(row.api_token) };
+    let nodes = [];
+    let guests = [];
+    try { nodes = await proxmox.getClusterNodes(cluster.url, cluster.token); } catch (_) { nodes = []; }
+    try { guests = await proxmox.getClusterResources(cluster.url, cluster.token); } catch (_) { guests = []; }
+    list.push({ cluster, nodes, vms: skipVms ? [] : guests.filter((item) => item.type === 'qemu' && Number(item.template || 0) !== 1 && !isWindows(item)) });
+  }
+  return list;
+}
+
+async function checkAll() {
+  await ensureSchema();
+  for (const { cluster, nodes, vms } of await discover()) {
+    for (const node of nodes) {
+      if (node.status !== 'online') continue;
+      // eslint-disable-next-line no-await-in-loop
+      if (!running.has(targetKey('node', cluster.id, node.node))) await checkNode(cluster, node.node);
+    }
+    for (const guest of vms) {
+      // eslint-disable-next-line no-await-in-loop
+      if (!running.has(targetKey('vm', cluster.id, guest.node, guest.vmid))) await checkVm(cluster, guest);
+    }
+  }
+  await run("INSERT INTO settings (key, value, created_at, updated_at) VALUES ('patch_last_check', ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP", [new Date().toISOString()]);
+  await afterCheck().catch((error) => console.warn('[patches] security follow-up:', error.message));
+}
+
+let checkAllRunning = null;
+function startCheckAll() {
+  if (!checkAllRunning) checkAllRunning = checkAll().catch((error) => console.warn('[patches] check failed:', error.message)).finally(() => { checkAllRunning = null; });
+  return checkAllRunning;
+}
+
+async function overview() {
+  await ensureSchema();
+  const rows = await all('SELECT * FROM patch_targets ORDER BY kind DESC, cluster_id, node, vmid');
+  const known = new Map(rows.map((row) => [row.target_key, row]));
+  const clusterRows = await clusters();
+  const names = new Map(clusterRows.map((row) => [Number(row.id), row.name]));
+  const result = [];
+  for (const { cluster, nodes, vms } of await discover()) {
+    const agentStates = await nodeAgent.statusAll(cluster.id, nodes.map((item) => item.node)).catch(() => ({}));
+    nodes.forEach((node) => {
+      const key = targetKey('node', cluster.id, node.node);
+      result.push(present(known.get(key), { key, kind: 'node', clusterId: cluster.id, clusterName: cluster.name, node: node.node, name: node.node, online: node.status === 'online',
+        agent: agentStateFor(agentStates, cluster.id, node.node) }));
+      known.delete(key);
+    });
+    vms.forEach((guest) => {
+      const key = targetKey('vm', cluster.id, guest.node, guest.vmid);
+      if (known.get(key)?.state === 'windows') return;
+      result.push(present(known.get(key), { key, kind: 'vm', clusterId: cluster.id, clusterName: cluster.name, node: guest.node, vmid: Number(guest.vmid), name: guest.name, online: guest.status === 'running' }));
+      known.delete(key);
+    });
+  }
+  const last = await get("SELECT value FROM settings WHERE key = 'patch_last_check'").catch(() => null);
+  return {
+    targets: result,
+    lastCheck: last?.value || null,
+    schedule: { time: scheduleTime().label, zone: scheduleZone() },
+    checking: !!checkAllRunning,
+    rebooting: Object.fromEntries([...rebootingClusters.entries()].map(([id, node]) => [id, node])),
+    clusterNames: Object.fromEntries(names),
+    nodesOnly: await nodesOnly(),
+    security: { ...(await securitySettings()), online: vuln.enabled(), autoAllowed: process.env.PATCH_AUTO_INSTALL !== '0' }
+  };
+}
+
+function agentStateFor(states, clusterId, node) {
+  const ready = nodeAgent.supportsNodePatch(clusterId, node);
+  const entry = (states?.nodes || []).find((item) => String(item.node).toLowerCase() === String(node).toLowerCase());
+  if (ready) return 'ready';
+  if (entry?.connected) return 'too-old';
+  return entry?.registered ? 'offline' : 'missing';
+}
+
+function present(row, base) {
+  let updates = [];
+  try { updates = JSON.parse(row?.updates_json || '[]'); } catch (_) { updates = []; }
+  return {
+    ...base,
+    state: row?.state || 'unknown',
+    manager: row?.manager || null,
+    updates,
+    rebootRequired: Number(row?.reboot_required || 0) === 1,
+    message: row?.message || null,
+    action: running.get(base.key) || row?.action || null,
+    log: row?.action_log || '',
+    checkedAt: row?.checked_at || null,
+    installedAt: row?.installed_at || null,
+    os: parseJson(row?.os_json, null),
+    vulns: parseJson(row?.vulns_json, []),
+    vulnMax: row?.vuln_max ?? null,
+    vulnCount: Number(row?.vuln_count || 0),
+    vulnState: row?.vuln_state || null,
+    securityRebootMax: row?.security_reboot_max ?? null
+  };
+}
+
+async function act(kind, clusterId, id, action) {
+  await ensureSchema();
+  if (!['check', 'install', 'reboot'].includes(action)) throw httpError('Unknown action.');
+  const cluster = await clusterById(clusterId);
+  let key;
+  let guest = null;
+  if (kind === 'node') {
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/.test(String(id))) throw httpError('Invalid node.');
+    key = targetKey('node', cluster.id, id);
+  } else if (kind === 'vm') {
+    if (await nodesOnly()) throw httpError('In "Share with friends" only the nodes are patched here; the VMs belong to their users.', 403);
+    guest = await findGuest(cluster, id);
+    key = targetKey('vm', cluster.id, guest.node, guest.vmid);
+  } else throw httpError('Unknown target.');
+  if (running.has(key)) throw httpError('An action is already running for this target.', 409);
+  running.set(key, action);
+  const work = (async () => {
+    try {
+      if (kind === 'node') {
+        if (action === 'check') return await checkNode(cluster, id);
+        if (action === 'install') return await installNode(cluster, id);
+        return await rebootNode(cluster, id);
+      }
+      if (action === 'check') return await checkVm(cluster, guest);
+      if (action === 'install') return await installVm(cluster, guest.vmid);
+      return await rebootVm(cluster, guest.vmid);
+    } finally {
+      running.delete(key);
+    }
+  })();
+  // Checks and restarts answer right away; an installation runs in the background and the
+  // page shows its state ("Installing") until it is done.
+  if (action === 'install') {
+    work.catch((error) => save(key, { message: String(error.message || error).slice(0, 300) }).catch(() => {}));
+    return { started: true };
+  }
+  return work;
+}
+
+/* ---------------------------------------------------------------- 1.5.100 vulnerabilities */
+
+function parseJson(text, fallback) {
+  try { return text ? JSON.parse(text) : fallback; } catch (_) { return fallback; }
+}
+
+async function setting(key) {
+  return (await get('SELECT value FROM settings WHERE key = ?', [key]).catch(() => null))?.value || null;
+}
+async function putSetting(key, value) {
+  await run('INSERT INTO settings (key, value, created_at, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP', [key, value]);
+}
+
+// autoInstall: install updates that fix a vulnerability with CVSS >= threshold (default off).
+// Restarts are never automatic. notify: mail to the administrators when a node is affected.
+async function securitySettings() {
+  const stored = parseJson(await setting('patch_security'), {});
+  const threshold = Number(stored.threshold);
+  return { autoInstall: stored.autoInstall === true, threshold: [7, 8, 9].includes(threshold) ? threshold : 8, notify: stored.notify !== false };
+}
+
+async function setSecuritySettings(input = {}) {
+  const current = await securitySettings();
+  const threshold = Number(input.threshold);
+  const next = {
+    autoInstall: typeof input.autoInstall === 'boolean' ? input.autoInstall : current.autoInstall,
+    threshold: [7, 8, 9].includes(threshold) ? threshold : current.threshold,
+    notify: typeof input.notify === 'boolean' ? input.notify : current.notify
+  };
+  await putSetting('patch_security', JSON.stringify(next));
+  return next;
+}
+
+async function scanTarget(key) {
+  if (!vuln.enabled()) return;
+  const row = await get('SELECT updates_json, os_json, state FROM patch_targets WHERE target_key = ?', [key]).catch(() => null);
+  if (!row) return;
+  const updates = parseJson(row.updates_json, []);
+  if (!updates.length) {
+    await save(key, { vulns_json: '[]', vuln_max: null, vuln_count: 0, vuln_state: 'ok', vuln_checked_at: new Date().toISOString() });
+    return;
+  }
+  try {
+    const result = await vuln.scanUpdates(updates, parseJson(row.os_json, null));
+    await save(key, { vulns_json: JSON.stringify(result.packages), vuln_max: result.max, vuln_count: result.count,
+      vuln_state: result.supported ? 'ok' : 'unsupported', vuln_checked_at: new Date().toISOString() });
+  } catch (error) {
+    console.warn(`[patches] vulnerability check for ${key}:`, error.message);
+    await save(key, { vuln_state: 'error', vuln_checked_at: new Date().toISOString() });
+  }
+}
+
+// Nodes (and VMs) that need attention because of a vulnerability at or above the threshold:
+// the fixing update is still pending, or it was installed and only the restart is missing.
+async function securityAlerts() {
+  await ensureSchema();
+  const { threshold } = await securitySettings();
+  const skipVms = await nodesOnly();
+  const names = new Map((await clusters()).map((row) => [Number(row.id), row.name]));
+  const rows = await all("SELECT target_key, kind, cluster_id, node, vmid, name, state, vuln_max, vulns_json, reboot_required, security_reboot_max FROM patch_targets WHERE state != 'windows'");
+  const alerts = [];
+  rows.forEach((row) => {
+    if (row.kind === 'vm' && skipVms) return;
+    const top = parseJson(row.vulns_json, []).flatMap((pkg) => pkg.vulns || []).sort((a, b) => (b.score ?? -1) - (a.score ?? -1))[0] || null;
+    if (row.state === 'updates' && row.vuln_max !== null && row.vuln_max >= threshold) {
+      alerts.push({ key: row.target_key, kind: row.kind, clusterId: row.cluster_id, clusterName: names.get(Number(row.cluster_id)) || '', node: row.node, vmid: row.vmid, name: row.name, reason: 'update', score: row.vuln_max, cve: top?.cve || null });
+    } else if (Number(row.reboot_required) === 1 && row.security_reboot_max !== null && row.security_reboot_max >= threshold) {
+      alerts.push({ key: row.target_key, kind: row.kind, clusterId: row.cluster_id, clusterName: names.get(Number(row.cluster_id)) || '', node: row.node, vmid: row.vmid, name: row.name, reason: 'restart', score: row.security_reboot_max, cve: null });
+    }
+  });
+  return { threshold, alerts: alerts.sort((a, b) => (a.kind === b.kind ? b.score - a.score : a.kind === 'node' ? -1 : 1)) };
+}
+
+// After the daily check: install security updates automatically (when switched on, one system at a
+// time, never a restart), then mail the administrators about nodes that still need them.
+async function afterCheck() {
+  const settings = await securitySettings();
+  if (settings.autoInstall && process.env.PATCH_AUTO_INSTALL !== '0') {
+    const { alerts } = await securityAlerts();
+    for (const alert of alerts.filter((item) => item.reason === 'update')) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        if (alert.kind === 'node' && !(await nodeAgentReady(alert.clusterId, alert.node)).ok) continue;
+        // eslint-disable-next-line no-await-in-loop
+        await act(alert.kind, alert.clusterId, alert.kind === 'node' ? alert.node : alert.vmid, 'install');
+        // act() starts the installation in the background: wait for it before the next system
+        // eslint-disable-next-line no-await-in-loop
+        for (let waited = 0; running.has(alert.key) && waited < INSTALL_TIMEOUT_MS; waited += 5000) await new Promise((resolve) => setTimeout(resolve, 5000));
+        console.log(`[patches] security updates installed automatically on ${alert.name} (CVSS ${alert.score})`);
+      } catch (error) {
+        console.warn(`[patches] automatic install on ${alert.name}:`, error.message);
+      }
+    }
+  }
+  if (settings.notify) await notifyAdmins();
+}
+
+async function notifyAdmins() {
+  const { threshold, alerts } = await securityAlerts();
+  const nodes = alerts.filter((item) => item.kind === 'node');
+  const signature = nodes.map((item) => `${item.key}:${item.reason}:${item.score}`).sort().join('|');
+  if (!nodes.length) { await putSetting('patch_security_notified', ''); return; }
+  if (signature === (await setting('patch_security_notified'))) return; // already told about exactly these
+  const { sendEmail } = require('./emailService');
+  const { securityAlertTemplate } = require('./emailTemplates');
+  const personal = !(await nodesOnly());
+  const recipients = await all("SELECT email, name, preferred_language, preferred_theme FROM users WHERE role = 'admin' AND admin_of_user_id IS NULL AND email IS NOT NULL AND email != ''").catch(() => []);
+  let sent = 0;
+  for (const user of recipients) {
+    const template = securityAlertTemplate({ name: user.name, nodes, threshold, path: personal ? 'dashboard?tab=updates' : 'admin?tab=updates', language: user.preferred_language || 'en', theme: user.preferred_theme || 'light' });
+    // eslint-disable-next-line no-await-in-loop
+    const result = await sendEmail(user.email, template.subject, template.text, template.html).catch(() => ({ success: false }));
+    if (result?.success) sent += 1;
+  }
+  if (sent) await putSetting('patch_security_notified', signature);
+}
+
+// 1.5.99: the daily check runs every morning at PATCH_CHECK_TIME (default 05:00) in the local time of
+// the portal time zone (PORTAL_TIMEZONE, else TZ, else Europe/Berlin). Wall clock, so daylight saving
+// changes do not move it. If the portal was down at that time, the check runs as soon as it is up again.
+function scheduleZone() {
+  for (const zone of [process.env.PORTAL_TIMEZONE, process.env.TZ, 'Europe/Berlin']) {
+    if (!zone) continue;
+    try { new Intl.DateTimeFormat('en-US', { timeZone: zone }).format(new Date()); return zone; } catch (_) { /* next */ }
+  }
+  return 'UTC';
+}
+
+function scheduleTime() {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(process.env.PATCH_CHECK_TIME || '05:00').trim());
+  const hour = match ? Math.min(23, Number(match[1])) : 5;
+  const minute = match ? Math.min(59, Number(match[2])) : 0;
+  return { hour, minute, label: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}` };
+}
+
+// Local date (YYYY-MM-DD) and minutes since midnight of a moment in the given zone.
+function zoned(date, zone) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+  }).formatToParts(date).map((part) => [part.type, part.value]));
+  return { day: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+
+// Is a check due? Due when today (portal zone) the set time has passed and the last check was
+// before today's set time.
+function checkDue(lastIso, now = new Date(), zone = scheduleZone(), time = scheduleTime()) {
+  const at = time.hour * 60 + time.minute;
+  const today = zoned(now, zone);
+  if (today.minutes < at) return false;
+  if (!lastIso) return true;
+  const last = new Date(lastIso);
+  if (Number.isNaN(last.getTime())) return true;
+  const before = zoned(last, zone);
+  return before.day < today.day || (before.day === today.day && before.minutes < at);
+}
+
+function startPatchScheduler() {
+  ensureSchema().catch(() => {});
+  if (process.env.PATCH_MANAGEMENT === '0') return;
+  const zone = scheduleZone();
+  console.log(`[patches] daily check at ${scheduleTime().label} (${zone})`);
+  let running = false;
+  const tick = async () => {
+    if (running) return;
+    running = true;
+    try {
+      const last = await get("SELECT value FROM settings WHERE key = 'patch_last_check'").catch(() => null);
+      if (checkDue(last?.value || null, new Date(), zone)) await startCheckAll();
+    } catch (error) {
+      console.warn('[patches] scheduler:', error.message);
+    } finally {
+      running = false;
+    }
+  };
+  setTimeout(tick, 60 * 1000).unref?.();
+  setInterval(tick, 60 * 1000).unref?.();
+}
+
+module.exports = { ensureSchema, overview, act, startCheckAll, startPatchScheduler, parseVmCheck, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };

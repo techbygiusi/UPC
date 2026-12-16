@@ -1,0 +1,82 @@
+# Configuration
+
+UPC is configured with environment variables. Put them in a file `.env` next to `docker-compose.yml` (start from [`.env.example`](../.env.example)) and apply them with:
+
+```bash
+docker compose up -d
+```
+
+Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, Orion) is set up in the portal itself under *Admin › Settings* and *Integrations*.
+
+## Address and network
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `FRONTEND_URL` | empty | Address of the portal, e.g. `https://upc.example.com`. Empty = learned from the first administrator sign-in. Used for links in mails. |
+| `FRONTEND_ORIGIN` | empty | Allowed browser origins for the API, comma separated. Empty = only the portal's own address. |
+| `PORTAL_BIND` | `0.0.0.0` | Interface for port 3000. `127.0.0.1` when a reverse proxy or tunnel runs on the same host. |
+| `TRUSTED_IP_HEADER` | `cf-connecting-ip` | Header with the visitor address. `none` if UPC is not behind Cloudflare, `x-real-ip` for proxies that set it. |
+| `TRUST_PROXY_HOPS` | `1` | Number of proxies in front of the backend whose `X-Forwarded-For` is trusted. |
+| `WS_ORIGIN_CHECK` | `on` | `off` accepts console WebSockets from every origin (only if a proxy rewrites the host name). |
+| `PORTAL_CSP` | `enforce` | Content-Security-Policy of the app: `enforce`, `report` or `off`. |
+| `API_CSP` | `on` | `off` removes the policy from API responses. |
+
+## Security and sessions
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `JWT_SECRET` | generated | Signing key for sessions. Generated and stored in `backend/data` when empty. |
+| `ENCRYPTION_KEY` | generated | Key for stored credentials (`backend/data/.encryption-key`). **Back it up**, without it stored secrets cannot be read. |
+| `ADMIN_MODE` | `1` | `0` removes the admin mode for users. |
+| `ADMIN_MODE_REQUIRE_STRONG` | `1` | `0` allows the admin mode after a password-only sign-in (not recommended). |
+| `PROXMOX_TLS_VERIFY` | `false` | `true` checks the certificate of the Proxmox API. |
+
+## Features
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PATCH_MANAGEMENT` | `1` | `0` turns off the daily update check of nodes and Linux VMs. |
+| `PATCH_CHECK_TIME` | `05:00` | Time of the daily update check (HH:MM). |
+| `PORTAL_TIMEZONE` | `Europe/Berlin` | Time zone for schedules. |
+| `VULN_CHECK` | `1` | `0` stops the comparison with [OSV](https://osv.dev) (only package names and versions are sent). |
+| `PATCH_AUTO_INSTALL` | `1` | `0` locks "Install security updates automatically". Nothing is ever restarted automatically. |
+| `CLUSTER_HEALTH` | `1` | `0` hides the cluster health on the overview of "Only for me". |
+| `IPAM` | `1` | `0` removes the IP addresses page. |
+| `RACKS` | `1` | `0` removes the Racks page. |
+| `CLONE_SERVERS` | `1` | `0` hides "Clone" for containers. |
+| `TASK_BACKUPS` | `0` | `1` allows backups as tasks (normally under Backups). |
+| `CUSTOM_DASHBOARD_OPEN` | `false` | `true` serves the Custom Dashboard data without sign-in (old kiosk URL). |
+| `PERSONAL_AUTO_IMPORT` | `1` | `0`: with "Only for me" new Proxmox guests are not added automatically. |
+| `HIDE_TIK_FEATURES` | `1` | `0` always shows features that need a Tik, even without one online. |
+| `ORION_MAX_STEPS` | `12` | Tool calls per answer when Orion uses a model API directly (1 to 40). |
+| `OIDC_PROVIDER_ICON` | `1` | `0` shows a key symbol instead of the icon of the Pocket ID instance. |
+
+## File manager and console
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `FILE_MANAGER_SERVERS` | `1` | `0`: file manager only for App Store installations. |
+| `FILE_MANAGER_MAX_UPLOAD_MB` | `2048` | Largest upload. |
+| `FILE_MANAGER_MAX_DOWNLOAD_MB` | `4096` | Largest download. |
+| `FILE_MANAGER_SFTP` | `1` | `0`: no SFTP fallback for VMs without QEMU guest agent. |
+| `GUACD_VERSION` | `1.6.0` | Image tag of the remote desktop proxy. |
+
+## Self-service and Public Access
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SELF_SERVICE_DNS_SERVERS` | `1.1.1.1 1.0.0.1` | DNS servers for self-service containers. |
+| `SELF_SERVICE_BLOCKED_NETWORKS` | empty | Networks self-service containers must not use (CIDR, space separated). |
+| `RAW_PORT_POOL` | `1-65535` | Public TCP/UDP ports a cluster policy may allow. |
+| `RAW_PORT_RESERVED_TCP` | `80,443` | TCP ports that are never published. |
+| `RAW_PORT_RESERVED_UDP` | `51820,21820` | UDP ports that are never published. |
+
+## Monitoring and mail
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MONITOR_INTERVAL_SECONDS` | `60` | How often servers are checked. |
+| `MONITOR_DEBOUNCE_CHECKS` | `2` | Failed checks before an outage mail. |
+| `BRAND_NAME` | `UPC` | Name in mail subjects and texts. |
+
+`docker-compose.yml` lists a few more switches with a comment each; they exist for compatibility and normally stay as they are.

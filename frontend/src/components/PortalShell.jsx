@@ -1,0 +1,331 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import BrandLogo from './BrandLogo';
+import AccountMenu from './AccountMenu';
+import Avatar from './Avatar';
+import GlobalSearch from './GlobalSearch';
+import MaintenanceBanner from './MaintenanceBanner';
+import { glitch } from '../utils/motion';
+import { MenuIcon, CloseIcon, LogoutIcon, SettingsIcon, HomeIcon, ChevronDownIcon, SidebarIcon } from './Icons';
+
+// Sections that do not count as a switchable section.
+const PINNED_SECTIONS = new Set(['Account']);
+
+export default function PortalShell({
+  user,
+  title,
+  subtitle,
+  navItems,
+  activeKey,
+  onSelect,
+  onLogout,
+  onOpenSettings,
+  actions,
+  children,
+  footer,
+  language,
+  onLanguageChange,
+  searchItems = [],
+  searchPlaceholder = 'Search services, users, clusters or pages…',
+  // 1.3.161: until the page data is loaded, the menu shows placeholders and
+  // then appears complete at once (no entries popping in one after another).
+  navLoading = false,
+  // 1.5.9: content at the bottom of the sidebar (e.g. "Report a problem"); also in the mobile menu.
+  sidebarFooter = null
+}) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  // 1.5.40: the sidebar can be collapsed to an icon rail; the choice is kept in the browser.
+  const [rail, setRail] = useState(() => { try { return window.localStorage.getItem('portal-sidebar-rail') === '1'; } catch (_) { return false; } });
+  const toggleRail = () => setRail((current) => {
+    const next = !current;
+    try { window.localStorage.setItem('portal-sidebar-rail', next ? '1' : '0'); } catch (_) { /* storage unavailable */ }
+    return next;
+  });
+  const setPageTransition = () => {}; // 1.3.117: page transitions removed (instant navigation)
+  // 1.4.2: menu layout per account (list / rail / tabs), no collapsing.
+  // 1.4.4: 'collapsible' (open/close sections) replaces the icon rail;
+  // a stored 'rail' from 1.4.2/1.4.3 is shown as collapsible.
+  const rawNavStyle = user?.navStyle === 'rail' ? 'collapsible' : user?.navStyle;
+  // 1.5.48: the Tabs menu style was removed; a stored 'tabs' is shown as List.
+  const navStyle = ['list', 'collapsible'].includes(rawNavStyle) ? rawNavStyle : 'list';
+  // 1.5.41: the icon rail only exists with the List menu style; with Collapsible or Tabs the
+  // toggle is hidden and the full sidebar shows (the stored choice is kept for later).
+  const railAllowed = navStyle === 'list';
+  const railOn = rail && railAllowed;
+  // Collapsed sections (collapsible layout), remembered per browser.
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return JSON.parse(window.localStorage.getItem('portal-nav-collapsed') || '[]') || []; }
+    catch (_) { return []; }
+  });
+  const toggleSection = (label) => {
+    setCollapsed((current) => {
+      const next = current.includes(label) ? current.filter((item) => item !== label) : [...current, label];
+      try { window.localStorage.setItem('portal-nav-collapsed', JSON.stringify(next)); } catch (_) { /* storage unavailable */ }
+      return next;
+    });
+  };
+  const transitionTimer = useRef(null);
+
+  useEffect(() => {
+    document.body.classList.add('portal-shell-active');
+    return () => document.body.classList.remove('portal-shell-active');
+  }, []);
+
+  useEffect(() => () => {
+    if (transitionTimer.current) window.clearTimeout(transitionTimer.current);
+  }, []);
+
+  // 1.5.49: the page builds up with a glitch (or a soft fade) when another page is opened.
+  const contentRef = useRef(null);
+  const firstPage = useRef(true);
+  useEffect(() => {
+    setMobileOpen(false);
+    if (firstPage.current) { firstPage.current = false; return; }
+    glitch(contentRef.current, 'in');
+  }, [activeKey]);
+
+  useEffect(() => {
+    const item = navItems.find((entry) => entry.key === activeKey);
+    // A page opened from elsewhere (search, links) opens its section once.
+    const label = item?.section || '';
+    if (label) {
+      setCollapsed((current) => {
+        if (!current.includes(label)) return current;
+        const next = current.filter((entry) => entry !== label);
+        try { window.localStorage.setItem('portal-nav-collapsed', JSON.stringify(next)); } catch (_) { /* storage unavailable */ }
+        return next;
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey]);
+
+  const navGroups = useMemo(() => {
+    const groups = [];
+    for (const item of navItems) {
+      const label = item.section || '';
+      let group = groups.find((entry) => entry.label === label);
+      if (!group) {
+        group = { label, items: [] };
+        groups.push(group);
+      }
+      group.items.push(item);
+    }
+    return groups;
+  }, [navItems]);
+
+  const goTo = (key) => {
+    if (key === activeKey) return;
+    setPageTransition(true);
+    onSelect(key);
+    if (transitionTimer.current) window.clearTimeout(transitionTimer.current);
+    transitionTimer.current = window.setTimeout(() => setPageTransition(false), 260);
+  };
+
+
+  const openSettings = () => {
+    if (!onOpenSettings) return;
+    setPageTransition(true);
+    onOpenSettings();
+    if (transitionTimer.current) window.clearTimeout(transitionTimer.current);
+    transitionTimer.current = window.setTimeout(() => setPageTransition(false), 260);
+  };
+
+  const mergedSearchItems = useMemo(() => {
+    const menuItems = navItems.map((item) => ({
+      id: `menu-${item.key}`,
+      label: item.label,
+      description: item.section ? `${item.section} menu` : 'Portal menu',
+      category: 'Menu',
+      icon: item.icon,
+      keywords: `${item.label} ${item.section || ''}`,
+      onSelect: () => goTo(item.key)
+    }));
+    const customItems = searchItems.map((item) => ({
+      ...item,
+      onSelect: () => {
+        setPageTransition(true);
+        item.onSelect?.();
+        if (transitionTimer.current) window.clearTimeout(transitionTimer.current);
+        transitionTimer.current = window.setTimeout(() => setPageTransition(false), 260);
+      }
+    }));
+    return [...customItems, ...menuItems];
+  }, [navItems, searchItems, activeKey]);
+
+  // 1.4.140: Ctrl K lives in GlobalSearch now (works on the desktop too).
+
+  // On mobile the logo (which led back home) is hidden, so the first page
+  // (Dashboard / Overview) is pinned as "Dashboard" at the top of the menu.
+  const homeItem = navItems[0] || null;
+  const renderNavigation = (mobile = false) => (navLoading ? (
+    <nav className={`portal-nav portal-nav-loading ${mobile ? 'mobile-nav' : ''}`} aria-label={mobile ? 'Mobile primary' : 'Primary'} aria-busy="true">
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((index) => (
+        <span className="portal-nav-skeleton" key={index} aria-hidden="true"><span className="skeleton-line" style={{ width: `${[62, 48, 56, 70, 44, 58, 52, 64][index]}%` }} /></span>
+      ))}
+    </nav>
+  ) : (
+    <nav className={`portal-nav portal-nav-ready nav-style-${mobile || railOn ? 'list' : navStyle} ${mobile ? 'mobile-nav' : ''}`} aria-label={mobile ? 'Mobile primary' : 'Primary'}>
+      {mobile && homeItem ? (
+        <div className="portal-nav-group portal-nav-home">
+          <div className="portal-nav-group-items">
+            <button
+              type="button"
+              className={`portal-nav-item ${activeKey === homeItem.key ? 'active' : ''}`}
+              onClick={() => goTo(homeItem.key)}
+              title={railOn && !mobile ? 'Dashboard' : undefined}
+            >
+              <HomeIcon size={18} />
+              <span>Dashboard</span>
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {(() => {
+        const groups = navGroups
+          .map((group) => ({ ...group, items: mobile && homeItem ? group.items.filter((item) => item.key !== homeItem.key) : group.items }))
+          .filter((group) => group.items.length);
+        const renderItems = (items, hidden = false) => (
+          <div className="portal-nav-group-items">
+            {items.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button key={item.key} type="button" className={`portal-nav-item ${activeKey === item.key ? 'active' : ''}`} onClick={() => goTo(item.key)} aria-current={activeKey === item.key ? 'page' : undefined} tabIndex={hidden ? -1 : undefined} title={railOn && !mobile ? `${item.label}${item.count !== undefined ? ` (${item.count})` : ''}` : undefined} aria-label={railOn && !mobile ? item.label : undefined}>
+                  {Icon ? <Icon size={18} /> : null}
+                  <span>{item.label}</span>
+                  {item.count !== undefined ? <span className="nav-count-clean">{item.count}</span> : null}
+                </button>
+              );
+            })}
+          </div>
+        );
+        const sectioned = groups.filter((group) => group.label);
+        const style = mobile || railOn || sectioned.filter((group) => !PINNED_SECTIONS.has(group.label)).length < 2 ? 'list' : navStyle;
+        if (style === 'list') {
+          return groups.map((group) => (
+            <div className="portal-nav-group" key={group.label || 'default'}>
+              {group.label ? <div className="portal-nav-section-label">{group.label}</div> : null}
+              {renderItems(group.items)}
+            </div>
+          ));
+        }
+        if (style === 'collapsible') {
+          return groups.map((group) => {
+            const hasActive = group.items.some((item) => item.key === activeKey);
+            const isCollapsed = !!group.label && collapsed.includes(group.label);
+            const activeItem = hasActive ? group.items.find((item) => item.key === activeKey) : null;
+            const bodyId = `nav-section-${String(group.label || 'default').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+            return (
+              <div className={`portal-nav-group ${group.label ? 'has-toggle' : ''} ${isCollapsed ? 'is-collapsed' : 'is-open'} ${hasActive ? 'has-active' : ''}`} key={group.label || 'default'}>
+                {group.label ? (
+                  <button type="button" className="portal-nav-section-toggle" onClick={() => toggleSection(group.label)} aria-expanded={!isCollapsed} aria-controls={bodyId}>
+                    <span className="portal-nav-section-name">{group.label}</span>
+                    {isCollapsed && activeItem ? <span className="portal-nav-section-current">{activeItem.label}</span> : null}
+                    {isCollapsed && !activeItem ? <span className="portal-nav-section-count">{group.items.length}</span> : null}
+                    <ChevronDownIcon size={16} className="portal-nav-section-chevron" />
+                  </button>
+                ) : null}
+                <div className="portal-nav-group-body" id={bodyId} aria-hidden={isCollapsed ? 'true' : undefined}>
+                  {renderItems(group.items, isCollapsed)}
+                </div>
+              </div>
+            );
+          });
+        }
+        // 1.5.48: the Tabs layout was removed.
+        return null;
+      })()}
+    </nav>
+  ));
+
+  const settingsLabel = language === 'de' ? 'Kontoeinstellungen' : 'Account settings';
+  const logoutLabel = language === 'de' ? 'Abmelden' : 'Log out';
+
+  return (
+    <div className={`portal-shell${railOn ? ' is-rail' : ''}`}>
+      <aside className="portal-sidebar desktop-only">
+        <div className="portal-sidebar-top">
+          <div className="portal-sidebar-head">
+            <BrandLogo compact />
+            {railAllowed ? (
+              <button type="button" className="portal-rail-toggle" onClick={toggleRail} title={railOn ? (language === 'de' ? 'Seitenleiste ausklappen' : 'Expand sidebar') : (language === 'de' ? 'Seitenleiste einklappen' : 'Collapse sidebar')} aria-label={railOn ? (language === 'de' ? 'Seitenleiste ausklappen' : 'Expand sidebar') : (language === 'de' ? 'Seitenleiste einklappen' : 'Collapse sidebar')} aria-pressed={railOn}>
+              <SidebarIcon size={18} />
+            </button>
+            ) : null}
+          </div>
+          {renderNavigation(false)}
+        </div>
+        {sidebarFooter ? <div className="portal-sidebar-footer">{sidebarFooter}</div> : null}
+      </aside>
+
+      <div className="portal-main-area">
+        <header className="portal-topbar">
+          <div className="portal-topbar-mobile-brand mobile-only">
+            <button type="button" className="icon-button" onClick={() => setMobileOpen(true)} aria-label="Open menu">
+              <MenuIcon size={20} />
+            </button>
+            <BrandLogo compact />
+          </div>
+          <div className="portal-topbar-search-wrap">
+            <GlobalSearch items={mergedSearchItems} placeholder={searchPlaceholder} />
+          </div>
+          <div className="portal-topbar-actions">
+            {actions}
+            <div className="portal-mobile-account mobile-only">
+                            <AccountMenu user={user} language={language} onOpenSettings={onOpenSettings ? openSettings : null} onLogout={onLogout} />
+            </div>
+          </div>
+        </header>
+
+        <MaintenanceBanner language={language} />
+
+        <div className="portal-page-heading">
+          <div>
+            <h1>{title}</h1>
+            {subtitle ? <p>{subtitle}</p> : null}
+          </div>
+        </div>
+
+        <main className="portal-content" ref={contentRef}>
+          {/* 1.3.117: no artificial skeleton between pages – content shows immediately. */}
+          {children}
+        </main>
+        {footer ? <footer className="portal-footer">{footer}</footer> : null}
+      </div>
+
+      <div className="portal-fixed-account" aria-label={language === 'de' ? 'Festes Kontomenü' : 'Fixed account menu'}>
+                <AccountMenu user={user} language={language} onOpenSettings={onOpenSettings ? openSettings : null} onLogout={onLogout} />
+      </div>
+
+      <div className={`mobile-drawer-backdrop ${mobileOpen ? 'open' : ''}`} onClick={() => setMobileOpen(false)}>
+        <div className="mobile-drawer" onClick={(event) => event.stopPropagation()}>
+          <div className="mobile-drawer-header">
+            <button type="button" className="icon-button" onClick={() => setMobileOpen(false)} aria-label="Close menu">
+              <CloseIcon size={20} />
+            </button>
+          </div>
+
+          <div className="mobile-drawer-user">
+            <Avatar src={user?.avatarUrl} name={user?.name} email={user?.email} size={48} />
+            <div>
+              <strong>{user?.name || user?.email || 'User'}</strong>
+              <p>{user?.email || ''}</p>
+            </div>
+          </div>
+
+          {renderNavigation(true)}
+
+          <div className="mobile-drawer-footer">
+            {sidebarFooter ? <div className="portal-sidebar-footer" onClickCapture={() => setMobileOpen(false)}>{sidebarFooter}</div> : null}
+            {onOpenSettings ? (
+              <button type="button" className="mobile-account-action" onClick={() => { setMobileOpen(false); openSettings(); }}>
+                <SettingsIcon size={18} /><span>{settingsLabel}</span>
+              </button>
+            ) : null}
+            <button type="button" className="mobile-account-action danger" onClick={onLogout}>
+              <LogoutIcon size={18} /><span>{logoutLabel}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

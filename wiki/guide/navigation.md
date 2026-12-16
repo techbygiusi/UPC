@@ -1,0 +1,29 @@
+# Navigation and account
+
+_Sidebar, account menu, admin mode, glitch effects._
+
+The sidebar on the left lists every area of the portal: Dashboard, Server, Apps, App Store, Public Access, Backups, Tasks, Logs and Settings. The number next to Server and Apps shows how many you have. The active area is highlighted.
+
+![The account menu at the top right.](../../frontend/public/help/en/dark/classic/navigation.jpg)
+
+<sub>The account menu at the top right.</sub>
+
+## The account menu
+
+Click your name at the top right to open the account menu:
+
+- Admin mode (only with "Only for me"): switches between user view and administration, see chapter "Admin mode".
+- Account settings opens the Settings page.
+- Log out ends the session on this device.
+
+## Glitch effects
+
+The portal has one dark design. Under Settings · Appearance, "Glitch effects" turns the short glitch effects when pages and menus open on or off. Off means soft fades.
+
+## Feedback
+
+"Feedback" at the bottom of the sidebar reports a bug, asks for a feature or a new app (own chapter). With "Only for me" there is no feedback.
+
+## On phone and tablet
+
+On narrow screens the sidebar folds away. The menu icon at the top left opens it, tapping an area closes it again.

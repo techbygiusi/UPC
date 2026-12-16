@@ -1,0 +1,31 @@
+# Updates (patch management)
+
+_Install pending updates of the Proxmox nodes and Linux VMs and restart them._
+
+> **Applies to:** Administrators
+
+Under "Updates" you see which packages on your Proxmox nodes and Linux VMs are out of date. The portal checks by itself every morning at 5:00 in its time zone (if it was not running then, as soon as it runs again); "Check all" or "Check" in a row starts the check right away.
+
+![Key figures at the top, below the nodes and Linux VMs with their pending packages.](../../frontend/public/help/en/dark/classic/updates.jpg)
+
+<sub>Key figures at the top, below the nodes and Linux VMs with their pending packages.</sub>
+
+## Install
+
+1. Open the row with the arrow in front and look at the packages (installed and new version).
+2. Click "Install" and confirm with "Install now" in the row.
+3. While it runs the row shows "Installing". Afterwards "Log of the last installation" shows the output.
+
+- Nodes: updates are installed through the Hosting Portal agent on the node (version 1.5.0 or later). If it is missing or older, the row says so.
+- Linux VMs: checked and installed through the QEMU guest agent with apt or dnf. Windows VMs are not included. In "Share with friends" the VMs belong to the users: there the administrator patches only the nodes.
+
+## Restart
+
+If a system needs a restart after the update (for example a new kernel), "Restart required" and a "Restart" button appear. You confirm it right in the row as well.
+
+- Per cluster only one node restarts at a time. Until it is back, "Restart" stays locked for the other nodes.
+- A node restarts only while all other nodes of the cluster are online.
+- Servers on the node are unreachable during the restart unless you migrate them first.
+
+> [!TIP]
+> For the nodes the API token needs Sys.Audit on /nodes to read and Sys.Modify to refresh the package lists. If something is missing, the row says so.

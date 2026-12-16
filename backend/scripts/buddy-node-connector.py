@@ -1,0 +1,594 @@
+#!/usr/bin/env python3
+"""Hosting Portal agent: outbound HTTPS connector installed once on every PVE node.
+
+EnvironmentFile=/etc/portal-buddy-connector.env (root-only):
+  PORTAL_URL=https://hosting.example.com
+  BUDDY_CLUSTER_ID=2
+  BUDDY_NODE_NAME=haley
+  BUDDY_CONNECTOR_TOKEN=generated-in-admin-portal
+  BUDDY_ALLOW_MANAGED=1   (optional, 1.3.0: tasks in containers tagged portal-managed)
+  BUDDY_ALLOW_NODE_PATCH=0 (optional, 1.5.0: refuse installing updates of this node from the Portal)
+"""
+import base64
+import contextlib
+import importlib.machinery
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import ssl
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+
+ROOT = os.environ.get('PORTAL_URL', '').rstrip('/')
+CLUSTER = os.environ.get('BUDDY_CLUSTER_ID', '')
+NODE = os.environ.get('BUDDY_NODE_NAME', '')
+TOKEN = os.environ.get('BUDDY_CONNECTOR_TOKEN', '')
+CONNECTOR_VERSION = '1.5.0'
+# 1.2.2: an own User-Agent. Bot protection such as Cloudflare blocks the
+# default "Python-urllib" agent on some paths (seen: 403 on download and
+# update-result while poll worked).
+USER_AGENT = 'HostingPortal-Agent/' + CONNECTOR_VERSION
+# 1.2.0: run up to this many container commands at the same time, so a short
+# interactive command (file manager, logs) never waits behind a long one.
+MAX_PARALLEL_JOBS = 6
+SEQUENTIAL_LOCK = threading.Lock()
+HELPER_VERSION = 'unknown'
+# 1.2.4: time of the last successful request to the Portal. While every worker
+# slot is busy no poll is sent, so a separate heartbeat keeps the node online.
+LAST_CONTACT = [time.monotonic()]
+# 1.3.0: scheduled tasks. The node decides whether containers tagged
+# portal-managed may run them; the Portal only sees the reported flag.
+ALLOW_MANAGED = os.environ.get('BUDDY_ALLOW_MANAGED', '').strip() == '1'
+MAX_TASK_SCRIPT = 60000
+MAX_TASK_SECONDS = 3 * 60 * 60
+# 1.4.0: file actions of the file manager (action lxc_fs). Uploads and downloads run
+# through this agent: it loads from / sends to the transfer address of its own Portal
+# and passes the data through stdin/stdout of `pct exec`. The container needs neither
+# curl nor a route to the Portal, and a transfer may take up to three hours.
+MAX_FS_REQUEST = 1000000
+MAX_FS_SECONDS = 3 * 60 * 60
+TRANSFER_PATH = '/api/app-store/file-transfer/'
+# 1.5.0: patch management. The Portal may ask this node to install its own pending package
+# updates (fixed command, nothing else). A node can refuse with BUDDY_ALLOW_NODE_PATCH=0.
+ALLOW_NODE_PATCH = os.environ.get('BUDDY_ALLOW_NODE_PATCH', '1').strip() != '0'
+NODE_PATCH_SECONDS = 2 * 60 * 60
+NODE_PATCH_LOCK = threading.Lock()
+NODE_PATCH_SCRIPT = (
+    'export DEBIAN_FRONTEND=noninteractive APT_LISTCHANGES_FRONTEND=none; '
+    'apt-get update -q && apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade; code=$?; '
+    '[ -f /var/run/reboot-required ] && echo PM_REBOOT=1; '
+    'running=$(uname -r); newest=$(ls -1 /boot/vmlinuz-* 2>/dev/null | sed "s#/boot/vmlinuz-##" | sort -V | tail -n 1); '
+    '[ -n "$newest" ] && [ "$newest" != "$running" ] && echo PM_REBOOT=1; '
+    'exit $code'
+)
+
+
+def post(endpoint, data, timeout=35):
+    payload = {'clusterId': int(CLUSTER), 'node': NODE, 'connectorVersion': CONNECTOR_VERSION, 'helperVersion': HELPER_VERSION,
+               'allowManaged': ALLOW_MANAGED, **data}
+    request = urllib.request.Request(
+        ROOT + '/api/buddy-connector/' + endpoint,
+        data=json.dumps(payload).encode('utf-8'),
+        headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN, 'User-Agent': USER_AGENT},
+        method='POST')
+    try:
+        with urllib.request.urlopen(request, timeout=timeout, context=ssl.create_default_context()) as response:
+            data = json.load(response)
+            LAST_CONTACT[0] = time.monotonic()
+            return data
+    except urllib.error.HTTPError as error:
+        # 1.2.1: keep the HTTP status and a short body in the journal, so a
+        # blocked request (proxy, WAF, rate limit) is visible.
+        raise RuntimeError('HTTP {} on {}: {}'.format(error.code, endpoint, describe_http_error(error))) from None
+
+
+def describe_http_error(error):
+    try:
+        body = error.read(300).decode('utf-8', 'replace')
+    except Exception:
+        body = ''
+    return ' '.join((body or str(error.reason or '')).split())[:200]
+
+
+def explain(error):
+    return '{}: {}'.format(type(error).__name__, ' '.join(str(error).split())[:240])
+
+
+def transfer_url(token):
+    # Only the token comes from the job; the address is always the configured Portal.
+    if not re.fullmatch(r'[a-f0-9]{64}', str(token or '')):
+        raise ValueError('Invalid transfer token')
+    return ROOT + TRANSFER_PATH + token
+
+
+def portal_download(token, size, beat):
+    """Yields the bytes of an upload waiting on the Portal. A broken connection is
+    continued with a Range request (up to five times)."""
+    received = 0
+    failures = 0
+    while received < size:
+        headers = {'User-Agent': USER_AGENT}
+        if received:
+            headers['Range'] = 'bytes={}-'.format(received)
+        try:
+            request = urllib.request.Request(transfer_url(token), headers=headers, method='GET')
+            with urllib.request.urlopen(request, timeout=60, context=ssl.create_default_context()) as response:
+                if received and response.status != 206:
+                    raise RuntimeError('Portal ignored the Range request')
+                while received < size:
+                    chunk = response.read(min(262144, size - received))
+                    if not chunk:
+                        break
+                    received += len(chunk)
+                    failures = 0
+                    beat(received)
+                    yield chunk
+        except urllib.error.HTTPError as error:
+            raise RuntimeError('HTTP {} loading the upload'.format(error.code)) from None
+        except (OSError, RuntimeError) as error:
+            failures += 1
+            if failures > 5:
+                raise RuntimeError('Upload could not be loaded from the Portal: {}'.format(explain(error))) from None
+            time.sleep(2)
+            continue
+        if received < size:
+            failures += 1
+            if failures > 5:
+                raise RuntimeError('Upload ended early')
+            time.sleep(2)
+
+
+class PortalUpload:
+    """Collects the output of a download and sends it in parts to the Portal, which
+    passes every part on to the browser."""
+
+    def __init__(self, token, part_bytes, size, beat):
+        self.url = transfer_url(token)
+        self.part = max(1024 * 1024, min(int(part_bytes or 16 * 1024 * 1024), 32 * 1024 * 1024))
+        self.size = size
+        self.beat = beat
+        self.buffer = bytearray()
+        self.sent = 0
+
+    def put(self, query, data):
+        request = urllib.request.Request(self.url + query, data=bytes(data), method='PUT',
+                                         headers={'User-Agent': USER_AGENT, 'Content-Type': 'application/octet-stream'})
+        try:
+            with urllib.request.urlopen(request, timeout=300, context=ssl.create_default_context()) as response:
+                response.read()
+        except urllib.error.HTTPError as error:
+            raise RuntimeError('HTTP {} sending the download'.format(error.code)) from None
+
+    def flush(self):
+        if not self.buffer:
+            return
+        data, self.buffer = self.buffer, bytearray()
+        self.put('?size={}'.format('' if self.size is None else self.size), data)
+        self.sent += len(data)
+        self.beat(self.sent)
+
+    def write(self, chunk):
+        self.buffer.extend(chunk)
+        if len(self.buffer) >= self.part:
+            self.flush()
+
+    def finish(self):
+        self.flush()
+        self.put('?done={}'.format('' if self.size is None else self.size), b'')
+
+
+def execute_fs(helper, job):
+    """1.4.0: a file action. The request is JSON; the helper turns it into the arguments
+    of one of its fixed scripts."""
+    if not helper_at_least(helper, (1, 4, 0)):
+        raise ValueError('Helper too old for file actions')
+    request = json.loads(job['command'])
+    if not isinstance(request, dict):
+        raise ValueError('Invalid file request')
+    collected = []
+    job_timeout = job.get('timeout')
+    timeout = job_timeout if isinstance(job_timeout, int) and job_timeout >= 1 else None
+    last_beat = [0.0]
+
+    def beat(done):
+        # Keeps the Portal's timer for this job alive and tells it how far the transfer is.
+        now = time.monotonic()
+        if now - last_beat[0] < 5:
+            return
+        last_beat[0] = now
+        try:
+            post('progress', {'id': job['id'], 'stream': 'stderr', 'chunk': 'PORTAL-FS {}\n'.format(done)}, timeout=8)
+        except Exception:
+            pass
+
+    op = request.get('op')
+    base = {'root': request.get('root'), 'parent': request.get('parent', '')}
+    if op == 'upload':
+        size = request.get('size')
+        if not isinstance(size, int) or isinstance(size, bool) or size < 0:
+            raise ValueError('Invalid upload size')
+        helper.fs(job['vmid'], dict(base, op='write', name=request.get('name'), expect=request.get('expect') or '', size=size),
+                  emit=collected.append, source=portal_download(request.get('token'), size, beat), timeout=timeout or MAX_FS_SECONDS)
+    elif op == 'download':
+        names = request.get('names')
+        size = None
+        if request.get('kind') == 'file':
+            if not isinstance(names, list) or len(names) != 1:
+                raise ValueError('Invalid download')
+            probe = []
+            helper.fs(job['vmid'], dict(base, op='stat', names=names), emit=probe.append, timeout=60)
+            found = re.search(r'^F ([0-9]+)$', probe[-1]['stdout'], re.MULTILINE) if probe and probe[-1]['exitCode'] == 0 else None
+            if not found:
+                return probe[-1] if probe and probe[-1]['exitCode'] != 0 else {'exitCode': 4, 'stdout': '', 'stderr': 'PORTAL:File not found'}
+            size = int(found.group(1))
+            limit = request.get('maxBytes')
+            if isinstance(limit, int) and size > limit:
+                return {'exitCode': 7, 'stdout': '', 'stderr': 'PORTAL:TOOLARGE'}
+        upload = PortalUpload(request.get('token'), request.get('partBytes'), size, beat)
+        if size is None:
+            helper.fs(job['vmid'], dict(base, op='pack', format=request.get('format', 'tar.gz'), names=names),
+                      emit=collected.append, sink=upload.write, timeout=timeout or MAX_FS_SECONDS)
+        else:
+            helper.fs(job['vmid'], dict(base, op='cat', name=names[0], size=size),
+                      emit=collected.append, sink=upload.write, timeout=timeout or MAX_FS_SECONDS)
+        if not collected:
+            raise RuntimeError('Helper returned no result')
+        outcome = collected[-1]
+        # tar ends with 1 when a file changed while it was read; the archive is still usable.
+        good = outcome['exitCode'] == 0 or (size is None and request.get('format', 'tar.gz') == 'tar.gz' and outcome['exitCode'] == 1 and not outcome['stderr'].strip())
+        if good:
+            try:
+                upload.finish()
+                outcome = {'exitCode': 0, 'stdout': str(upload.sent), 'stderr': ''}
+            except Exception as error:
+                outcome = {'exitCode': 1, 'stdout': '', 'stderr': 'The download to the Portal was interrupted: ' + explain(error)}
+        elif size is None and outcome['exitCode'] not in (3, 4, 12) and not outcome['stderr'].startswith('The '):
+            outcome = {'exitCode': 9, 'stdout': '', 'stderr': 'PORTAL:PACKFAIL'}
+        return outcome
+    else:
+        helper.fs(job['vmid'], request, emit=collected.append, timeout=min(timeout or 120, 890))
+    if not collected:
+        raise RuntimeError('Helper returned no result')
+    return collected[-1]
+
+
+def execute_node_patch(job):
+    # 1.5.0: install the pending updates of this Proxmox node itself.
+    if not ALLOW_NODE_PATCH:
+        return {'id': job['id'], 'exitCode': 3, 'stdout': '',
+                'stderr': 'Installing node updates from the Portal is disabled on this node (BUDDY_ALLOW_NODE_PATCH=0)'}
+    if not NODE_PATCH_LOCK.acquire(blocking=False):
+        return {'id': job['id'], 'exitCode': 4, 'stdout': '', 'stderr': 'Node updates are already being installed'}
+    try:
+        # apt runs in its own transient systemd unit: if this agent restarts (for example an
+        # agent update), the installation still finishes instead of being killed half way.
+        command = ['/bin/sh', '-c', NODE_PATCH_SCRIPT]
+        if shutil.which('systemd-run'):
+            command = ['systemd-run', '--quiet', '--collect', '--wait', '--pipe',
+                       '--unit=portal-node-patch-{}'.format(job['id'][:12])] + command
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        collected = []
+        started = time.monotonic()
+        pending = []
+        last_sent = time.monotonic()
+        def flush():
+            if not pending:
+                return
+            chunk = ''.join(pending)[-16000:]
+            del pending[:]
+            try:
+                post('progress', {'id': job['id'], 'stream': 'stdout', 'chunk': chunk}, timeout=8)
+            except Exception:
+                # Live output is best-effort; it also keeps the job alive in the Portal.
+                pass
+        for line in process.stdout:
+            collected.append(line)
+            pending.append(line)
+            if time.monotonic() - last_sent >= 3 or sum(len(item) for item in pending) > 8000:
+                flush()
+                last_sent = time.monotonic()
+            if time.monotonic() - started > NODE_PATCH_SECONDS:
+                process.kill()
+                collected.append('Stopped waiting after two hours; the installation may still run on the node (systemctl status portal-node-patch-*)\n')
+                break
+        flush()
+        code = process.wait()
+        output = ''.join(collected)[-60000:]
+        return {'id': job['id'], 'exitCode': int(code), 'stdout': output, 'stderr': ''}
+    finally:
+        NODE_PATCH_LOCK.release()
+
+
+def execute(helper, job):
+    action = job.get('action') if isinstance(job, dict) else None
+    if (action == 'node_patch' and isinstance(job, dict) and re.fullmatch(r'[a-f0-9]{40}', str(job.get('id', '')))
+            and job.get('node') == NODE):
+        return execute_node_patch(job)
+    limit = MAX_TASK_SCRIPT if action == 'lxc_task' else (MAX_FS_REQUEST if action == 'lxc_fs' else 2000)
+    if (not isinstance(job, dict) or not re.fullmatch(r'[a-f0-9]{40}', str(job.get('id', '')))
+            or job.get('node') != NODE or not isinstance(job.get('vmid'), int)
+            or not isinstance(job.get('command'), str) or len(job['command']) > limit):
+        raise ValueError('Invalid or misrouted agent job')
+    task_timeout = None
+    if action == 'lxc_fs':
+        outcome = execute_fs(helper, job)
+        return {'id': job['id'], 'exitCode': outcome['exitCode'], 'stdout': outcome['stdout'], 'stderr': outcome['stderr']}
+    if action == 'lxc_task':
+        # 1.3.0: scheduled task (updates or own script) with its own run time limit.
+        if not helper_at_least(helper, (1, 3, 0)):
+            raise ValueError('Helper too old for tasks')
+        task_timeout = job.get('timeout')
+        if not isinstance(task_timeout, int) or not 60 <= task_timeout <= MAX_TASK_SECONDS:
+            task_timeout = MAX_TASK_SECONDS
+        original = 'task {} {}'.format(job['vmid'], base64.b64encode(job['command'].encode('utf-8')).decode('ascii'))
+    elif action == 'lxc_docker_features':
+        # Fixed node-side action (1.1.0): enable nesting+keyctl on the eligible LXC.
+        original = 'features {}'.format(job['vmid'])
+    elif action is not None:
+        raise ValueError('Unknown agent job action')
+    else:
+        original = 'run {} {}'.format(job['vmid'], base64.b64encode(job['command'].encode('utf-8')).decode('ascii'))
+    output = io.StringIO()
+    def progress(stream, chunk):
+        if not chunk:
+            return
+        try:
+            post('progress', {'id': job['id'], 'stream': stream, 'chunk': chunk[:16000]}, timeout=8)
+        except Exception:
+            # Live output is best-effort. Never make a container command fail because
+            # the UI stream was temporarily unavailable.
+            pass
+    if helper_supports_emit(helper):
+        collected = []
+        job_timeout = job.get('timeout')
+        if task_timeout:
+            helper.main(original, progress=progress, emit=collected.append, timeout=task_timeout)
+        elif helper_supports_timeout(helper) and isinstance(job_timeout, int) and 1 <= job_timeout <= 900:
+            helper.main(original, progress=progress, emit=collected.append, timeout=job_timeout)
+        else:
+            helper.main(original, progress=progress, emit=collected.append)
+        if not collected:
+            raise RuntimeError('Helper returned no result')
+        result = collected[-1]
+    else:
+        # Older helpers print their result to the process-wide stdout, so these
+        # jobs must not overlap.
+        with SEQUENTIAL_LOCK, contextlib.redirect_stdout(output):
+            try:
+                helper.main(original, progress=progress)
+            except TypeError:
+                # Backward compatibility with an older helper during rolling updates.
+                helper.main(original)
+        result = json.loads(output.getvalue())
+    return {'id': job['id'], 'exitCode': result['exitCode'],
+            'stdout': result['stdout'], 'stderr': result['stderr']}
+
+
+
+def helper_at_least(helper, wanted):
+    try:
+        parts = [int(part) for part in str(getattr(helper, 'HELPER_VERSION', '0')).split('.')[:3]]
+        return tuple(parts + [0] * (3 - len(parts))) >= wanted
+    except ValueError:
+        return False
+
+
+def helper_supports_timeout(helper):
+    return helper_at_least(helper, (1, 2, 1))
+
+
+def heartbeat_loop():
+    # 1.2.4: long silent commands (image pulls, game server downloads) can fill
+    # every worker slot. Without a poll the Portal marked the node offline and
+    # refused all further commands. The heartbeat never claims a job.
+    while True:
+        time.sleep(10)
+        if time.monotonic() - LAST_CONTACT[0] < 20:
+            continue
+        try:
+            post('heartbeat', {}, timeout=8)
+        except Exception as error:
+            print('Portal agent: heartbeat failed: {}'.format(explain(error)), flush=True)
+
+
+def helper_supports_emit(helper):
+    try:
+        parts = [int(part) for part in str(getattr(helper, 'HELPER_VERSION', '0')).split('.')[:2]]
+        return tuple(parts + [0] * (2 - len(parts))) >= (1, 2)
+    except ValueError:
+        return False
+
+
+def run_job(helper, job, slots):
+    try:
+        try:
+            result = execute(helper, job)
+        except Exception:
+            result = {'id': job.get('id'), 'exitCode': 1, 'stdout': '',
+                      'stderr': 'Node connector could not execute or validate this job'}
+        # A command may have completed successfully even when the HTTPS result
+        # response is briefly unavailable. Keep the finished result in memory and
+        # retry reporting for up to about fifteen minutes.
+        # This avoids losing the result and accidentally turning a successful,
+        # long-running install into an ambiguous Portal timeout.
+        for attempt in range(90):
+            try:
+                acknowledgement = post('result', result, timeout=8)
+                if acknowledgement.get('accepted') is True:
+                    break
+                # HTTP succeeded but the Portal no longer knows this job (for
+                # example after a Portal restart). Re-executing it would be unsafe.
+                print('Portal agent: Portal no longer accepts completed job {}; not re-executing'.format(job.get('id')), flush=True)
+                break
+            except Exception as error:
+                print('Portal agent: reporting failed (attempt {}): {}'.format(attempt + 1, explain(error)), flush=True)
+                if attempt + 1 < 90:
+                    time.sleep(2)
+    finally:
+        slots.release()
+
+
+def apply_update(job):
+    if (not isinstance(job, dict) or job.get('kind') != 'connector_update'
+            or not re.fullmatch(r'[a-f0-9]{40}', str(job.get('id', '')))
+            or job.get('node') != NODE or not isinstance(job.get('files'), dict)):
+        raise ValueError('Invalid connector update job')
+
+    # 1.0.4 deliberately does not replace its own executable from inside the
+    # connector service. Some Proxmox/systemd environments allow the polling
+    # process to receive the job but prevent/reject that in-process replacement.
+    # Stage the verified files in /var/lib and let a separate transient systemd
+    # unit perform the atomic replacement without inheriting connector-service
+    # filesystem restrictions. The current connector waits for that unit to
+    # finish, reports the result, then exits so Restart=always loads the new file.
+    systemd_run = shutil.which('systemd-run')
+    if not systemd_run:
+        raise RuntimeError('systemd-run is required for connector self-update')
+
+    specs = {
+        'helper': ('buddy-pct-exec.py', '/usr/local/sbin/portal-buddy-exec'),
+        'connector': ('buddy-node-connector.py', '/usr/local/sbin/portal-buddy-connector'),
+    }
+    import hashlib
+    import tempfile
+
+    stage_root = '/var/lib/portal-buddy-update'
+    os.makedirs(stage_root, mode=0o700, exist_ok=True)
+    stage_dir = tempfile.mkdtemp(prefix=str(job['id'])[:12] + '-', dir=stage_root)
+    os.chmod(stage_dir, 0o700)
+    staged = {}
+    try:
+        for name, (public_name, destination) in specs.items():
+            meta = job['files'].get(name) or {}
+            expected = str(meta.get('sha256', '')).lower()
+            if not re.fullmatch(r'[a-f0-9]{64}', expected):
+                raise ValueError('Invalid update checksum')
+            request = urllib.request.Request(
+                ROOT + '/api/buddy-connector/download/' + public_name,
+                headers={'Cache-Control': 'no-cache', 'User-Agent': USER_AGENT},
+                method='GET')
+            try:
+                with urllib.request.urlopen(request, timeout=30, context=ssl.create_default_context()) as response:
+                    content = response.read(1024 * 1024)
+            except urllib.error.HTTPError as error:
+                raise RuntimeError('HTTP {} downloading {}: {}'.format(error.code, public_name, describe_http_error(error))) from None
+            if hashlib.sha256(content).hexdigest() != expected:
+                raise ValueError('Downloaded connector file checksum mismatch')
+            source = os.path.join(stage_dir, public_name)
+            with open(source, 'wb') as handle:
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.chmod(source, 0o700)
+            staged[name] = (source, destination)
+
+        apply_script = os.path.join(stage_dir, 'apply-update.sh')
+        helper_src, helper_dst = staged['helper']
+        connector_src, connector_dst = staged['connector']
+        script = """#!/bin/sh
+set -eu
+install -o root -g root -m 0755 {helper_src} {helper_dst}.new
+mv -f {helper_dst}.new {helper_dst}
+install -o root -g root -m 0755 {connector_src} {connector_dst}.new
+mv -f {connector_dst}.new {connector_dst}
+sync
+""".format(
+            helper_src=helper_src, helper_dst=helper_dst,
+            connector_src=connector_src, connector_dst=connector_dst)
+        with open(apply_script, 'w', encoding='utf-8') as handle:
+            handle.write(script)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(apply_script, 0o700)
+
+        # A fresh unit name per attempt: a re-delivered job must never collide
+        # with a unit left over from an earlier attempt.
+        unit = 'portal-buddy-update-' + str(job['id'])[:12] + '-' + os.urandom(3).hex()
+        completed = subprocess.run([
+            systemd_run, '--quiet', '--wait', '--collect',
+            '--unit=' + unit, '/bin/sh', apply_script
+        ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=90)
+        if completed.returncode != 0:
+            detail = (completed.stderr or completed.stdout or 'transient updater failed').strip()[-240:]
+            raise RuntimeError('systemd updater failed: ' + detail)
+
+        return {'id': job['id'], 'ok': True,
+                'message': 'Connector files updated by transient systemd unit; restarting service'}
+    finally:
+        # The staged files are no longer needed after the transient unit returns.
+        # Ignore cleanup errors; they must not turn a successful update into a failure.
+        with contextlib.suppress(Exception):
+            shutil.rmtree(stage_dir)
+
+def main():
+    if (not ROOT.startswith('https://') or not re.fullmatch(r'[1-9][0-9]{0,8}', CLUSTER)
+            or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,62}', NODE)
+            or NODE != os.uname().nodename.split('.')[0]
+            or not re.fullmatch(r'[a-fA-F0-9]{64}', TOKEN) or os.geteuid() != 0):
+        sys.exit('Portal agent: configure a verified HTTPS Portal URL, the local node name, cluster ID and node key; run as root')
+    global HELPER_VERSION
+    helper = importlib.machinery.SourceFileLoader('portal_buddy_helper', '/usr/local/sbin/portal-buddy-exec').load_module()
+    HELPER_VERSION = str(getattr(helper, 'HELPER_VERSION', 'unknown'))
+    slots = threading.BoundedSemaphore(MAX_PARALLEL_JOBS)
+    threading.Thread(target=heartbeat_loop, daemon=True).start()
+    while True:
+        # Only ask for a job when a worker slot is free.
+        slots.acquire()
+        handed_off = False
+        try:
+            response = post('poll', {})
+            job = response.get('job')
+            if not job:
+                continue
+            if job.get('kind') == 'connector_update':
+                # Let running commands finish before files are replaced.
+                drained = 1
+                deadline = time.monotonic() + 900
+                while drained < MAX_PARALLEL_JOBS and time.monotonic() < deadline:
+                    if slots.acquire(timeout=5):
+                        drained += 1
+                restart = False
+                try:
+                    update_result = apply_update(job)
+                    restart = True
+                except Exception as error:
+                    print('Portal agent: update failed: {}'.format(explain(error)), flush=True)
+                    update_result = {'id': job.get('id'), 'ok': False, 'message': 'Connector update failed: ' + explain(error)[:300]}
+                finally:
+                    for _ in range(drained - 1):
+                        slots.release()
+                # A successful file replacement is verified by the next heartbeat,
+                # so never keep the old connector alive for minutes only to report it.
+                # The Portal can infer success after the restarted process reports the
+                # new versions. Failed replacements get a few short reporting attempts.
+                report_attempts = 1 if restart else 3
+                for attempt in range(report_attempts):
+                    try:
+                        post('update-result', update_result, timeout=8)
+                        break
+                    except Exception as error:
+                        print('Portal agent: update reporting failed (attempt {}): {}'.format(attempt + 1, explain(error)), flush=True)
+                        if attempt + 1 < report_attempts:
+                            time.sleep(2)
+                if restart:
+                    time.sleep(1)
+                    return
+                continue
+            threading.Thread(target=run_job, args=(helper, job, slots), daemon=True).start()
+            handed_off = True
+        except Exception as error:
+            print('Portal agent: portal unavailable or authentication failed: {}'.format(explain(error)), flush=True)
+            time.sleep(10)
+        finally:
+            if not handed_off:
+                slots.release()
+
+
+if __name__ == '__main__':
+    main()
