@@ -43,16 +43,23 @@ for (const a of HELP_ARTICLES) {
   }
   const file = `${a.key}.md`;
   writeFileSync(join(outDir, file), lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n');
-  pages.push({ group: a.group, title: en.title, summary: en.summary, file, admin: !!a.admin });
+  pages.push({ group: a.group, title: en.title, summary: en.summary, file, admin: !!a.admin, sharedOnly: !!a.sharedOnly, personalOnly: !!a.personalOnly });
 }
 
-const index = ['# User guide', '', 'The same chapters as the help inside UPC (question mark in the portal), generated from it. Screenshots show fictional example data.', ''];
-for (const g of order) {
-  const list = pages.filter((p) => p.group === g);
-  if (!list.length) continue;
-  index.push(`## ${groups[g]}`, '');
-  for (const p of list) index.push(`- [${p.title}](${p.file}): ${p.summary}`);
-  index.push('');
+const index = ['# User guide', '', 'The same chapters as the help inside UPC (question mark in the portal), generated from it. Screenshots show fictional example data.', '', 'UPC works differently in its two usage modes, so the chapters are listed per mode.', ''];
+const modes = [
+  ['Only for me', (p) => !p.sharedOnly, (g) => (g === 'admin' ? 'Administration' : groups[g])],
+  ['Share with friends', (p) => !p.personalOnly, (g) => (g === 'admin' ? 'For administrators' : groups[g])]
+];
+for (const [name, keep, label] of modes) {
+  index.push(`## ${name}`, '');
+  for (const g of order) {
+    const list = pages.filter((p) => p.group === g && keep(p));
+    if (!list.length) continue;
+    index.push(`### ${label(g)}`, '');
+    for (const p of list) index.push(`- [${p.title}](${p.file}): ${p.summary}${name === 'Share with friends' && p.admin && g !== 'admin' ? ' (administrators)' : ''}`);
+    index.push('');
+  }
 }
 writeFileSync(join(outDir, 'README.md'), index.join('\n').trim() + '\n');
 writeFileSync(join(outDir, 'pages.json'), JSON.stringify({ groups, order, pages }, null, 2) + '\n');

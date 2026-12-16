@@ -81,5 +81,22 @@
     try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; btn.classList.add('done'); setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1600); } catch (_) { /* clipboard blocked */ }
   };
   $$('[data-copy]').forEach((b) => b.addEventListener('click', () => copy(b, $(b.dataset.copy).innerText.split('\n').filter((l) => !l.trim().startsWith('#')).join('\n').trim())));
-  $$('.prose pre').forEach((pre) => { const b = document.createElement('button'); b.className = 'copy'; b.textContent = 'Copy'; b.type = 'button'; b.addEventListener('click', () => copy(b, $('code', pre)?.innerText || pre.innerText)); pre.append(b); });
+  // the button sits next to the code, not inside the scrolling block, so it stays put when the code scrolls sideways
+  $$('.prose pre').forEach((pre) => {
+    const wrap = document.createElement('div'); wrap.className = 'code-wrap';
+    pre.replaceWith(wrap); wrap.append(pre);
+    const b = document.createElement('button'); b.className = 'copy'; b.textContent = 'Copy'; b.type = 'button';
+    b.addEventListener('click', () => copy(b, ($('code', pre) || pre).innerText));
+    wrap.append(b);
+  });
+
+  // docs: remember the usage mode; on the start page a #page hash opens that page in the chosen mode
+  const MODE_KEY = 'upc-docs-mode';
+  $$('[data-mode]').forEach((a) => a.addEventListener('click', () => { try { localStorage.setItem(MODE_KEY, a.dataset.mode); } catch (_) { /* private mode */ } }));
+  if (document.body.classList.contains('chooser')) {
+    const target = location.hash.replace(/^#/, '').replace(/[^a-z0-9-]/g, '');
+    if (target) $$('a[data-mode]').forEach((a) => { a.href = `${a.dataset.mode}/${target}.html`; });
+    let last = null; try { last = localStorage.getItem(MODE_KEY); } catch (_) { /* private mode */ }
+    const card = last && $(`.choice[data-mode="${last}"]`); if (card) card.classList.add('last');
+  }
 })();

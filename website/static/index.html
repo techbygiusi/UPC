@@ -55,13 +55,6 @@
     </figure>
   </section>
 
-  <section class="stats reveal" aria-label="UPC in numbers">
-    <div><b>1</b><span>command to start</span></div>
-    <div><b>2</b><span>usage modes</span></div>
-    <div><b>{{CHAPTERS}}</b><span>guide chapters</span></div>
-    <div><b>0</b><span>automatic node restarts</span></div>
-  </section>
-
   <section id="screens" class="block">
     <header class="block-head reveal"><p class="label"><span>01</span> // See it running</p><h2>One portal for the whole cluster</h2></header>
     <div class="gallery reveal" data-gallery>
@@ -124,7 +117,7 @@
         <li><b>A Linux host with Docker.</b> A small VM or LXC next to your Proxmox is enough: 2 vCPU, 2 GB RAM.</li>
         <li><b>Download and start.</b> These commands fetch v{{VERSION}} and build the containers.</li>
         <li><b>Open the setup.</b> <code>http://&lt;host&gt;:3000</code> asks for the mode, an administrator, a Proxmox API token and SMTP.</li>
-        <li><b>Add HTTPS.</b> Caddy, nginx, Cloudflare Tunnel or Pangolin, see <a href="docs/reverse-proxy.html">the guide</a>.</li>
+        <li><b>Add HTTPS.</b> Caddy, nginx, Cloudflare Tunnel or Pangolin, see <a href="docs/index.html#reverse-proxy">the guide</a>.</li>
       </ol>
       <div class="term">
         <div class="term-bar"><span>bash</span><button class="copy" data-copy="#cmd">Copy</button></div>
@@ -138,20 +131,20 @@ curl -fsSL {{GH}}/archive/v{{VERSION}}.tar.gz \
 docker compose up -d --build</code></pre>
       </div>
     </div>
-    <p class="note reveal">Full guide with requirements, configuration and updates: <a href="docs/installation.html">Installation</a>.</p>
+    <p class="note reveal">Full guide with requirements, configuration and updates: <a href="docs/index.html#installation">Installation</a>.</p>
   </section>
 
   <section id="docs" class="block">
     <header class="block-head reveal"><p class="label"><span>05</span> // Documentation</p><h2>Wiki</h2></header>
     <div class="doc-links">
-      <a class="reveal" href="docs/installation.html"><b>Installation</b><span>Requirements, Docker Compose, first start</span></a>
-      <a class="reveal" href="docs/first-setup.html"><b>First setup</b><span>Setup assistant and Proxmox API token</span></a>
-      <a class="reveal" href="docs/configuration.html"><b>Configuration</b><span>Every setting in .env</span></a>
-      <a class="reveal" href="docs/reverse-proxy.html"><b>HTTPS</b><span>Caddy, nginx, Cloudflare, Pangolin</span></a>
-      <a class="reveal" href="docs/single-sign-on.html"><b>Sign-in</b><span>Pocket ID and two-factor</span></a>
-      <a class="reveal" href="docs/updating.html"><b>Updates and backups</b><span>New versions, backup, restore</span></a>
-      <a class="reveal" href="docs/tiks.html"><b>Tiks</b><span>Node agents for remote clusters</span></a>
-      <a class="reveal" href="docs/guide/index.html"><b>User guide</b><span>{{CHAPTERS}} chapters with screenshots</span></a>
+      <a class="reveal" href="docs/index.html#installation"><b>Installation</b><span>Requirements, Docker Compose, first start</span></a>
+      <a class="reveal" href="docs/index.html#first-setup"><b>First setup</b><span>Setup assistant and Proxmox API token</span></a>
+      <a class="reveal" href="docs/index.html#configuration"><b>Configuration</b><span>Every setting in .env</span></a>
+      <a class="reveal" href="docs/index.html#reverse-proxy"><b>HTTPS</b><span>Caddy, nginx, Cloudflare, Pangolin</span></a>
+      <a class="reveal" href="docs/index.html#single-sign-on"><b>Sign-in</b><span>Pocket ID and two-factor</span></a>
+      <a class="reveal" href="docs/index.html#updating"><b>Updates and backups</b><span>New versions, backup, restore</span></a>
+      <a class="reveal" href="docs/index.html#tiks"><b>Tiks</b><span>Node agents for remote clusters</span></a>
+      <a class="reveal" href="docs/index.html"><b>User guide</b><span>Per usage mode, with screenshots</span></a>
     </div>
   </section>
 
@@ -160,7 +153,7 @@ docker compose up -d --build</code></pre>
     <div class="faq reveal">
       <details><summary>Does UPC run on the Proxmox node?</summary><p>No. Run it in a small VM or LXC, or on any machine with Docker that reaches the Proxmox API on port 8006. UPC only uses the API with a token.</p></details>
       <details><summary>Single node or cluster?</summary><p>Both. In a cluster the address of one node is enough; UPC finds the others. You can also connect several clusters.</p></details>
-      <details><summary>Do I need the Tiks?</summary><p>Only for work inside containers UPC cannot reach over the network: App Store installs, tasks, SSH keys and the file manager. <a href="docs/tiks.html">More</a>.</p></details>
+      <details><summary>Do I need the Tiks?</summary><p>Only for work inside containers UPC cannot reach over the network: App Store installs, tasks, SSH keys and the file manager. <a href="docs/index.html#tiks">More</a>.</p></details>
       <details><summary>Will UPC restart my nodes?</summary><p>Never automatically. When an update needs a restart you get a warning on the dashboard and a mail with a link, and you decide.</p></details>
       <details><summary>Is UPC an official Proxmox product?</summary><p>No. UPC is an independent open source project and is not affiliated with or endorsed by Proxmox Server Solutions GmbH.</p></details>
     </div>
@@ -169,8 +162,8 @@ docker compose up -d --build</code></pre>
 
 <footer class="foot">
   <div class="foot-brand"><span class="wordmark">UPC<i>.</i></span><p>Ultimate Private Cloud for Proxmox VE</p></div>
-  <div><p class="side-title">Project</p><a href="{{GH}}" target="_blank" rel="noopener">Source</a><a href="{{GH}}/releases" target="_blank" rel="noopener">Releases</a><a href="docs/changelog.html">Changelog</a></div>
-  <div><p class="side-title">Docs</p><a href="docs/installation.html">Install</a><a href="docs/guide/index.html">User guide</a><a href="docs/troubleshooting.html">FAQ</a></div>
+  <div><p class="side-title">Project</p><a href="{{GH}}" target="_blank" rel="noopener">Source</a><a href="{{GH}}/releases" target="_blank" rel="noopener">Releases</a><a href="docs/index.html#changelog">Changelog</a></div>
+  <div><p class="side-title">Docs</p><a href="docs/index.html#installation">Install</a><a href="docs/index.html">User guide</a><a href="docs/index.html#troubleshooting">FAQ</a></div>
   <div><p class="side-title">Community</p><a href="{{GH}}/issues" target="_blank" rel="noopener">Issues</a><a href="{{GH}}/security/policy" target="_blank" rel="noopener">Security</a></div>
   <p class="legal">AGPL-3.0 · Proxmox is a registered trademark of Proxmox Server Solutions GmbH. UPC is not affiliated with it.</p>
 </footer>
