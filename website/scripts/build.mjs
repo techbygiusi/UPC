@@ -12,6 +12,7 @@ const root = join(site, '..');
 const dist = join(site, 'dist');
 const REPO = process.env.SITE_REPO || 'techbygiusi/UPC';
 const GH = `https://github.com/${REPO}`;
+const SITE_URL = (process.env.SITE_URL || 'https://upc.techbygiusi.com').replace(/\/+$/, '');
 const VERSION = JSON.parse(readFileSync(join(root, 'portal-release.json'), 'utf8')).version;
 
 rmSync(dist, { recursive: true, force: true });
@@ -157,6 +158,6 @@ pages.forEach((page, i) => {
 
 /* ---------- landing page placeholders ---------- */
 const indexPath = join(dist, 'index.html');
-writeFileSync(indexPath, readFileSync(indexPath, 'utf8').replaceAll('{{VERSION}}', VERSION).replaceAll('{{GH}}', GH).replaceAll('{{CHAPTERS}}', String(guide.pages.length)));
+writeFileSync(indexPath, readFileSync(indexPath, 'utf8').replaceAll('{{VERSION}}', VERSION).replaceAll('{{GH}}', GH).replaceAll('{{CHAPTERS}}', String(guide.pages.length)).replaceAll('{{SITE}}', SITE_URL));
 writeFileSync(join(dist, '.nojekyll'), '');
 console.log(`site: ${pages.length} docs pages, version ${VERSION}, written to ${relative(process.cwd(), dist) || '.'}`);

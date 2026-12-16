@@ -6,7 +6,7 @@
 <p align="center"><b>for Proxmox VE</b><br>Your own cloud on your own Proxmox. Servers, apps, console, backups and updates in one self-hosted portal, for you alone or shared with friends.</p>
 
 <p align="center">
-  <a href="https://techbygiusi.github.io/UPC/">Website</a> ·
+  <a href="https://upc.techbygiusi.com/">Website</a> ·
   <a href="wiki/installation.md">Install</a> ·
   <a href="wiki/README.md">Wiki</a> ·
   <a href="wiki/guide/README.md">User guide</a> ·
