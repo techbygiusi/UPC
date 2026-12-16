@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 (2026-12-16)
+
+- **Tiks everywhere:** files, service, API path and settings of the node agent are now called Tiks (agent and helper 1.6.0). Nodes installed with 1.0.0 keep working; click **Update** in the Tiks section of the cluster to move them to 1.6.0.
+- **App Store Servers:** load apps from shared app catalogs next to your own apps (Admin › App Store). `APP_STORE_SOURCES=0` turns it off.
+- Snapshots on the server and app details have a proper "Create snapshot" button.
+- Switches sit exactly on the centre line of the buttons next to them.
+- "Only for me": no role under the name in the account menu, no "Request an app", cleaner verified mark, node rows use the full height.
+- Docs: Tiks page rewritten, docs split by usage mode on the website.
+
 ## 1.0.0 (2026-12-16)
 
 First public release of **UPC · Ultimate Private Cloud for Proxmox VE**.

@@ -20,7 +20,7 @@
 ```bash
 curl -fsSL https://get.docker.com | sh          # if Docker is not installed yet
 mkdir -p /opt/upc && cd /opt/upc
-curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.0.tar.gz | tar xz --strip-components=1
+curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.1.tar.gz | tar xz --strip-components=1
 docker compose up -d --build
 ```
 
