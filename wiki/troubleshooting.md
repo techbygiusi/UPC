@@ -40,4 +40,4 @@ No. UPC is an independent project and is not affiliated with or endorsed by Prox
 
 ## Where do I report a bug?
 
-In the [issues](https://github.com/techbygiusi/upc/issues) of the repository. Security problems: see [SECURITY.md](../SECURITY.md).
+In the [issues](https://github.com/techbygiusi/UPC/issues) of the repository. Security problems: see [SECURITY.md](../SECURITY.md).

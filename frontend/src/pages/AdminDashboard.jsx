@@ -27,6 +27,8 @@ import {
 import AdminBugReports from '../components/AdminBugReports';
 import { BugIcon, BookIcon, OpenExternalIcon, PatchIcon } from '../components/Icons';
 import PatchManagement from '../components/PatchManagement';
+import BackupCenter from '../components/BackupCenter'; // 1.5.102
+import PbsServers from '../components/PbsServers';
 import HelpApp from '../components/help/HelpApp';
 import { adminBugReportApi } from '../services/api';
 import PangolinApp from '../components/PangolinApp';
@@ -1074,6 +1076,7 @@ export default function AdminDashboard() {
     { key: 'selfservice', label: 'Self-Service', icon: RocketIcon, section: 'Infrastructure' },
     ...(clusters.some((cluster) => Number(cluster.allow_backups ?? cluster.allowBackups ?? 0) === 1) ? [{ key: 'backups', label: 'Backups', icon: BackupIcon, section: 'Infrastructure' }] : []),
     { key: 'updates', label: 'Updates', icon: PatchIcon, section: 'Infrastructure' }, // 1.5.96
+    ...(user?.features?.backupCenter !== false ? [{ key: 'pbs', label: 'Backup Server', icon: BackupIcon, section: 'Infrastructure' }] : []), // 1.5.102
     { key: 'healthdisplay', label: 'Dashboard', icon: DashboardIcon, section: 'Infrastructure' },
     { key: 'appstore', label: 'App Store', icon: AppStoreIcon, section: 'Platform' },
     { key: 'maintenance', label: 'Maintenance', icon: ClockIcon, section: 'Platform' },
@@ -1673,6 +1676,12 @@ export default function AdminDashboard() {
     content = <SelfServiceSettings clusters={clusters} />;
   } else if (tab === 'updates') {
     content = <PatchManagement language={language} />;
+  } else if (tab === 'pbs') {
+    // 1.5.102: "Only for me": only the connection here, the owner manages backups on the Backups page.
+    // "Share with friends": the whole backup center for the administrators.
+    content = personalMode
+      ? <div className="patch-page"><InlineNotice tone="info">{language === 'de' ? 'Backups, Backup-Jobs und Wiederherstellungen verwaltest du in deiner Ansicht unter Backups.' : 'You manage backups, backup jobs and restores in your view under Backups.'}</InlineNotice><PbsServers language={language} /></div>
+      : <BackupCenter language={language} showSettings />;
   } else if (tab === 'backups') {
     content = <AdminBackupSettings />;
   } else if (tab === 'maintenance') {

@@ -337,7 +337,9 @@ function userFeatures(user = {}) {
     ipamAvailable,
     racksAvailable,
     ipam: ipamAvailable && Number(user.ipam_enabled || 0) === 1,
-    racks: racksAvailable && Number(user.racks_enabled || 0) === 1
+    racks: racksAvailable && Number(user.racks_enabled || 0) === 1,
+    // 1.5.102: BACKUP_CENTER=0 brings back the old backups page
+    backupCenter: String(process.env.BACKUP_CENTER ?? '1').trim() !== '0'
   };
 }
 

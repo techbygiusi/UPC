@@ -1930,6 +1930,56 @@ router.put('/patches/security', async (req, res, next) => {
     res.json(settings);
   } catch (err) { next(err); }
 });
+
+/* -------------------------------------------- 1.5.102: Proxmox Backup Server and backup center */
+// BACKUP_CENTER=0 hides both again (the old per cluster backup settings stay).
+const backupCenterOn = () => process.env.BACKUP_CENTER !== '0';
+const pbsSvc = () => require('../services/pbsService');
+const bcSvc = () => require('../services/backupCenterService');
+const bcRoute = (handler, audit) => async (req, res, next) => {
+  try {
+    if (!backupCenterOn()) return res.status(404).json({ message: 'The backup center is switched off.' });
+    const result = await handler(req);
+    if (audit) await logAudit(req, audit, String(req.params.id || req.params.clusterId || '')).catch(() => {});
+    res.json(result === undefined ? { ok: true } : result);
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ message: error.message });
+    next(error);
+  }
+};
+router.get('/pbs', bcRoute(async () => ({ servers: await pbsSvc().listServers() })));
+router.post('/pbs/test', bcRoute(async (req) => pbsSvc().testServer(req.body || {}, req.body?.id || null)));
+router.post('/pbs', bcRoute(async (req) => pbsSvc().saveServer(req.body || {}), 'pbs.server_add'));
+router.put('/pbs/:id', bcRoute(async (req) => pbsSvc().saveServer(req.body || {}, req.params.id), 'pbs.server_update'));
+router.delete('/pbs/:id', bcRoute(async (req) => pbsSvc().deleteServer(req.params.id), 'pbs.server_delete'));
+router.get('/pbs/:id/overview', bcRoute(async (req) => pbsSvc().overview(req.params.id)));
+router.post('/pbs/:id/datastores/:store/gc', bcRoute(async (req) => ({ upid: await pbsSvc().startGc(req.params.id, req.params.store) }), 'pbs.gc'));
+router.post('/pbs/:id/datastores/:store/verify', bcRoute(async (req) => ({ upid: await pbsSvc().startVerify(req.params.id, req.params.store, req.body || {}) }), 'pbs.verify'));
+router.post('/pbs/:id/datastores/:store/prune', bcRoute(async (req) => ({ result: await pbsSvc().prune(req.params.id, req.params.store, req.body || {}) }), 'pbs.prune'));
+router.post('/pbs/:id/datastores/:store/snapshots/delete', bcRoute(async (req) => pbsSvc().deleteSnapshot(req.params.id, req.params.store, req.body || {}), 'pbs.snapshot_delete'));
+router.put('/pbs/:id/datastores/:store/snapshots', bcRoute(async (req) => {
+  const body = req.body || {};
+  if (typeof body.protected === 'boolean') await pbsSvc().setProtected(req.params.id, req.params.store, body, body.protected);
+  if (typeof body.notes === 'string') await pbsSvc().setNotes(req.params.id, req.params.store, body, body.notes);
+}, 'pbs.snapshot_update'));
+router.get('/backup-center', bcRoute(async () => ({ clusters: await bcSvc().listClusters() })));
+router.get('/backup-center/:clusterId', bcRoute(async (req) => bcSvc().state(req.params.clusterId)));
+router.post('/backup-center/:clusterId/jobs', bcRoute(async (req) => bcSvc().createJob(req.params.clusterId, req.body || {}), 'backup.job_create'));
+router.put('/backup-center/:clusterId/jobs/:jobId', bcRoute(async (req) => (typeof req.body?.enabled === 'boolean' && Object.keys(req.body).length === 1
+  ? bcSvc().setJobEnabled(req.params.clusterId, req.params.jobId, req.body.enabled)
+  : bcSvc().updateJob(req.params.clusterId, req.params.jobId, req.body || {})), 'backup.job_update'));
+router.delete('/backup-center/:clusterId/jobs/:jobId', bcRoute(async (req) => bcSvc().deleteJob(req.params.clusterId, req.params.jobId), 'backup.job_delete'));
+router.post('/backup-center/:clusterId/jobs/:jobId/run', bcRoute(async (req) => ({ started: await bcSvc().runJob(req.params.clusterId, req.params.jobId) }), 'backup.job_run'));
+router.post('/backup-center/:clusterId/backup-now', bcRoute(async (req) => bcSvc().backupNow(req.params.clusterId, req.body || {}), 'backup.run'));
+router.post('/backup-center/:clusterId/backups/delete', bcRoute(async (req) => bcSvc().deleteBackup(req.params.clusterId, req.body || {}), 'backup.delete'));
+router.put('/backup-center/:clusterId/backups', bcRoute(async (req) => bcSvc().updateBackup(req.params.clusterId, req.body || {}), 'backup.update'));
+router.post('/backup-center/:clusterId/restore', bcRoute(async (req) => bcSvc().restore(req.params.clusterId, req.body || {}), 'backup.restore'));
+router.get('/backup-center/:clusterId/guests/:vmid/snapshots', bcRoute(async (req) => ({ snapshots: await bcSvc().snapshots(req.params.clusterId, req.params.vmid) })));
+router.post('/backup-center/:clusterId/guests/:vmid/snapshots', bcRoute(async (req) => bcSvc().createSnapshot(req.params.clusterId, req.params.vmid, req.body || {}), 'snapshot.create'));
+router.post('/backup-center/:clusterId/guests/:vmid/snapshots/:name/rollback', bcRoute(async (req) => bcSvc().rollbackSnapshot(req.params.clusterId, req.params.vmid, req.params.name, req.body || {}), 'snapshot.rollback'));
+router.delete('/backup-center/:clusterId/guests/:vmid/snapshots/:name', bcRoute(async (req) => bcSvc().deleteSnapshot(req.params.clusterId, req.params.vmid, req.params.name), 'snapshot.delete'));
+router.post('/backup-center/:clusterId/attach-pbs', bcRoute(async (req) => bcSvc().attachPbs(req.params.clusterId, req.body || {}), 'pbs.attach'));
+router.get('/backup-center/:clusterId/tasks/:node/:upid', bcRoute(async (req) => bcSvc().taskLog(req.params.clusterId, req.params.node, req.params.upid)));
 router.post('/patches/:kind/:clusterId/:target/:action', async (req, res, next) => {
   try {
     if (process.env.PATCH_MANAGEMENT === '0') return res.status(404).json({ message: 'Patch management is switched off.' });

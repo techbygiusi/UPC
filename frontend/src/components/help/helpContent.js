@@ -1,6 +1,6 @@
 /**
  * 1.5.23: content of the Help for the classic view (German and English).
- * 1.5.58: rewritten for UPC: new screenshots (dark neon design, fictional data from the testlab), new chapters
+ * 1.5.58: rewritten for UPC: new screenshots (dark neon design, fictional example data), new chapters
  * (own overview, setup, usage mode, admin mode, admin overview, clusters and Tiks, Orion, Custom Dashboard, Pangolin).
  * Flags: admin = only for administrators, sharedOnly = only in "Share with friends", personalOnly = only in "Only for me".
  * Same block types as helpContent.js. Screenshots live in public/help/<lang>/<light|dark>/classic/<name>.jpg

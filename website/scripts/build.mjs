@@ -10,7 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const site = join(here, '..');
 const root = join(site, '..');
 const dist = join(site, 'dist');
-const REPO = process.env.SITE_REPO || 'techbygiusi/upc';
+const REPO = process.env.SITE_REPO || 'techbygiusi/UPC';
 const GH = `https://github.com/${REPO}`;
 const VERSION = JSON.parse(readFileSync(join(root, 'portal-release.json'), 'utf8')).version;
 

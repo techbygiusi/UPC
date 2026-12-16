@@ -19,7 +19,7 @@ const crypto = require('crypto');
 const MAX_LOGO_BYTES = 512 * 1024;
 const MAX_HTML_BYTES = 1024 * 1024;
 const MAX_REDIRECTS = 4;
-const USER_AGENT = 'UPC-AppStore-LogoFetcher/1.0 (+https://github.com/techbygiusi/upc)';
+const USER_AGENT = 'UPC-AppStore-LogoFetcher/1.0 (+https://github.com/techbygiusi/UPC)';
 const IMAGE_TYPES = {
   'image/png': 'image/png',
   'image/jpeg': 'image/jpeg',

@@ -6,7 +6,9 @@ First public release of **UPC · Ultimate Private Cloud for Proxmox VE**.
 
 - Two usage modes: **Only for me** (single user cockpit) and **Share with friends** (users, groups, sharing, self-service).
 - Setup assistant: usage mode, administrator, Proxmox API token, SMTP.
-- Servers: containers and VMs with start/stop, console in the browser (terminal, noVNC, RDP), file manager, cloning, resources, backups and snapshots.
+- Servers: containers and VMs with start/stop, console in the browser (terminal, noVNC, RDP), file manager, cloning and resources.
+- Backup center: Proxmox Backup Server connections, backup jobs of the cluster, restore, protect and delete backups, compact row actions.
+- Snapshots (create, roll back, delete) right on the server and app details in "Only for me".
 - App Store: Docker Compose apps installed into their own container, with automatic updates.
 - Public Access through Pangolin: HTTP, TCP and UDP publications under your own domains.
 - Patch management for Proxmox nodes and Linux VMs with a daily check, vulnerability data from OSV and optional automatic security updates (never an automatic restart).

@@ -43,6 +43,8 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `CLUSTER_HEALTH` | `1` | `0` hides the cluster health on the overview of "Only for me". |
 | `IPAM` | `1` | `0` removes the IP addresses page. |
 | `RACKS` | `1` | `0` removes the Racks page. |
+| `BACKUP_CENTER` | `1` | `0` brings back the simple backups page (no Proxmox Backup Server, no backup jobs, no restore from the portal) and hides the Snapshots section in the details. |
+| `PBS_TLS_VERIFY` | `0` | `1`: the Proxmox Backup Server needs a trusted certificate. Otherwise the pinned fingerprint is checked. |
 | `CLONE_SERVERS` | `1` | `0` hides "Clone" for containers. |
 | `TASK_BACKUPS` | `0` | `1` allows backups as tasks (normally under Backups). |
 | `CUSTOM_DASHBOARD_OPEN` | `false` | `true` serves the Custom Dashboard data without sign-in (old kiosk URL). |

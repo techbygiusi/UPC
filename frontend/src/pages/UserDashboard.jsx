@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { settingsSearchItems } from '../utils/settingsSearch';
 import OverviewBoard from '../components/OverviewBoard';
 import PortalShell from '../components/PortalShell';
@@ -8,6 +8,7 @@ import ServiceLogo from '../components/ServiceLogo';
 import { ServerIcon, SettingsIcon, HomeIcon, UserIcon, ClockIcon, SearchIcon, ConsoleTypeIcon, LinkIcon, OpenExternalIcon, GlobeIcon, LogsIcon, BackupIcon, AppStoreIcon, ChevronRightIcon, StoreIcon, BookIcon, NetworkIcon, RackIcon } from '../components/Icons';
 import { KeyIcon, FolderIcon, PatchIcon } from '../components/Icons';
 import PatchManagement from '../components/PatchManagement';
+import BackupCenter, { GuestSnapshots } from '../components/BackupCenter'; // 1.5.102
 import { useClusterHealth, clusterModules } from '../components/ClusterOverview';
 import { ActionMenu, Breadcrumb, DetailPanel, EmptyState, InlineNotice, SectionCard, StatCard, StatusBadge } from '../components/UiBits';
 import { useAuth } from '../context/AuthContext';
@@ -516,11 +517,15 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
       ? guestDisk.filesystems.map((fs) => `${fs.mountpoint} ${formatBytes(fs.used)} / ${formatBytes(fs.total)}`).join(', ')
       : `${formatBytes(guestDisk.used)} / ${formatBytes(guestDisk.total)}`]);
   }
+  // 1.5.103: "Only for me": the owner manages snapshots on the detail page (backup center switched on)
+  const authUser = useAuth().user;
+  const snapshotsEnabled = authUser?.portalMode === 'personal' && authUser?.role === 'admin' && authUser?.features?.backupCenter !== false && !!liveResource.clusterId && !!(liveResource.vmid || liveResource.containerId);
   const tabs = [
     ...(liveResource.appStoreApp ? [{ id: 'app', label: 'App' }] : []),
     { id: 'overview', label: liveResource.appStoreApp ? 'Container' : text.tabOverview },
     { id: 'access', label: text.tabAccess },
     ...(liveResource.canResize || liveResource.canManageAutostart ? [{ id: 'resources', label: text.tabResources }] : []),
+    ...(snapshotsEnabled ? [{ id: 'snapshots', label: 'Snapshots' }] : []),
     ...(liveResource.canShare ? [{ id: 'sharing', label: text.tabSharing }] : []),
     ...(installJob ? [{ id: 'install', label: 'Installation' }] : []),
     ...(liveResource.canDelete ? [{ id: 'danger', label: text.tabDanger, danger: true }] : [])
@@ -698,6 +703,7 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
           {current === 'access' ? <><ResourceAccessDetails resource={liveResource} language={language} onResourceUpdate={(nextResource) => { setLiveResource(nextResource); onResourceUpdate?.(nextResource); }} />{liveResource.capabilities?.canConsole ? <ResourceSshKeys resource={liveResource} language={language} /> : null}</> : null}
           {current === 'resources' && liveResource.canManageAutostart ? <ResourceAutostart resource={liveResource} language={language} /> : null}
           {current === 'resources' && liveResource.canResize ? <ResourceResize resource={liveResource} language={language} onResourceUpdate={(nextResource) => { setLiveResource(nextResource); onResourceUpdate?.(nextResource); }} /> : null}
+          {current === 'snapshots' && snapshotsEnabled ? <section className="svd-section"><div className="svd-section-head"><h3>Snapshots</h3><span>{de ? 'Stand des Servers sichern und später dorthin zurückkehren. Rollback überschreibt den aktuellen Zustand.' : 'Save the state of the server and return to it later. A rollback overwrites the current state.'}</span></div><GuestSnapshots clusterId={liveResource.clusterId} vmid={liveResource.vmid || liveResource.containerId} language={language} /></section> : null}
           {current === 'sharing' && liveResource.canShare ? <ResourceSharing resource={liveResource} language={language} /> : null}
           {current === 'install' && installJob ? <section className="svd-section svc-install-log"><div className="svd-section-head"><h3>{de ? 'Protokoll' : 'Log'}</h3><span>{de ? 'Alle Schritte der Erstellung.' : 'Every step of the creation.'}</span></div><div className="mac-app classic-embed"><InstallLogView job={installJob} language={language} /></div></section> : null}
           {current === 'danger' && liveResource.canDelete ? (
@@ -1034,6 +1040,7 @@ function SettingsSummary({ profile, setProfile, saveProfile, savingProfile, erro
 export default function UserDashboard() {
   const { user, logout, applyUserPatch } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate(); // 1.5.102
   const requestedTabParam = searchParams.get('tab');
   const requestedTab = USER_DASHBOARD_TABS.has(requestedTabParam) ? requestedTabParam : 'dashboard';
   const requestedServiceId = searchParams.get('service') || '';
@@ -1066,6 +1073,8 @@ export default function UserDashboard() {
   const ipamEnabled = personalMode && !!user?.features?.ipam;
   const racksEnabled = personalMode && !!user?.features?.racks;
   const patchesEnabled = personalMode && user?.role === 'admin';
+  // 1.5.102: in "Only for me" the owner gets the full backup center (Backup Server, jobs, restore)
+  const backupCenterEnabled = personalMode && user?.role === 'admin' && user?.features?.backupCenter !== false;
   // 1.5.97: cluster health on the overview of the owner in "Only for me" (refreshed while the overview is open)
   const clusterHealth = useClusterHealth(patchesEnabled && activeTab === 'dashboard');
   const [addServerOpen, setAddServerOpen] = useState(false);
@@ -1349,7 +1358,7 @@ export default function UserDashboard() {
       ...(flags.catalog ? [{ key: 'appstore', label: 'App Store', icon: StoreIcon, pending: fromCache }] : [])
     ] : []),
     ...(flags.publicAccess ? [{ key: 'public-access', label: language === 'de' ? 'Öffentlicher Zugriff' : 'Public Access', icon: GlobeIcon, pending: fromCache }] : []),
-    ...(flags.backups ? [{ key: 'backups', label: language === 'de' ? 'Backups' : 'Backups', icon: BackupIcon, pending: fromCache }] : []),
+    ...(flags.backups || backupCenterEnabled ? [{ key: 'backups', label: language === 'de' ? 'Backups' : 'Backups', icon: BackupIcon, pending: fromCache }] : []),
     // 1.4.58: scheduled tasks (updates, reboot, scripts)
     { key: 'tasks', label: language === 'de' ? 'Aufgaben' : 'Tasks', icon: ClockIcon },
     // 1.5.67: IPAM
@@ -1429,6 +1438,7 @@ export default function UserDashboard() {
     } else if (tab === 'racks' && racksEnabled) {
       return <UserRacks language={language} />;
     } else if (tab === 'backups') {
+      if (backupCenterEnabled) return <BackupCenter language={language} onOpenSettings={() => navigate('/admin?tab=pbs')} />;
       return <UserBackups language={language} />;
     } else if (tab === 'apps' && appStoreEnabled) {
       return <UserAppStore key="apps-mine" view="mine" language={language} resources={resources} onOpenService={openServiceDetails} onOpenPublicAccess={openPublicAccess} onChanged={refreshResources} onOpenStore={appStoreCatalog ? () => selectTab('appstore') : null} customAppsEnabled={customAppsEnabled} openDeploymentOnLoad={startedInstall} onDeploymentOpened={clearStartedInstall} />;

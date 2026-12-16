@@ -28,7 +28,7 @@ With the release archive:
 
 ```bash
 cd /opt/upc
-curl -fsSL https://github.com/techbygiusi/upc/archive/refs/tags/v1.0.1.tar.gz | tar xz --strip-components=1
+curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.1.tar.gz | tar xz --strip-components=1
 docker compose up -d --build
 ```
 

@@ -6,11 +6,11 @@
 <p align="center"><b>for Proxmox VE</b><br>Your own cloud on your own Proxmox. Servers, apps, console, backups and updates in one self-hosted portal, for you alone or shared with friends.</p>
 
 <p align="center">
-  <a href="https://techbygiusi.github.io/upc/">Website</a> ·
+  <a href="https://techbygiusi.github.io/UPC/">Website</a> ·
   <a href="wiki/installation.md">Install</a> ·
   <a href="wiki/README.md">Wiki</a> ·
   <a href="wiki/guide/README.md">User guide</a> ·
-  <a href="https://github.com/techbygiusi/upc/releases">Releases</a>
+  <a href="https://github.com/techbygiusi/UPC/releases">Releases</a>
 </p>
 
 ![UPC dashboard](frontend/public/help/en/dark/classic/overview.jpg)
@@ -20,7 +20,7 @@
 ```bash
 curl -fsSL https://get.docker.com | sh          # if Docker is not installed yet
 mkdir -p /opt/upc && cd /opt/upc
-curl -fsSL https://github.com/techbygiusi/upc/archive/refs/tags/v1.0.0.tar.gz | tar xz --strip-components=1
+curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.0.tar.gz | tar xz --strip-components=1
 docker compose up -d --build
 ```
 
@@ -39,7 +39,7 @@ You can switch any time, nothing is lost.
 - **Servers**: containers and VMs, start/stop, console in the browser (terminal, VNC, RDP), file manager, cloning, resources.
 - **App Store**: ready-made apps as Docker Compose recipes, each in its own container, with one-click and nightly updates.
 - **Public Access**: publish HTTP, TCP and UDP services through [Pangolin](https://github.com/fosrl/pangolin) under your own domains.
-- **Backups and snapshots**, scheduled tasks, logs and an audit log.
+- **Backups**: Proxmox Backup Server support, backup jobs, restore and protection, snapshots right in the server details. Plus scheduled tasks, logs and an audit log.
 - **Patch management** for nodes and Linux VMs with vulnerability data from [OSV](https://osv.dev). Nothing is ever restarted automatically.
 - **Cluster health** with Ceph, nodes and storage, an own overview with modules and a **Custom Dashboard** for status screens.
 - **Orion**, an assistant through Hermes Agent, OpenClaw or any OpenAI compatible model API, with explicit permissions.

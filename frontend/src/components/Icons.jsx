@@ -441,3 +441,11 @@ export const PatchIcon = (props) => (
     <path d="M12 3.25 5 6v5.5c0 4.2 2.9 7.7 7 9.25 4.1-1.55 7-5.05 7-9.25V6l-7-2.75Z" />
   </Icon>
 );
+
+// 1.5.102: backup center (new item, restore from a backup, protected backup)
+export const PlusIcon = (props) => (
+  <Icon {...props}><path d="M12 5v14M5 12h14" /></Icon>
+);
+export const RestoreIcon = (props) => (
+  <Icon {...props}><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4v4.5h4.5" /><path d="M12 8v4l2.8 1.8" /></Icon>
+);
