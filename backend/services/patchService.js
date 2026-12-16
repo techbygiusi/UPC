@@ -48,7 +48,9 @@ function ensureSchema() {
   return schemaReady;
 }
 
-const targetKey = (kind, clusterId, node, vmid) => (kind === 'node' ? `node:${clusterId}:${node}` : `vm:${clusterId}:${vmid}`);
+const targetKey = (kind, clusterId, node, vmid) => (kind === 'node' ? `node:${clusterId}:${node}` : kind === 'lxc' ? `lxc:${clusterId}:${vmid}` : `vm:${clusterId}:${vmid}`);
+// 1.5.113: LXC containers are checked and updated through the Tik of their node (Tik 1.7.0+). LXC_PATCH=0 leaves them out.
+const lxcEnabled = () => process.env.LXC_PATCH !== '0';
 const httpError = (message, status = 400) => Object.assign(new Error(message), { status, statusCode: status });
 const running = new Map(); // target_key -> action
 const rebootingClusters = new Map(); // cluster id -> node
@@ -241,6 +243,15 @@ const isWindows = (guest) => /^(win|w2k)/i.test(String(guest.ostype || '')) || /
 async function checkVm(cluster, guest) {
   const key = targetKey('vm', cluster.id, guest.node, guest.vmid);
   const base = { kind: 'vm', cluster_id: cluster.id, node: guest.node, vmid: Number(guest.vmid), name: guest.name, checked_at: new Date().toISOString() };
+  // 1.5.112: Windows is recognised by the ostype of the VM config first, so a stopped Windows VM
+  // (no guest agent to ask) is left out too. PATCH_WINDOWS_BY_OSTYPE=0 turns this check off.
+  if (process.env.PATCH_WINDOWS_BY_OSTYPE !== '0') {
+    const ostype = await proxmox.vmOsType(cluster.url, cluster.token, guest.node, guest.vmid).catch(() => '');
+    if (isWindows({ ...guest, ostype })) {
+      await save(key, { ...base, state: 'windows', updates_json: '[]', message: null });
+      return;
+    }
+  }
   if (guest.status !== 'running') {
     await save(key, { ...base, state: 'stopped', message: 'The VM is not running.' });
     return;
@@ -310,6 +321,93 @@ async function rebootVm(cluster, vmid) {
   return { ok: true };
 }
 
+/* ---------------------------------------------------------------- 1.5.113 LXC containers */
+
+const LXC_TIK_MESSAGES = {
+  missing: 'No Tik on this node. Install the Tik on the node (Clusters, Tiks) to update its containers.',
+  offline: 'The Tik of this node is offline.',
+  'too-old': 'The Tik of this node is too old. Update it to 1.7.0 or newer (Clusters, Tiks, Update all).',
+  refused: 'This node does not allow container updates (TIKS_ALLOW_LXC_PATCH=0).'
+};
+
+async function lxcTikReady(clusterId, node) {
+  const state = nodeAgent.lxcPatchState(clusterId, node);
+  if (state === 'ready') return { ok: true };
+  if (state === 'offline') {
+    const registered = (await nodeAgent.status(clusterId, node).catch(() => null))?.registered;
+    return { ok: false, message: registered ? LXC_TIK_MESSAGES.offline : LXC_TIK_MESSAGES.missing };
+  }
+  return { ok: false, message: LXC_TIK_MESSAGES[state] || LXC_TIK_MESSAGES.missing };
+}
+
+async function checkLxc(cluster, guest) {
+  const key = targetKey('lxc', cluster.id, guest.node, guest.vmid);
+  const base = { kind: 'lxc', cluster_id: cluster.id, node: guest.node, vmid: Number(guest.vmid), name: guest.name, checked_at: new Date().toISOString() };
+  if (guest.status !== 'running') {
+    await save(key, { ...base, state: 'stopped', message: 'The container is not running.' });
+    return;
+  }
+  const ready = await lxcTikReady(cluster.id, guest.node);
+  if (!ready.ok) {
+    await save(key, { ...base, state: 'error', message: ready.message });
+    return;
+  }
+  try {
+    const result = await nodeAgent.runLxcPatch({ clusterId: cluster.id, node: guest.node, vmid: guest.vmid, mode: 'check', timeoutMs: 10 * 60 * 1000 });
+    const parsed = parseVmCheck(`${result.stdout || ''}\n${result.stderr || ''}`);
+    if (result.exitCode !== 0 && parsed.manager === 'none') throw new Error(String(result.stderr || `exit code ${result.exitCode}`).trim().slice(0, 300));
+    if (parsed.manager === 'none') {
+      await save(key, { ...base, state: 'unsupported', manager: null, updates_json: '[]', message: 'No supported package manager (apt or dnf).' });
+      return;
+    }
+    const previous = await get('SELECT reboot_required, installed_at FROM patch_targets WHERE target_key = ?', [key]).catch(() => null);
+    const uptime = Number(guest.uptime || 0);
+    const restartedSince = uptime > 0 && previous?.installed_at && Date.now() - uptime * 1000 > new Date(previous.installed_at).getTime();
+    const keepReboot = Number(previous?.reboot_required || 0) === 1 && !restartedSince;
+    await save(key, { ...base, state: parsed.updates.length ? 'updates' : 'current', manager: parsed.manager, updates_json: JSON.stringify(parsed.updates), os_json: parsed.os ? JSON.stringify(parsed.os) : null,
+      reboot_required: parsed.reboot || keepReboot ? 1 : 0, message: parsed.warn ? 'The package lists could not be refreshed; the list may be old.' : null });
+    await scanTarget(key);
+  } catch (error) {
+    await save(key, { ...base, state: 'error', message: String(error.message || error).slice(0, 300) });
+  }
+}
+
+async function findContainer(cluster, vmid) {
+  const guests = await proxmox.getClusterResources(cluster.url, cluster.token);
+  const guest = guests.find((item) => Number(item.vmid) === Number(vmid) && item.type === 'lxc');
+  if (!guest) throw httpError('Container not found.', 404);
+  return guest;
+}
+
+async function installLxc(cluster, guest) {
+  const key = targetKey('lxc', cluster.id, guest.node, guest.vmid);
+  if (guest.status !== 'running') throw httpError('The container is not running.', 409);
+  const ready = await lxcTikReady(cluster.id, guest.node);
+  if (!ready.ok) throw httpError(ready.message, 409);
+  const before = await get('SELECT updates_json, vuln_max FROM patch_targets WHERE target_key = ?', [key]);
+  let updates = [];
+  try { updates = JSON.parse(before?.updates_json || '[]'); } catch (_) { updates = []; }
+  const result = await nodeAgent.runLxcPatch({ clusterId: cluster.id, node: guest.node, vmid: guest.vmid, mode: 'install', timeoutMs: INSTALL_TIMEOUT_MS });
+  const output = `${result.stdout || ''}${result.stderr ? `\n${result.stderr}` : ''}`.trim();
+  if (result.exitCode !== 0) {
+    await save(key, { state: 'error', message: `Installation failed (exit code ${result.exitCode}).`, action_log: output.slice(-20000) });
+    throw httpError(`Installing the updates in ${guest.name} failed. See the log.`, 502);
+  }
+  const reboot = /PM_REBOOT=1/.test(output) || needsReboot(updates);
+  await save(key, { state: 'current', updates_json: '[]', reboot_required: reboot ? 1 : 0, message: null, action_log: output.slice(-20000), installed_at: new Date().toISOString(),
+    vulns_json: '[]', vuln_count: 0, vuln_max: null, security_reboot_max: reboot && before?.vuln_max !== null && before?.vuln_max !== undefined ? before.vuln_max : null });
+  checkLxc(cluster, guest).catch(() => {});
+  return { rebootRequired: reboot };
+}
+
+async function rebootLxc(cluster, guest) {
+  const key = targetKey('lxc', cluster.id, guest.node, guest.vmid);
+  await proxmox.powerAction(cluster.url, cluster.token, guest.node, 'lxc', guest.vmid, 'reboot');
+  await save(key, { reboot_required: 0, message: null });
+  setTimeout(() => checkLxc(cluster, { ...guest, status: 'running' }).catch(() => {}), 60000).unref?.();
+  return { ok: true };
+}
+
 /* ---------------------------------------------------------------- overview and actions */
 
 // 1.5.97: in "Share with friends" the VMs belong to the users; the administrator patches only the nodes.
@@ -327,14 +425,15 @@ async function discover() {
     let guests = [];
     try { nodes = await proxmox.getClusterNodes(cluster.url, cluster.token); } catch (_) { nodes = []; }
     try { guests = await proxmox.getClusterResources(cluster.url, cluster.token); } catch (_) { guests = []; }
-    list.push({ cluster, nodes, vms: skipVms ? [] : guests.filter((item) => item.type === 'qemu' && Number(item.template || 0) !== 1 && !isWindows(item)) });
+    list.push({ cluster, nodes, vms: skipVms ? [] : guests.filter((item) => item.type === 'qemu' && Number(item.template || 0) !== 1 && !isWindows(item)),
+      lxcs: skipVms || !lxcEnabled() ? [] : guests.filter((item) => item.type === 'lxc' && Number(item.template || 0) !== 1) });
   }
   return list;
 }
 
 async function checkAll() {
   await ensureSchema();
-  for (const { cluster, nodes, vms } of await discover()) {
+  for (const { cluster, nodes, vms, lxcs } of await discover()) {
     for (const node of nodes) {
       if (node.status !== 'online') continue;
       // eslint-disable-next-line no-await-in-loop
@@ -343,6 +442,10 @@ async function checkAll() {
     for (const guest of vms) {
       // eslint-disable-next-line no-await-in-loop
       if (!running.has(targetKey('vm', cluster.id, guest.node, guest.vmid))) await checkVm(cluster, guest);
+    }
+    for (const guest of lxcs) {
+      // eslint-disable-next-line no-await-in-loop
+      if (!running.has(targetKey('lxc', cluster.id, guest.node, guest.vmid))) await checkLxc(cluster, guest);
     }
   }
   await run("INSERT INTO settings (key, value, created_at, updated_at) VALUES ('patch_last_check', ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP", [new Date().toISOString()]);
@@ -362,7 +465,7 @@ async function overview() {
   const clusterRows = await clusters();
   const names = new Map(clusterRows.map((row) => [Number(row.id), row.name]));
   const result = [];
-  for (const { cluster, nodes, vms } of await discover()) {
+  for (const { cluster, nodes, vms, lxcs } of await discover()) {
     const agentStates = await nodeAgent.statusAll(cluster.id, nodes.map((item) => item.node)).catch(() => ({}));
     nodes.forEach((node) => {
       const key = targetKey('node', cluster.id, node.node);
@@ -376,6 +479,11 @@ async function overview() {
       result.push(present(known.get(key), { key, kind: 'vm', clusterId: cluster.id, clusterName: cluster.name, node: guest.node, vmid: Number(guest.vmid), name: guest.name, online: guest.status === 'running' }));
       known.delete(key);
     });
+    lxcs.forEach((guest) => {
+      const key = targetKey('lxc', cluster.id, guest.node, guest.vmid);
+      result.push(present(known.get(key), { key, kind: 'lxc', clusterId: cluster.id, clusterName: cluster.name, node: guest.node, vmid: Number(guest.vmid), name: guest.name, online: guest.status === 'running' }));
+      known.delete(key);
+    });
   }
   const last = await get("SELECT value FROM settings WHERE key = 'patch_last_check'").catch(() => null);
   return {
@@ -386,6 +494,7 @@ async function overview() {
     rebooting: Object.fromEntries([...rebootingClusters.entries()].map(([id, node]) => [id, node])),
     clusterNames: Object.fromEntries(names),
     nodesOnly: await nodesOnly(),
+    lxcDisabled: !lxcEnabled(),
     security: { ...(await securitySettings()), online: vuln.enabled(), autoAllowed: process.env.PATCH_AUTO_INSTALL !== '0' }
   };
 }
@@ -434,6 +543,10 @@ async function act(kind, clusterId, id, action) {
     if (await nodesOnly()) throw httpError('In "Share with friends" only the nodes are patched here; the VMs belong to their users.', 403);
     guest = await findGuest(cluster, id);
     key = targetKey('vm', cluster.id, guest.node, guest.vmid);
+  } else if (kind === 'lxc' && lxcEnabled()) {
+    if (await nodesOnly()) throw httpError('In "Share with friends" only the nodes are patched here; the containers belong to their users.', 403);
+    guest = await findContainer(cluster, id);
+    key = targetKey('lxc', cluster.id, guest.node, guest.vmid);
   } else throw httpError('Unknown target.');
   if (running.has(key)) throw httpError('An action is already running for this target.', 409);
   running.set(key, action);
@@ -443,6 +556,11 @@ async function act(kind, clusterId, id, action) {
         if (action === 'check') return await checkNode(cluster, id);
         if (action === 'install') return await installNode(cluster, id);
         return await rebootNode(cluster, id);
+      }
+      if (kind === 'lxc') {
+        if (action === 'check') return await checkLxc(cluster, guest);
+        if (action === 'install') return await installLxc(cluster, guest);
+        return await rebootLxc(cluster, guest);
       }
       if (action === 'check') return await checkVm(cluster, guest);
       if (action === 'install') return await installVm(cluster, guest.vmid);
@@ -522,7 +640,7 @@ async function securityAlerts() {
   const rows = await all("SELECT target_key, kind, cluster_id, node, vmid, name, state, vuln_max, vulns_json, reboot_required, security_reboot_max FROM patch_targets WHERE state != 'windows'");
   const alerts = [];
   rows.forEach((row) => {
-    if (row.kind === 'vm' && skipVms) return;
+    if (row.kind !== 'node' && skipVms) return;
     const top = parseJson(row.vulns_json, []).flatMap((pkg) => pkg.vulns || []).sort((a, b) => (b.score ?? -1) - (a.score ?? -1))[0] || null;
     if (row.state === 'updates' && row.vuln_max !== null && row.vuln_max >= threshold) {
       alerts.push({ key: row.target_key, kind: row.kind, clusterId: row.cluster_id, clusterName: names.get(Number(row.cluster_id)) || '', node: row.node, vmid: row.vmid, name: row.name, reason: 'update', score: row.vuln_max, cve: top?.cve || null });

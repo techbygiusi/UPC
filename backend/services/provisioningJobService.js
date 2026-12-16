@@ -251,7 +251,7 @@ async function executeJob(jobId) {
   if (sourceType === 'lxc-template' && !caps.canClone) throw new Error('Prepared LXC templates require the Proxmox VM.Clone privilege');
   if (sourceType === 'lxc-template' && !caps.canConsole) throw new Error('Prepared LXC templates require the Proxmox VM.Console privilege to initialize the new root password');
   const firewall = await getClusterFirewallStatus(job.url, apiToken);
-  if (!firewall.enabled) throw new Error('Proxmox datacenter firewall is disabled');
+  if (!firewall.enabled && !(await require('./portalFirewallService').firewallOff())) throw new Error('Proxmox datacenter firewall is disabled');
 
   await addEvent(jobId, 'reserve', 'Reserving VMID and checking IP availability in the portal pool…', 'VMID wird reserviert und die IP-Verfügbarkeit im Portal-Pool geprüft…', '', 'info', 18);
   const reservedMachines = await all('SELECT vmid FROM provisioned_machines WHERE cluster_id = ?', [job.cluster_id]);
@@ -423,7 +423,7 @@ async function executeCloneJob(jobId, job) {
   if (!caps.canProvision || !caps.canManageFirewall || !caps.canVerifyFirewall) throw new Error('Required Proxmox permissions are missing');
   if (!caps.canClone) throw new Error('Cloning requires the Proxmox VM.Clone privilege');
   const firewall = await getClusterFirewallStatus(job.url, apiToken);
-  if (!firewall.enabled) throw new Error('Proxmox datacenter firewall is disabled');
+  if (!firewall.enabled && !(await require('./portalFirewallService').firewallOff())) throw new Error('Proxmox datacenter firewall is disabled');
 
   const liveResources = await getAllContainers(job.url, apiToken).catch(() => []);
   const live = liveResources.find((item) => String(item.vmid) === String(source.container_id));
@@ -539,7 +539,7 @@ async function executeVmJob(jobId, job) {
   if (!caps.canProvision || !caps.canManageFirewall || !caps.canVerifyFirewall) throw new Error('Required Proxmox permissions are missing');
   if (!caps.canConsole) throw new Error('The Proxmox token needs the VM.Console privilege – the operating system is installed through the web console');
   const firewall = await getClusterFirewallStatus(job.url, apiToken);
-  if (!firewall.enabled) throw new Error('Proxmox datacenter firewall is disabled');
+  if (!firewall.enabled && !(await require('./portalFirewallService').firewallOff())) throw new Error('Proxmox datacenter firewall is disabled');
 
   await addEvent(jobId, 'reserve', 'Reserving VMID and checking IP availability in the portal pool…', 'VMID wird reserviert und die IP-Verfügbarkeit im Portal-Pool geprüft…', '', 'info', 18);
   const reservedMachines = await all('SELECT vmid FROM provisioned_machines WHERE cluster_id = ?', [job.cluster_id]);

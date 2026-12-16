@@ -1400,7 +1400,7 @@ export default function UserDashboard() {
 
   const selectedResource = resources.find((item) => String(item.id) === String(selectedId));
   const appDetailOpen = appStoreEnabled && activeTab === 'services' && detailOpen && isAppResource(selectedResource);
-  const activeTitle = appDetailOpen ? 'Apps' : { dashboard: 'Dashboard', services: 'Server', apps: 'Apps', appstore: 'App Store', 'public-access': language === 'de' ? 'Öffentlicher Zugriff' : 'Public Access', logs: 'Logs', tasks: language === 'de' ? 'Aufgaben' : 'Tasks', backups: 'Backups', settings: 'Settings', help: language === 'de' ? 'Hilfe' : 'Help' }[activeTab];
+  const activeTitle = appDetailOpen ? 'Apps' : { dashboard: 'Dashboard', services: 'Server', apps: 'Apps', appstore: 'App Store', 'public-access': language === 'de' ? 'Öffentlicher Zugriff' : 'Public Access', logs: 'Logs', tasks: language === 'de' ? 'Aufgaben' : 'Tasks', backups: 'Backups', settings: 'Settings', help: language === 'de' ? 'Hilfe' : 'Help', updates: 'Updates', ipam: language === 'de' ? 'IP-Adressen' : 'IP addresses', racks: 'Racks' }[activeTab]; // 1.5.111: Updates, IP addresses and Racks have a page title too
 
   // Page content per menu key.
   const renderTab = (tab) => {
@@ -1461,7 +1461,8 @@ export default function UserDashboard() {
           <MfaSettingsPanel language={language} />
           <SessionsPanel language={language} />
           <NotificationSettingsPanel language={language} />
-          <NetworkSettingsPanel language={language} />
+          {/* 1.5.113: no firewall rules in "Only for me", so no network settings either */}
+          {user?.portalMode === 'personal' && !user?.personalFirewall ? null : <NetworkSettingsPanel language={language} />}
           <SshKeysSettingsPanel language={language} />
           <OidcLinkPanel language={language} />
         </SettingsPage>

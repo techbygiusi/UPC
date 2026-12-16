@@ -13,13 +13,14 @@ import { adminApi, getErrorMessage } from '../services/api';
 import { ServerIcon } from './Icons';
 import { SettingsPage, SettingsSection, SettingsMessage } from './SettingsLayout';
 import { useAuth } from '../context/AuthContext';
+import SystemUpdateSection from './SystemUpdateSection';
 import { OidcLinkPanel } from './OidcSettingsPanels';
 
 export const ADMIN_MODE_HIDDEN = ['email', 'password', 'mfa', 'security', 'sso'];
 
 // 1.5.94: administrators get two pages in both modes: User settings (own account) and Portal settings
 // (usage mode, sign-in security, administrator notifications). scope: 'user', 'portal' or 'all'.
-export const PORTAL_SETTINGS_PARTS = ['usage', 'security', 'admin'];
+export const PORTAL_SETTINGS_PARTS = ['usage', 'sysupdate', 'security', 'admin'];
 
 export default function AdminAccountSettings({ language, onLanguageChange, only = '', scope = 'all' }) {
   const { theme, setTheme } = useTheme();
@@ -68,6 +69,7 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
   // 1.4.118: single sections for the desktop Settings app (only=<key>).
   const parts = {
     usage: <PortalModeSection language={language} />, // 1.5.49
+    sysupdate: <SystemUpdateSection language={language} />, // 1.5.113
     appearance: <AppearanceSettingsSection language={language} theme={theme} setTheme={setTheme} onLanguageChange={onLanguageChange} navStyle={navStyle} onNavStyleChange={changeNavStyle} />,
     avatar: <AvatarSettingsPanel language={language} />,
     sso: <OidcLinkPanel language={language} hideWhenOff={!!only} />, // 1.4.186
@@ -119,6 +121,7 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
   // or sign-in security; these belong to the user's own account and the real administrators.
   if (user?.adminMode) ADMIN_MODE_HIDDEN.forEach((key) => { parts[key] = null; });
   if (user?.adminMode) parts.usage = null;
+  if (user?.adminMode) parts.sysupdate = null;
   // 1.4.139: the admin menu layout only matters in the classic portal, not in the desktop Settings app.
   if (only === 'appearance') return <AppearanceSettingsSection language={language} theme={theme} setTheme={setTheme} onLanguageChange={onLanguageChange} />;
   if (only) return parts[only] || null;
@@ -126,6 +129,7 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
     return (
       <SettingsPage className="admin-settings-v8">
         {parts.usage}
+        {parts.sysupdate}
         {parts.security}
         {parts.admin}
       </SettingsPage>

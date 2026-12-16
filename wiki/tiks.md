@@ -4,8 +4,8 @@
 > The easiest way is the tutorial in UPC: **Admin › Clusters**, edit the cluster, section **Tiks**. It creates a node key and a ready-to-copy command with your portal address and the current checksums. Replace `https://upc.example.com` below with the address of your own portal.
 
 
-Tiks are needed only for work **inside** containers that UPC cannot reach directly over the network (App Store installations, tasks and scripts, SSH keys, file manager), for example a cluster at another site or behind NAT. Everything that goes through the Proxmox API (create, start, stop, delete, console, backups, statistics) works without Tiks.
-**No connection to Proxmox node SSH or guest SSH is required from UPC.** For each Proxmox cluster with Self-service enabled, install the bundled outbound connector **on every node that may host a Self-service LXC**. A connector needs only outbound HTTPS access to UPC URL. It identifies its cluster and its actual Proxmox node name, then receives confirmed work for an owned container on that node. UPC checks the logged-in user and the live Proxmox VMID/node through its existing API connection. On the node, the bundled helper checks the live `client-lxc` tag before running `pct exec` inside that LXC. The browser's existing console and its login mode are never used or changed.
+Tiks are needed for work on the nodes and **inside** containers that the Proxmox API cannot do (node and container updates, App Store installations, tasks and scripts, SSH keys, file manager), for example a cluster at another site or behind NAT. Everything that goes through the Proxmox API (create, start, stop, delete, console, backups, statistics) works without Tiks.
+**No connection to Proxmox node SSH or guest SSH is required from UPC.** Install the bundled outbound connector **on every node** of the cluster; Self-service does not need to be on. A connector needs only outbound HTTPS access to UPC URL. It identifies its cluster and its actual Proxmox node name, then receives confirmed work for an owned container on that node. UPC checks the logged-in user and the live Proxmox VMID/node through its existing API connection. On the node, the bundled helper checks the live `client-lxc` tag before running `pct exec` inside that LXC. The browser's existing console and its login mode are never used or changed.
 
 Installation for each relevant node (example: `haley`):
 
@@ -14,15 +14,15 @@ Installation for each relevant node (example: `haley`):
    ```bash
    curl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/tiks-pct-exec.py https://upc.example.com/api/tiks-connector/download/tiks-pct-exec.py
    curl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/tiks-node-connector.py https://upc.example.com/api/tiks-connector/download/tiks-node-connector.py
-   echo '8867710201947df370daba31a6bbf0a85d81341078dae0fc6ae5566f66cd543c  /root/tiks-pct-exec.py' | sha256sum -c -
-   echo 'df7484c0267c6a8e4ec49b660fbc46be85414f140b5f69db7524504af62b85c7  /root/tiks-node-connector.py' | sha256sum -c -
+   echo '527b4bf508c711e7bf0bda34255995a647879c68e9d8279a89b29bc4fd353ed9  /root/tiks-pct-exec.py' | sha256sum -c -
+   echo '07d4f63a955302b3d20a3d90a2f47017f79e4d639cee8f62c173e13c5b54cc35  /root/tiks-node-connector.py' | sha256sum -c -
    install -o root -g root -m 0755 /root/tiks-pct-exec.py /usr/local/sbin/portal-tiks-exec
    install -o root -g root -m 0755 /root/tiks-node-connector.py /usr/local/sbin/portal-tiks-connector
    ```
 
    Both checksums must report `OK`; do not install if either fails. These run on the **Proxmox host**, not inside a guest. The public scripts do not contain user, connector, or Hermes API keys. Python 3 and `pct` must be available on the Proxmox host.
 
-2. In **Admin › Clusters › edit this cluster › Tiks**, choose the node from the Proxmox dropdown, then click **Create node key**. The key is shown once. The interactive tutorial inserts it into a private, copyable command for this node. If you refresh or leave the page before using the command, the key cannot be fetched again; rotate it only if it was lost and the connector has not already been set up. When rotated, update the connector's key on that node; pending requests are cancelled. The cluster must have saved Self-service enabled first. Repeat for each node. Never place this key in a chat, a release ZIP or a user's service credentials.
+2. In **Admin › Clusters › edit this cluster › Tiks**, choose the node from the Proxmox dropdown, then click **Create node key**. The key is shown once. The interactive tutorial inserts it into a private, copyable command for this node. If you refresh or leave the page before using the command, the key cannot be fetched again; rotate it only if it was lost and the connector has not already been set up. When rotated, update the connector's key on that node; pending requests are cancelled. Repeat for each node. Never place this key in a chat, a release ZIP or a user's service credentials.
 
 3. On the node, use the copied tutorial command to create `/etc/portal-tiks-connector.env` with mode `0600`, owned by root. The generated command already contains the real cluster ID, node name, and fresh key. The equivalent manual configuration is:
 
@@ -72,11 +72,11 @@ SSH_ORIGINAL_COMMAND="run ${TIKS_TEST_VMID} $(printf 'id' | base64 -w0)" /usr/lo
 
 An `exitCode` of `0` confirms the node can execute inside that guest. Otherwise, the JSON `stderr` identifies whether the container is stopped, lacks the `client-lxc` tag, or the helper failed. If this check succeeds but an installation exits with code `1`, inspect the installation command's stderr and the application's logs inside the guest; the connector itself is working. UPC chat shows the connector node and a short, redacted error when available.
 
-**Each node is registered separately.** When a new node is added, or Self-service containers can migrate to another node, install and register the connector there too. When Self-service is disabled for a cluster, its connectors cannot authenticate. Guest commands still require the user's Portal permission and a clickable confirmation; a read-only inspection needs that permission but not a write confirmation. A guest-side listening-port check does not prove the external Pangolin connector can reach the service; check its public endpoint separately.
+**Each node is registered separately.** When a new node is added, or Self-service containers can migrate to another node, install and register the connector there too. Guest commands still require the user's Portal permission and a clickable confirmation; a read-only inspection needs that permission but not a write confirmation. A guest-side listening-port check does not prove the external Pangolin connector can reach the service; check its public endpoint separately.
 
 ## Updates
 
-Tiks have their own version, independent of UPC (current: agent **1.6.0**, helper **1.6.0**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
+Tiks have their own version, independent of UPC (current: agent **1.7.0**, helper **1.7.0**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
 
 When a new UPC version brings a new Tik, click **Update** for one node or **Update all**. The node downloads the two scripts from your portal, checks their SHA-256 against the values UPC sends, replaces them and restarts the service. Running commands finish first. Nothing else on the node changes.
 
@@ -86,6 +86,7 @@ Tiks only run fixed actions; UPC never sends free shell commands to the Proxmox 
 
 - **Commands inside containers** of users (App Store installations, tasks, scripts, SSH keys) through `pct exec`, only for running containers with the tag `client-lxc`. Containers tagged `portal-managed` only when the node allows it with `TIKS_ALLOW_MANAGED=1`.
 - **File manager:** fixed file actions (list, read, write, rename, upload, download) inside the container. Every path is checked to stay inside the allowed folder. Transfers run through the node, the container needs no internet access. `FILE_MANAGER_AGENT_FS=0` in UPC switches this off.
+- **Container updates** (page Updates, section Containers (LXC), Tik 1.7.0): `lxcpatch <vmid> check|install` runs one of two fixed scripts inside a running container (apt or dnf); nothing from the request is executed. Restarting the container is a normal Proxmox restart from UPC. `TIKS_ALLOW_LXC_PATCH=0` in `/etc/portal-tiks-connector.env` makes the node refuse it; `LXC_PATCH=0` in UPC hides containers on the Updates page.
 - **Node updates** (page Updates): `apt-get update` and `apt-get -y dist-upgrade` in their own systemd unit, keeping changed config files. The Tik never restarts the node; UPC restarts a node only after you click **Restart**, one node per cluster at a time. `TIKS_ALLOW_NODE_PATCH=0` in `/etc/portal-tiks-connector.env` makes the node refuse updates (then `systemctl restart portal-tiks-connector`).
 
 ## Remove a Tik

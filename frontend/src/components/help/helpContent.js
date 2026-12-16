@@ -883,7 +883,7 @@ export const HELP_ARTICLES = [
           'Während der Installation steht „Wird installiert“ an der Zeile. Danach zeigt „Log der letzten Installation“ die Ausgabe.'
         ] },
         { type: 'list', items: [
-          'Nodes: installiert wird über den Hosting Portal agent auf dem Node (ab Version 1.5.0). Fehlt er oder ist er älter, steht der Hinweis direkt an der Zeile.',
+          'Nodes: installiert wird über den Tik auf dem Node (ab Version 1.5.0). Fehlt er oder ist er älter, steht der Hinweis direkt an der Zeile.',
           'Linux VMs: geprüft und installiert über den QEMU Guest Agent mit apt oder dnf. Windows VMs sind nicht dabei. Bei „Share with friends“ gehören die VMs den Benutzern: dort patcht der Administrator nur die Nodes.'
         ] },
         { type: 'h', text: 'Neustart' },
@@ -908,7 +908,7 @@ export const HELP_ARTICLES = [
           'While it runs the row shows "Installing". Afterwards "Log of the last installation" shows the output.'
         ] },
         { type: 'list', items: [
-          'Nodes: updates are installed through the Hosting Portal agent on the node (version 1.5.0 or later). If it is missing or older, the row says so.',
+          'Nodes: updates are installed through the Tik on the node (version 1.5.0 or later). If it is missing or older, the row says so.',
           'Linux VMs: checked and installed through the QEMU guest agent with apt or dnf. Windows VMs are not included. In "Share with friends" the VMs belong to the users: there the administrator patches only the nodes.'
         ] },
         { type: 'h', text: 'Restart' },
@@ -1176,7 +1176,7 @@ export const HELP_ARTICLES = [
           '„Speichern“ übernimmt die Schalter, „Test-E-Mail senden“ prüft, ob E-Mails ankommen.'
         ] },
         { type: 'h', text: 'Netzwerk' },
-        { type: 'p', text: 'Jeder Server und jede App ist durch eine eigene Firewall abgeschottet. Hier legst du fest, wer sich untereinander erreichen darf:' },
+        { type: 'p', text: 'Nur bei „Mit Freunden teilen“: Jeder Server und jede App ist durch eine eigene Firewall abgeschottet. Hier legst du fest, wer sich untereinander erreichen darf. Bei „Nur für mich“ gibt es keine Firewallregeln und diesen Abschnitt nicht.' },
         { type: 'list', items: [
           'Eigene Server verbinden: deine Container und VMs erreichen sich gegenseitig.',
           'Eigene Apps verbinden: deine Apps aus dem App Store erreichen sich gegenseitig.',
@@ -1198,7 +1198,7 @@ export const HELP_ARTICLES = [
           '"Save" applies the switches, "Send test email" checks that e-mails arrive.'
         ] },
         { type: 'h', text: 'Network' },
-        { type: 'p', text: 'Every server and app is isolated by its own firewall. Here you decide which of them may reach each other:' },
+        { type: 'p', text: 'Only with "Share with friends": every server and app is isolated by its own firewall. Here you decide which of them may reach each other. With "Only for me" there are no firewall rules and no such section.' },
         { type: 'list', items: [
           'Connect own servers: your containers and VMs reach each other.',
           'Connect own apps: your apps from the App Store reach each other.',
@@ -1345,7 +1345,7 @@ export const HELP_ARTICLES = [
       "blocks": [
         {
           "type": "p",
-          "text": "Unter Verwaltung › Einstellungen › Nutzung legst du fest, wofür das Portal da ist. Beim Umschalten wird nichts gelöscht, Bereiche werden nur aus- oder eingeblendet."
+          "text": "Unter Verwaltung › Einstellungen › Nutzung legst du fest, wofür das Portal da ist. Beim Umschalten werden Benutzer, Daten und Server nicht gelöscht, Bereiche werden nur aus- oder eingeblendet. Was sich ändert, sind die Firewallregeln (siehe unten)."
         },
         {
           "type": "img",
@@ -1361,7 +1361,8 @@ export const HELP_ARTICLES = [
           "items": [
             "Mehrere Benutzer mit eigenen Konten, Gruppen und Self-Service.",
             "Server und Apps lassen sich mit anderen teilen und übertragen.",
-            "Feedback, Wartungsfenster und die Benutzerverwaltung sind sichtbar."
+            "Feedback, Wartungsfenster und die Benutzerverwaltung sind sichtbar.",
+            "Jeder Container und jede VM, die das Portal erstellt, bekommt eigene Firewallregeln: Internet ja, Heimnetz, Proxmox-Hosts und Server anderer Benutzer nein. Unter Einstellungen › Netzwerk legt jeder fest, welche seiner Server sich erreichen."
           ]
         },
         {
@@ -1374,8 +1375,27 @@ export const HELP_ARTICLES = [
             "Es gibt nur dein Konto. Benutzer, Gruppen, Self-Service, Wartung und Feedback sind ausgeblendet.",
             "Alle Einstellungen, die andere Benutzer betreffen, fallen weg, zum Beispiel bei Pangolin, im App Store und bei Orion.",
             "Du startest in der Benutzersicht und wechselst mit dem Admin mode im Kontomenü in die Verwaltung (eigenes Kapitel).",
-            "In der Benutzersicht hast du auf alle Server Konsole, Dateibrowser und Start/Stopp."
+            "In der Benutzersicht hast du auf alle Server Konsole, Dateibrowser und Start/Stopp.",
+            "Das Portal legt keine Firewallregeln an. Deine Server erreichen dein Heimnetz und einander frei, die Einstellung Netzwerk fällt weg."
           ]
+        },
+        {
+          "type": "h",
+          "text": "Umschalten und Firewallregeln"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Beim Umschalten erscheint eine Bestätigung in der Mitte, die sagt, was mit den Firewallregeln passiert.",
+            "Von „Nur für mich“ zu „Mit Freunden teilen“: Das Portal legt für alle Container und VMs, die es erstellt hat, die Firewallregeln an.",
+            "Von „Mit Freunden teilen“ zu „Nur für mich“: Das Portal löscht alle Firewallregeln und IP-Sets, die es angelegt hat (Kommentar beginnt mit „UPC:“). Eigene Regeln, die du in Proxmox selbst angelegt hast, bleiben. Bleibt keine Regel übrig, wird die Firewall des Gasts ausgeschaltet.",
+            "Das läuft im Hintergrund, der Abschnitt Nutzung zeigt den Fortschritt und das Ergebnis. Die Firewall des Datacenters ändert das Portal nie.",
+            "Wer die Regeln auch bei „Nur für mich“ behalten will, setzt PERSONAL_FIREWALL=1 in der docker-compose.yml."
+          ]
+        },
+        {
+          "type": "tip",
+          "text": "Teilst du später doch, schalte zuerst auf „Mit Freunden teilen“ und warte, bis die Regeln angelegt sind, bevor du anderen Zugriff gibst."
         }
       ]
     },
@@ -1385,7 +1405,7 @@ export const HELP_ARTICLES = [
       "blocks": [
         {
           "type": "p",
-          "text": "Under Administration › Settings › Usage you decide what the portal is for. Switching deletes nothing, areas are only hidden or shown."
+          "text": "Under Administration › Settings › Usage you decide what the portal is for. Switching deletes no users, data or servers, areas are only hidden or shown. What changes are the firewall rules (see below)."
         },
         {
           "type": "img",
@@ -1401,7 +1421,8 @@ export const HELP_ARTICLES = [
           "items": [
             "Several users with their own accounts, groups and self-service.",
             "Servers and apps can be shared with others and transferred.",
-            "Feedback, maintenance windows and user management are visible."
+            "Feedback, maintenance windows and user management are visible.",
+            "Every container and VM the portal creates gets its own firewall rules: internet yes, home network, Proxmox hosts and other users' servers no. Under Settings › Network everyone decides which of their servers reach each other."
           ]
         },
         {
@@ -1414,8 +1435,27 @@ export const HELP_ARTICLES = [
             "There is only your account. Users, groups, self-service, maintenance and feedback are hidden.",
             "Every setting that concerns other users goes away, for example in Pangolin, the App Store and Orion.",
             "You start in the user view and switch into the administration with Admin mode in the account menu (own chapter).",
-            "In the user view you have console, file manager and start/stop on all servers."
+            "In the user view you have console, file manager and start/stop on all servers.",
+            "The portal creates no firewall rules. Your servers reach your home network and each other freely, the Network setting goes away."
           ]
+        },
+        {
+          "type": "h",
+          "text": "Switching and firewall rules"
+        },
+        {
+          "type": "list",
+          "items": [
+            "When you switch, a confirmation in the middle says what happens to the firewall rules.",
+            "From \"Only for me\" to \"Share with friends\": the portal creates the firewall rules for every container and VM it created.",
+            "From \"Share with friends\" to \"Only for me\": the portal deletes every firewall rule and IP set it created (comment starts with \"UPC:\"). Rules you created yourself in Proxmox stay. If no rule is left, the guest firewall is switched off.",
+            "This runs in the background, the Usage section shows the progress and the result. The portal never changes the datacenter firewall.",
+            "To keep the rules with \"Only for me\" too, set PERSONAL_FIREWALL=1 in docker-compose.yml."
+          ]
+        },
+        {
+          "type": "tip",
+          "text": "If you share later after all, switch to \"Share with friends\" first and wait until the rules are created before giving others access."
         }
       ]
     }

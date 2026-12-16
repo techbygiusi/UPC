@@ -9,14 +9,15 @@ const pending = new Map();
 const online = new Map();
 const connectorInfo = new Map();
 const connectorUpdates = new Map();
-const LATEST_CONNECTOR_VERSION = '1.6.0'; // 1.5.106: renamed to Tiks (tiks names, buddy names still work)
-const LATEST_HELPER_VERSION = '1.6.0';
+const LATEST_CONNECTOR_VERSION = '1.7.0'; // 1.5.113: action lxc_patch (updates of containers); 1.5.106 renamed to Tiks
+const LATEST_HELPER_VERSION = '1.7.0';
 // 1.3.0: scheduled tasks in containers (action lxc_task).
 const TASK_MIN_VERSION = '1.3.0';
 const MAX_TASK_SCRIPT = 60000;
 const MAX_TASK_MS = 3 * 60 * 60 * 1000;
 // 1.5.96: patch management installs the updates of the Proxmox node itself (fixed action node_patch).
 const NODE_PATCH_MIN_VERSION = '1.5.0';
+const LXC_PATCH_MIN_VERSION = '1.7.0'; // 1.5.113: container updates (action lxc_patch)
 // 1.4.0: file actions of the file manager (action lxc_fs): fixed scripts in the helper,
 // values as arguments, transfers through the agent itself.
 const FS_MIN_VERSION = '1.4.0';
@@ -57,7 +58,7 @@ function isAlive(setting) {
 function rememberConnector(setting, metadata = {}) {
   const connectorVersion = String(metadata.connectorVersion || 'unknown').slice(0, 32);
   const helperVersion = String(metadata.helperVersion || 'unknown').slice(0, 32);
-  connectorInfo.set(setting, { connectorVersion, helperVersion, allowManaged: metadata.allowManaged === true, lastSeen: Date.now() });
+  connectorInfo.set(setting, { connectorVersion, helperVersion, allowManaged: metadata.allowManaged === true, allowLxcPatch: metadata.allowLxcPatch !== false, lastSeen: Date.now() });
 
   // The connector restarts after replacing its files. Treat the first heartbeat
   // that reports the requested versions as authoritative completion even when
@@ -181,9 +182,18 @@ function mirrorPersistedUpdate(setting, persisted) {
   return update;
 }
 
+// 1.5.112: Tiks no longer depend on the Self-service switch of the cluster. They are also needed for
+// node updates (patch management), tasks, the App Store, the file manager of containers and the
+// cluster health. TIKS_NEED_SELF_SERVICE=1 brings back the old rule (Tiks only with Self-service).
+function tiksAllowed(cluster) {
+  if (!cluster) return false;
+  if (String(process.env.TIKS_NEED_SELF_SERVICE || '0').trim() !== '1') return true;
+  return Number(cluster.allow_provisioning) === 1;
+}
+
 async function issueToken(clusterId, node) {
   const cluster = await get('SELECT id, allow_provisioning FROM proxmox_clusters WHERE id = ?', [clusterId]);
-  if (!cluster || !Number(cluster.allow_provisioning)) throw new Error('Enable Self-service on this cluster first');
+  if (!tiksAllowed(cluster)) throw new Error(cluster ? 'Enable Self-service on this cluster first' : 'Cluster not found');
   const token = crypto.randomBytes(32).toString('hex');
   const setting = key(clusterId, node);
   await run(`INSERT INTO settings (key, value) VALUES (?, ?)
@@ -210,7 +220,7 @@ async function authenticate(clusterId, node, provided) {
     get('SELECT allow_provisioning FROM proxmox_clusters WHERE id = ?', [clusterId]),
     get('SELECT value FROM settings WHERE key = ?', [setting])
   ]);
-  if (!cluster || !Number(cluster.allow_provisioning) || !row) return false;
+  if (!tiksAllowed(cluster) || !row) return false;
   const stored = Buffer.from(decrypt(row.value), 'utf8');
   const received = Buffer.from(provided, 'utf8');
   return stored.length === received.length && crypto.timingSafeEqual(stored, received);
@@ -222,7 +232,7 @@ async function status(clusterId, node) {
     get('SELECT allow_provisioning FROM proxmox_clusters WHERE id = ?', [clusterId]),
     get('SELECT key FROM settings WHERE key = ?', [setting])
   ]);
-  const registered = !!registration && Number(cluster?.allow_provisioning) === 1;
+  const registered = !!registration && tiksAllowed(cluster);
   const lastSeen = online.get(setting) || 0;
   const info = connectorInfo.get(setting) || {};
   const latest = scriptMeta();
@@ -253,7 +263,7 @@ async function statusAll(clusterId, expectedNodes = []) {
     if (NODE_NAME.test(value)) names.set(value.toLowerCase(), value);
   }
   const registeredKeys = new Set(registrations.map((row) => String(row.key || '').toLowerCase()));
-  const enabled = Number(cluster?.allow_provisioning) === 1;
+  const enabled = tiksAllowed(cluster);
   const nodes = [...names.values()].map((node) => {
     const setting = key(id, node);
     const registered = enabled && registeredKeys.has(setting.toLowerCase());
@@ -389,11 +399,13 @@ function dispatch({ clusterId, node, vmid, command, timeout = 30000, onProgress 
     throw new Error(`Tik on Proxmox node ${node} is offline. Install and start the Tik before running commands.`);
   }
   const id = Number(vmid);
-  if (action !== null && !['lxc_docker_features', 'lxc_task', 'lxc_fs', 'node_patch'].includes(action)) throw new Error('Unknown Tik action');
+  if (action !== null && !['lxc_docker_features', 'lxc_task', 'lxc_fs', 'node_patch', 'lxc_patch'].includes(action)) throw new Error('Unknown Tik action');
+  const isLxcPatch = action === 'lxc_patch';
+  if (isLxcPatch && !['check', 'install'].includes(command)) throw new Error('Invalid container update mode');
   const isNodePatch = action === 'node_patch';
   const isFs = action === 'lxc_fs';
   const isTask = action === 'lxc_task';
-  if (action && !isTask && !isFs) command = '';
+  if (action && !isTask && !isFs && !isLxcPatch) command = '';
   const needsCommand = !action || isTask || isFs;
   if (isNodePatch) { command = ''; }
   else if (!Number.isSafeInteger(id) || id < 1 || typeof command !== 'string' || (needsCommand && !command.trim()) || command.length > (isTask ? MAX_TASK_SCRIPT : isFs ? MAX_FS_REQUEST : 2000)) {
@@ -402,7 +414,7 @@ function dispatch({ clusterId, node, vmid, command, timeout = 30000, onProgress 
   return new Promise((resolve, reject) => {
     const job = { id: crypto.randomBytes(20).toString('hex'), setting, vmid: isNodePatch ? 0 : id, command, action, status: 'queued', resolve, reject, timer: null, pickupTimer: null,
       priority: priority === 'interactive' ? 1 : 0, queuedAt: Date.now(),
-      timeoutMs: Math.min(Math.max(Number(timeout) || 30000, 2000), isTask || isNodePatch || (isFs && long) ? MAX_TASK_MS : 900000),
+      timeoutMs: Math.min(Math.max(Number(timeout) || 30000, 2000), isTask || isNodePatch || isLxcPatch || (isFs && long) ? MAX_TASK_MS : 900000),
       maxResult: isFs ? MAX_FS_RESULT : 80000,
       onProgress: typeof onProgress === 'function' ? onProgress : null };
     pending.set(job.id, job);
@@ -615,6 +627,30 @@ function runNodePatch({ clusterId, node, timeoutMs = MAX_TASK_MS }) {
   return dispatch({ clusterId, node, vmid: 0, command: '', action: 'node_patch', timeout: Math.min(Math.max(Number(timeoutMs) || MAX_TASK_MS, 60000), MAX_TASK_MS) });
 }
 
+/** 1.5.113: can the Tik of this node check and install updates in containers (Tik 1.7.0+, not refused by the node)? */
+function supportsLxcPatch(clusterId, node) {
+  let setting;
+  try { setting = key(clusterId, node); } catch (_) { return false; }
+  if (!isAlive(setting)) return false;
+  const info = connectorInfo.get(setting) || {};
+  if (info.allowLxcPatch === false) return false;
+  return (compareSemanticVersions(info.connectorVersion, LXC_PATCH_MIN_VERSION) ?? -1) >= 0;
+}
+
+function lxcPatchState(clusterId, node) {
+  let setting;
+  try { setting = key(clusterId, node); } catch (_) { return 'missing'; }
+  if (!isAlive(setting)) return 'offline';
+  const info = connectorInfo.get(setting) || {};
+  if ((compareSemanticVersions(info.connectorVersion, LXC_PATCH_MIN_VERSION) ?? -1) < 0) return 'too-old';
+  return info.allowLxcPatch === false ? 'refused' : 'ready';
+}
+
+/** 1.5.113: check (mode check) or install (mode install) the updates in a container. */
+function runLxcPatch({ clusterId, node, vmid, mode, timeoutMs = MAX_TASK_MS }) {
+  return dispatch({ clusterId, node, vmid, command: mode, action: 'lxc_patch', timeout: Math.min(Math.max(Number(timeoutMs) || MAX_TASK_MS, 60000), MAX_TASK_MS) });
+}
+
 function reachable(clusterId, node) {
   try { if (isAlive(key(clusterId, node))) return true; } catch (_) { return false; }
   try {
@@ -625,4 +661,4 @@ function reachable(clusterId, node) {
   }
 }
 
-module.exports = { supportsNodePatch, runNodePatch, reachable, fsSupport, runFs, taskSupport, runTask, issueToken, enableDockerFeatures, supportsDockerFeatures, authenticate, status, statusAll, poll, heartbeat, dispatch, progress, complete, requestUpdate, completeUpdate, latest };
+module.exports = { supportsNodePatch, runNodePatch, supportsLxcPatch, lxcPatchState, runLxcPatch, LXC_PATCH_MIN_VERSION, reachable, fsSupport, runFs, taskSupport, runTask, issueToken, enableDockerFeatures, supportsDockerFeatures, authenticate, status, statusAll, poll, heartbeat, dispatch, progress, complete, requestUpdate, completeUpdate, latest };

@@ -1643,7 +1643,7 @@ html body .app-store-check-button:hover:not(:disabled) { border-color: var(--neo
 /* 1.5.89: no spin arrows on number fields anywhere (UI rule) */
 html body input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 html body input[type=number]::-webkit-outer-spin-button,
-html body input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+html body input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; display: none; width: 0; background: none; } /* 1.5.111: the step arrows of globals.css stayed visible */
 
 /* 1.5.90: monogram tile for apps (initials in the display font, neon frame with corner marks) */
 html body .app-store-icon.is-monogram {
@@ -1671,3 +1671,55 @@ html body .portal-nav-section-chevron { flex: 0 0 auto; }
 html body .toggle-clean,
 html body .toggle-switch { align-self: center; vertical-align: middle; flex-shrink: 0; margin-top: 0; margin-bottom: 0; }
 html body :is(div, span, td, li, header):has(> .toggle-clean):has(> button:not(.toggle-clean), > .action-menu, > a) { align-items: center; }
+
+/* 1.5.112: token help in the Backup Server form */
+html body .bc-token-help { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+html body .bc-token-help strong { color: var(--heading); font-weight: 600; }
+html body .bc-token-help p { margin: 0; color: var(--text-soft); font-size: 13px; line-height: 1.5; }
+html body .bc-token-help code { font-family: var(--font-mono); font-size: 12.5px; color: var(--neon); }
+
+/* 1.5.113: System update in the portal settings */
+html body .settings-v8 .settings-v8-message.is-warning { background: color-mix(in srgb, var(--portal-warning) 12%, transparent); color: var(--portal-warning); border-color: color-mix(in srgb, var(--portal-warning) 30%, transparent); }
+html body .settings-v8 .settings-v8-message code { font-family: var(--font-mono, monospace); font-size: .82rem; }
+html body .sysupd { display: flex; flex-direction: column; gap: 14px; }
+html body .sysupd > .settings-v8-message { margin-top: 0; }
+html body .sysupd-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+html body .sysupd-facts > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+html body .sysupd-facts span, html body .sysupd-label { font-family: var(--font-mono, monospace); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--portal-text-soft); }
+html body .sysupd-facts strong { font-size: 1.1rem; color: var(--portal-heading); overflow-wrap: anywhere; }
+html body .sysupd-facts strong.is-new { color: var(--portal-success); }
+html body .sysupd-progress { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--portal-border); border-bottom: 1px solid var(--portal-border); }
+html body .sysupd-progress > div, html body .sysupd-confirm > div:first-child { display: flex; flex-direction: column; gap: 3px; }
+html body .sysupd-progress small, html body .sysupd-confirm small, html body .sysupd-version small, html body .sysupd-notes > small { color: var(--portal-text-soft); font-size: .84rem; line-height: 1.45; }
+html body .sysupd-confirm { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--portal-border); border-bottom: 1px solid var(--portal-border); flex-wrap: wrap; }
+html body .sysupd-confirm-actions { display: flex; gap: 8px; margin-left: auto; align-items: stretch; }
+html body .sysupd-notes { display: flex; flex-direction: column; gap: 6px; }
+html body .sysupd-notes-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+html body .sysupd-notes-head strong { color: var(--portal-heading); }
+html body .sysupd-notes pre, html body .sysupd-log pre { margin: 0; padding: 10px 12px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono, monospace); font-size: 12px; line-height: 1.5; color: var(--portal-text); background: var(--field, var(--portal-surface-muted)); border: 1px solid var(--portal-border); }
+html body .sysupd-versions { display: flex; flex-direction: column; }
+html body .sysupd-versions .sysupd-label { padding-bottom: 6px; }
+html body .sysupd-version { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--portal-border); }
+html body .sysupd-version:last-child { border-bottom: 0; }
+html body .sysupd-version > div { display: flex; flex-direction: column; gap: 2px; }
+html body .sysupd-version strong { color: var(--portal-heading); font-family: var(--font-mono, monospace); }
+html body .sysupd-log { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+html body .sysupd-log pre { align-self: stretch; }
+html body .sysupd-failure { display: flex; align-items: flex-start; gap: 10px; }
+html body .sysupd-failure > span { flex: 1; }
+html body .sysupd-close { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+@media (max-width: 640px) { html body .sysupd-facts { grid-template-columns: 1fr; } html body .sysupd-version { flex-wrap: wrap; } }
+
+/* 1.5.113: no third background colour: the Tik setup guide and "Tik updates" sit flat on the
+   card like "Tasks in admin-assigned containers", separated by a line. Code stays in a field. */
+html body .tiks-tutorial,
+html body .tiks-update-box { background: transparent !important; border: 0 !important; border-top: 1px solid var(--portal-border) !important; border-radius: 0 !important; padding: 16px 0 0 !important; box-shadow: none !important; }
+html body .tiks-update-row { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--portal-border) !important; border-radius: 0 !important; padding: 11px 0 !important; }
+html body .tiks-update-row:last-child { border-bottom: 0 !important; }
+html body .tiks-version-pill { background: transparent !important; }
+
+/* 1.5.113: commands to install the QEMU guest agent (Updates page) */
+html body .patch-agent-help { display: flex; flex-direction: column; gap: 8px; padding: 10px 0 14px 40px; }
+html body .patch-agent-help p { margin: 0; color: var(--portal-text-soft); font-size: 13px; line-height: 1.5; }
+html body .patch-agent-help-label { font-size: 12px; font-weight: 600; color: var(--portal-heading); }
+@media (max-width: 760px) { html body .patch-agent-help { padding-left: 0; } }

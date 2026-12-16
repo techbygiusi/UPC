@@ -6,7 +6,7 @@ import PageSkeleton from './PageSkeleton';
 
 /*
  * 1.5.96: patch management. Lists the pending package updates of the Proxmox nodes and the
- * Linux VMs (checked once a day by the Portal), installs them on request and restarts when
+ * Linux VMs and (1.5.113) LXC containers (checked once a day by the Portal), installs them on request and restarts when
  * a restart is required. Nodes restart one at a time per cluster.
  */
 
@@ -47,15 +47,18 @@ const pkgCount = (n, de) => (de ? `${n} ${n === 1 ? 'Paket' : 'Pakete'}` : `${n}
 function agentNote(target, de) {
   if (target.kind !== 'node') return '';
   if (target.agent === 'ready') return '';
-  if (target.agent === 'too-old') return de ? 'Zum Installieren den Hosting Portal agent auf 1.5.0 aktualisieren (Clusters).' : 'To install, update the Hosting Portal agent to 1.5.0 (Clusters).';
-  if (target.agent === 'offline') return de ? 'Der Hosting Portal agent ist offline. Installieren geht nur über ihn.' : 'The Hosting Portal agent is offline. Installing works only through it.';
-  return de ? 'Zum Installieren den Hosting Portal agent auf diesem Node einrichten (Clusters).' : 'To install, set up the Hosting Portal agent on this node (Clusters).';
+  if (target.agent === 'too-old') return de ? 'Zum Installieren den Tik auf 1.5.0 aktualisieren (Clusters).' : 'To install, update the Tik to 1.5.0 (Clusters).';
+  if (target.agent === 'offline') return de ? 'Der Tik ist offline. Installieren geht nur über ihn.' : 'The Tik is offline. Installing works only through it.';
+  return de ? 'Zum Installieren den Tik auf diesem Node einrichten (Clusters).' : 'To install, set up the Tik on this node (Clusters).';
 }
 
 function PatchRow({ target, de, busy, rebootingNode, onAction }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState('');
   const [showLog, setShowLog] = useState(false);
+  const [agentHelp, setAgentHelp] = useState(false);
+  // 1.5.113: the guest agent of a VM does not answer: offer the commands to install it
+  const agentMissing = target.kind === 'vm' && target.state === 'error' && /QEMU guest agent does not answer/i.test(String(target.message || ''));
   const info = stateInfo(target, de);
   const working = !!target.action;
   const canInstall = target.online && target.state === 'updates' && target.updates.length > 0 && !working && (target.kind !== 'node' || target.agent === 'ready');
@@ -66,7 +69,9 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
   const confirmText = confirm === 'install'
     ? (target.kind === 'node'
       ? (de ? `${pkgCount(target.updates.length, de)} auf ${target.name} installieren. Laufende Server bleiben an; ein Neustart des Nodes ist danach eventuell nötig.` : `Install ${pkgCount(target.updates.length, de)} on ${target.name}. Running servers stay on; the node may need a restart afterwards.`)
-      : (de ? `${pkgCount(target.updates.length, de)} in ${target.name} installieren. Dienste in der VM können kurz neu starten.` : `Install ${pkgCount(target.updates.length, de)} in ${target.name}. Services in the VM may restart briefly.`))
+      : target.kind === 'lxc'
+        ? (de ? `${pkgCount(target.updates.length, de)} in ${target.name} installieren. Dienste im Container können kurz neu starten.` : `Install ${pkgCount(target.updates.length, de)} in ${target.name}. Services in the container may restart briefly.`)
+        : (de ? `${pkgCount(target.updates.length, de)} in ${target.name} installieren. Dienste in der VM können kurz neu starten.` : `Install ${pkgCount(target.updates.length, de)} in ${target.name}. Services in the VM may restart briefly.`))
     : (target.kind === 'node'
       ? (de ? `${target.name} startet neu. Server auf diesem Node sind solange nicht erreichbar, außer sie werden vorher migriert. Andere Nodes starten erst danach neu.` : `${target.name} restarts. Servers on this node are unreachable until it is back, unless you migrate them first. Other nodes can restart only afterwards.`)
       : (de ? `${target.name} startet neu und ist für kurze Zeit nicht erreichbar.` : `${target.name} restarts and is unreachable for a short time.`));
@@ -88,6 +93,7 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
         </div>
         <span className="patch-row-checked">{de ? 'Geprüft' : 'Checked'} {formatWhen(target.checkedAt, de)}</span>
         <div className="patch-row-actions">
+          {agentMissing ? <button type="button" className="btn-secondary" onClick={() => setAgentHelp((value) => !value)} aria-expanded={agentHelp}>{de ? 'Agent installieren' : 'Install agent'}</button> : null}
           <button type="button" className="btn-secondary" disabled={busy || working || !target.online} onClick={() => run('check')}>{de ? 'Prüfen' : 'Check'}</button>
           {target.rebootRequired ? <button type="button" className="btn-secondary" disabled={busy || !canReboot} title={otherNodeRebooting ? (de ? `${rebootingNode} startet gerade neu` : `${rebootingNode} is restarting`) : undefined} onClick={() => setConfirm('reboot')}>{de ? 'Neu starten' : 'Restart'}</button> : null}
           {target.state === 'updates' || target.action === 'install' ? <button type="button" className="btn-primary" disabled={busy || !canInstall} onClick={() => setConfirm('install')}>{target.action === 'install' ? (de ? 'Installiert…' : 'Installing…') : (de ? 'Installieren' : 'Install')}</button> : null}
@@ -95,6 +101,18 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
       </div>
       {note && target.state === 'updates' ? <p className="patch-row-note">{note}</p> : null}
       {target.message && !working ? <p className={`patch-row-note ${target.state === 'error' ? 'is-error' : ''}`}>{translateMessage(target.message)}</p> : null}
+      {agentMissing && agentHelp ? (
+        <div className="patch-agent-help">
+          <p>{de ? 'In der VM als root, je nach System:' : 'In the VM as root, depending on the system:'}</p>
+          <span className="patch-agent-help-label">Debian, Ubuntu</span>
+          <pre className="nx-code">apt-get install -y qemu-guest-agent && systemctl enable --now qemu-guest-agent</pre>
+          <span className="patch-agent-help-label">Rocky, Alma, Fedora, RHEL</span>
+          <pre className="nx-code">dnf install -y qemu-guest-agent && systemctl enable --now qemu-guest-agent</pre>
+          <p>{de ? <>In Proxmox muss der Agent für die VM an sein (VM, Optionen, QEMU Guest Agent). In der Shell des Nodes:</> : <>In Proxmox the agent must be on for the VM (VM, Options, QEMU Guest Agent). In the shell of the node:</>}</p>
+          <pre className="nx-code">{`qm set ${target.vmid} --agent enabled=1`}</pre>
+          <p>{de ? 'Danach die VM einmal herunterfahren und wieder starten (ein Neustart in der VM reicht dafür nicht) und hier auf Prüfen klicken.' : 'Then shut the VM down once and start it again (a restart inside the VM is not enough) and click Check here.'}</p>
+        </div>
+      ) : null}
       {confirm ? (
         <div className={`patch-confirm ${confirm === 'reboot' ? 'is-danger' : ''}`} role="group">
           <p>{confirmText}</p>
@@ -217,6 +235,8 @@ export default function PatchManagement({ language = 'en' }) {
   const targets = useMemo(() => data?.targets || [], [data]);
   const nodes = targets.filter((item) => item.kind === 'node');
   const vms = targets.filter((item) => item.kind === 'vm');
+  const lxcs = targets.filter((item) => item.kind === 'lxc'); // 1.5.113
+  const guests = [...vms, ...lxcs];
   // 1.5.97: VM rows only count when VMs are shown at all
   const pendingPackages = targets.reduce((sum, item) => sum + (item.state === 'updates' ? item.updates.length : 0), 0);
   const withUpdates = targets.filter((item) => item.state === 'updates').length;
@@ -274,7 +294,7 @@ export default function PatchManagement({ language = 'en' }) {
       <div className={`patch-summary ${data.nodesOnly ? 'is-nodes-only' : ''}`}>
         <div><span>{de ? 'Offene Pakete' : 'Pending packages'}</span><strong>{pendingPackages}</strong><small>{de ? `auf ${withUpdates} Systemen` : `on ${withUpdates} system${withUpdates === 1 ? '' : 's'}`}</small></div>
         <div><span>Nodes</span><strong>{nodes.filter((item) => item.state === 'updates').length} / {nodes.length}</strong><small>{de ? 'mit Updates' : 'with updates'}</small></div>
-        {data.nodesOnly ? null : <div><span>{de ? 'Linux VMs' : 'Linux VMs'}</span><strong>{vms.filter((item) => item.state === 'updates').length} / {vms.length}</strong><small>{de ? 'mit Updates' : 'with updates'}</small></div>}
+        {data.nodesOnly ? null : <div><span>{de ? 'VMs und Container' : 'VMs and containers'}</span><strong>{guests.filter((item) => item.state === 'updates').length} / {guests.length}</strong><small>{de ? 'mit Updates' : 'with updates'}</small></div>}
         <div className={vulnMax !== null && vulnMax >= (data.security?.threshold || 8) ? 'is-alert' : ''}><span>{de ? 'Schwachstellen' : 'Vulnerabilities'}</span><strong>{vulnTotal}</strong><small>{vulnTotal ? `${de ? 'höchster CVSS' : 'highest CVSS'} ${scoreText(vulnMax)}` : (de ? 'durch Updates behebbar' : 'fixable by updates')}</small></div>
         <div className={restartCount ? 'is-alert' : ''}><span>{de ? 'Neustart nötig' : 'Restart required'}</span><strong>{restartCount}</strong><small>{de ? 'Nodes einzeln nacheinander' : 'nodes one at a time'}</small></div>
         <div className="patch-summary-check">
@@ -285,12 +305,16 @@ export default function PatchManagement({ language = 'en' }) {
         </div>
       </div>
 
-      <SectionCard title={de ? 'Proxmox Nodes' : 'Proxmox nodes'} subtitle={de ? 'Updates werden über den Hosting Portal agent installiert. Pro Cluster startet immer nur ein Node neu, und nur wenn alle anderen online sind.' : 'Updates are installed through the Hosting Portal agent. Per cluster only one node restarts at a time, and only while all other nodes are online.'}>
+      <SectionCard title={de ? 'Proxmox Nodes' : 'Proxmox nodes'} subtitle={de ? 'Updates werden über den Tik installiert. Pro Cluster startet immer nur ein Node neu, und nur wenn alle anderen online sind.' : 'Updates are installed through the Tik. Per cluster only one node restarts at a time, and only while all other nodes are online.'}>
         <div className="patch-list">{nodes.length ? rowsFor(nodes) : <EmptyState title={de ? 'Keine Nodes' : 'No nodes'} text={de ? 'Es ist noch kein Cluster verbunden.' : 'No cluster is connected yet.'} />}</div>
       </SectionCard>
 
       {data.nodesOnly ? null : <SectionCard title={de ? 'Linux VMs' : 'Linux VMs'} subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent (apt oder dnf). Windows VMs sind nicht dabei.' : 'Checked and installed through the QEMU guest agent (apt or dnf). Windows VMs are not included.'}>
         <div className="patch-list">{vms.length ? rowsFor(vms) : <EmptyState title={de ? 'Keine Linux VMs' : 'No Linux VMs'} text={de ? 'Es wurden keine laufenden Linux VMs gefunden.' : 'No Linux VMs were found.'} />}</div>
+      </SectionCard>}
+
+      {data.nodesOnly || data.lxcDisabled ? null : <SectionCard title={de ? 'Container (LXC)' : 'Containers (LXC)'} subtitle={de ? 'Geprüft und installiert über den Tik des Nodes (Tik 1.7.0 oder neuer, apt oder dnf). Ein Neustart startet nur den Container neu.' : 'Checked and installed through the Tik of the node (Tik 1.7.0 or newer, apt or dnf). A restart only restarts the container.'}>
+        <div className="patch-list">{lxcs.length ? rowsFor(lxcs) : <EmptyState title={de ? 'Keine Container' : 'No containers'} text={de ? 'Es wurden keine LXC Container gefunden.' : 'No LXC containers were found.'} />}</div>
       </SectionCard>}
 
       {data.security ? <SecurityCard security={data.security} de={de} busy={busy} onSave={saveSecurity} /> : null}

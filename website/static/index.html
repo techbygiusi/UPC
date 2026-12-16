@@ -85,15 +85,15 @@
       <article class="mode reveal">
         <p class="tag">Single user</p>
         <h3>Only for me</h3>
-        <p>A clean cockpit for your own Proxmox. Cluster health, Ceph, updates and vulnerabilities on top. Everything about users and sharing is hidden.</p>
+        <p>A clean cockpit for your own Proxmox. Cluster health, Ceph, updates and vulnerabilities on top. Everything about users and sharing is hidden, and no firewall rules get in your way.</p>
       </article>
       <article class="mode reveal" style="--d:100ms">
         <p class="tag">Multi user</p>
         <h3>Share with friends</h3>
-        <p>Invite friends and give them servers, containers, VMs and apps. With users, groups, self-service and access rights.</p>
+        <p>Invite friends and give them servers, containers, VMs and apps. With users, groups, self-service and access rights. Their servers are isolated by firewall from your LAN, your Proxmox and each other.</p>
       </article>
     </div>
-    <p class="note reveal">Switch any time under Admin · Settings. Nothing is lost.</p>
+    <p class="note reveal">Switch any time under Admin · Portal settings · Usage. UPC adds or removes the firewall rules for you, see <a href="docs/index.html#firewall">Firewall and usage modes</a>.</p>
   </section>
 
   <section id="features" class="block">
@@ -103,7 +103,7 @@
       <article class="reveal"><h3>App Store</h3><p>Docker Compose apps installed into their own container, with credentials, public address and nightly updates.</p></article>
       <article class="reveal"><h3>Public Access</h3><p>Publish websites and TCP or UDP ports through Pangolin under your own domains, without opening your router.</p></article>
       <article class="reveal"><h3>Backups</h3><p>Proxmox Backup Server, backup jobs of the cluster, restore and protection. Snapshots right on the details page.</p></article>
-      <article class="reveal"><h3>Patch management</h3><p>Daily update check of nodes and Linux VMs, vulnerability data from OSV with CVSS. Never restarts anything by itself.</p></article>
+      <article class="reveal"><h3>Patch management</h3><p>Daily update check of nodes, containers and Linux VMs, vulnerability data from OSV with CVSS. Never restarts anything by itself.</p></article>
       <article class="reveal"><h3>Cluster health</h3><p>Nodes, quorum, Ceph and storage on one screen, plus a shareable Custom Dashboard for a wall display.</p></article>
       <article class="reveal"><h3>Orion</h3><p>An assistant through Hermes Agent, OpenClaw or any OpenAI compatible model API, only with the permissions you switch on.</p></article>
       <article class="reveal"><h3>Security</h3><p>Two-factor, Pocket ID single sign-on, signed-in devices, audit log and a strict Content-Security-Policy.</p></article>
@@ -155,6 +155,7 @@ docker compose up -d --build</code></pre>
       <details><summary>Does UPC run on the Proxmox node?</summary><p>No. Run it in a small VM or LXC, or on any machine with Docker that reaches the Proxmox API on port 8006. UPC only uses the API with a token.</p></details>
       <details><summary>Single node or cluster?</summary><p>Both. In a cluster the address of one node is enough; UPC finds the others. You can also connect several clusters.</p></details>
       <details><summary>Do I need the Tiks?</summary><p>Only for work inside containers UPC cannot reach over the network: App Store installs, tasks, SSH keys and the file manager. <a href="docs/index.html#tiks">More</a>.</p></details>
+      <details><summary>How do I update UPC?</summary><p>From the portal: Admin · Portal settings · System update installs a new release and can go back to one of the last 5 versions. <a href="docs/index.html#updating">More</a>.</p></details>
       <details><summary>Will UPC restart my nodes?</summary><p>Never automatically. When an update needs a restart you get a warning on the dashboard and a mail with a link, and you decide.</p></details>
       <details><summary>Is UPC an official Proxmox product?</summary><p>No. UPC is an independent open source project and is not affiliated with or endorsed by Proxmox Server Solutions GmbH.</p></details>
     </div>

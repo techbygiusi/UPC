@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.2 (2026-12-16)
+
+- **Important: firewall rules depend on the usage mode.** "Only for me" creates no firewall rules any more, and *Settings › Network* is gone there. "Share with friends" isolates every server UPC created (internet yes; LAN, Proxmox hosts and other users' servers no). Switching the mode asks for confirmation and adds or removes the rules in the background. Installations already on "Only for me" remove the rules UPC created once after the update. Only rules with the comment `UPC:` are touched; the datacenter firewall never. Way back: `PERSONAL_FIREWALL=1`. See the wiki page *Firewall and usage modes*.
+- **System update from the portal:** *Portal settings › System update* installs new GitHub releases, keeps the last 5 versions with a database copy and goes back automatically if a new version does not start. New service `updater` in `docker-compose.yml`. Off: `SYSTEM_UPDATES=0`.
+- **Container updates:** the Updates page lists containers (LXC) too, checked and installed through Tik 1.7.0. Off: `LXC_PATCH=0`, per node `TIKS_ALLOW_LXC_PATCH=0`.
+- "Install agent" for VMs whose QEMU guest agent does not answer, with the commands.
+- Tiks no longer need Self-service; the Tiks section is shown for every cluster.
+- Windows VMs are recognised by their OS type, also when stopped.
+- Proxmox Backup Server form shows how to create the token.
+- Dashboard: Ceph and Nodes start at the same height; storages ordered by node, shared ones last.
+- Only page and card background, no third background colour.
+
 ## 1.0.1 (2026-12-16)
 
 - **Tiks everywhere:** files, service, API path and settings of the node agent are now called Tiks (agent and helper 1.6.0). Nodes installed with 1.0.0 keep working; click **Update** in the Tiks section of the cluster to move them to 1.6.0.

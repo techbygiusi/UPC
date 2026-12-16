@@ -142,3 +142,11 @@ html body .cdw-logo small { display: block; margin-top: .4cqh; font-family: var(
 html body .cd-settings .pg-row-control > input { width: min(360px, 100%); min-height: 46px; box-sizing: border-box; padding: 0 12px; }
 html body .cd-settings .pg-row-control .cd-share-link { justify-content: flex-end; }
 html body .cd-builder .pg-status { margin-bottom: 4px; }
+
+/* 1.5.111: a low nodes tile cut the node name and the RAM bar off (content centred and taller than
+   the card). Low cards start at the top and drop the bars; the numbers stay. */
+.cdw-node { justify-content: safe center; }
+@container (max-height: 150px) {
+  .cdw-node-head strong { font-size: clamp(10px, 18cqh, 18px); }
+  .cdw-node .cdw-meter { display: none; }
+}

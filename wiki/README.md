@@ -8,6 +8,7 @@ Documentation for **UPC · Ultimate Private Cloud for Proxmox VE**.
 - [First setup](first-setup.md): the setup assistant (usage mode, administrator, Proxmox, e-mail).
 - [Configuration](configuration.md): all settings in `.env`.
 - [HTTPS and reverse proxy](reverse-proxy.md): Caddy, nginx, Cloudflare Tunnel, Pangolin.
+- [Firewall and usage modes](firewall.md): what each mode does with firewall rules, and why.
 - [Single sign-on and two-factor](single-sign-on.md): Pocket ID (OIDC) and MFA.
 - [Updating and backups](updating.md): new versions, backup and restore.
 - [Tiks: node agents](tiks.md): when you need them and how to install them on your Proxmox nodes.

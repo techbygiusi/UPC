@@ -109,3 +109,10 @@ dd.is-danger { color: var(--danger, var(--portal-danger)) !important; }
 /* 1.5.106: the node rows share the free height of the panel (next to a taller Ceph panel) */
 html body .ov-content > .section-card.coh-nodes > .section-card-content { display: flex !important; flex-direction: column; }
 .ov-content > .section-card.coh-nodes .coh-node-list { flex: 1; grid-template-rows: auto; grid-auto-rows: minmax(min-content, 1fr); }
+
+/* 1.5.112: headings of the cluster health cards are always the same height, so cards side by side
+   (Ceph with its HEALTH_OK badge next to Nodes without one) start and end at the same line.
+   The general rule "header with an action gets 14px more space below" (globals.css) does not apply here. */
+html body .section-card:is(.coh-ceph, .coh-nodes, .coh-storage) > .section-card-header.section-card-header { min-height: 36px; padding-bottom: 0 !important; align-items: center !important; }
+html body .section-card:is(.coh-ceph, .coh-nodes, .coh-storage) > .section-card-header > .section-card-action { align-self: center !important; margin-block: -6px; }
+html body .section-card:is(.coh-ceph, .coh-nodes, .coh-storage) .coh-badge { line-height: 16px; }

@@ -1901,6 +1901,31 @@ router.put('/resources/:id/file-manager', async (req, res, next) => {
 // The file manager itself for admin-assigned resources.
 router.use('/resources/:id/files', require('./fileRoutes').serverFileRouter({ admin: true }));
 router.use('/bug-reports', require('./bugReportRoutes').adminRouter);
+
+// 1.5.113: System update (GitHub releases, update and rollback through the updater container)
+const systemUpdate = () => require('../services/systemUpdateService');
+function realAdminOnly(req) { if (req.user?.adminMode) throw new AppError('Only the administrator account can update UPC.', HTTP_STATUS.FORBIDDEN); }
+router.get('/system-update', async (req, res, next) => {
+  try { res.json(await systemUpdate().overview({ force: req.query.refresh === '1' })); } catch (err) { next(err); }
+});
+router.post('/system-update/update', async (req, res, next) => {
+  try {
+    realAdminOnly(req);
+    const version = String(req.body?.version || '');
+    await systemUpdate().startUpdate(version, req.user);
+    await logAudit(req, 'system.update.start', 'upc', version);
+    res.status(202).json({ message: 'Update started', overview: await systemUpdate().overview() });
+  } catch (err) { next(err); }
+});
+router.post('/system-update/rollback', async (req, res, next) => {
+  try {
+    realAdminOnly(req);
+    const version = String(req.body?.version || '');
+    systemUpdate().startRollback(version, req.user);
+    await logAudit(req, 'system.update.rollback', 'upc', version);
+    res.status(202).json({ message: 'Rollback started', overview: await systemUpdate().overview() });
+  } catch (err) { next(err); }
+});
 // 1.5.96: patch management (Proxmox nodes and Linux VMs). Set PATCH_MANAGEMENT=0 to switch it off.
 router.get('/patches', async (req, res, next) => {
   try {
@@ -2564,7 +2589,8 @@ router.put('/settings', async (req, res, next) => {
 // 'personal' (only the owner; user and group parts hidden, nothing is deleted).
 router.get('/settings/portal-mode', async (req, res, next) => {
   try {
-    res.json({ portalMode: await getPortalMode() });
+    const firewall = require('../services/portalFirewallService');
+    res.json({ portalMode: await getPortalMode(), firewall: await firewall.jobState(), firewallInPersonal: firewall.keepInPersonal() });
   } catch (err) {
     next(err);
   }
@@ -2574,9 +2600,13 @@ router.put('/settings/portal-mode', async (req, res, next) => {
   try {
     const mode = String(req.body?.portalMode || '');
     if (!PORTAL_MODES.includes(mode)) throw new AppError('Unsupported portal mode', HTTP_STATUS.BAD_REQUEST);
+    const previous = await getPortalMode();
     const saved = await setPortalMode(mode);
     await logAudit(req, 'admin.portal_mode', saved);
-    res.json({ portalMode: saved });
+    // 1.5.113: "Only for me" removes the firewall rules of the portal, "Share with friends" creates them again
+    const firewall = require('../services/portalFirewallService');
+    firewall.onModeChange(previous, saved);
+    res.json({ portalMode: saved, firewall: await firewall.jobState() });
   } catch (err) {
     next(err);
   }

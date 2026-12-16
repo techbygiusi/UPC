@@ -1576,7 +1576,8 @@ export default function AdminDashboard() {
         <SectionCard title={title} subtitle={editor.data.name || editor.data.email ? `Edit the entry “${editor.data.name || editor.data.email}”.` : 'Edit this entry.'}>
           {formNode}
         </SectionCard>
-        {type === 'cluster' && editor.mode === 'edit' && editor.data.allowProvisioning ? (
+        {/* 1.5.112: Tiks are offered for every cluster, not only with Self-service (node updates, tasks, App Store) */}
+        {type === 'cluster' && editor.mode === 'edit' ? (
           <TiksConnectorSettings key={editor.data.id} clusterId={editor.data.id} nodes={clusterStats.find(item => Number(item.id) === Number(editor.data.id))?.nodes || []} />
         ) : null}
       </div>

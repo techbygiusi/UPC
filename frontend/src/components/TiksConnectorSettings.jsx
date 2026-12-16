@@ -278,12 +278,12 @@ export default function TiksConnectorSettings({ clusterId, nodes = [] }) {
   };
 
   const guideOpen = guide ?? (!!visibleToken || (!!selectedStatus && !selectedStatus.connected));
-  return <SectionCard title="Tiks" subtitle="Small helpers on the Proxmox nodes for work inside containers.">
+  return <SectionCard title="Tiks" subtitle="Small helpers on the Proxmox nodes for work on the nodes and inside containers.">
     {/* 1.5.55: when Tiks are needed (explain exactly what for and when to install) */}
     <div className="tiks-explain">
       <p><strong>Without Tiks</strong> everything that goes through the Proxmox API works: create, start, stop and delete containers, the console, backups and statistics.</p>
-      <p><strong>With Tiks</strong> UPC can also work inside containers it cannot reach directly over the network: App Store installations, tasks and scripts, SSH keys and the file manager.</p>
-      <p><strong>Install Tiks</strong> when this cluster is at another site or behind NAT and you use Self-service, the App Store or the file manager. Install one on every node that hosts Self-service containers. A Tik connects itself to UPC, outbound over HTTPS; no port has to be opened and no SSH access to the node is needed.</p>
+      <p><strong>With Tiks</strong> UPC can also install updates on the nodes (Updates), show the full cluster health and work inside containers it cannot reach directly over the network: App Store installations, tasks and scripts, SSH keys and the file manager.</p>
+      <p><strong>Install Tiks</strong> on every node when you want to update the nodes from UPC, and when this cluster is at another site or behind NAT and you use Self-service, the App Store or the file manager. Self-service does not have to be on for this. A Tik connects itself to UPC, outbound over HTTPS; no port has to be opened and no SSH access to the node is needed.</p>
     </div>
     <div className="clean-form-grid compact">
       <label><span>Proxmox node (cluster ID: {clusterId})</span><PortalSelect value={selectedNode} onChange={event => setNode(event.target.value)} disabled={!nodeNames.length}>

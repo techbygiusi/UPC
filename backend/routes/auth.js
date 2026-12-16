@@ -307,7 +307,7 @@ router.post('/setup', async (req, res, next) => {
     res.status(HTTP_STATUS.CREATED).json({
       message: 'Setup completed successfully',
       setupComplete: true,
-      user: { ...adminUser, portalMode: await getPortalMode() }
+      user: { ...adminUser, portalMode: await getPortalMode(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1' }
     });
   } catch (err) {
     next(err);
@@ -399,7 +399,7 @@ async function completeLogin(req, res, user, { mfaUsed = false } = {}) {
   sendLoginAlertIfNew(user, req);
   // 1.5.17: account menu shows "open administration" right after the sign-in
   const adminModeAvailable = needsSetup ? false : (await adminMode.availability({ id: user.id, mfaSession: mfaUsed }).catch(() => ({ available: false }))).available;
-  return res.json({ user: { ...publicUser(user), portalMode: await getPortalMode(), mfaSetupRequired: needsSetup, adminMode: false, adminModeAvailable } });
+  return res.json({ user: { ...publicUser(user), portalMode: await getPortalMode(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1', mfaSetupRequired: needsSetup, adminMode: false, adminModeAvailable } });
 }
 
 router.post('/login', async (req, res, next) => {
@@ -489,7 +489,7 @@ router.get('/verify', authMiddleware, async (req, res, next) => {
         navStyle: normalizeNavStyle(storedUser.nav_style),
         motionStyle: storedUser.motion_style === 'soft' ? 'soft' : 'glitch',
         features: userFeatures(storedUser),
-        portalMode: await getPortalMode(),
+        portalMode: await getPortalMode(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1',
         avatarUrl: buildAvatarUrl(storedUser),
         avatarUpdatedAt: storedUser.avatar_updated_at || null,
         mfaSetupRequired: !!req.user.restricted,

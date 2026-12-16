@@ -42,7 +42,7 @@ ROOT = os.environ.get('PORTAL_URL', '').rstrip('/')
 CLUSTER = env('CLUSTER_ID')
 NODE = env('NODE_NAME')
 TOKEN = env('CONNECTOR_TOKEN')
-CONNECTOR_VERSION = '1.6.0'
+CONNECTOR_VERSION = '1.7.0'
 # 1.2.2: an own User-Agent. Bot protection such as Cloudflare blocks the
 # default "Python-urllib" agent on some paths (seen: 403 on download and
 # update-result while poll worked).
@@ -70,6 +70,9 @@ TRANSFER_PATH = '/api/app-store/file-transfer/'
 # 1.5.0: patch management. The Portal may ask this node to install its own pending package
 # updates (fixed command, nothing else). A node can refuse with TIKS_ALLOW_NODE_PATCH=0.
 ALLOW_NODE_PATCH = env('ALLOW_NODE_PATCH', '1').strip() != '0'
+# 1.7.0: container updates from the Updates page. A node can refuse with TIKS_ALLOW_LXC_PATCH=0.
+ALLOW_LXC_PATCH = env('ALLOW_LXC_PATCH', '1').strip() != '0'
+os.environ['TIKS_ALLOW_LXC_PATCH'] = '1' if ALLOW_LXC_PATCH else '0'
 NODE_PATCH_SECONDS = 2 * 60 * 60
 NODE_PATCH_LOCK = threading.Lock()
 NODE_PATCH_SCRIPT = (
@@ -110,7 +113,7 @@ def post(endpoint, data, timeout=35):
 
 def post_once(endpoint, data, timeout=35):
     payload = {'clusterId': int(CLUSTER), 'node': NODE, 'connectorVersion': CONNECTOR_VERSION, 'helperVersion': HELPER_VERSION,
-               'allowManaged': ALLOW_MANAGED, **data}
+               'allowManaged': ALLOW_MANAGED, 'allowLxcPatch': ALLOW_LXC_PATCH, **data}
     request = urllib.request.Request(
         ROOT + API_BASE[0] + endpoint,
         data=json.dumps(payload).encode('utf-8'),
@@ -363,6 +366,16 @@ def execute(helper, job):
         if not isinstance(task_timeout, int) or not 60 <= task_timeout <= MAX_TASK_SECONDS:
             task_timeout = MAX_TASK_SECONDS
         original = 'task {} {}'.format(job['vmid'], base64.b64encode(job['command'].encode('utf-8')).decode('ascii'))
+    elif action == 'lxc_patch':
+        # 1.7.0: container updates, fixed scripts of the helper (check or install).
+        if not helper_at_least(helper, (1, 7, 0)):
+            raise ValueError('Helper too old for container updates')
+        if job['command'] not in ('check', 'install'):
+            raise ValueError('Invalid container update mode')
+        task_timeout = job.get('timeout')
+        if not isinstance(task_timeout, int) or not 60 <= task_timeout <= MAX_TASK_SECONDS:
+            task_timeout = MAX_TASK_SECONDS
+        original = 'lxcpatch {} {}'.format(job['vmid'], job['command'])
     elif action == 'lxc_docker_features':
         # Fixed node-side action (1.1.0): enable nesting+keyctl on the eligible LXC.
         original = 'features {}'.format(job['vmid'])

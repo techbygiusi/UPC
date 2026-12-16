@@ -62,6 +62,17 @@ export default function PbsServers({ language = 'en', onChanged }) {
             <label className="form-group"><span>{de ? 'Token-ID' : 'Token ID'}</span><input {...field('tokenId')} placeholder="backup@pbs!upc" required autoComplete="off" spellCheck={false} /></label>
             <label className="form-group"><span>{de ? 'Secret' : 'Secret'}</span><input {...field('secret')} type="password" placeholder={form.id ? (de ? 'Leer lassen, um es zu behalten' : 'Leave empty to keep it') : 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'} required={!form.id} autoComplete="new-password" /></label>
             <label className="form-group span-full"><span>{de ? 'Fingerprint (optional)' : 'Fingerprint (optional)'}</span><input {...field('fingerprint')} placeholder="AA:BB:CC:…" spellCheck={false} /><small>{de ? 'Mit Fingerprint wird genau dieses Zertifikat erwartet. Ohne wird ein selbst signiertes Zertifikat angenommen.' : 'With a fingerprint exactly this certificate is expected. Without one a self-signed certificate is accepted.'}</small></label>
+            {/* 1.5.112: how to create the token, in the shell of the Backup Server (like the Proxmox token in the setup) */}
+            <div className="span-full bc-token-help">
+              <strong>{de ? 'Token anlegen' : 'Create the token'}</strong>
+              <p>{de ? <>In der Shell des Backup Servers. Ersetze <code>store1</code> durch den Namen deines Datastores. Der Benutzer und der Token brauchen beide die Rolle, denn der Token hat nie mehr Rechte als sein Benutzer.</> : <>In the shell of the Backup Server. Replace <code>store1</code> with the name of your datastore. The user and the token both need the role, as a token never has more rights than its user.</>}</p>
+              <pre className="nx-code">proxmox-backup-manager user create backup@pbs</pre>
+              <pre className="nx-code">proxmox-backup-manager user generate-token backup@pbs upc</pre>
+              <pre className="nx-code">proxmox-backup-manager acl update /datastore/store1 DatastoreAdmin --auth-id backup@pbs</pre>
+              <pre className="nx-code">proxmox-backup-manager acl update /datastore/store1 DatastoreAdmin --auth-id 'backup@pbs!upc'</pre>
+              <p>{de ? <>Token-ID ist dann <code>backup@pbs!upc</code>, das Secret zeigt der zweite Befehl nur einmal. Nur lesen reicht? Dann <code>DatastoreAudit</code> statt <code>DatastoreAdmin</code>. Den Fingerprint zeigt:</> : <>The token ID is then <code>backup@pbs!upc</code>; the second command shows the secret only once. Read only is enough? Use <code>DatastoreAudit</code> instead of <code>DatastoreAdmin</code>. The fingerprint comes from:</>}</p>
+              <pre className="nx-code">proxmox-backup-manager cert info | grep Fingerprint</pre>
+            </div>
           </div>
           {testResult ? <InlineNotice tone="success">{de ? `Verbunden: Proxmox Backup Server ${testResult.version}, Datastores: ${testResult.datastores.join(', ') || 'keine'}.` : `Connected: Proxmox Backup Server ${testResult.version}, datastores: ${testResult.datastores.join(', ') || 'none'}.`}</InlineNotice> : null}
           <div className="form-actions">

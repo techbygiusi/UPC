@@ -14,6 +14,21 @@
 // place of use: `de ? '…' : '…'`). German style: informal "du", no hyphen as a
 // separator, "Tiks".
 export const EN_DE_ADDED = {
+  // 1.5.113: container updates, system update
+  "The container is not running.": "Der Container läuft nicht.",
+  "Container not found.": "Der Container wurde nicht gefunden.",
+  "No Tik on this node. Install the Tik on the node (Clusters, Tiks) to update its containers.": "Auf diesem Node ist kein Tik. Installiere den Tik auf dem Node (Clusters, Tiks), um seine Container zu aktualisieren.",
+  "The Tik of this node is offline.": "Der Tik dieses Nodes ist offline.",
+  "The Tik of this node is too old. Update it to 1.7.0 or newer (Clusters, Tiks, Update all).": "Der Tik dieses Nodes ist zu alt. Aktualisiere ihn auf 1.7.0 oder neuer (Clusters, Tiks, Update all).",
+  "This node does not allow container updates (TIKS_ALLOW_LXC_PATCH=0).": "Dieser Node erlaubt keine Container-Updates (TIKS_ALLOW_LXC_PATCH=0).",
+  "Container updates from the Portal are disabled on this node (TIKS_ALLOW_LXC_PATCH=0)": "Container-Updates aus dem Portal sind auf diesem Node abgeschaltet (TIKS_ALLOW_LXC_PATCH=0)",
+  "In \"Share with friends\" only the nodes are patched here; the containers belong to their users.": "Bei „Share with friends“ werden hier nur die Nodes aktualisiert. Die Container gehören ihren Benutzern.",
+  "Only the administrator account can update UPC.": "Nur das Administratorkonto kann UPC aktualisieren.",
+  "An update is already running.": "Es läuft bereits ein Update.",
+  "This version is not kept on this server.": "Diese Version ist auf diesem Server nicht gesichert.",
+  "This version is not a release on GitHub.": "Diese Version ist kein Release auf GitHub.",
+  "GitHub could not be reached.": "GitHub ist nicht erreichbar.",
+  "GitHub limits the requests right now. Try again later.": "GitHub begrenzt gerade die Anfragen. Versuche es später noch einmal.",
   // 1.5.101: patch management and vulnerabilities
   "Cluster not found.": "Der Cluster wurde nicht gefunden.",
   "VM not found.": "Die VM wurde nicht gefunden.",
@@ -149,6 +164,9 @@ export const EN_DE_ADDED = {
   "Configured cluster location": "Hinterlegter Cluster-Standort",
   "Connected Tiks": "Verbundene Tiks",
   "Small helpers on the Proxmox nodes for work inside containers.": "Kleine Helfer auf den Proxmox-Nodes für Arbeiten in Containern.",
+  "Small helpers on the Proxmox nodes for work on the nodes and inside containers.": "Kleine Helfer auf den Proxmox-Nodes für Arbeiten auf den Nodes und in Containern.",
+  "UPC can also install updates on the nodes (Updates), show the full cluster health and work inside containers it cannot reach directly over the network: App Store installations, tasks and scripts, SSH keys and the file manager.": "kann UPC auch Updates auf den Nodes installieren (Updates), den vollständigen Cluster-Zustand zeigen und in Containern arbeiten, die es nicht direkt übers Netzwerk erreicht: App-Store-Installationen, Aufgaben und Skripte, SSH-Schlüssel und die Dateiverwaltung.",
+  "on every node when you want to update the nodes from UPC, and when this cluster is at another site or behind NAT and you use Self-service, the App Store or the file manager. Self-service does not have to be on for this. A Tik connects itself to UPC, outbound over HTTPS; no port has to be opened and no SSH access to the node is needed.": "auf jedem Node, wenn du die Nodes aus UPC aktualisieren willst, und wenn dieser Cluster an einem anderen Standort oder hinter NAT steht und du Self-Service, den App Store oder die Dateiverwaltung nutzt. Self-Service muss dafür nicht an sein. Ein Tik verbindet sich selbst mit UPC, nach außen über HTTPS; kein Port muss geöffnet werden und kein SSH-Zugang zum Node ist nötig.",
   "Without Tiks": "Ohne Tiks",
   "everything that goes through the Proxmox API works: create, start, stop and delete containers, the console, backups and statistics.": "funktioniert alles, was über die Proxmox-API läuft: Container anlegen, starten, stoppen und löschen, die Konsole, Backups und Statistiken.",
   "With Tiks": "Mit Tiks",

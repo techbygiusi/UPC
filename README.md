@@ -20,7 +20,7 @@
 ```bash
 curl -fsSL https://get.docker.com | sh          # if Docker is not installed yet
 mkdir -p /opt/upc && cd /opt/upc
-curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.1.tar.gz | tar xz --strip-components=1
+curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.2.tar.gz | tar xz --strip-components=1
 docker compose up -d --build
 ```
 
@@ -40,7 +40,8 @@ You can switch any time, nothing is lost.
 - **App Store**: ready-made apps as Docker Compose recipes, each in its own container, with one-click and nightly updates.
 - **Public Access**: publish HTTP, TCP and UDP services through [Pangolin](https://github.com/fosrl/pangolin) under your own domains.
 - **Backups**: Proxmox Backup Server support, backup jobs, restore and protection, snapshots right in the server details. Plus scheduled tasks, logs and an audit log.
-- **Patch management** for nodes and Linux VMs with vulnerability data from [OSV](https://osv.dev). Nothing is ever restarted automatically.
+- **Updates from the portal**: install new UPC releases and go back to one of the last 5 versions with one click.
+- **Patch management** for nodes, containers and Linux VMs with vulnerability data from [OSV](https://osv.dev). Nothing is ever restarted automatically.
 - **Cluster health** with Ceph, nodes and storage, an own overview with modules and a **Custom Dashboard** for status screens.
 - **Orion**, an assistant through Hermes Agent, OpenClaw or any OpenAI compatible model API, with explicit permissions.
 - **Security**: two-factor, [Pocket ID](https://pocket-id.org) single sign-on, signed-in devices, strict CSP.
@@ -54,6 +55,7 @@ You can switch any time, nothing is lost.
 | [First setup](wiki/first-setup.md) | Setup assistant and Proxmox API token |
 | [Configuration](wiki/configuration.md) | All `.env` settings |
 | [HTTPS and reverse proxy](wiki/reverse-proxy.md) | Caddy, nginx, Cloudflare Tunnel, Pangolin |
+| [Firewall and usage modes](wiki/firewall.md) | Firewall rules per mode, and why |
 | [Single sign-on and two-factor](wiki/single-sign-on.md) | Pocket ID and MFA |
 | [Updating and backups](wiki/updating.md) | New versions, backup, restore |
 | [Tiks](wiki/tiks.md) | Node agents for remote clusters |

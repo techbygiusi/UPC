@@ -19,6 +19,11 @@ names), and they reach the script as separate arguments, never as shell text.
 The script checks every path against the root folder inside the container.
 File content travels through stdin/stdout of `pct exec`, so the container
 needs neither curl nor a route to the Portal.
+
+1.7.0: updates of containers ("lxcpatch" requests, only through the connector). Two fixed
+scripts of this helper: "check" lists the pending updates (apt or dnf), "install" installs
+them. The Portal only chooses the container and check or install, never the commands.
+Allowed for every running container unless the node says TIKS_ALLOW_LXC_PATCH=0.
 """
 import base64
 import json
@@ -31,7 +36,7 @@ import sys
 import threading
 import time
 
-HELPER_VERSION = '1.6.0'
+HELPER_VERSION = '1.7.0'
 PCT = '/usr/sbin/pct'
 LXC_INFO = '/usr/bin/lxc-info'
 CONF_DIR = '/etc/pve/lxc'
@@ -175,6 +180,55 @@ def run_task(vmid, encoded, progress):
         return result(1, stderr='Container is not running')
     timeout = getattr(_local, 'task_timeout', None) or MAX_TASK_SECONDS
     return stream_command(vmid, command.replace('\r\n', '\n'), progress, timeout, None, 'Task timed out')
+
+
+# ---------------------------------------------------------------- 1.7.0: container updates
+
+LXC_PATCH_SCRIPTS = {
+    'check': r"""
+if command -v apt-get >/dev/null 2>&1; then
+  export DEBIAN_FRONTEND=noninteractive; echo PM_MANAGER=apt
+  apt-get update -qq >/dev/null 2>&1 || echo PM_WARN=update-failed
+  apt list --upgradable 2>/dev/null | sed -n 's#^\([^/]*\)/[^ ]* \([^ ]*\) [^ ]* \[upgradable from: \([^]]*\)\]#PM_PKG \1 \3 \2#p'
+  apt list --upgradable 2>/dev/null | sed -n 's#^\([^/]*\)/.*#\1#p' | xargs -r dpkg-query -W -f='PM_SRC ${Package} ${source:Package}\n' 2>/dev/null
+elif command -v dnf >/dev/null 2>&1; then
+  echo PM_MANAGER=dnf
+  dnf -q check-update 2>/dev/null | awk 'NF==3 && $1 ~ /\./ {print "PM_PKG", $1, "-", $2}'
+  if command -v needs-restarting >/dev/null 2>&1; then needs-restarting -r >/dev/null 2>&1 || echo PM_REBOOT=1; fi
+else echo PM_MANAGER=none; fi
+[ -f /var/run/reboot-required ] && echo PM_REBOOT=1
+[ -r /etc/os-release ] && . /etc/os-release && echo "PM_OS ${ID:-unknown} ${VERSION_ID:-0}"
+exit 0
+""",
+    'install': r"""
+if command -v apt-get >/dev/null 2>&1; then
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -q && apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade && apt-get -y -q autoremove; code=$?
+elif command -v dnf >/dev/null 2>&1; then
+  dnf -y upgrade; code=$?
+  if command -v needs-restarting >/dev/null 2>&1; then needs-restarting -r >/dev/null 2>&1 || echo PM_REBOOT=1; fi
+else echo "No supported package manager (apt or dnf)."; code=2; fi
+[ -f /var/run/reboot-required ] && echo PM_REBOOT=1
+exit $code
+""",
+}
+
+
+def lxc_patch_allowed():
+    return os.environ.get('TIKS_ALLOW_LXC_PATCH', '1').strip() != '0'
+
+
+def run_lxc_patch(vmid, mode, progress):
+    """1.7.0: check or install the package updates of a container (fixed scripts)."""
+    if not lxc_patch_allowed():
+        return result(3, stderr='Container updates from the Portal are disabled on this node (TIKS_ALLOW_LXC_PATCH=0)')
+    code, _config = read_config(vmid)
+    if code:
+        return result(1, stderr='Container not found on this node')
+    if not is_running(vmid):
+        return result(1, stderr='Container is not running')
+    timeout = getattr(_local, 'task_timeout', None) or MAX_TASK_SECONDS
+    return stream_command(vmid, LXC_PATCH_SCRIPTS[mode], progress, timeout, None, 'Container update timed out')
 
 
 # ---------------------------------------------------------------- 1.4.0: fs
@@ -518,6 +572,9 @@ def _main(original=None, progress=None):
     features_match = re.fullmatch(r'features ([1-9][0-9]{0,8})', original)
     if features_match:
         return enable_docker_features(features_match.group(1))
+    patch_match = re.fullmatch(r'lxcpatch ([1-9][0-9]{0,8}) (check|install)', original)
+    if patch_match:
+        return run_lxc_patch(patch_match.group(1), patch_match.group(2), progress)
     task_match = re.fullmatch(r'task ([1-9][0-9]{0,8}) ([A-Za-z0-9+/=]{1,120000})', original)
     if task_match:
         return run_task(task_match.group(1), task_match.group(2), progress)

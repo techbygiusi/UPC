@@ -1441,6 +1441,46 @@ function guestClient(clusterUrl, apiToken, kind = 'lxc', timeout = undefined) {
   return client;
 }
 
+// 1.5.113: "Only for me" creates no firewall rules (portalFirewallService; PERSONAL_FIREWALL=1 keeps them).
+async function portalFirewallOff() {
+  try { return await require('./portalFirewallService').firewallOff(); } catch (_) { return false; }
+}
+const SKIPPED_ISOLATION = (options = {}) => ({ dnsServers: normalizeDnsServers(options.dnsServers), blockedDestinations: [], ownNetwork: false, skipped: true });
+const PORTAL_RULE = /^(UPC|Hosting Portal):/;
+
+/** 1.5.113: removes what the portal set up on a guest firewall (rules, IP sets) and switches the guest firewall off when no own rule is left. */
+async function removePortalIsolation(clusterUrl, apiToken, node, vmid, kind = 'lxc') {
+  const client = guestClient(clusterUrl, apiToken, kind);
+  const base = guestPath(client, node, vmid);
+  const rules = await client.get(`${base}/firewall/rules`);
+  ensureSuccess(rules, 'Guest firewall rules could not be read:');
+  const list = rules.data?.data || [];
+  const portal = list.filter((rule) => PORTAL_RULE.test(String(rule.comment || ''))).map((rule) => Number(rule.pos)).filter(Number.isInteger).sort((a, b) => b - a);
+  for (const position of portal) {
+    const response = await client.delete(`${base}/firewall/rules/${position}`);
+    ensureSuccess(response, 'Guest firewall rule could not be removed:');
+  }
+  const sets = await client.get(`${base}/firewall/ipset`);
+  if (sets.status < 300) {
+    for (const set of sets.data?.data || []) {
+      const ours = set.name === PEER_IPSET || (set.name === 'ipfilter-net0' && PORTAL_RULE.test(String(set.comment || '')));
+      if (!ours) continue;
+      const members = await client.get(`${base}/firewall/ipset/${set.name}`);
+      for (const member of members.data?.data || []) {
+        await client.delete(`${base}/firewall/ipset/${set.name}/${encodeURIComponent(String(member.cidr || ''))}`).catch(() => null);
+      }
+      await client.delete(`${base}/firewall/ipset/${set.name}`).catch(() => null);
+    }
+  }
+  const ownRulesLeft = list.length - portal.length;
+  const options = ownRulesLeft > 0
+    ? { policy_out: 'ACCEPT', ipfilter: 0, ...(kind === 'qemu' ? { dhcp: 1 } : {}) }
+    : { enable: 0, policy_out: 'ACCEPT', ipfilter: 0, ...(kind === 'qemu' ? { dhcp: 1 } : {}) };
+  const updated = await client.put(`${base}/firewall/options`, options);
+  ensureSuccess(updated, 'Guest firewall options could not be changed:');
+  return { removed: portal.length, ownRulesLeft };
+}
+
 async function ensurePeerIpset(client, node, vmid) {
   const list = await client.get(`${guestPath(client, node, vmid)}/firewall/ipset`);
   ensureSuccess(list, 'Container IP sets could not be read:');
@@ -1461,6 +1501,7 @@ async function getPeerIpsetMembers(client, node, vmid) {
 
 /** Makes the peer IP set of one container contain exactly the given IPv4 addresses. */
 async function syncPeerIpset(clusterUrl, apiToken, node, vmid, ips, kind = 'lxc') {
+  if (await portalFirewallOff()) return { skipped: true };
   const client = guestClient(clusterUrl, apiToken, kind);
   const current = await getPeerIpsetMembers(client, node, vmid);
   if (current === null) return { skipped: true };
@@ -1520,6 +1561,7 @@ async function verifyIsolationOrder(client, node, vmid, expectedCount = 0) {
  * containers created while rules were applied in the wrong order).
  */
 async function reapplyContainerIsolation(clusterUrl, apiToken, node, vmid, { blockedDestinations = [] } = {}) {
+  if (await portalFirewallOff()) return SKIPPED_ISOLATION();
   const client = createProxmoxClient(clusterUrl, apiToken);
   const configResponse = await client.get(`/api2/json/nodes/${node}/lxc/${vmid}/config`);
   ensureSuccess(configResponse, 'Container configuration could not be read:');
@@ -1601,6 +1643,14 @@ async function getVmOsType(clusterUrl, apiToken, node, vmid) {
   const client = guestClient(clusterUrl, apiToken, 'qemu');
   const response = await client.get(`${guestPath(client, node, vmid)}/config`);
   ensureSuccess(response, 'VM configuration could not be read:');
+  return String(response.data?.data?.ostype || '');
+}
+
+// 1.5.112: ostype from the VM config (win10, win11, w2k8 …); works also when the VM is stopped.
+async function vmOsType(clusterUrl, apiToken, node, vmid) {
+  const client = guestClient(clusterUrl, apiToken, 'qemu');
+  const response = await client.get(`${guestPath(client, node, vmid)}/config`);
+  if (response.status < 200 || response.status >= 300) return '';
   return String(response.data?.data?.ostype || '');
 }
 
@@ -1692,6 +1742,7 @@ async function vmAgentFileWrite(clusterUrl, apiToken, node, vmid, file, base64Co
 }
 
 async function reapplyVmIsolation(clusterUrl, apiToken, node, vmid, { ip, ipPrefix = 24, blockedDestinations = [] } = {}) {
+  if (await portalFirewallOff()) return SKIPPED_ISOLATION();
   if (ipv4ToLong(String(ip || '').split('/')[0]) === null) throw new Error('VM has no portal IPv4 address');
   const cleanIp = String(ip).split('/')[0];
   const client = guestClient(clusterUrl, apiToken, 'qemu');
@@ -1749,6 +1800,7 @@ async function getClusterNodeAddresses(clusterUrl, apiToken) {
 }
 
 async function applyInternetOnlyIsolation(client, node, vmid, options) {
+  if (await portalFirewallOff()) return SKIPPED_ISOLATION(options);
   // The Datacenter firewall is never disabled or modified here. The portal
   // enables only this container firewall and applies an outbound allow-list.
   const firewallOptions = await client.put(`${guestPath(client, node, vmid)}/firewall/options`, {
@@ -1841,7 +1893,7 @@ async function applyInternetOnlyIsolation(client, node, vmid, options) {
 async function createLxcContainer(clusterUrl, apiToken, node, options) {
   const client = createProxmoxClient(clusterUrl, apiToken, PROVISIONING_PROXMOX_REQUEST_TIMEOUT_MS);
   const firewallStatus = await getClusterFirewallStatus(clusterUrl, apiToken);
-  if (!firewallStatus.enabled) {
+  if (!firewallStatus.enabled && !(await portalFirewallOff())) {
     throw new Error('Proxmox datacenter firewall is disabled');
   }
 
@@ -2106,7 +2158,7 @@ async function deleteLxcSnapshot(clusterUrl, apiToken, node, vmid, snapname) {
 async function clonePreparedLxcTemplate(clusterUrl, apiToken, sourceNode, sourceVmid, options) {
   const client = createProxmoxClient(clusterUrl, apiToken, PROVISIONING_PROXMOX_REQUEST_TIMEOUT_MS);
   const firewallStatus = await getClusterFirewallStatus(clusterUrl, apiToken);
-  if (!firewallStatus.enabled) throw new Error('Proxmox datacenter firewall is disabled');
+  if (!firewallStatus.enabled && !(await portalFirewallOff())) throw new Error('Proxmox datacenter firewall is disabled');
 
   const targetNode = options.node || sourceNode;
   // 1.5.27: also used to clone a user's own container ("Server klonen"): options.cloneLabel names the
@@ -2457,7 +2509,7 @@ async function destroyProxmoxResource(clusterUrl, apiToken, node, type, vmid) {
 async function createIsolatedIsoVm(clusterUrl, apiToken, node, options) {
   const client = guestClient(clusterUrl, apiToken, 'qemu', PROVISIONING_PROXMOX_REQUEST_TIMEOUT_MS);
   const firewallStatus = await getClusterFirewallStatus(clusterUrl, apiToken);
-  if (!firewallStatus.enabled) throw new Error('Proxmox datacenter firewall is disabled');
+  if (!firewallStatus.enabled && !(await portalFirewallOff())) throw new Error('Proxmox datacenter firewall is disabled');
   const dnsServers = normalizeDnsServers(options.dnsServers);
   const windows = /^win/.test(String(options.osKind || ''));
   // 1.4.0: Windows – q35 + UEFI (Secure Boot keys), TPM 2.0 for 11/2022+.
@@ -2837,10 +2889,12 @@ module.exports = {
   createQemuVm,
   createIsolatedIsoVm,
   reapplyVmIsolation,
+  removePortalIsolation,
   getVmDisplay,
   setVmDisplay,
   hardRestartVm,
   vmAgentOsInfo,
+  vmOsType,
   getVmOsType,
   vmAgentDiskUsage,
   vmAgentExec,

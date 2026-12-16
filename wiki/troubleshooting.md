@@ -30,9 +30,13 @@ The reverse proxy must pass WebSockets, see [HTTPS and reverse proxy](reverse-pr
 
 Set `TRUSTED_IP_HEADER` to match your setup (`none` without Cloudflare) and check `TRUST_PROXY_HOPS`, see [Configuration](configuration.md).
 
+## A friend's server cannot reach my LAN or another server
+
+That is on purpose in "Share with friends": servers of users only reach the internet. See [Firewall and usage modes](firewall.md).
+
 ## Do I need the Tiks?
 
-Only for work inside containers that UPC cannot reach over the network: App Store installations, tasks and scripts, SSH keys and the file manager. Everything through the Proxmox API works without them. See [Tiks](tiks.md).
+For everything the Proxmox API cannot do: node and container updates, App Store installations, tasks and scripts, SSH keys and the file manager. Starting, stopping, consoles, backups and statistics work without them. See [Tiks](tiks.md).
 
 ## Is UPC an official Proxmox product?
 

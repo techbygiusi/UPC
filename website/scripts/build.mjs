@@ -27,14 +27,15 @@ cpSync(join(root, 'frontend/public/apple-touch-icon.png'), join(dist, 'apple-tou
 /* ---------- docs per usage mode: source file (repo relative) -> output (dist relative) ---------- */
 const guide = JSON.parse(readFileSync(join(root, 'wiki/guide/pages.json'), 'utf8'));
 const MODES = {
-  personal: { name: 'Only for me', tag: 'Single user', text: 'A clean cockpit for your own Proxmox. You are the only account: user view and administration in one, nothing about users, groups or sharing.', points: ['No users or groups', 'Admin mode in the profile menu', 'Cluster health, updates and backups on top'] },
-  shared: { name: 'Share with friends', tag: 'Multi user', text: 'Invite friends and give them servers, containers, VMs and apps. Users get their own view, administrators manage clusters, users, groups and self-service.', points: ['Users and groups', 'Share servers and apps', 'Self-service for friends'] }
+  personal: { name: 'Only for me', tag: 'Single user', text: 'A clean cockpit for your own Proxmox. You are the only account: user view and administration in one, nothing about users, groups or sharing.', points: ['No users or groups', 'No firewall rules on your servers', 'Cluster health, updates and backups on top'], firewall: 'UPC creates **no firewall rules** in this mode. Switching to "Share with friends" creates them for every server UPC made, see [Firewall and usage modes](firewall.html).' },
+  shared: { name: 'Share with friends', tag: 'Multi user', text: 'Invite friends and give them servers, containers, VMs and apps. Users get their own view, administrators manage clusters, users, groups and self-service.', points: ['Users and groups', 'Share servers and apps', 'Servers of users isolated by firewall'], firewall: 'Every server UPC creates is **isolated by firewall rules**: internet yes, your LAN, the Proxmox hosts and other users\' servers no. Switching to "Only for me" removes these rules. Why and how: [Firewall and usage modes](firewall.html).' }
 };
 const runPages = [
   ['wiki/installation.md', 'installation', 'Installation'],
   ['wiki/first-setup.md', 'first-setup', 'First setup'],
   ['wiki/configuration.md', 'configuration', 'Configuration'],
   ['wiki/reverse-proxy.md', 'reverse-proxy', 'HTTPS and reverse proxy'],
+  ['wiki/firewall.md', 'firewall', 'Firewall and usage modes'],
   ['wiki/single-sign-on.md', 'single-sign-on', 'Single sign-on and MFA'],
   ['wiki/updating.md', 'updating', 'Updating and backups'],
   ['wiki/tiks.md', 'tiks', 'Tiks: node agents'],
@@ -74,7 +75,7 @@ function buildNav(mode) {
 }
 function modeIndexMd(mode) {
   const m = MODES[mode];
-  const lines = [`# ${m.name}`, '', m.text, '', '## Run UPC', ''];
+  const lines = [`# ${m.name}`, '', m.text, '', '> [!IMPORTANT]', `> ${m.firewall}`, '', '## Run UPC', ''];
   for (const [src, slugName, title] of runPages) lines.push(`- [${title}](${slugName}.html)`);
   lines.push('');
   for (const g of guideGroups(mode)) {

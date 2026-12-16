@@ -484,6 +484,10 @@ export const authApi = {
 };
 
 export const adminApi = {
+  // 1.5.113: system update (GitHub releases, update and rollback through the updater)
+  getSystemUpdate: (refresh = false) => apiClient.get('/admin/system-update', { params: refresh ? { refresh: 1 } : {} }),
+  startSystemUpdate: (version) => apiClient.post('/admin/system-update/update', { version }),
+  startSystemRollback: (version) => apiClient.post('/admin/system-update/rollback', { version }),
   // 1.5.96: patch management (Proxmox nodes and Linux VMs)
   getPatches: () => apiClient.get('/admin/patches'),
   checkPatches: () => apiClient.post('/admin/patches/check', {}),

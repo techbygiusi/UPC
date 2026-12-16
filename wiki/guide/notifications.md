@@ -15,7 +15,7 @@ _E-mails on outages and which servers reach each other._
 
 ## Network
 
-Every server and app is isolated by its own firewall. Here you decide which of them may reach each other:
+Only with "Share with friends": every server and app is isolated by its own firewall. Here you decide which of them may reach each other. With "Only for me" there are no firewall rules and no such section.
 
 - Connect own servers: your containers and VMs reach each other.
 - Connect own apps: your apps from the App Store reach each other.

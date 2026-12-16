@@ -226,7 +226,13 @@ function NodesPanel({ clusters, de }) {
 }
 
 function StoragePanel({ clusters, de }) {
-  const rows = clusters.flatMap((cluster) => (cluster.storages || []).map((item) => ({ ...item, cluster: cluster.name })));
+  // 1.5.113: first the local storages of the nodes (by node, then name), then the shared ones (by name)
+  const text = (value) => String(value || '');
+  const rows = clusters.flatMap((cluster) => (cluster.storages || []).map((item) => ({ ...item, cluster: cluster.name })))
+    .sort((a, b) => (a.shared ? 1 : 0) - (b.shared ? 1 : 0)
+      || text(a.cluster).localeCompare(text(b.cluster), undefined, { numeric: true })
+      || (a.shared ? 0 : text(a.node).localeCompare(text(b.node), undefined, { numeric: true }))
+      || text(a.storage).localeCompare(text(b.storage), undefined, { numeric: true }));
   if (!rows.length) return null;
   return (
     <SectionCard title={de ? 'Speicher' : 'Storage'} className="coh-storage">

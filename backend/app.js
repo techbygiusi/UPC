@@ -185,6 +185,8 @@ initDatabase().then(async () => {
   startBackupScheduler();
   // 1.3.134: rebuild self-service firewall isolation once (rule-order fix).
   require('./services/firewallRepairService').scheduleAutomaticRepair();
+  // 1.5.113: installations in "Only for me" lose the firewall rules UPC created, once after the update
+  require('./services/portalFirewallService').scheduleUpgradeCleanup();
   require('./services/pangolinService').scheduleHealthCheckRepair();
   require('./services/publicationHealthService').ensureSchema().catch(() => {});
   require('./services/publicationHealthService').startPublicationHealthSync();

@@ -1,0 +1,197 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { adminApi, getErrorMessage } from '../services/api';
+import { SettingsSection, SettingsMessage } from './SettingsLayout';
+import { CloseIcon, DownloadIcon, OpenExternalIcon, RefreshIcon } from './Icons';
+
+/*
+ * 1.5.113: System update. Shows the running UPC version and the releases on GitHub, starts an
+ * update and returns to one of the versions kept on this server (the updater keeps the last 5).
+ * The work is done by the updater container; this section only asks for it and shows its progress.
+ */
+
+function when(value, de) {
+  if (!value) return '';
+  try {
+    return new Date(value).toLocaleString(de ? 'de-DE' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  } catch (_) { return String(value); }
+}
+
+export default function SystemUpdateSection({ language = 'en' }) {
+  const de = language === 'de';
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const [confirm, setConfirm] = useState(null); // { action: 'update' | 'rollback', version }
+  const [restarting, setRestarting] = useState(false);
+  const [showLog, setShowLog] = useState(false);
+  const [hiddenFailure, setHiddenFailure] = useState('');
+  const timer = useRef(null);
+
+  const load = useCallback(async (refresh = false) => {
+    try {
+      const response = await adminApi.getSystemUpdate(refresh);
+      setData(response.data);
+      setRestarting(false);
+      setError('');
+      return response.data;
+    } catch (err) {
+      // During an update the portal itself restarts for a moment.
+      if (!err?.response && data?.updater?.state === 'working') { setRestarting(true); return data; }
+      setError(getErrorMessage(err, de ? 'Der Update-Status konnte nicht geladen werden.' : 'The update status could not be loaded.'));
+      return null;
+    }
+  }, [data, de]);
+
+  useEffect(() => { load(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const working = data?.updater?.state === 'working' || restarting;
+  useEffect(() => {
+    window.clearTimeout(timer.current);
+    if (working) timer.current = window.setTimeout(() => load(false), 3000);
+    return () => window.clearTimeout(timer.current);
+  }, [working, data, load]);
+
+  if (data && data.enabled === false) return null;
+
+  const run = async () => {
+    if (!confirm) return;
+    setBusy(confirm.action);
+    setError('');
+    try {
+      const response = confirm.action === 'update'
+        ? await adminApi.startSystemUpdate(confirm.version)
+        : await adminApi.startSystemRollback(confirm.version);
+      setData(response.data?.overview || data);
+      setConfirm(null);
+      window.setTimeout(() => load(false), 1500);
+    } catch (err) {
+      setError(getErrorMessage(err, de ? 'Das Update konnte nicht gestartet werden.' : 'The update could not be started.'));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const check = async () => {
+    setBusy('check');
+    await load(true);
+    setBusy('');
+  };
+
+  const updater = data?.updater || {};
+  const newest = data?.newer?.[0] || null;
+  const versions = data?.versions || [];
+  const footer = (
+    <>
+      <button type="button" className="btn-secondary" onClick={check} disabled={!!busy || working}>
+        <RefreshIcon size={15} /> {busy === 'check' ? (de ? 'Prüft…' : 'Checking…') : (de ? 'Jetzt prüfen' : 'Check now')}
+      </button>
+      {data?.updateAvailable && updater.present ? (
+        <button type="button" className="btn-primary" onClick={() => setConfirm({ action: 'update', version: data.latest })} disabled={!!busy || working || !!confirm}>
+          <DownloadIcon size={15} /> {de ? `${data.latest} installieren` : `Install ${data.latest}`}
+        </button>
+      ) : null}
+    </>
+  );
+
+  let stateText = '';
+  if (!data) stateText = de ? 'Lädt…' : 'Loading…';
+  else if (!data.current) stateText = de ? 'Unbekannt' : 'Unknown';
+  else if (data.updateAvailable) stateText = de ? `Update auf ${data.latest} verfügbar` : `Update to ${data.latest} available`;
+  else if (data.latest) stateText = de ? 'Aktuell' : 'Up to date';
+
+  return (
+    <SettingsSection
+      id="settings-system-update"
+      icon={DownloadIcon}
+      title={de ? 'System-Update' : 'System update'}
+      description={de
+        ? `Neue Versionen von UPC kommen als Releases auf GitHub (${data?.repo || 'techbygiusi/UPC'}). Vor jedem Update werden die laufende Version und die Datenbank gesichert. Zu den letzten ${updater.keep || 5} Versionen kannst du zurückkehren.`
+        : `New versions of UPC come as releases on GitHub (${data?.repo || 'techbygiusi/UPC'}). Before every update the running version and the database are saved. You can return to the last ${updater.keep || 5} versions.`}
+      footer={footer}
+      footerNote={data?.checkedAt ? (de ? `Geprüft ${when(data.checkedAt, de)}` : `Checked ${when(data.checkedAt, de)}`) : ''}
+    >
+      <div className="sysupd">
+        <div className="sysupd-facts">
+          <div><span>{de ? 'Installiert' : 'Installed'}</span><strong>{data?.current || '–'}</strong></div>
+          <div><span>{de ? 'Neuestes Release' : 'Latest release'}</span><strong>{data?.latest || '–'}</strong></div>
+          <div><span>Status</span><strong className={data?.updateAvailable ? 'is-new' : ''}>{stateText}</strong></div>
+        </div>
+
+        {data && !updater.present ? (
+          <SettingsMessage tone="warning">
+            {de ? 'Der Updater läuft nicht. Updates und Rückkehr gehen erst, wenn er läuft. Im UPC-Ordner auf dem Server: ' : 'The updater is not running. Updates and rollbacks need it. In the UPC folder on the server: '}
+            <code>docker compose up -d --build updater</code>
+          </SettingsMessage>
+        ) : null}
+        {data?.error ? <SettingsMessage tone="warning">{data.error}</SettingsMessage> : null}
+
+        {working ? (
+          <div className="sysupd-progress" role="status">
+            <span className="spinner" aria-hidden="true" />
+            <div>
+              <strong>{updater.action === 'rollback' ? (de ? `Rückkehr zu ${updater.target}` : `Returning to ${updater.target}`) : (de ? `Update auf ${updater.target}` : `Updating to ${updater.target}`)}</strong>
+              <small>{restarting ? (de ? 'UPC startet neu. Die Seite verbindet sich gleich wieder.' : 'UPC restarts. The page reconnects in a moment.') : (updater.step || (de ? 'Startet…' : 'Starting…'))}</small>
+            </div>
+          </div>
+        ) : null}
+        {!working && updater.state === 'done' && updater.message ? <SettingsMessage tone="success">{updater.message}</SettingsMessage> : null}
+        {!working && updater.state === 'failed' && updater.message && hiddenFailure !== updater.finishedAt ? (
+          <div className="settings-v8-message is-danger sysupd-failure" role="alert">
+            <span>{updater.message}</span>
+            <button type="button" className="sysupd-close" onClick={() => setHiddenFailure(updater.finishedAt)} aria-label={de ? 'Schließen' : 'Close'}><CloseIcon size={14} /></button>
+          </div>
+        ) : null}
+
+        {confirm ? (
+          <div className="sysupd-confirm" role="group">
+            <div>
+              <strong>{confirm.action === 'update' ? (de ? `UPC auf ${confirm.version} aktualisieren?` : `Update UPC to ${confirm.version}?`) : (de ? `Zu ${confirm.version} zurückkehren?` : `Return to ${confirm.version}?`)}</strong>
+              <small>{de
+                ? 'UPC ist dabei einige Minuten nicht erreichbar. Laufende Server und Apps auf Proxmox laufen weiter. Startet die neue Version nicht, kehrt UPC von selbst zurück.'
+                : 'UPC is unreachable for a few minutes. Servers and apps on Proxmox keep running. If the new version does not start, UPC returns by itself.'}</small>
+            </div>
+            <div className="sysupd-confirm-actions">
+              <button type="button" className="btn-secondary" onClick={() => setConfirm(null)} disabled={!!busy}>{de ? 'Abbrechen' : 'Cancel'}</button>
+              <button type="button" className="btn-primary" onClick={run} disabled={!!busy}>
+                {busy ? (de ? 'Startet…' : 'Starting…') : confirm.action === 'update' ? (de ? 'Jetzt aktualisieren' : 'Update now') : (de ? 'Zurückkehren' : 'Return')}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {newest && data?.updateAvailable ? (
+          <div className="sysupd-notes">
+            <div className="sysupd-notes-head">
+              <strong>{newest.name}</strong>
+              {newest.url ? <a className="btn-secondary btn-small" href={newest.url} target="_blank" rel="noreferrer"><OpenExternalIcon size={14} /> GitHub</a> : null}
+            </div>
+            <small>{when(newest.publishedAt, de)}</small>
+            {newest.notes ? <pre>{newest.notes}</pre> : null}
+          </div>
+        ) : null}
+
+        {versions.length ? (
+          <div className="sysupd-versions">
+            <span className="sysupd-label">{de ? 'Gesicherte Versionen' : 'Saved versions'}</span>
+            {versions.map((item) => (
+              <div className="sysupd-version" key={item.version}>
+                <div><strong>{item.version}</strong><small>{de ? `Gesichert ${when(item.savedAt, de)}` : `Saved ${when(item.savedAt, de)}`}</small></div>
+                <button type="button" className="btn-secondary btn-small" onClick={() => setConfirm({ action: 'rollback', version: item.version })} disabled={!!busy || working || !updater.present || !!confirm}>
+                  {de ? 'Zu dieser Version zurückkehren' : 'Return to this version'}
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {data?.log ? (
+          <div className="sysupd-log">
+            <button type="button" className="btn-secondary btn-small" onClick={() => setShowLog((value) => !value)}>{showLog ? (de ? 'Update-Protokoll ausblenden' : 'Hide update log') : (de ? 'Update-Protokoll zeigen' : 'Show update log')}</button>
+            {showLog ? <pre>{data.log}</pre> : null}
+          </div>
+        ) : null}
+        <SettingsMessage tone="danger">{error}</SettingsMessage>
+      </div>
+    </SettingsSection>
+  );
+}

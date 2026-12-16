@@ -108,7 +108,7 @@ const T = {
   },
   usage: {
     shared: { title: 'Share with friends', tag: 'Multi user', text: 'Invite friends and give them servers, containers, VMs and apps. With users, groups, self-service and access rights.', points: ['Users and groups', 'Share servers and apps', 'Self-service for friends'] },
-    personal: { title: 'Only for me', tag: 'Single user', text: 'A clean cockpit for your own Proxmox. Everything about users, groups and sharing is hidden.', points: ['No users or groups', 'Fewer menu entries', 'Switch to sharing any time'] }
+    personal: { title: 'Only for me', tag: 'Single user', text: 'A clean cockpit for your own Proxmox. Everything about users, groups and sharing is hidden.', points: ['No users or groups', 'No firewall rules on your servers', 'Switch to sharing any time'] }
   },
   summary: { mode: 'Mode', account: 'Account', cluster: 'Cluster', server: 'Server', user: 'User' }
 };
@@ -163,10 +163,10 @@ function StepInfo({ step, adminExists, mode }) {
             <li>Go to <b>Datacenter</b> · <b>Permissions</b> · <b>API Tokens</b> and click <b>Add</b>.</li>
             <li>User <code>root@pam</code>, Token ID for example <code>hosting</code>. Untick <b>Privilege Separation</b>, so the token gets the rights of the user. Click <b>Add</b>.</li>
             <li>Copy the <b>Token ID</b> and the <b>Secret</b> right away. Proxmox shows the secret only once.</li>
-            <li>Put both together and paste them into the field: <code>root@pam!hosting=&lt;secret&gt;</code></li>
+            <li>Put both together and paste them into the field: <code>root@pam!upc=&lt;secret&gt;</code></li>
           </ol>
           <p className="nx-info-sub">Or in the shell of a node:</p>
-          <pre className="nx-code">pveum user token add root@pam hosting --privsep 0</pre>
+          <pre className="nx-code">pveum user token add root@pam upc --privsep 0</pre>
           <p className="nx-info-sub">Prefer fewer rights? Create your own user under <b>Permissions</b> · <b>Users</b> and give it the role <code>PVEVMAdmin</code> or <code>Administrator</code> on <code>/</code>. A read-only token works too, but then the portal cannot start, stop or create servers.</p>
           <p className="nx-info-sub">In a cluster the address of any node is enough. The portal finds the other nodes itself.</p>
         </div>
@@ -481,7 +481,7 @@ export default function Setup() {
                     <input value={cluster.url} onChange={update(setCluster, 'proxmox')('url')} placeholder="https://192.168.1.10:8006" inputMode="url" spellCheck={false} />
                   </Field>
                   <Field label={t.fields.apiToken} help={t.fields.apiTokenHelp} error={fieldErrors.apiToken} wide code>
-                    <input value={cluster.apiToken} onChange={update(setCluster, 'proxmox')('apiToken')} placeholder="root@pam!hosting=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" spellCheck={false} autoComplete="off" />
+                    <input value={cluster.apiToken} onChange={update(setCluster, 'proxmox')('apiToken')} placeholder="root@pam!upc=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" spellCheck={false} autoComplete="off" />
                   </Field>
                 </div>
               ) : null}

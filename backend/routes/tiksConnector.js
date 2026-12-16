@@ -31,12 +31,12 @@ async function authorize(req, res, next) {
 }
 
 router.post('/poll', authorize, async (req, res) => {
-  try { res.json({ job: await relay.poll(req.body.clusterId, req.body.node, res, { connectorVersion: req.body.connectorVersion, helperVersion: req.body.helperVersion, allowManaged: req.body.allowManaged === true }) }); }
+  try { res.json({ job: await relay.poll(req.body.clusterId, req.body.node, res, { connectorVersion: req.body.connectorVersion, helperVersion: req.body.helperVersion, allowManaged: req.body.allowManaged === true, allowLxcPatch: req.body.allowLxcPatch !== false }) }); }
   catch (_) { res.status(400).json({ error: 'Connector poll failed' }); }
 });
 
 router.post('/heartbeat', authorize, async (req, res) => {
-  try { res.json({ ok: await relay.heartbeat(req.body.clusterId, req.body.node, { connectorVersion: req.body.connectorVersion, helperVersion: req.body.helperVersion, allowManaged: req.body.allowManaged === true }) }); }
+  try { res.json({ ok: await relay.heartbeat(req.body.clusterId, req.body.node, { connectorVersion: req.body.connectorVersion, helperVersion: req.body.helperVersion, allowManaged: req.body.allowManaged === true, allowLxcPatch: req.body.allowLxcPatch !== false }) }); }
   catch (_) { res.status(400).json({ error: 'Connector heartbeat failed' }); }
 });
 

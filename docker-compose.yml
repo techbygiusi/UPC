@@ -77,6 +77,19 @@ services:
       APP_STORE_SOURCES: ${APP_STORE_SOURCES:-1}
       # 1.5.105 hours between two automatic loads from the App Store Servers (1 to 168).
       APP_STORE_SOURCES_SYNC_HOURS: ${APP_STORE_SOURCES_SYNC_HOURS:-6}
+      # 1.5.113 SYSTEM_UPDATES=0: no "System update" section (no check against GitHub, no update or rollback from the portal).
+      SYSTEM_UPDATES: ${SYSTEM_UPDATES:-1}
+      # 1.5.113 repository whose releases the portal offers (same value as for the updater service).
+      UPC_UPDATE_REPO: ${UPC_UPDATE_REPO:-techbygiusi/UPC}
+      # 1.5.113 LXC_PATCH=0: no containers (LXC) on the Updates page (they are checked and updated through Tik 1.7.0).
+      LXC_PATCH: ${LXC_PATCH:-1}
+      # 1.5.113 PERSONAL_FIREWALL=1: keep creating firewall rules with "Only for me" (as before). Default 0: "Only for me"
+      # creates no firewall rules, switching to it deletes the rules UPC created, switching to "Share with friends" creates them again.
+      PERSONAL_FIREWALL: ${PERSONAL_FIREWALL:-0}
+      # 1.5.112 TIKS_NEED_SELF_SERVICE=1: Tiks only on clusters with Self-service again (as before 1.5.112).
+      TIKS_NEED_SELF_SERVICE: ${TIKS_NEED_SELF_SERVICE:-0}
+      # 1.5.112 PATCH_WINDOWS_BY_OSTYPE=0: Windows VMs are only recognised through the guest agent again (stopped ones then show under Linux VMs).
+      PATCH_WINDOWS_BY_OSTYPE: ${PATCH_WINDOWS_BY_OSTYPE:-1}
       # 1.5.97 CLUSTER_HEALTH=0: no cluster health on the overview of "Only for me" (the tiles of 1.5.96 come back).
       CLUSTER_HEALTH: ${CLUSTER_HEALTH:-1}
       # FILE_MANAGER_SERVERS=0: no file manager for containers and VMs (only App Store installations, as before 1.5.4).
@@ -176,6 +189,27 @@ services:
       timeout: 5s
       retries: 6
       start_period: 10s
+
+  # 1.5.113 updater: lets an administrator update UPC to a new GitHub release and return to one of the
+  # last 5 versions under Settings > System update. It needs the Docker socket (it rebuilds UPC like
+  # "docker compose up -d --build") and the install folder. The portal only drops a request file into
+  # backend/data/updater; the updater accepts nothing else. Without it the portal only shows that an
+  # update exists. To switch it off: SYSTEM_UPDATES=0 in .env and "docker compose stop updater"
+  # (or remove this block). Saved versions and database copies are in .upc-update/ of the install folder.
+  updater:
+    build:
+      context: ./updater
+    container_name: hosting-portal-updater
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # Repository with the releases (assets upc-X.Y.Z.tar.gz and .sha256) and how many versions are kept.
+      UPC_UPDATE_REPO: ${UPC_UPDATE_REPO:-techbygiusi/UPC}
+      UPC_UPDATE_KEEP: ${UPC_UPDATE_KEEP:-5}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - .:/upc
+    restart: unless-stopped
 
 networks:
   hosting-network:
