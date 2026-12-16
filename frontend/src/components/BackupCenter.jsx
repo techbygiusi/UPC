@@ -341,15 +341,7 @@ function Snapshots({ guest, de, language, busy, act, clusterId, embedded = false
   const run = async (task, message) => { const ok = await act(task, message, { quiet: true }); await load(); return ok; };
   return (
     <div className="bc-snapshots">
-      <div className="bc-subhead">{embedded ? <span /> : <strong>Snapshots</strong>}{creating ? null : <button type="button" className="patch-log-toggle" onClick={() => setCreating(true)}>{de ? 'Snapshot erstellen' : 'Create snapshot'}</button>}</div>
-      {creating ? (
-        <form className="bc-notes-edit bc-snapshot-new" onSubmit={async (event) => { event.preventDefault(); const ok = await run(() => adminApi.guestSnapshotCreate(clusterId, guest.vmid, { name: name.trim(), description }), de ? 'Der Snapshot wird erstellt.' : 'The snapshot is being created.'); if (ok) { setCreating(false); setName(''); setDescription(''); } }}>
-          <input value={name} onChange={(event) => setName(event.target.value.replace(/[^A-Za-z0-9_-]/g, ''))} placeholder={de ? 'Name (leer = automatisch)' : 'Name (empty = automatic)'} maxLength={40} aria-label="Name" />
-          <input value={description} onChange={(event) => setDescription(event.target.value)} placeholder={de ? 'Beschreibung' : 'Description'} maxLength={200} aria-label={de ? 'Beschreibung' : 'Description'} />
-          <button type="button" className="btn-secondary" onClick={() => setCreating(false)} disabled={busy}>{de ? 'Abbrechen' : 'Cancel'}</button>
-          <button type="submit" className="btn-primary" disabled={busy}>{de ? 'Erstellen' : 'Create'}</button>
-        </form>
-      ) : null}
+      {embedded ? null : <div className="bc-subhead"><strong>Snapshots</strong></div>}
       {list === null ? null : list.length ? list.map((snap) => (
         <div key={snap.name} className="bc-snapshot">
           <div className="bc-snapshot-main">
@@ -375,6 +367,16 @@ function Snapshots({ guest, de, language, busy, act, clusterId, embedded = false
           ) : null}
         </div>
       )) : <p className="patch-row-empty">{de ? 'Keine Snapshots.' : 'No snapshots.'}</p>}
+      {creating ? (
+        <form className="bc-notes-edit bc-snapshot-new" onSubmit={async (event) => { event.preventDefault(); const ok = await run(() => adminApi.guestSnapshotCreate(clusterId, guest.vmid, { name: name.trim(), description }), de ? 'Der Snapshot wird erstellt.' : 'The snapshot is being created.'); if (ok) { setCreating(false); setName(''); setDescription(''); } }}>
+          <input value={name} onChange={(event) => setName(event.target.value.replace(/[^A-Za-z0-9_-]/g, ''))} placeholder={de ? 'Name (leer = automatisch)' : 'Name (empty = automatic)'} maxLength={40} aria-label="Name" />
+          <input value={description} onChange={(event) => setDescription(event.target.value)} placeholder={de ? 'Beschreibung' : 'Description'} maxLength={200} aria-label={de ? 'Beschreibung' : 'Description'} />
+          <button type="button" className="btn-secondary" onClick={() => setCreating(false)} disabled={busy}>{de ? 'Abbrechen' : 'Cancel'}</button>
+          <button type="submit" className="btn-primary" disabled={busy}>{de ? 'Erstellen' : 'Create'}</button>
+        </form>
+      ) : (
+        <div className="bc-snapshot-foot"><button type="button" className={embedded ? 'btn-primary' : 'bc-small-btn'} disabled={busy} onClick={() => setCreating(true)}>{embedded ? null : <PlusIcon size={13} />}{de ? 'Snapshot erstellen' : 'Create snapshot'}</button></div>
+      )}
     </div>
   );
 }
@@ -569,7 +571,7 @@ function ServerView({ state, de, language, busy, act, clusterId, showSettings, o
 
 /* ------------------------------------------------------------------- page */
 // 1.5.103: snapshots of one server or app on its detail page ("Only for me", owner only)
-export function GuestSnapshots({ clusterId, vmid, language = 'en' }) {
+export function GuestSnapshots({ clusterId, vmid, name = '', status = '', language = 'en' }) {
   const de = language === 'de';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -584,7 +586,7 @@ export function GuestSnapshots({ clusterId, vmid, language = 'en' }) {
     <div className="bc-page bc-embedded">
       {error ? <InlineNotice tone="danger" onClose={() => setError('')}>{error}</InlineNotice> : null}
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
-      <Snapshots guest={{ vmid: Number(vmid) }} de={de} language={language} busy={busy} act={act} clusterId={clusterId} embedded />
+      <Snapshots guest={{ vmid: Number(vmid), name: name || `#${vmid}`, status }} de={de} language={language} busy={busy} act={act} clusterId={clusterId} embedded />
     </div>
   );
 }

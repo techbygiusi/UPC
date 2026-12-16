@@ -22431,3 +22431,14 @@ html body .bc-page .bc-restore .bc-seg { max-width: 100%; }
   html body .bc-page .bc-restore .patch-confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
   html body .bc-page .bc-restore .patch-confirm-actions > button { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; font-size: .76rem; letter-spacing: .04em; }
 }
+/* 1.5.104: "Create snapshot" is a real button at the bottom right */
+html body .bc-page .bc-snapshot-foot { display: flex; justify-content: flex-end; padding-top: 10px; }
+html body .bc-embedded .bc-snapshot-foot .btn-primary { min-height: 46px; }
+html body .bc-embedded .bc-snapshot-new { padding-top: 10px; justify-content: flex-end; }
+html body .bc-embedded .bc-snapshot-new > button { min-height: 46px; }
+html body .bc-embedded .bc-snapshot-new > input { min-height: 46px; }
+@media (max-width: 760px) { html body .bc-page .bc-snapshot-foot > button { width: 100%; justify-content: center; } }
+/* 1.5.104: a button never sits on the line under a section heading: the header keeps space below its action */
+html body .section-card-header:has(> .section-card-action) { padding-bottom: 14px !important; }
+html body .svd-section-head:has(> :is(button, .btn-primary, .btn-secondary, div > button)) { padding-bottom: 14px !important; }
+html body .bc-page .bc-snapshot:has(+ :is(.bc-snapshot-foot, form)) { border-bottom: 0; }
