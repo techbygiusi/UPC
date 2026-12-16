@@ -4,7 +4,7 @@ _Make servers and apps reachable from the internet under their own address._
 
 Public Access makes a service of your server or app reachable from the internet, without opening ports or setting up certificates yourself. The administrator sets it up per cluster.
 
-![Pick a server and add an entry.](../../frontend/public/help/en/dark/classic/public-access.jpg)
+![Pick a server and add an entry.](../../website/guide-shots/public-access.jpg)
 
 <sub>Pick a server and add an entry.</sub>
 

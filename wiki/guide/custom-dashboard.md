@@ -6,7 +6,7 @@ _A status display for a screen, e.g. a 7 inch display._
 
 The Custom Dashboard is a separate page with tiles for a fixed screen, such as a small display next to the server or a TV. You find it in the administration under Dashboard.
 
-![The Custom Dashboard with the tabs Layout, Display and Sharing.](../../frontend/public/help/en/dark/classic/custom-dashboard.jpg)
+![The Custom Dashboard with the tabs Layout, Display and Sharing.](../../website/guide-shots/custom-dashboard.jpg)
 
 <sub>The Custom Dashboard with the tabs Layout, Display and Sharing.</sub>
 

@@ -4,7 +4,7 @@ _Back up, restore and schedule regular backups._
 
 Under "Backups" you choose the server or app at the top. Everything below applies to that choice.
 
-![Selection, key figures and the two instant actions.](../../frontend/public/help/en/dark/classic/backups.jpg)
+![Selection, key figures and the two instant actions.](../../website/guide-shots/backups.jpg)
 
 <sub>Selection, key figures and the two instant actions.</sub>
 

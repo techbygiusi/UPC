@@ -4,7 +4,7 @@ _Start, stop, console, files and the sections of a server._
 
 "Details" on a server card opens the detail page. The arrow above the name leads back to the list.
 
-![The detail page with the Overview section.](../../frontend/public/help/en/dark/classic/server-detail.jpg)
+![The detail page with the Overview section.](../../website/guide-shots/server-detail.jpg)
 
 <sub>The detail page with the Overview section.</sub>
 

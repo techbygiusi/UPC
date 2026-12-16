@@ -1,7 +1,7 @@
 // Generates the user guide in wiki/guide/ from the in-app help (frontend/src/components/help/helpContent.js).
 // Run from the repository root: node website/scripts/gen-guide.mjs
 // The in-app help stays the single source; rerun this script after changing it.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -20,7 +20,11 @@ mkdirSync(outDir, { recursive: true });
 const groups = HELP_GROUPS.en;
 const order = Object.keys(groups);
 const esc = (s) => String(s).replace(/\r/g, '');
-const img = (name) => `../../frontend/public/help/en/dark/${name}.jpg`;
+// newer screenshots for the docs (website/guide-shots/<name>.jpg) win over the ones of the in-app help
+const img = (name) => {
+  const base = name.replace(/^classic\//, '');
+  return existsSync(join(root, 'website/guide-shots', `${base}.jpg`)) ? `../../website/guide-shots/${base}.jpg` : `../../frontend/public/help/en/dark/${name}.jpg`;
+};
 
 const pages = [];
 for (const a of HELP_ARTICLES) {

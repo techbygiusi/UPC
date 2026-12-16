@@ -4,7 +4,7 @@ _All servers, apps and usage at a glance._
 
 The dashboard is the start page of the portal.
 
-![Overview, key figures and usage.](../../frontend/public/help/en/dark/classic/overview.jpg)
+![Overview, key figures and usage.](../../website/guide-shots/overview.jpg)
 
 <sub>Overview, key figures and usage.</sub>
 
@@ -15,7 +15,7 @@ The dashboard is the start page of the portal.
 
 ## In "Only for me": the cluster at the top
 
-![Cluster health, cluster tiles, Ceph, nodes and storage.](../../frontend/public/help/en/dark/classic/overview-cluster.jpg)
+![Cluster health, cluster tiles, Ceph, nodes and storage.](../../website/guide-shots/overview-cluster.jpg)
 
 <sub>Cluster health, cluster tiles, Ceph, nodes and storage.</sub>
 

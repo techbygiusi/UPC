@@ -26,7 +26,7 @@ _Open, update, configure and delete installed apps._
 
 A click on the row opens the detail page of the app. The first section "App" shows the address, the status, the update state with "Check now", the switch for automatic updates and the installation date. "Container" and the other sections work like for a server (chapter Server details).
 
-![The detail page of an app with the App section.](../../frontend/public/help/en/dark/classic/app-detail.jpg)
+![The detail page of an app with the App section.](../../website/guide-shots/app-detail.jpg)
 
 <sub>The detail page of an app with the App section.</sub>
 

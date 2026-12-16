@@ -10,7 +10,7 @@ The App Store offers ready-made applications. The portal creates a container for
 - A greyed out card cannot be installed right now, for example because no cluster has enough resources. Hover over it to see the reason in a bubble.
 - "My apps" at the top right leads to your installed apps.
 
-![The App Store with areas, verified and greyed out apps.](../../frontend/public/help/en/dark/classic/appstore.jpg)
+![The App Store with areas, verified and greyed out apps.](../../website/guide-shots/appstore.jpg)
 
 <sub>The App Store with areas, verified and greyed out apps.</sub>
 

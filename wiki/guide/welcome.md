@@ -4,7 +4,7 @@ _What UPC is and how this help is organised._
 
 In UPC you manage your servers (containers and virtual machines) and your apps from the App Store in one place. You start and stop them, open the console in the browser, back them up and make them reachable from the internet.
 
-![The dashboard.](../../frontend/public/help/en/dark/classic/overview.jpg)
+![The dashboard.](../../website/guide-shots/overview.jpg)
 
 <sub>The dashboard.</sub>
 

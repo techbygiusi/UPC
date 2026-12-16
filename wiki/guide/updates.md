@@ -6,7 +6,7 @@ _Install pending updates of the Proxmox nodes and Linux VMs and restart them._
 
 Under "Updates" you see which packages on your Proxmox nodes and Linux VMs are out of date. The portal checks by itself every morning at 5:00 in its time zone (if it was not running then, as soon as it runs again); "Check all" or "Check" in a row starts the check right away.
 
-![Key figures at the top, below the nodes and Linux VMs with their pending packages.](../../frontend/public/help/en/dark/classic/updates.jpg)
+![Key figures at the top, below the nodes and Linux VMs with their pending packages.](../../website/guide-shots/updates.jpg)
 
 <sub>Key figures at the top, below the nodes and Linux VMs with their pending packages.</sub>
 

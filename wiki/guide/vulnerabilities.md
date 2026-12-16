@@ -6,7 +6,7 @@ _Which security issues the pending updates fix, with CVSS, warning and mail._
 
 After every check the portal compares the pending packages online with OSV (osv.dev), the open vulnerability database with the security data of Debian and Ubuntu. Only vulnerabilities the pending update really fixes are counted. Only package names and versions leave the portal.
 
-![Key figure "Vulnerabilities", CVSS on every row and the fixed CVEs per package.](../../frontend/public/help/en/dark/classic/vulnerabilities.jpg)
+![Key figure "Vulnerabilities", CVSS on every row and the fixed CVEs per package.](../../website/guide-shots/vulnerabilities.jpg)
 
 <sub>Key figure "Vulnerabilities", CVSS on every row and the fixed CVEs per package.</sub>
 

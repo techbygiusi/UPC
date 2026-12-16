@@ -96,7 +96,7 @@ function resolveLink(href, page) {
   const rel = (to) => posix.relative(posix.dirname(page.out), to) || basename(to);
   if (page.bySrc.has(target)) return rel(page.bySrc.get(target).out) + (hash ? `#${hash}` : '');
   if (/\.(jpe?g|png|webp|svg)$/i.test(target) && existsSync(join(root, target))) {
-    const name = target.replace(/^frontend\/public\/help\/en\/dark\/classic\//, '').replace(/[\/]/g, '-');
+    const name = target.replace(/^frontend\/public\/help\/en\/dark\/classic\//, '').replace(/^website\/guide-shots\//, '').replace(/[\/]/g, '-');
     cpSync(join(root, target), join(dist, shotDir, name));
     return rel(`${shotDir}/${name}`);
   }

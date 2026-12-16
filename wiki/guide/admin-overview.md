@@ -6,7 +6,7 @@ _Key figures, cluster usage and operations._
 
 The start page of the administration shows the state of the whole installation: how many services run, servers, clusters, nodes, public endpoints and backups, the usage of each cluster, operations and quick access.
 
-![The administration overview.](../../frontend/public/help/en/dark/classic/admin-overview.jpg)
+![The administration overview.](../../website/guide-shots/admin-overview.jpg)
 
 <sub>The administration overview.</sub>
 
