@@ -62,6 +62,42 @@ adminRouter.post('/logo/discover', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// 1.5.105: App Store Servers (apps loaded from a central catalog, read only).
+const sources = require('../services/appStoreSourceService');
+adminRouter.use('/sources', (req, res, next) => (sources.sourcesEnabled() ? next() : res.status(HTTP_STATUS.NOT_FOUND).json({ message: 'App Store Servers are switched off (APP_STORE_SOURCES=0)' })));
+adminRouter.get('/sources', async (req, res, next) => {
+  try { res.json({ sources: await sources.listSources(), enabled: sources.sourcesEnabled() }); }
+  catch (err) { next(err); }
+});
+adminRouter.post('/sources', async (req, res, next) => {
+  try {
+    const result = await sources.addSource(req.body || {});
+    await logAudit(req, 'appstore.source.add', `source:${result.source.id}`, `${result.source.name} (${result.source.url})`);
+    res.status(HTTP_STATUS.CREATED).json({ message: 'App Store Server added', ...result });
+  } catch (err) { next(err); }
+});
+adminRouter.put('/sources/:id', async (req, res, next) => {
+  try {
+    const source = await sources.updateSource(req.params.id, req.body || {});
+    await logAudit(req, 'appstore.source.update', `source:${source.id}`, `${source.name} ${source.enabled ? 'on' : 'off'}`);
+    res.json({ message: 'App Store Server saved', source });
+  } catch (err) { next(err); }
+});
+adminRouter.post('/sources/:id/sync', async (req, res, next) => {
+  try {
+    const result = await sources.syncSource(req.params.id);
+    await logAudit(req, 'appstore.source.sync', `source:${result.source.id}`, `+${result.added} ~${result.updated} -${result.removed} skipped ${result.skipped.length}`);
+    res.json({ message: 'App Store Server synchronised', ...result });
+  } catch (err) { next(err); }
+});
+adminRouter.delete('/sources/:id', async (req, res, next) => {
+  try {
+    const source = await sources.removeSource(req.params.id);
+    await logAudit(req, 'appstore.source.remove', `source:${source.id}`, source.name);
+    res.json({ message: 'App Store Server removed' });
+  } catch (err) { next(err); }
+});
+
 adminRouter.get('/apps', async (req, res, next) => {
   try { res.json({ apps: await appStore.listApps() }); }
   catch (err) { next(err); }

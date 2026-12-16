@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const express = require('express');
-const buddyConnector = require('../services/buddyConnectorService');
+const tiksConnector = require('../services/tiksConnectorService');
 const net = require('net');
 const bcryptjs = require('bcryptjs');
 const router = express.Router();
@@ -575,39 +575,39 @@ router.get('/clusters', async (req, res, next) => {
   }
 });
 
-router.post('/clusters/:id/buddy-connector-key', async (req, res, next) => {
+router.post('/clusters/:id/tiks-connector-key', async (req, res, next) => {
   try {
     const node = String(req.body?.node || '');
-    const token = await buddyConnector.issueToken(req.params.id, node);
-    await logAudit(req, 'buddy.connector.key.issue', `cluster:${req.params.id}`, `node:${node}`);
+    const token = await tiksConnector.issueToken(req.params.id, node);
+    await logAudit(req, 'tiks.connector.key.issue', `cluster:${req.params.id}`, `node:${node}`);
     res.set('Cache-Control', 'no-store');
     res.json({ node, token, message: 'Copy this node key now. Creating another key for the same node invalidates the old one.' });
   } catch (error) { next(error); }
 });
 
-router.get('/clusters/:id/buddy-connector/:node', async (req, res, next) => {
+router.get('/clusters/:id/tiks-connector/:node', async (req, res, next) => {
   try {
     const cluster = await get('SELECT id FROM proxmox_clusters WHERE id = ?', [req.params.id]);
     if (!cluster) return res.status(404).json({ error: 'Cluster not found' });
-    res.json(await buddyConnector.status(req.params.id, req.params.node));
+    res.json(await tiksConnector.status(req.params.id, req.params.node));
   } catch (error) { next(error); }
 });
 
-router.get('/clusters/:id/buddy-connectors', async (req, res, next) => {
+router.get('/clusters/:id/tiks-connectors', async (req, res, next) => {
   try {
     const cluster = await get('SELECT id FROM proxmox_clusters WHERE id = ?', [req.params.id]);
     if (!cluster) return res.status(404).json({ error: 'Cluster not found' });
-    const result = await buddyConnector.statusAll(req.params.id, []);
-    res.json({ ...result, latest: buddyConnector.latest() });
+    const result = await tiksConnector.statusAll(req.params.id, []);
+    res.json({ ...result, latest: tiksConnector.latest() });
   } catch (error) { next(error); }
 });
 
-router.post('/clusters/:id/buddy-connector/:node/update', async (req, res, next) => {
+router.post('/clusters/:id/tiks-connector/:node/update', async (req, res, next) => {
   try {
     const cluster = await get('SELECT id FROM proxmox_clusters WHERE id = ?', [req.params.id]);
     if (!cluster) return res.status(404).json({ error: 'Cluster not found' });
-    const result = await buddyConnector.requestUpdate(req.params.id, req.params.node);
-    await logAudit(req, 'buddy.connector.update', `cluster:${req.params.id}`, `node:${req.params.node}`);
+    const result = await tiksConnector.requestUpdate(req.params.id, req.params.node);
+    await logAudit(req, 'tiks.connector.update', `cluster:${req.params.id}`, `node:${req.params.node}`);
     res.json(result);
   } catch (error) { next(error); }
 });

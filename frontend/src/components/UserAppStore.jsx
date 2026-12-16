@@ -257,6 +257,21 @@ function AppInstallModal({ app, language, t, takenHostnames, onClose, onDeployed
   );
 }
 
+// 1.5.105: own apps first, then one section per App Store Server (headings only when there is more than one section).
+function catalogSections(apps, language) {
+  const own = apps.filter((app) => !app.sourceId);
+  const bySource = new Map();
+  apps.filter((app) => app.sourceId).forEach((app) => {
+    if (!bySource.has(app.sourceId)) bySource.set(app.sourceId, { key: `source-${app.sourceId}`, name: app.sourceName, apps: [] });
+    bySource.get(app.sourceId).apps.push(app);
+  });
+  const sections = [];
+  if (own.length) sections.push({ key: 'own', title: language === 'de' ? 'Apps dieses Portals' : 'Apps of this portal', apps: own });
+  bySource.forEach((entry) => sections.push({ key: entry.key, title: language === 'de' ? `Apps von ${entry.name}` : `Apps from ${entry.name}`, apps: entry.apps }));
+  if (sections.length === 1) sections[0].title = '';
+  return sections;
+}
+
 // 1.3.128: view = 'mine' (Apps: installed apps) or 'store' (App Store catalog).
 export default function UserAppStore({ language = 'en', resources = [], onOpenService, onOpenPublicAccess, onChanged, view = 'mine', onOpenStore, onOpenApps, onInstallStarted, openDeploymentOnLoad = null, onDeploymentOpened, customAppsEnabled = false, onRequestApp = null }) {
   const t = TEXT[language] || TEXT.en;
@@ -622,27 +637,33 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
         ) : null}
         {!apps.length ? <EmptyState title={t.noApps} text={t.noAppsText} /> : null}
         {apps.length && !filtered.length ? <EmptyState title={t.noMatch} text="" /> : null}
-        <div className="app-store-grid">
-          {filtered.map((app) => (
-            <article key={app.id} className={`app-store-card ${app.available ? '' : 'unavailable'}`} tabIndex={app.available ? undefined : 0} aria-describedby={app.available ? undefined : `app-unavailable-${app.id}`}>
-              <div className="app-store-card-head">
-                <AppIcon src={app.logoUrl} name={app.name} size={52} />
-                <div>
-                  <h3>{app.name}</h3>
-                  {app.category ? <span className="app-store-category">{app.category}</span> : null}
-                </div>
-                {app.verified ? <AppVerifiedBadge language={language} /> : null}
-              </div>
-              <p>{(language === 'de' ? (app.summaryDe || app.summaryEn) : (app.summaryEn || app.summaryDe)) || ' '}</p>
-              <small className="app-store-requirements">{t.requirements}: {resourceSummary(app, language)}</small>
-              <div className="app-store-card-actions">
-                <button type="button" className="btn-secondary btn-small" onClick={() => setSelectedApp({ app, mode: 'details' })}>{t.details}</button>
-                <button type="button" className="btn-primary btn-small" onClick={() => setSelectedApp({ app, mode: 'install' })} disabled={!app.available}>{t.install}</button>
-              </div>
-              {!app.available ? <span className="app-store-unavailable-tip" role="tooltip" id={`app-unavailable-${app.id}`}>{t.unavailable}</span> : null}
-            </article>
-          ))}
-        </div>
+        {/* 1.5.105: apps from App Store Servers are shown apart from the administrators' own apps */}
+        {catalogSections(filtered, language).map((section) => (
+          <div key={section.key} className="app-store-source-section">
+            {section.title ? <h3 className="app-store-source-head">{section.title}</h3> : null}
+            <div className="app-store-grid">
+              {section.apps.map((app) => (
+                <article key={app.id} className={`app-store-card ${app.available ? '' : 'unavailable'}`} tabIndex={app.available ? undefined : 0} aria-describedby={app.available ? undefined : `app-unavailable-${app.id}`}>
+                  <div className="app-store-card-head">
+                    <AppIcon src={app.logoUrl} name={app.name} size={52} />
+                    <div>
+                      <h3>{app.name}</h3>
+                      {app.category ? <span className="app-store-category">{app.category}</span> : null}
+                    </div>
+                    {app.verified ? <AppVerifiedBadge language={language} /> : null}
+                  </div>
+                  <p>{(language === 'de' ? (app.summaryDe || app.summaryEn) : (app.summaryEn || app.summaryDe)) || ' '}</p>
+                  <small className="app-store-requirements">{t.requirements}: {resourceSummary(app, language)}</small>
+                  <div className="app-store-card-actions">
+                    <button type="button" className="btn-secondary btn-small" onClick={() => setSelectedApp({ app, mode: 'details' })}>{t.details}</button>
+                    <button type="button" className="btn-primary btn-small" onClick={() => setSelectedApp({ app, mode: 'install' })} disabled={!app.available}>{t.install}</button>
+                  </div>
+                  {!app.available ? <span className="app-store-unavailable-tip" role="tooltip" id={`app-unavailable-${app.id}`}>{t.unavailable}</span> : null}
+                </article>
+              ))}
+            </div>
+          </div>
+        ))}
         {/* 1.5.20: missing an app? request it (goes to the administrators as app request) */}
         {onRequestApp ? (
           <div className="app-store-request">

@@ -26,8 +26,8 @@ const { HTTP_STATUS } = require('../config/constants');
 const {
   getAllContainers, getOnlineNodes, createProxmoxClient, waitForProxmoxTask, powerAction
 } = require('./proxmoxService');
-const buddyConnector = require('./buddyConnectorService');
-const { executeViaNode } = require('./buddyNodeService');
+const tiksConnector = require('./tiksConnectorService');
+const { executeViaNode } = require('./tiksNodeService');
 const { executeSshCommand } = require('./consoleService');
 const {
   getPangolinConfig, createPublication, isPortAllowed, parsePortPolicy, normalizeSubdomain
@@ -195,6 +195,14 @@ async function ensureAppStoreSchema() {
   // 1.3.140: readiness check – an installation only counts as reachable once
   // the app really finished starting (modpacks, server files, world creation).
   try { await run(`ALTER TABLE app_store_apps ADD COLUMN readiness_json TEXT NOT NULL DEFAULT '{}'`); } catch (_) { /* present */ }
+  // 1.5.105: apps imported from App Store Servers (read only, kept apart from own apps).
+  await run(`CREATE TABLE IF NOT EXISTS app_store_sources (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, url TEXT NOT NULL UNIQUE, enabled INTEGER NOT NULL DEFAULT 1,
+    last_sync_at DATETIME, last_status TEXT, last_error TEXT, app_count INTEGER NOT NULL DEFAULT 0, skipped_json TEXT NOT NULL DEFAULT '[]',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)`);
+  for (const column of ['source_id INTEGER', 'source_slug TEXT', 'source_revision INTEGER']) {
+    try { await run(`ALTER TABLE app_store_apps ADD COLUMN ${column}`); } catch (_) { /* present */ }
+  }
   for (const column of ['readiness TEXT', 'readiness_message TEXT', 'readiness_started_at DATETIME', 'readiness_checked_at DATETIME']) {
     try { await run(`ALTER TABLE app_store_deployments ADD COLUMN ${column}`); } catch (_) { /* present */ }
   }
@@ -745,6 +753,10 @@ function appFromRow(row, { includeIcon = true } = {}) {
     fileManagerPath: row.file_manager_path || '',
     sortOrder: row.sort_order,
     revision: row.revision,
+    sourceId: row.source_id || null,
+    sourceName: row.source_name || '',
+    sourceSlug: row.source_slug || '',
+    sourceRevision: row.source_revision || null,
     deploymentCount: row.deployment_count === undefined ? undefined : Number(row.deployment_count || 0),
     createdAt: row.created_at,
     updatedAt: row.updated_at
@@ -755,14 +767,15 @@ function appFromRow(row, { includeIcon = true } = {}) {
 
 async function listApps({ includeIcon = false } = {}) {
   const rows = await all(`SELECT a.*, (SELECT COUNT(*) FROM app_store_deployments d WHERE d.app_id = a.id AND d.resource_id IS NOT NULL) AS deployment_count
-    FROM app_store_apps a ORDER BY a.sort_order ASC, LOWER(a.name) ASC`);
+      , s.name AS source_name
+    FROM app_store_apps a LEFT JOIN app_store_sources s ON s.id = a.source_id ORDER BY a.sort_order ASC, LOWER(a.name) ASC`);
   return rows.map((row) => appFromRow(row, { includeIcon }));
 }
 
 async function getApp(id) {
   const appId = Number(id);
   if (!Number.isSafeInteger(appId) || appId <= 0) throw bad('App ID is invalid');
-  const app = appFromRow(await get('SELECT * FROM app_store_apps WHERE id = ?', [appId]));
+  const app = appFromRow(await get('SELECT a.*, s.name AS source_name FROM app_store_apps a LEFT JOIN app_store_sources s ON s.id = a.source_id WHERE a.id = ?', [appId]));
   if (!app) throw new AppError('App not found', HTTP_STATUS.NOT_FOUND);
   return app;
 }
@@ -792,6 +805,15 @@ async function createApp(body) {
 
 async function updateApp(id, body) {
   const existing = await getApp(id);
+  // 1.5.105: an app from an App Store Server keeps its recipe; only local settings change.
+  if (existing.sourceId) {
+    const pick = (key) => (body[key] === undefined ? existing[key] : body[key]);
+    const local = normalizeAppInput({ ...existing, enabled: !!pick('enabled'), groupIds: pick('groupIds'), sortOrder: pick('sortOrder'), verified: !!pick('verified'),
+      fileManagerEnabled: !!pick('fileManagerEnabled'), fileManagerPath: pick('fileManagerPath') }, existing);
+    await run(`UPDATE app_store_apps SET group_ids_json = ?, enabled = ?, sort_order = ?, verified = ?, file_manager_enabled = ?, file_manager_path = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [JSON.stringify(local.groupIds), local.enabled ? 1 : 0, local.sortOrder, local.verified ? 1 : 0, local.fileManagerEnabled ? 1 : 0, local.fileManagerPath, existing.id]);
+    return getApp(existing.id);
+  }
   const app = normalizeAppInput({ ...body, icon: await resolveLogoInput(body, existing) }, existing);
   await assertSlugFree(app.slug, existing.id);
   await run(`UPDATE app_store_apps SET
@@ -924,6 +946,8 @@ function publicApp(app, clusters) {
     descriptionDe: app.descriptionDe,
     websiteUrl: app.websiteUrl,
     verified: !!app.verified,
+    sourceId: app.sourceId || null,
+    sourceName: app.sourceName || '',
     variables: app.variables.map((variable) => publicVariable(variable, app)).filter(Boolean),
     ports: app.ports.map(({ key, name, protocol, targetPort, publish }) => ({ key, name, protocol, targetPort, publish })),
     images: app.images || [],
@@ -1336,8 +1360,8 @@ async function execFsOnAgent(ctx, request, { timeout = 60000, transfer = false, 
   const fromCache = !!(liveNodeCache.get(cacheKey)?.expires > Date.now());
   const stale = (text) => /Container is not running|not an eligible self-service LXC/i.test(String(text || ''));
   const run = async (node) => {
-    if (!(await buddyConnector.fsSupport(ctx.cluster_id, node))) return null;
-    return buddyConnector.runFs({ clusterId: ctx.cluster_id, node, vmid: ctx.vmid, request, timeoutMs: timeout, transfer, onProgress });
+    if (!(await tiksConnector.fsSupport(ctx.cluster_id, node))) return null;
+    return tiksConnector.runFs({ clusterId: ctx.cluster_id, node, vmid: ctx.vmid, request, timeoutMs: timeout, transfer, onProgress });
   };
   const result = await run(await liveNode(ctx));
   // A cached node can be stale after a migration: ask Proxmox again once.
@@ -1347,11 +1371,11 @@ async function execFsOnAgent(ctx, request, { timeout = 60000, transfer = false, 
 }
 
 async function execOnNode(ctx, node, command, timeout, priority) {
-  if ((await buddyConnector.status(ctx.cluster_id, node)).registered) {
+  if ((await tiksConnector.status(ctx.cluster_id, node)).registered) {
     let lastError;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        const result = await buddyConnector.dispatch({ clusterId: ctx.cluster_id, node, vmid: ctx.vmid, command, timeout, priority });
+        const result = await tiksConnector.dispatch({ clusterId: ctx.cluster_id, node, vmid: ctx.vmid, command, timeout, priority });
         return { ...result, channel: 'Tik' };
       } catch (error) {
         lastError = error;
@@ -1775,8 +1799,8 @@ async function ensureDockerFeatures(ctx, event) {
   if (/(^|,)keyctl=1(,|$)/.test(features)) return 'present';
   let result;
   try {
-    if ((await buddyConnector.status(ctx.cluster_id, node)).registered) {
-      result = await buddyConnector.enableDockerFeatures({ clusterId: ctx.cluster_id, node, vmid: ctx.vmid });
+    if ((await tiksConnector.status(ctx.cluster_id, node)).registered) {
+      result = await tiksConnector.enableDockerFeatures({ clusterId: ctx.cluster_id, node, vmid: ctx.vmid });
     } else {
       const viaNode = executeViaNode({ clusterId: ctx.cluster_id, node, vmid: ctx.vmid, action: 'lxc_docker_features', timeout: 60000 });
       if (!viaNode) return 'no-channel';
@@ -1792,8 +1816,8 @@ async function ensureDockerFeatures(ctx, event) {
   }
   if (Number(result?.exitCode) !== 0) {
     const detail = String(result?.stderr || '');
-    await event('features', 'Docker support (keyctl) could not be enabled automatically.', 'Docker-Unterstützung (keyctl) konnte nicht automatisch aktiviert werden.', null, /Invalid Buddy request/.test(detail) ? 'The node helper is older than 1.1.0' : detail, 'warning');
-    return /Invalid Buddy request/.test(detail) ? 'connector-too-old' : 'failed';
+    await event('features', 'Docker support (keyctl) could not be enabled automatically.', 'Docker-Unterstützung (keyctl) konnte nicht automatisch aktiviert werden.', null, /Invalid (Buddy|Tiks) request/.test(detail) ? 'The node helper is older than 1.1.0' : detail, 'warning');
+    return /Invalid (Buddy|Tiks) request/.test(detail) ? 'connector-too-old' : 'failed';
   }
   if (String(result.stdout || '').includes('already-enabled')) return 'present';
   await event('features', 'Docker support (keyctl) enabled – restarting the container…', 'Docker-Unterstützung (keyctl) aktiviert – Container wird neu gestartet…', null, String(result.stdout || ''));
@@ -3895,5 +3919,7 @@ module.exports = {
   markResourceReadiness,
   onResourceResized,
   startReadinessMonitor,
-  appLogoPath
+  appLogoPath,
+  normalizeAppInput,
+  assertSlugFree
 };

@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Hosting Portal agent: outbound HTTPS connector installed once on every PVE node.
+"""Hosting Portal agent (Tiks): outbound HTTPS connector installed once on every PVE node.
 
-EnvironmentFile=/etc/portal-buddy-connector.env (root-only):
+EnvironmentFile=/etc/portal-tiks-connector.env (root-only):
   PORTAL_URL=https://hosting.example.com
-  BUDDY_CLUSTER_ID=2
-  BUDDY_NODE_NAME=haley
-  BUDDY_CONNECTOR_TOKEN=generated-in-admin-portal
-  BUDDY_ALLOW_MANAGED=1   (optional, 1.3.0: tasks in containers tagged portal-managed)
-  BUDDY_ALLOW_NODE_PATCH=0 (optional, 1.5.0: refuse installing updates of this node from the Portal)
+  TIKS_CLUSTER_ID=2
+  TIKS_NODE_NAME=haley
+  TIKS_CONNECTOR_TOKEN=generated-in-admin-portal
+  TIKS_ALLOW_MANAGED=1   (optional, 1.3.0: tasks in containers tagged portal-managed)
+  TIKS_ALLOW_NODE_PATCH=0 (optional, 1.5.0: refuse installing updates of this node from the Portal)
+
+1.6.0: renamed from "Buddy" to "Tiks". Nodes installed earlier keep working unchanged:
+the old file /etc/portal-buddy-connector.env, the BUDDY_* variables, the files
+/usr/local/sbin/portal-buddy-* and the service portal-buddy-connector are still read
+and updated in place. New installations use the tiks names.
 """
 import base64
 import contextlib
@@ -25,11 +30,19 @@ import time
 import urllib.error
 import urllib.request
 
+def env(name, default=''):
+    # 1.6.0: TIKS_* first, the old BUDDY_* names still work
+    value = os.environ.get('TIKS_' + name)
+    if value is None:
+        value = os.environ.get('BUDDY_' + name, default)
+    return value
+
+
 ROOT = os.environ.get('PORTAL_URL', '').rstrip('/')
-CLUSTER = os.environ.get('BUDDY_CLUSTER_ID', '')
-NODE = os.environ.get('BUDDY_NODE_NAME', '')
-TOKEN = os.environ.get('BUDDY_CONNECTOR_TOKEN', '')
-CONNECTOR_VERSION = '1.5.0'
+CLUSTER = env('CLUSTER_ID')
+NODE = env('NODE_NAME')
+TOKEN = env('CONNECTOR_TOKEN')
+CONNECTOR_VERSION = '1.6.0'
 # 1.2.2: an own User-Agent. Bot protection such as Cloudflare blocks the
 # default "Python-urllib" agent on some paths (seen: 403 on download and
 # update-result while poll worked).
@@ -44,7 +57,7 @@ HELPER_VERSION = 'unknown'
 LAST_CONTACT = [time.monotonic()]
 # 1.3.0: scheduled tasks. The node decides whether containers tagged
 # portal-managed may run them; the Portal only sees the reported flag.
-ALLOW_MANAGED = os.environ.get('BUDDY_ALLOW_MANAGED', '').strip() == '1'
+ALLOW_MANAGED = env('ALLOW_MANAGED').strip() == '1'
 MAX_TASK_SCRIPT = 60000
 MAX_TASK_SECONDS = 3 * 60 * 60
 # 1.4.0: file actions of the file manager (action lxc_fs). Uploads and downloads run
@@ -55,8 +68,8 @@ MAX_FS_REQUEST = 1000000
 MAX_FS_SECONDS = 3 * 60 * 60
 TRANSFER_PATH = '/api/app-store/file-transfer/'
 # 1.5.0: patch management. The Portal may ask this node to install its own pending package
-# updates (fixed command, nothing else). A node can refuse with BUDDY_ALLOW_NODE_PATCH=0.
-ALLOW_NODE_PATCH = os.environ.get('BUDDY_ALLOW_NODE_PATCH', '1').strip() != '0'
+# updates (fixed command, nothing else). A node can refuse with TIKS_ALLOW_NODE_PATCH=0.
+ALLOW_NODE_PATCH = env('ALLOW_NODE_PATCH', '1').strip() != '0'
 NODE_PATCH_SECONDS = 2 * 60 * 60
 NODE_PATCH_LOCK = threading.Lock()
 NODE_PATCH_SCRIPT = (
@@ -69,23 +82,46 @@ NODE_PATCH_SCRIPT = (
 )
 
 
+# 1.6.0: the Portal answers on /api/tiks-connector/; an older Portal only knows
+# /api/buddy-connector/. The agent switches once on a 404 and stays there.
+API_BASE = ['/api/tiks-connector/']
+LEGACY_API_BASE = '/api/buddy-connector/'
+
+
+def install_layout():
+    # Where this node keeps the agent: new installs use tiks names, older ones buddy names.
+    if os.path.exists('/usr/local/sbin/portal-tiks-exec') or os.path.exists('/usr/local/sbin/portal-tiks-connector'):
+        return {'helper': '/usr/local/sbin/portal-tiks-exec', 'connector': '/usr/local/sbin/portal-tiks-connector'}
+    return {'helper': '/usr/local/sbin/portal-buddy-exec', 'connector': '/usr/local/sbin/portal-buddy-connector'}
+
+
 def post(endpoint, data, timeout=35):
+    try:
+        return post_once(endpoint, data, timeout)
+    except urllib.error.HTTPError as error:
+        if error.code == 404 and API_BASE[0] != LEGACY_API_BASE:
+            API_BASE[0] = LEGACY_API_BASE
+            try:
+                return post_once(endpoint, data, timeout)
+            except urllib.error.HTTPError as legacy_error:
+                raise RuntimeError('HTTP {} on {}: {}'.format(legacy_error.code, endpoint, describe_http_error(legacy_error))) from None
+        raise RuntimeError('HTTP {} on {}: {}'.format(error.code, endpoint, describe_http_error(error))) from None
+
+
+def post_once(endpoint, data, timeout=35):
     payload = {'clusterId': int(CLUSTER), 'node': NODE, 'connectorVersion': CONNECTOR_VERSION, 'helperVersion': HELPER_VERSION,
                'allowManaged': ALLOW_MANAGED, **data}
     request = urllib.request.Request(
-        ROOT + '/api/buddy-connector/' + endpoint,
+        ROOT + API_BASE[0] + endpoint,
         data=json.dumps(payload).encode('utf-8'),
         headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN, 'User-Agent': USER_AGENT},
         method='POST')
-    try:
-        with urllib.request.urlopen(request, timeout=timeout, context=ssl.create_default_context()) as response:
-            data = json.load(response)
-            LAST_CONTACT[0] = time.monotonic()
-            return data
-    except urllib.error.HTTPError as error:
-        # 1.2.1: keep the HTTP status and a short body in the journal, so a
-        # blocked request (proxy, WAF, rate limit) is visible.
-        raise RuntimeError('HTTP {} on {}: {}'.format(error.code, endpoint, describe_http_error(error))) from None
+    # 1.2.1: post() keeps the HTTP status and a short body in the journal, so a
+    # blocked request (proxy, WAF, rate limit) is visible.
+    with urllib.request.urlopen(request, timeout=timeout, context=ssl.create_default_context()) as response:
+        data = json.load(response)
+        LAST_CONTACT[0] = time.monotonic()
+        return data
 
 
 def describe_http_error(error):
@@ -262,7 +298,7 @@ def execute_node_patch(job):
     # 1.5.0: install the pending updates of this Proxmox node itself.
     if not ALLOW_NODE_PATCH:
         return {'id': job['id'], 'exitCode': 3, 'stdout': '',
-                'stderr': 'Installing node updates from the Portal is disabled on this node (BUDDY_ALLOW_NODE_PATCH=0)'}
+                'stderr': 'Installing node updates from the Portal is disabled on this node (TIKS_ALLOW_NODE_PATCH=0)'}
     if not NODE_PATCH_LOCK.acquire(blocking=False):
         return {'id': job['id'], 'exitCode': 4, 'stdout': '', 'stderr': 'Node updates are already being installed'}
     try:
@@ -451,14 +487,17 @@ def apply_update(job):
     if not systemd_run:
         raise RuntimeError('systemd-run is required for connector self-update')
 
+    # 1.6.0: files are replaced where this node keeps them (tiks or older buddy names).
+    layout = install_layout()
+    legacy = API_BASE[0] == LEGACY_API_BASE
     specs = {
-        'helper': ('buddy-pct-exec.py', '/usr/local/sbin/portal-buddy-exec'),
-        'connector': ('buddy-node-connector.py', '/usr/local/sbin/portal-buddy-connector'),
+        'helper': ('buddy-pct-exec.py' if legacy else 'tiks-pct-exec.py', layout['helper']),
+        'connector': ('buddy-node-connector.py' if legacy else 'tiks-node-connector.py', layout['connector']),
     }
     import hashlib
     import tempfile
 
-    stage_root = '/var/lib/portal-buddy-update'
+    stage_root = '/var/lib/portal-tiks-update'
     os.makedirs(stage_root, mode=0o700, exist_ok=True)
     stage_dir = tempfile.mkdtemp(prefix=str(job['id'])[:12] + '-', dir=stage_root)
     os.chmod(stage_dir, 0o700)
@@ -470,7 +509,7 @@ def apply_update(job):
             if not re.fullmatch(r'[a-f0-9]{64}', expected):
                 raise ValueError('Invalid update checksum')
             request = urllib.request.Request(
-                ROOT + '/api/buddy-connector/download/' + public_name,
+                ROOT + API_BASE[0] + 'download/' + public_name,
                 headers={'Cache-Control': 'no-cache', 'User-Agent': USER_AGENT},
                 method='GET')
             try:
@@ -509,7 +548,7 @@ sync
 
         # A fresh unit name per attempt: a re-delivered job must never collide
         # with a unit left over from an earlier attempt.
-        unit = 'portal-buddy-update-' + str(job['id'])[:12] + '-' + os.urandom(3).hex()
+        unit = 'portal-tiks-update-' + str(job['id'])[:12] + '-' + os.urandom(3).hex()
         completed = subprocess.run([
             systemd_run, '--quiet', '--wait', '--collect',
             '--unit=' + unit, '/bin/sh', apply_script
@@ -533,7 +572,7 @@ def main():
             or not re.fullmatch(r'[a-fA-F0-9]{64}', TOKEN) or os.geteuid() != 0):
         sys.exit('Portal agent: configure a verified HTTPS Portal URL, the local node name, cluster ID and node key; run as root')
     global HELPER_VERSION
-    helper = importlib.machinery.SourceFileLoader('portal_buddy_helper', '/usr/local/sbin/portal-buddy-exec').load_module()
+    helper = importlib.machinery.SourceFileLoader('portal_tiks_helper', install_layout()['helper']).load_module()
     HELPER_VERSION = str(getattr(helper, 'HELPER_VERSION', 'unknown'))
     slots = threading.BoundedSemaphore(MAX_PARALLEL_JOBS)
     threading.Thread(target=heartbeat_loop, daemon=True).start()

@@ -13,7 +13,7 @@ const userRoutes = require('./routes/user');
 const announcementRoutes = require('./routes/announcements');
 const displayRoutes = require('./routes/display');
 const hermesRoutes = require('./routes/hermes');
-const buddyConnectorRoutes = require('./routes/buddyConnector');
+const tiksConnectorRoutes = require('./routes/tiksConnector');
 const { adminRouter: appStoreAdminRoutes, userRouter: appStoreUserRoutes, publicRouter: appStorePublicRoutes } = require('./routes/appStore');
 const { authMiddleware } = require('./middleware/auth');
 const { errorHandler } = require('./middleware/errorHandler');
@@ -114,7 +114,7 @@ const apiLimiter = rateLimit({
   // continuously; one-time file transfer URLs are used by app containers.
   // Neither must share the per-IP budget of the web UI (behind a reverse proxy
   // many clients can appear with the same address).
-  skip: (req) => req.path.startsWith('/buddy-connector/') || req.path.startsWith('/app-store/file-transfer/'),
+  skip: (req) => req.path.startsWith('/tiks-connector/') || req.path.startsWith('/buddy-connector/') || req.path.startsWith('/app-store/file-transfer/'),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   // 1.3.138: behind Cloudflare every visitor would otherwise share the edge IP.
@@ -178,6 +178,7 @@ initDatabase().then(async () => {
       appStoreService.startAppStoreAutoUpdates();
       appStoreService.startReadinessMonitor();
       appStoreService.startAutoRelink(); // 1.5.30
+      require('./services/appStoreSourceService').startSourceSync(); // 1.5.105
       require('./services/hermesAppTestService').startTestCleanup();
     });
 }).then(() => {
@@ -209,7 +210,9 @@ app.use('/api/display', displayRoutes);
 // Hermes Agent: token-authenticated, permission-scoped API used by the configured agent.
 app.use('/api/hermes', hermesRoutes);
 // The node connector authenticates with a per-cluster, per-node secret, never a user's JWT.
-app.use('/api/buddy-connector', buddyConnectorRoutes);
+app.use('/api/tiks-connector', tiksConnectorRoutes);
+// 1.5.106: agents before 1.6.0 keep using the old address
+app.use('/api/buddy-connector', tiksConnectorRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

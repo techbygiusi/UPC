@@ -23,7 +23,7 @@ const { get, all, run } = require('../config/database');
 const { decrypt } = require('./cryptoService');
 const { vmAgentOsInfo, vmAgentExec, powerAction, getContainerIps, getTaskStatus, listResourceBackups, deleteResourceBackup } = require('./proxmoxService');
 const { resourceAccessForRow, hasResourcePermission } = require('./resourceShareService');
-const nodeAgent = require('./buddyConnectorService');
+const nodeAgent = require('./tiksConnectorService');
 
 const ACTIONS = ['updates', 'reboot', 'script', 'backup'];
 // 1.5.22: recurring backups are set up under Backups (schedule per machine with the
@@ -302,7 +302,7 @@ async function agentWay(target) {
   if (tags.includes('client-lxc')) return { way: { method: 'connector', windows: false } };
   if (tags.includes('portal-managed')) {
     if (support.allowManaged) return { way: { method: 'connector', windows: false } };
-    return { problem: `The container is tagged portal-managed, but node ${target.node} does not allow it yet (BUDDY_ALLOW_MANAGED=1).` };
+    return { problem: `The container is tagged portal-managed, but node ${target.node} does not allow it yet (TIKS_ALLOW_MANAGED=1).` };
   }
   return { problem: 'The admin can tag the container portal-managed in Proxmox so the Tiks may run tasks in it.' };
 }

@@ -561,7 +561,7 @@ html body .admin-overview-hero-v9 strong {
 html body .status-badge,
 html body .pill,
 html body .mac-pill,
-html body .buddy-version-pill {
+html body .tiks-version-pill {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
@@ -1581,7 +1581,7 @@ html body .app-store-card.unavailable > .app-store-unavailable-tip { opacity: 0;
 html body .app-store-card.unavailable:hover > .app-store-unavailable-tip, html body .app-store-card.unavailable:focus-within > .app-store-unavailable-tip { opacity: 1; }
 
 /* "Tested & approved": a neon outline mark with a bubble in the kit */
-html body .app-store-verified { width: 30px; height: 30px; border-radius: 0; color: var(--neon) !important; background: transparent !important; border: 1px solid var(--neon-line); }
+html body .app-store-verified { width: 30px; height: 30px; border-radius: 0; color: var(--neon) !important; background: transparent !important; border: 0; } /* 1.5.106: no own frame */
 html body .app-store-verified:focus-visible { box-shadow: var(--focus-ring); }
 html body .app-store-verified svg { width: 18px; height: 18px; }
 
@@ -1666,3 +1666,8 @@ html body .portal-nav-section-toggle { overflow: hidden; }
 html body .portal-nav-section-name { flex: 0 0 auto; max-width: 60%; }
 html body .portal-nav-section-current { flex: 0 1 auto; min-width: 2.5em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html body .portal-nav-section-chevron { flex: 0 0 auto; }
+
+/* 1.5.106: a switch next to buttons sits on their centre line (flex and grid rows) */
+html body .toggle-clean,
+html body .toggle-switch { align-self: center; vertical-align: middle; flex-shrink: 0; margin-top: 0; margin-bottom: 0; }
+html body :is(div, span, td, li, header):has(> .toggle-clean):has(> button:not(.toggle-clean), > .action-menu, > a) { align-items: center; }

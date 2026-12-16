@@ -277,7 +277,21 @@ const MESSAGE_TRANSLATIONS = {
   'Your role does not allow changing automatic start': 'Deine Rolle erlaubt keine Änderung des automatischen Starts.',
   'Automatic start is not permitted for this cluster token': 'Der automatische Start ist mit dem aktuellen Cluster-Token nicht erlaubt.',
   'Automatic start must be enabled or disabled': 'Der automatische Start muss aktiviert oder deaktiviert werden.',
-  'Resource allocation updated': 'Die Ressourcen wurden erweitert.'
+  'Resource allocation updated': 'Die Ressourcen wurden erweitert.',
+  // 1.5.105: App Store Servers
+  'Enter the address of the App Store Server': 'Gib die Adresse des App Store Servers ein.',
+  'The address of the App Store Server is not valid': 'Die Adresse des App Store Servers ist ungültig.',
+  'The address of the App Store Server must start with http:// or https://': 'Die Adresse des App Store Servers muss mit http:// oder https:// beginnen.',
+  'This address is not a UPC App Store Server catalog': 'Unter dieser Adresse liegt kein Katalog eines UPC App Store Servers.',
+  'This App Store Server is already added': 'Dieser App Store Server ist schon eingetragen.',
+  'App Store Server not found': 'Der App Store Server wurde nicht gefunden.',
+  'App Store Server added': 'App Store Server hinzugefügt.',
+  'App Store Server saved': 'App Store Server gespeichert.',
+  'App Store Server removed': 'App Store Server entfernt.',
+  'App Store Server synchronised': 'App Store Server geladen.',
+  'App Store Servers are switched off (APP_STORE_SOURCES=0)': 'App Store Server sind ausgeschaltet (APP_STORE_SOURCES=0).',
+  'One of your own apps already uses this short name': 'Eine deiner eigenen Apps nutzt diesen Kurznamen schon.',
+  'Another App Store Server already provides an app with this short name': 'Ein anderer App Store Server liefert schon eine App mit diesem Kurznamen.'
 };
 
 export function translateMessage(message) {
@@ -290,6 +304,8 @@ export function translateMessage(message) {
 
   if (MESSAGE_TRANSLATIONS[message]) return MESSAGE_TRANSLATIONS[message];
 
+  if (message.startsWith('The App Store Server is not reachable (')) return message.replace('The App Store Server is not reachable', 'Der App Store Server ist nicht erreichbar');
+  if (message.startsWith('The App Store Server answered with ')) return message.replace('The App Store Server answered with ', 'Der App Store Server antwortete mit ') + '.';
   if (message.startsWith('Connection failed with HTTP')) {
     return message.replace('Connection failed with HTTP', 'Verbindung fehlgeschlagen mit HTTP');
   }
@@ -510,10 +526,10 @@ export const adminApi = {
   testOidcSettings: (data) => apiClient.post('/admin/oidc-settings/test', data),
   updateSecurityPolicy: (data) => apiClient.put('/admin/security-policy', data),
   getClusters: () => apiClient.get('/admin/clusters'),
-  getBuddyConnectorStatus: (clusterId, node) => apiClient.get(`/admin/clusters/${clusterId}/buddy-connector/${encodeURIComponent(node)}`),
-  getBuddyConnectorStatuses: (clusterId) => apiClient.get(`/admin/clusters/${clusterId}/buddy-connectors`),
-  updateBuddyConnector: (clusterId, node) => apiClient.post(`/admin/clusters/${clusterId}/buddy-connector/${encodeURIComponent(node)}/update`),
-  issueBuddyConnectorKey: (clusterId, node) => apiClient.post(`/admin/clusters/${clusterId}/buddy-connector-key`, { node }),
+  getTiksConnectorStatus: (clusterId, node) => apiClient.get(`/admin/clusters/${clusterId}/tiks-connector/${encodeURIComponent(node)}`),
+  getTiksConnectorStatuses: (clusterId) => apiClient.get(`/admin/clusters/${clusterId}/tiks-connectors`),
+  updateTiksConnector: (clusterId, node) => apiClient.post(`/admin/clusters/${clusterId}/tiks-connector/${encodeURIComponent(node)}/update`),
+  issueTiksConnectorKey: (clusterId, node) => apiClient.post(`/admin/clusters/${clusterId}/tiks-connector-key`, { node }),
   getClusterStats: () => apiClient.get('/admin/cluster-stats'),
   getClusterHealth: () => apiClient.get('/admin/cluster-health'), // 1.5.97
   getDashboardSummary: () => apiClient.get('/admin/dashboard-summary'),
@@ -618,6 +634,11 @@ export const adminApi = {
   setAppStoreAppEnabled: (id, enabled) => apiClient.put(`/admin/app-store/apps/${id}/enabled`, { enabled }),
   setAppStoreAppVerified: (id, verified) => apiClient.put(`/admin/app-store/apps/${id}/verified`, { verified }),
   deleteAppStoreApp: (id) => apiClient.delete(`/admin/app-store/apps/${id}`),
+  getAppStoreSources: () => apiClient.get('/admin/app-store/sources'),
+  addAppStoreSource: (data) => apiClient.post('/admin/app-store/sources', data),
+  updateAppStoreSource: (id, data) => apiClient.put(`/admin/app-store/sources/${id}`, data),
+  syncAppStoreSource: (id) => apiClient.post(`/admin/app-store/sources/${id}/sync`),
+  deleteAppStoreSource: (id) => apiClient.delete(`/admin/app-store/sources/${id}`),
   getAppStoreDeployments: (limit = 50) => apiClient.get(`/admin/app-store/deployments?limit=${encodeURIComponent(limit)}`),
   getAppStoreDeployment: (id) => apiClient.get(`/admin/app-store/deployments/${id}`),
   retryAppStoreDeployment: (id) => apiClient.post(`/admin/app-store/deployments/${id}/retry`),

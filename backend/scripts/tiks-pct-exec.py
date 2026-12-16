@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Install on a Proxmox node as root-owned /usr/local/sbin/portal-buddy-exec.
+"""Install on a Proxmox node as root-owned /usr/local/sbin/portal-tiks-exec
+(nodes installed before 1.6.0: /usr/local/sbin/portal-buddy-exec).
 
 Use only as an SSH authorized_keys forced command with forwarding and PTY disabled.
 Never accepts a node shell command: the guest ID is checked against a live
 client-lxc tag and pct exec starts a separate process inside that container.
 
 1.3.0: scheduled tasks ("task" request) for containers. Allowed for client-lxc
-containers and, only when the node opted in with BUDDY_ALLOW_MANAGED=1 in
-/etc/portal-buddy-connector.env, for containers tagged portal-managed. The
+containers and, only when the node opted in with TIKS_ALLOW_MANAGED=1 (older nodes: BUDDY_ALLOW_MANAGED=1) in
+/etc/portal-tiks-connector.env (older nodes: /etc/portal-buddy-connector.env), for containers tagged portal-managed. The
 opt-in lives on the node on purpose: the Portal's API token can change tags,
 so the tag alone is never enough.
 
@@ -30,13 +31,13 @@ import sys
 import threading
 import time
 
-HELPER_VERSION = '1.4.0'
+HELPER_VERSION = '1.6.0'
 PCT = '/usr/sbin/pct'
 LXC_INFO = '/usr/bin/lxc-info'
 CONF_DIR = '/etc/pve/lxc'
 # Exit code + stderr marker used by the combined syntax check (1.2.0).
 SYNTAX_EXIT = 197
-SYNTAX_MARKER = 'PORTAL_BUDDY_SYNTAX:'
+SYNTAX_MARKER = 'PORTAL_TIKS_SYNTAX:'
 _local = threading.local()
 MAX_RETURN_PER_STREAM = 30000
 MAX_PROGRESS_CHUNK = 8192
@@ -57,7 +58,10 @@ def container_tags(config_text):
 
 
 def managed_allowed():
-    return os.environ.get('BUDDY_ALLOW_MANAGED', '').strip() == '1'
+    value = os.environ.get('TIKS_ALLOW_MANAGED')
+    if value is None:
+        value = os.environ.get('BUDDY_ALLOW_MANAGED', '')
+    return value.strip() == '1'
 
 
 def result(code, stdout='', stderr=''):
@@ -165,7 +169,7 @@ def run_task(vmid, encoded, progress):
     tags = container_tags(config_text) if not code else set()
     if 'client-lxc' not in tags and not (MANAGED_TAG in tags and managed_allowed()):
         if MANAGED_TAG in tags:
-            return result(1, stderr='Container is tagged portal-managed, but this node does not allow it (BUDDY_ALLOW_MANAGED=1 missing)')
+            return result(1, stderr='Container is tagged portal-managed, but this node does not allow it (TIKS_ALLOW_MANAGED=1 missing)')
         return result(1, stderr='Container is not eligible for portal tasks (tag client-lxc or portal-managed required)')
     if not is_running(vmid):
         return result(1, stderr='Container is not running')
@@ -427,7 +431,7 @@ def _fs(vmid, request, source, sink, timeout):
     tags = container_tags(config_text) if not code else set()
     if 'client-lxc' not in tags and not (MANAGED_TAG in tags and managed_allowed()):
         if MANAGED_TAG in tags:
-            return result(1, stderr='Container is tagged portal-managed, but this node does not allow it (BUDDY_ALLOW_MANAGED=1 missing)')
+            return result(1, stderr='Container is tagged portal-managed, but this node does not allow it (TIKS_ALLOW_MANAGED=1 missing)')
         return result(1, stderr='Container is not an eligible self-service LXC')
     if not is_running(vmid):
         return result(1, stderr='Container is not running')
@@ -519,7 +523,7 @@ def _main(original=None, progress=None):
         return run_task(task_match.group(1), task_match.group(2), progress)
     match = re.fullmatch(r'run ([1-9][0-9]{0,8}) ([A-Za-z0-9+/=]{1,12000})', original)
     if not match:
-        return result(1, stderr='Invalid Buddy request')
+        return result(1, stderr='Invalid Tiks request')
     vmid = match.group(1)
     try:
         command = base64.b64decode(match.group(2), validate=True).decode('utf-8')
@@ -545,7 +549,7 @@ def stream_command(vmid, command, progress, max_seconds, idle_timeout, timeout_m
     # command only runs when `sh -n` accepted it.
     wrapper = ('err=$(/bin/sh -n -c "$1" 2>&1) || {{ printf "%s%s" "{marker}" "$err" >&2; exit {code}; }}; '
                'exec /bin/sh -lc "$1"').format(marker=SYNTAX_MARKER, code=SYNTAX_EXIT)
-    process = subprocess.Popen([PCT, 'exec', vmid, '--', '/bin/sh', '-c', wrapper, 'portal-buddy', command],
+    process = subprocess.Popen([PCT, 'exec', vmid, '--', '/bin/sh', '-c', wrapper, 'portal-tiks', command],
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
     selector = selectors.DefaultSelector()
     selector.register(process.stdout, selectors.EVENT_READ, 'stdout')
@@ -603,4 +607,4 @@ if __name__ == '__main__':
     try:
         main()
     except Exception:
-        result(1, stderr='Buddy node helper failed')
+        result(1, stderr='Tiks node helper failed')

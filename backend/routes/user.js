@@ -253,7 +253,7 @@ async function markRootLogins(rows) {
 function tikReachable(clusterId, node) {
   if (process.env.HIDE_TIK_FEATURES === '0') return true;
   // eslint-disable-next-line global-require
-  return !!node && require('../services/buddyConnectorService').reachable(clusterId, node);
+  return !!node && require('../services/tiksConnectorService').reachable(clusterId, node);
 }
 
 function decorateResourceForUser(resource, row, userId, caps = {}, publishingConfig = {}, portalMode = "shared") {

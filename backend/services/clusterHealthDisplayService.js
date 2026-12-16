@@ -2,7 +2,7 @@ const { get, run, all } = require('../config/database');
 const { decrypt } = require('./cryptoService');
 const { getClusterDashboardStats } = require('./proxmoxService');
 const { getPangolinConfig, testPangolinConnection } = require('./pangolinService');
-const buddyConnector = require('./buddyConnectorService');
+const tiksConnector = require('./tiksConnectorService');
 const { getHermesConfig, testHermesConnection } = require('./hermesService');
 
 const SETTING_KEY = 'cluster_health_display_v1';
@@ -302,7 +302,7 @@ async function getClusterHealthDisplayData(preloadedConfig = null) {
       // for the cluster. This keeps the widget accurate even when node discovery is
       // temporarily incomplete or registration casing differs from Proxmox output.
       const expectedNodes = (base.nodes || []).map((node) => node.node).filter(Boolean);
-      connectors = await buddyConnector.statusAll(clusterId, expectedNodes).catch(() => ({ total: expectedNodes.length, connected: 0, registered: 0, nodes: [] }));
+      connectors = await tiksConnector.statusAll(clusterId, expectedNodes).catch(() => ({ total: expectedNodes.length, connected: 0, registered: 0, nodes: [] }));
     }
 
     return {

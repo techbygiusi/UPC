@@ -5,56 +5,56 @@ import PortalSelect from './PortalSelect';
 import { adminApi, getErrorMessage } from '../services/api';
 
 // 1.4.130: shared with the Clusters desktop app (Agents tab).
-export function buddyNodeSteps({ clusterId, node, token, latestHelperSha256 = '', latestConnectorSha256 = '' }) {
-  const helperHash = /^[a-f0-9]{64}$/i.test(latestHelperSha256) ? latestHelperSha256.toLowerCase() : '42539b0554e1478b9e625861990bea422b8a3e9a9db0a4079e0181af2e3f4a3e';
-  const connectorHash = /^[a-f0-9]{64}$/i.test(latestConnectorSha256) ? latestConnectorSha256.toLowerCase() : '9f27ac47db663ece2430dc9b25a2366511f687cd90d34dfb8befdbecb617f841';
+export function tiksNodeSteps({ clusterId, node, token, latestHelperSha256 = '', latestConnectorSha256 = '' }) {
+  const helperHash = /^[a-f0-9]{64}$/i.test(latestHelperSha256) ? latestHelperSha256.toLowerCase() : '8867710201947df370daba31a6bbf0a85d81341078dae0fc6ae5566f66cd543c';
+  const connectorHash = /^[a-f0-9]{64}$/i.test(latestConnectorSha256) ? latestConnectorSha256.toLowerCase() : 'df7484c0267c6a8e4ec49b660fbc46be85414f140b5f69db7524504af62b85c7';
   return [
     {
       title: 'Download the two scripts',
       description: 'Run this on the Proxmox host, not in a container. It downloads the public scripts over HTTPS and checks both files against their release SHA-256 hashes. No key is included in these files.',
-      command: `hostname -s\ncurl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/buddy-pct-exec.py ${window.location.origin}/api/buddy-connector/download/buddy-pct-exec.py\ncurl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/buddy-node-connector.py ${window.location.origin}/api/buddy-connector/download/buddy-node-connector.py\necho '${helperHash}  /root/buddy-pct-exec.py' | sha256sum -c -\necho '${connectorHash}  /root/buddy-node-connector.py' | sha256sum -c -`,
+      command: `hostname -s\ncurl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/tiks-pct-exec.py ${window.location.origin}/api/tiks-connector/download/tiks-pct-exec.py\ncurl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/tiks-node-connector.py ${window.location.origin}/api/tiks-connector/download/tiks-node-connector.py\necho '${helperHash}  /root/tiks-pct-exec.py' | sha256sum -c -\necho '${connectorHash}  /root/tiks-node-connector.py' | sha256sum -c -`,
       note: `The hostname returned by the first command must be ${node}; both checksum lines must show OK. The node needs outbound HTTPS to this Portal.`
     },
     {
       title: 'Install on the Proxmox host',
       description: 'Install the downloaded files on the Proxmox host after the checksums show OK.',
-      command: `echo '${helperHash}  /root/buddy-pct-exec.py' | sha256sum -c - &&\necho '${connectorHash}  /root/buddy-node-connector.py' | sha256sum -c - &&\ninstall -o root -g root -m 0755 /root/buddy-pct-exec.py /usr/local/sbin/portal-buddy-exec &&\ninstall -o root -g root -m 0755 /root/buddy-node-connector.py /usr/local/sbin/portal-buddy-connector`
+      command: `echo '${helperHash}  /root/tiks-pct-exec.py' | sha256sum -c - &&\necho '${connectorHash}  /root/tiks-node-connector.py' | sha256sum -c - &&\ninstall -o root -g root -m 0755 /root/tiks-pct-exec.py /usr/local/sbin/portal-tiks-exec &&\ninstall -o root -g root -m 0755 /root/tiks-node-connector.py /usr/local/sbin/portal-tiks-connector`
     },
     {
       title: 'Save this node’s key',
       description: token ? 'The copied command includes the newly issued key for this node and writes it to a root-only file. Keep this command private; the key is never part of the public downloads.' : 'Create a node key above first. An existing key cannot be recovered from the Portal; rotate it only if you no longer have it and the node is not already connected.',
-      command: token ? `set +o history\ninstall -o root -g root -m 0600 /dev/null /etc/portal-buddy-connector.env\ncat > /etc/portal-buddy-connector.env <<'BUDDY_NODE_CONFIG'\nPORTAL_URL=${window.location.origin}\nBUDDY_CLUSTER_ID=${clusterId}\nBUDDY_NODE_NAME=${node}\nBUDDY_CONNECTOR_TOKEN=${token}\nBUDDY_NODE_CONFIG\nset -o history` : ''
+      command: token ? `set +o history\ninstall -o root -g root -m 0600 /dev/null /etc/portal-tiks-connector.env\ncat > /etc/portal-tiks-connector.env <<'TIKS_NODE_CONFIG'\nPORTAL_URL=${window.location.origin}\nTIKS_CLUSTER_ID=${clusterId}\nTIKS_NODE_NAME=${node}\nTIKS_CONNECTOR_TOKEN=${token}\nTIKS_NODE_CONFIG\nset -o history` : ''
     },
     {
       title: 'Create the systemd service',
       description: 'Create the systemd service directly with this command.',
-      command: "cat > /etc/systemd/system/portal-buddy-connector.service <<'BUDDY_NODE_SERVICE'\n[Unit]\nDescription=Tiks\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nType=simple\nUser=root\nEnvironmentFile=/etc/portal-buddy-connector.env\nExecStart=/usr/local/sbin/portal-buddy-connector\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=multi-user.target\nBUDDY_NODE_SERVICE"
+      command: "cat > /etc/systemd/system/portal-tiks-connector.service <<'TIKS_NODE_SERVICE'\n[Unit]\nDescription=Tiks\nAfter=network-online.target\nWants=network-online.target\n\n[Service]\nType=simple\nUser=root\nEnvironmentFile=/etc/portal-tiks-connector.env\nExecStart=/usr/local/sbin/portal-tiks-connector\nRestart=always\nRestartSec=10\n\n[Install]\nWantedBy=multi-user.target\nTIKS_NODE_SERVICE"
     },
     {
       title: 'Start and verify',
       description: 'After starting, this node should show Connected above. If it does not, use the log command below. Repeat with a separate key on every node that may host Self-service containers.',
-      command: 'systemctl daemon-reload\nsystemctl enable --now portal-buddy-connector\nsystemctl status portal-buddy-connector --no-pager',
-      template: 'journalctl -u portal-buddy-connector -n 50 --no-pager'
+      command: 'systemctl daemon-reload\nsystemctl enable --now portal-tiks-connector\nsystemctl status portal-tiks-connector --no-pager',
+      template: 'journalctl -u portal-tiks-connector -n 50 --no-pager'
     }
   ];
 }
 
-function BuddyNodeTutorial({ clusterId, node, token, latestHelperSha256 = '', latestConnectorSha256 = '' }) {
+function TiksNodeTutorial({ clusterId, node, token, latestHelperSha256 = '', latestConnectorSha256 = '' }) {
   const [step, setStep] = useState(0);
   const [copied, setCopied] = useState('');
-  const steps = buddyNodeSteps({ clusterId, node, token, latestHelperSha256, latestConnectorSha256 });
+  const steps = tiksNodeSteps({ clusterId, node, token, latestHelperSha256, latestConnectorSha256 });
   const copy = async (value) => {
     try { await navigator.clipboard.writeText(value); setCopied('Copied'); }
     catch { setCopied('Copy failed; select and copy the text manually.'); }
   };
   const current = steps[step];
-  return <section className="buddy-tutorial span-full" aria-label="Tik installation tutorial">
+  return <section className="tiks-tutorial span-full" aria-label="Tik installation tutorial">
     <header><div><strong>Installation on {node}</strong><p>Step {step + 1} of {steps.length} · One Tik per Proxmox node</p></div>
       <nav aria-label="Installation steps">{steps.map((item, index) => <button key={item.title} type="button" className={index === step ? 'active' : ''} aria-current={index === step ? 'step' : undefined} aria-label={`Step ${index + 1}: ${item.title}`} onClick={() => { setStep(index); setCopied(''); }}>{index + 1}</button>)}</nav>
     </header>
     <h3>{current.title}</h3><p>{current.description}</p>
-    {current.command ? <div className="buddy-tutorial-code"><pre>{current.command}</pre><button className="btn-secondary" type="button" onClick={() => copy(current.command)}>Copy commands</button></div> : null}
-    {current.template ? <div className="buddy-tutorial-code"><pre>{current.template}</pre><button className="btn-secondary" type="button" onClick={() => copy(current.template)}>Copy {step === 4 ? 'log command' : 'template'}</button></div> : null}
+    {current.command ? <div className="tiks-tutorial-code"><pre>{current.command}</pre><button className="btn-secondary" type="button" onClick={() => copy(current.command)}>Copy commands</button></div> : null}
+    {current.template ? <div className="tiks-tutorial-code"><pre>{current.template}</pre><button className="btn-secondary" type="button" onClick={() => copy(current.template)}>Copy {step === 4 ? 'log command' : 'template'}</button></div> : null}
     {current.note ? <p>{current.note}</p> : null}
     {copied ? <p role="status">{copied}</p> : null}
     <footer><button className="btn-secondary" type="button" disabled={!step} onClick={() => { setStep(value => value - 1); setCopied(''); }}>Back</button>{step < steps.length - 1 ? <button className="btn-primary" type="button" onClick={() => { setStep(value => value + 1); setCopied(''); }}>Next step</button> : null}</footer>
@@ -69,14 +69,14 @@ export function displayVersion(value, fallback = 'unknown') {
   return text.replace(/^v(?=\d)/i, '');
 }
 
-function BuddyConnectorUpdateBox({ clusterId }) {
+function TiksConnectorUpdateBox({ clusterId }) {
   const [data, setData] = useState(null);
   const [busyNode, setBusyNode] = useState('');
   const [message, setMessage] = useState('');
 
   const load = async () => {
     try {
-      const response = await adminApi.getBuddyConnectorStatuses(clusterId);
+      const response = await adminApi.getTiksConnectorStatuses(clusterId);
       setData(response.data || null);
     } catch (_) {
       setData(null);
@@ -87,7 +87,7 @@ function BuddyConnectorUpdateBox({ clusterId }) {
     let alive = true;
     const refresh = async () => {
       try {
-        const response = await adminApi.getBuddyConnectorStatuses(clusterId);
+        const response = await adminApi.getTiksConnectorStatuses(clusterId);
         if (alive) setData(response.data || null);
       } catch (_) { if (alive) setData(null); }
     };
@@ -100,19 +100,22 @@ function BuddyConnectorUpdateBox({ clusterId }) {
     const helperHash = String(data?.latest?.helperSha256 || '').toLowerCase();
     const connectorHash = String(data?.latest?.connectorSha256 || '').toLowerCase();
     if (!/^[a-f0-9]{64}$/.test(helperHash) || !/^[a-f0-9]{64}$/.test(connectorHash)) return '';
-    return `curl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/buddy-pct-exec.py ${window.location.origin}/api/buddy-connector/download/buddy-pct-exec.py && \
+    // 1.5.106: nodes installed before keep the buddy file and service names; the command finds them.
+    return `n=tiks; [ -e /usr/local/sbin/portal-tiks-connector ] || n=buddy
 `
-      + `curl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/buddy-node-connector.py ${window.location.origin}/api/buddy-connector/download/buddy-node-connector.py && \
+      + `curl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/tiks-pct-exec.py ${window.location.origin}/api/tiks-connector/download/tiks-pct-exec.py && \
 `
-      + `echo '${helperHash}  /root/buddy-pct-exec.py' | sha256sum -c - && \
+      + `curl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/tiks-node-connector.py ${window.location.origin}/api/tiks-connector/download/tiks-node-connector.py && \
 `
-      + `echo '${connectorHash}  /root/buddy-node-connector.py' | sha256sum -c - && \
+      + `echo '${helperHash}  /root/tiks-pct-exec.py' | sha256sum -c - && \
 `
-      + `install -o root -g root -m 0755 /root/buddy-pct-exec.py /usr/local/sbin/portal-buddy-exec && \
+      + `echo '${connectorHash}  /root/tiks-node-connector.py' | sha256sum -c - && \
 `
-      + `install -o root -g root -m 0755 /root/buddy-node-connector.py /usr/local/sbin/portal-buddy-connector && \
+      + `install -o root -g root -m 0755 /root/tiks-pct-exec.py /usr/local/sbin/portal-$n-exec && \
 `
-      + `systemctl restart portal-buddy-connector && sleep 3 && systemctl status portal-buddy-connector --no-pager`;
+      + `install -o root -g root -m 0755 /root/tiks-node-connector.py /usr/local/sbin/portal-$n-connector && \
+`
+      + `systemctl restart portal-$n-connector && sleep 3 && systemctl status portal-$n-connector --no-pager`;
   };
 
   const copyBootstrap = async (node) => {
@@ -133,7 +136,7 @@ function BuddyConnectorUpdateBox({ clusterId }) {
     setBusyNode('*');
     setMessage('');
     try {
-      for (const item of targets) await adminApi.updateBuddyConnector(clusterId, item.node);
+      for (const item of targets) await adminApi.updateTiksConnector(clusterId, item.node);
       setMessage(`Queued updates for ${targets.length} Tik${targets.length === 1 ? '' : 's'}.`);
       await load();
     } catch (err) { setMessage(getErrorMessage(err, 'Could not queue all Tik updates.')); }
@@ -145,7 +148,7 @@ function BuddyConnectorUpdateBox({ clusterId }) {
     setBusyNode(node);
     setMessage('');
     try {
-      await adminApi.updateBuddyConnector(clusterId, node);
+      await adminApi.updateTiksConnector(clusterId, node);
       setMessage(`Update queued for ${node}.`);
       await load();
     } catch (err) { setMessage(getErrorMessage(err, `Could not update ${node}.`)); }
@@ -155,48 +158,48 @@ function BuddyConnectorUpdateBox({ clusterId }) {
   const rows = data?.nodes || [];
   const latestVersion = displayVersion(data?.latest?.connectorVersion, '—');
   const updateableCount = rows.filter(item => item.connected && item.selfUpdateSupported && (item.connectorVersion !== item.latestConnectorVersion || item.helperVersion !== item.latestHelperVersion)).length;
-  return <section className="buddy-update-box span-full" aria-label="Tik updates">
-    <div className="buddy-update-head">
+  return <section className="tiks-update-box span-full" aria-label="Tik updates">
+    <div className="tiks-update-head">
       <div><strong>Tik updates</strong><p>Track the version on every registered Proxmox node and update the Tiks over their existing outbound connection.</p></div>
-      <div className="buddy-update-actions"><span className="buddy-version-pill">Latest {latestVersion}</span><button type="button" className="btn-secondary" disabled={!updateableCount || busyNode === '*'} onClick={updateAll}>{busyNode === '*' ? 'Queueing…' : `Update all${updateableCount ? ` (${updateableCount})` : ''}`}</button></div>
+      <div className="tiks-update-actions"><span className="tiks-version-pill">Latest {latestVersion}</span><button type="button" className="btn-secondary" disabled={!updateableCount || busyNode === '*'} onClick={updateAll}>{busyNode === '*' ? 'Queueing…' : `Update all${updateableCount ? ` (${updateableCount})` : ''}`}</button></div>
     </div>
-    {!rows.length ? <p className="buddy-update-empty">No registered Tiks found yet.</p> : <div className="buddy-update-list">
+    {!rows.length ? <p className="tiks-update-empty">No registered Tiks found yet.</p> : <div className="tiks-update-list">
       {rows.map(item => {
         const current = displayVersion(item.connectorVersion);
         const helper = displayVersion(item.helperVersion);
         const upToDate = current === item.latestConnectorVersion && helper === item.latestHelperVersion;
         const state = item.update?.status;
-        return <div className="buddy-update-row" key={item.node}>
-          <div className={`buddy-update-dot ${item.connected ? 'online' : 'offline'}`} aria-hidden="true" />
-          <div className="buddy-update-node"><strong>{item.node}</strong><span>{item.connected ? 'Connected' : 'Offline'}</span>{item.connected && item.tasksSupported ? <span className={`buddy-managed-flag ${item.allowManaged ? 'on' : ''}`}>{item.allowManaged ? 'Tasks in portal-managed containers' : 'Tasks only in self-service containers'}</span> : null}</div>
-          <div className="buddy-update-version"><span>Tik</span><strong>{current}</strong></div>
-          <div className="buddy-update-version"><span>Helper</span><strong>{helper}</strong></div>
-          <div className={`buddy-update-state ${upToDate ? 'ok' : 'warn'}`}><strong>{state === 'queued' || state === 'claimed' ? 'Updating…' : state === 'failed' ? 'Update failed' : upToDate ? 'Up to date' : item.selfUpdateSupported ? 'Update available' : 'Manual bootstrap required'}</strong>{item.update?.message ? <span>{item.update.message}</span> : !item.selfUpdateSupported && !upToDate ? <span>Upgrade once to 1.0.4; future Tik updates can then run from the Portal.</span> : null}</div>
-          <div className="buddy-update-buttons">
+        return <div className="tiks-update-row" key={item.node}>
+          <div className={`tiks-update-dot ${item.connected ? 'online' : 'offline'}`} aria-hidden="true" />
+          <div className="tiks-update-node"><strong>{item.node}</strong><span>{item.connected ? 'Connected' : 'Offline'}</span>{item.connected && item.tasksSupported ? <span className={`tiks-managed-flag ${item.allowManaged ? 'on' : ''}`}>{item.allowManaged ? 'Tasks in portal-managed containers' : 'Tasks only in self-service containers'}</span> : null}</div>
+          <div className="tiks-update-version"><span>Tik</span><strong>{current}</strong></div>
+          <div className="tiks-update-version"><span>Helper</span><strong>{helper}</strong></div>
+          <div className={`tiks-update-state ${upToDate ? 'ok' : 'warn'}`}><strong>{state === 'queued' || state === 'claimed' ? 'Updating…' : state === 'failed' ? 'Update failed' : upToDate ? 'Up to date' : item.selfUpdateSupported ? 'Update available' : 'Manual bootstrap required'}</strong>{item.update?.message ? <span>{item.update.message}</span> : !item.selfUpdateSupported && !upToDate ? <span>Upgrade once to 1.0.4; future Tik updates can then run from the Portal.</span> : null}</div>
+          <div className="tiks-update-buttons">
             {item.selfUpdateSupported ? <button type="button" className="btn-secondary" disabled={!item.connected || upToDate || busyNode === item.node || state === 'queued' || state === 'claimed'} onClick={() => updateNode(item.node)}>{busyNode === item.node || state === 'queued' || state === 'claimed' ? 'Updating…' : 'Update'}</button> : null}
             {!upToDate && (!item.selfUpdateSupported || state === 'failed') ? <button type="button" className="btn-secondary" onClick={() => copyBootstrap(item.node)} title="Copy the manual update command for this node">{item.selfUpdateSupported ? 'Copy manual update' : 'Copy bootstrap'}</button> : null}
           </div>
         </div>;
       })}
     </div>}
-    {message ? <p role="status" className="buddy-update-message">{message}</p> : null}
-    <BuddyManagedTasks onMessage={setMessage} />
+    {message ? <p role="status" className="tiks-update-message">{message}</p> : null}
+    <TiksManagedTasks onMessage={setMessage} />
   </section>;
 }
 
 // 1.4.66 / agent 1.3.0: scheduled tasks in admin-assigned containers. The node
 // opts in itself; a tag alone is not enough because the Portal's API token can set tags.
-export const MANAGED_ENABLE_COMMAND = "grep -q '^BUDDY_ALLOW_MANAGED=' /etc/portal-buddy-connector.env \\\n  && sed -i 's/^BUDDY_ALLOW_MANAGED=.*/BUDDY_ALLOW_MANAGED=1/' /etc/portal-buddy-connector.env \\\n  || echo 'BUDDY_ALLOW_MANAGED=1' >> /etc/portal-buddy-connector.env\nsystemctl restart portal-buddy-connector";
+export const MANAGED_ENABLE_COMMAND = "f=/etc/portal-tiks-connector.env; s=portal-tiks-connector; p=TIKS\n[ -f $f ] || { f=/etc/portal-buddy-connector.env; s=portal-buddy-connector; p=BUDDY; }\ngrep -q \"^${p}_ALLOW_MANAGED=\" $f \\\n  && sed -i \"s/^${p}_ALLOW_MANAGED=.*/${p}_ALLOW_MANAGED=1/\" $f \\\n  || echo \"${p}_ALLOW_MANAGED=1\" >> $f\nsystemctl restart $s";
 export const MANAGED_TAG_COMMAND = "VMID=105\nt=$(pct config $VMID | sed -n 's/^tags: //p')\npct set $VMID --tags \"${t:+$t;}portal-managed\"";
 
-function BuddyManagedTasks({ onMessage }) {
+function TiksManagedTasks({ onMessage }) {
   const [open, setOpen] = useState(false);
   const copy = async (value, label) => {
     try { await navigator.clipboard.writeText(value); onMessage(`${label} copied.`); }
     catch (_) { onMessage('Could not copy. Select the command and copy it manually.'); }
   };
-  return <div className="buddy-managed">
-    <div className="buddy-managed-head">
+  return <div className="tiks-managed">
+    <div className="tiks-managed-head">
       <div>
         <strong>Tasks in admin-assigned containers</strong>
         <p>Containers the Portal cannot reach run their scheduled tasks through the Tik on their node (Tik 1.3.0 or newer). Self-service containers work right away. Admin-assigned containers need the tag portal-managed and the node must allow it once. That switch lives on the node because the Portal can change tags itself.</p>
@@ -204,19 +207,19 @@ function BuddyManagedTasks({ onMessage }) {
       <button type="button" className="btn-secondary" onClick={() => setOpen((value) => !value)}>{open ? 'Hide setup guide' : 'Setup guide'}</button>
     </div>
     {open ? <>
-    <div className="buddy-managed-step">
+    <div className="tiks-managed-step">
       <span>1. Allow it on the node (as root on the Proxmox host)</span>
-      <div className="buddy-tutorial-code"><pre>{MANAGED_ENABLE_COMMAND}</pre><button type="button" className="btn-secondary" onClick={() => copy(MANAGED_ENABLE_COMMAND, 'Node command')}>Copy</button></div>
+      <div className="tiks-tutorial-code"><pre>{MANAGED_ENABLE_COMMAND}</pre><button type="button" className="btn-secondary" onClick={() => copy(MANAGED_ENABLE_COMMAND, 'Node command')}>Copy</button></div>
     </div>
-    <div className="buddy-managed-step">
+    <div className="tiks-managed-step">
       <span>2. Tag the container (change VMID, or add the tag in the Proxmox UI)</span>
-      <div className="buddy-tutorial-code"><pre>{MANAGED_TAG_COMMAND}</pre><button type="button" className="btn-secondary" onClick={() => copy(MANAGED_TAG_COMMAND, 'Tag command')}>Copy</button></div>
+      <div className="tiks-tutorial-code"><pre>{MANAGED_TAG_COMMAND}</pre><button type="button" className="btn-secondary" onClick={() => copy(MANAGED_TAG_COMMAND, 'Tag command')}>Copy</button></div>
     </div>
     </> : null}
   </div>;
 }
 
-export default function BuddyConnectorSettings({ clusterId, nodes = [] }) {
+export default function TiksConnectorSettings({ clusterId, nodes = [] }) {
   const [node, setNode] = useState('');
   const [refreshedNodes, setRefreshedNodes] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -240,7 +243,7 @@ export default function BuddyConnectorSettings({ clusterId, nodes = [] }) {
     if (!selectedNode) return;
     let valid = true;
     setChecking(true);
-    const refresh = () => adminApi.getBuddyConnectorStatus(clusterId, selectedNode)
+    const refresh = () => adminApi.getTiksConnectorStatus(clusterId, selectedNode)
       .then(response => { if (valid) { setStatus({ ...response.data, _node: selectedNode }); setError(''); } })
       .catch(() => { if (valid) { setStatus(null); setError('Could not check this node.'); } })
       .finally(() => { if (valid) setChecking(false); });
@@ -266,7 +269,7 @@ export default function BuddyConnectorSettings({ clusterId, nodes = [] }) {
     setBusy(true);
     setError('');
     try {
-      const response = await adminApi.issueBuddyConnectorKey(clusterId, selectedNode);
+      const response = await adminApi.issueTiksConnectorKey(clusterId, selectedNode);
       setToken({ node: selectedNode, value: response.data.token });
       setGuide(true);
       setStatus({ registered: true, connected: false, _node: selectedNode });
@@ -287,11 +290,11 @@ export default function BuddyConnectorSettings({ clusterId, nodes = [] }) {
         {!nodeNames.length ? <option value="">No nodes available</option> : null}
         {nodeNames.map(name => <option value={name} key={name}>{name}</option>)}
       </PortalSelect></label>
-      <button type="button" className="btn-secondary buddy-refresh-nodes" onClick={refreshNodes} disabled={refreshing}>{refreshing ? 'Loading…' : 'Refresh nodes'}</button>
+      <button type="button" className="btn-secondary tiks-refresh-nodes" onClick={refreshNodes} disabled={refreshing}>{refreshing ? 'Loading…' : 'Refresh nodes'}</button>
       {nodeError ? <p role="alert" className="span-full">{nodeError}</p> : null}
       {!selectedNode ? <p className="span-full">Check the Proxmox cluster connection, then refresh the node list.</p> : null}
       {selectedNode ? <div className="cluster-api-test-row span-full"><div><strong>{checking ? 'Checking…' : selectedStatus?.connected ? 'Connected' : selectedStatus?.registered ? 'Key created; waiting for the Tik' : selectedStatus ? 'Not configured' : 'Status unavailable'}</strong><span>Each Proxmox node has its own key. Install the Tik on {selectedNode}.</span></div>
-        <div className="buddy-node-actions">
+        <div className="tiks-node-actions">
           <button type="button" className="btn-secondary" onClick={() => setGuide(!guideOpen)}>{guideOpen ? 'Hide setup guide' : 'Setup guide'}</button>
           <button type="button" className="btn-secondary" onClick={issue} disabled={busy || checking || !selectedStatus}>{busy ? 'Generating…' : selectedStatus?.registered ? 'Rotate node key' : 'Create node key'}</button>
         </div>
@@ -299,8 +302,8 @@ export default function BuddyConnectorSettings({ clusterId, nodes = [] }) {
       : null}
       {visibleToken ? <label className="span-full"><span>Key for {selectedNode} — copy now; shown only once</span><input readOnly value={visibleToken} onFocus={event => event.target.select()} autoComplete="off" /></label> : null}
       {error ? <p role="alert" className="span-full">{error}</p> : null}
-      {selectedNode && guideOpen ? <BuddyNodeTutorial key={selectedNode} clusterId={clusterId} node={selectedNode} token={visibleToken} latestHelperSha256={selectedStatus?.latestHelperSha256} latestConnectorSha256={selectedStatus?.latestConnectorSha256} /> : null}
-      <BuddyConnectorUpdateBox clusterId={clusterId} />
+      {selectedNode && guideOpen ? <TiksNodeTutorial key={selectedNode} clusterId={clusterId} node={selectedNode} token={visibleToken} latestHelperSha256={selectedStatus?.latestHelperSha256} latestConnectorSha256={selectedStatus?.latestConnectorSha256} /> : null}
+      <TiksConnectorUpdateBox clusterId={clusterId} />
     </div>
   </SectionCard>;
 }

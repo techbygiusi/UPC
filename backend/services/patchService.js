@@ -9,7 +9,7 @@
 const { run, get, all } = require('../config/database');
 const { decrypt } = require('./cryptoService');
 const proxmox = require('./proxmoxService');
-const nodeAgent = require('./buddyConnectorService');
+const nodeAgent = require('./tiksConnectorService');
 const vuln = require('./vulnService');
 
 const NODE_PATCH_MIN_AGENT = '1.5.0';

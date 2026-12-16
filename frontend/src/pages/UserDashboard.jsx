@@ -1443,7 +1443,7 @@ export default function UserDashboard() {
     } else if (tab === 'apps' && appStoreEnabled) {
       return <UserAppStore key="apps-mine" view="mine" language={language} resources={resources} onOpenService={openServiceDetails} onOpenPublicAccess={openPublicAccess} onChanged={refreshResources} onOpenStore={appStoreCatalog ? () => selectTab('appstore') : null} customAppsEnabled={customAppsEnabled} openDeploymentOnLoad={startedInstall} onDeploymentOpened={clearStartedInstall} />;
     } else if (tab === 'appstore' && appStoreEnabled) {
-      return <UserAppStore key="apps-store" view="store" language={language} resources={resources} onRequestApp={bugEnabled ? () => setBugOpen('app') : null} onOpenService={openServiceDetails} onOpenPublicAccess={openPublicAccess} onChanged={refreshResources} onOpenApps={() => selectTab('apps')} onInstallStarted={(deployment) => { setStartedInstall(deployment); selectTab('apps'); }} />;
+      return <UserAppStore key="apps-store" view="store" language={language} resources={resources} onRequestApp={bugEnabled && user?.portalMode !== 'personal' ? () => setBugOpen('app') : null} onOpenService={openServiceDetails} onOpenPublicAccess={openPublicAccess} onChanged={refreshResources} onOpenApps={() => selectTab('apps')} onInstallStarted={(deployment) => { setStartedInstall(deployment); selectTab('apps'); }} />;
     } else {
       return (
         <SettingsPage className="user-settings-v8">

@@ -23,7 +23,8 @@ export default function AccountMenu({ user, language = 'en', onOpenSettings, onL
   const containerRef = useRef(null);
   const text = TEXT[language] || TEXT.en;
   const adminTab = isAdminContext();
-  const roleLabel = adminTab ? text.adminMode : (user?.role === 'admin' ? text.administrator : text.user);
+  // 1.5.106: "Only for me" has one role, so the user view shows only the name
+  const roleLabel = adminTab ? text.adminMode : (user?.portalMode === 'personal' ? '' : (user?.role === 'admin' ? text.administrator : text.user));
   const [adminError, setAdminError] = useState('');
   const [adminBusy, setAdminBusy] = useState(false);
 
@@ -83,7 +84,7 @@ export default function AccountMenu({ user, language = 'en', onOpenSettings, onL
         <Avatar src={user?.avatarUrl} name={user?.name} email={user?.email} size={38} />
         <span className="account-menu-identity">
           <strong>{displayName}</strong>
-          <small>{roleLabel}</small>
+          {roleLabel ? <small>{roleLabel}</small> : null}
         </span>
         <ChevronDownIcon size={16} className="account-menu-caret" />
       </button>

@@ -9,8 +9,8 @@ const pending = new Map();
 const online = new Map();
 const connectorInfo = new Map();
 const connectorUpdates = new Map();
-const LATEST_CONNECTOR_VERSION = '1.5.0'; // 1.5.96: node_patch (updates of the node itself)
-const LATEST_HELPER_VERSION = '1.4.0';
+const LATEST_CONNECTOR_VERSION = '1.6.0'; // 1.5.106: renamed to Tiks (tiks names, buddy names still work)
+const LATEST_HELPER_VERSION = '1.6.0';
 // 1.3.0: scheduled tasks in containers (action lxc_task).
 const TASK_MIN_VERSION = '1.3.0';
 const MAX_TASK_SCRIPT = 60000;
@@ -34,8 +34,8 @@ function scriptMeta() {
   return {
     connectorVersion: LATEST_CONNECTOR_VERSION,
     helperVersion: LATEST_HELPER_VERSION,
-    connectorSha256: hash('buddy-node-connector.py'),
-    helperSha256: hash('buddy-pct-exec.py')
+    connectorSha256: hash('tiks-node-connector.py'),
+    helperSha256: hash('tiks-pct-exec.py')
   };
 }
 
@@ -129,6 +129,7 @@ const NODE_NAME = /^[a-z0-9][a-z0-9._-]{0,62}$/i;
 function key(clusterId, node) {
   const id = Number(clusterId);
   if (!Number.isSafeInteger(id) || id < 1 || !NODE_NAME.test(String(node || ''))) throw new Error('Invalid Tik identity');
+  // The settings keep the buddy_connector_ prefix: node keys stored before 1.5.106 stay valid.
   return `buddy_connector_${id}_${node}`;
 }
 
@@ -618,7 +619,7 @@ function reachable(clusterId, node) {
   try { if (isAlive(key(clusterId, node))) return true; } catch (_) { return false; }
   try {
     // eslint-disable-next-line global-require
-    return !!require('./buddyNodeService').nodeAccess(clusterId, node);
+    return !!require('./tiksNodeService').nodeAccess(clusterId, node);
   } catch (_) {
     return false;
   }

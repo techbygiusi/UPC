@@ -73,6 +73,10 @@ services:
       BACKUP_CENTER: ${BACKUP_CENTER:-1}
       # 1.5.102 PBS_TLS_VERIFY=1: the Proxmox Backup Server needs a trusted certificate (otherwise the pinned fingerprint or no check, like the cluster connections).
       PBS_TLS_VERIFY: ${PBS_TLS_VERIFY:-0}
+      # 1.5.105 APP_STORE_SOURCES=0: no App Store Servers (no sync, section hidden). Apps already loaded stay in the catalog.
+      APP_STORE_SOURCES: ${APP_STORE_SOURCES:-1}
+      # 1.5.105 hours between two automatic loads from the App Store Servers (1 to 168).
+      APP_STORE_SOURCES_SYNC_HOURS: ${APP_STORE_SOURCES_SYNC_HOURS:-6}
       # 1.5.97 CLUSTER_HEALTH=0: no cluster health on the overview of "Only for me" (the tiles of 1.5.96 come back).
       CLUSTER_HEALTH: ${CLUSTER_HEALTH:-1}
       # FILE_MANAGER_SERVERS=0: no file manager for containers and VMs (only App Store installations, as before 1.5.4).

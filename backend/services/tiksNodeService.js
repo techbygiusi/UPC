@@ -3,9 +3,11 @@ const crypto = require('crypto');
 const { Client } = require('ssh2');
 
 // Independent of the Proxmox API token and the browser's LXC termproxy session.
-// The remote key is restricted to scripts/buddy-pct-exec.py on each PVE node.
+// The remote key is restricted to scripts/tiks-pct-exec.py on each PVE node.
 function nodeAccess(clusterId, node) {
-  const path = process.env.BUDDY_NODE_ACCESS_CONFIG || './data/buddy-node-access.json';
+  // 1.5.106: TIKS_NODE_ACCESS_CONFIG and data/tiks-node-access.json; the buddy names still work
+  const path = process.env.TIKS_NODE_ACCESS_CONFIG || process.env.BUDDY_NODE_ACCESS_CONFIG
+    || (fs.existsSync('./data/tiks-node-access.json') ? './data/tiks-node-access.json' : './data/buddy-node-access.json');
   if (!fs.existsSync(path)) return null;
   const stat = fs.statSync(path);
   if ((stat.mode & 0o077) !== 0) throw new Error('Tik node-access configuration must have mode 0600');

@@ -51,7 +51,7 @@ import AdminBackupSettings from '../components/AdminBackupSettings';
 import ClusterHealthDisplaySettings from '../components/ClusterHealthDisplaySettings';
 import AdminResourceCredentials from '../components/AdminResourceCredentials';
 import HermesAgentSettings from '../components/HermesAgentSettings';
-import BuddyConnectorSettings from '../components/BuddyConnectorSettings';
+import TiksConnectorSettings from '../components/TiksConnectorSettings';
 import HermesChatBubble from '../components/HermesChatBubble';
 import PortalSelect from '../components/PortalSelect';
 import Modal from '../components/Modal';
@@ -1577,7 +1577,7 @@ export default function AdminDashboard() {
           {formNode}
         </SectionCard>
         {type === 'cluster' && editor.mode === 'edit' && editor.data.allowProvisioning ? (
-          <BuddyConnectorSettings key={editor.data.id} clusterId={editor.data.id} nodes={clusterStats.find(item => Number(item.id) === Number(editor.data.id))?.nodes || []} />
+          <TiksConnectorSettings key={editor.data.id} clusterId={editor.data.id} nodes={clusterStats.find(item => Number(item.id) === Number(editor.data.id))?.nodes || []} />
         ) : null}
       </div>
     );

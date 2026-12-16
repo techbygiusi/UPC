@@ -1,16 +1,23 @@
 const express = require('express');
 const path = require('path');
-const relay = require('../services/buddyConnectorService');
+const relay = require('../services/tiksConnectorService');
 const router = express.Router();
 
 // These are the only two public files. No configuration, connector key or
-// arbitrary file path may be served from this directory.
-const publicScripts = new Set(['buddy-pct-exec.py', 'buddy-node-connector.py']);
+// arbitrary file path may be served from this directory. 1.5.106: the old buddy
+// names stay, agents before 1.6.0 update themselves through them.
+const publicScripts = new Map([
+  ['tiks-pct-exec.py', 'tiks-pct-exec.py'],
+  ['tiks-node-connector.py', 'tiks-node-connector.py'],
+  ['buddy-pct-exec.py', 'tiks-pct-exec.py'],
+  ['buddy-node-connector.py', 'tiks-node-connector.py']
+]);
 router.get('/download/:file', (req, res) => {
-  if (!publicScripts.has(req.params.file)) return res.status(404).end();
+  const file = publicScripts.get(req.params.file);
+  if (!file) return res.status(404).end();
   res.set('Cache-Control', 'no-store');
   res.type('text/x-python');
-  res.sendFile(path.join(__dirname, '..', 'scripts', req.params.file));
+  res.sendFile(path.join(__dirname, '..', 'scripts', file));
 });
 
 async function authorize(req, res, next) {

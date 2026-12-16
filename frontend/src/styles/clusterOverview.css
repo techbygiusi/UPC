@@ -105,3 +105,7 @@ dd.is-danger { color: var(--danger, var(--portal-danger)) !important; }
 .ov-content > .section-card.coh-ceph > .section-card-content,
 .ov-content > .section-card.coh-nodes > .section-card-content,
 .ov-content > .section-card.coh-storage > .section-card-content { flex: 1; }
+
+/* 1.5.106: the node rows share the free height of the panel (next to a taller Ceph panel) */
+html body .ov-content > .section-card.coh-nodes > .section-card-content { display: flex !important; flex-direction: column; }
+.ov-content > .section-card.coh-nodes .coh-node-list { flex: 1; grid-template-rows: auto; grid-auto-rows: minmax(min-content, 1fr); }

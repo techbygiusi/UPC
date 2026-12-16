@@ -3,8 +3,8 @@ import { portalConfirm } from '../services/confirm';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PortalSelect from './PortalSelect';
 import { ActionMenu, EmptyState, InlineNotice, SectionCard } from './UiBits';
-import { adminApi, getErrorMessage } from '../services/api';
-import { CheckIcon, SearchIcon } from './Icons';
+import { adminApi, getErrorMessage, translateMessage } from '../services/api';
+import { CheckIcon, RefreshIcon, SearchIcon, TrashIcon } from './Icons';
 import { AppIcon } from './AppStoreShared';
 import { useAuth } from '../context/AuthContext';
 const VARIABLE_TYPES = ['text', 'email', 'password', 'secret', 'number', 'select'];
@@ -698,6 +698,8 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
 
     </>
   );
+  // 1.5.105: recipe of a server app comes from its App Store Server; only local settings are kept here
+  const sourceNotice = initial?.sourceId ? <InlineNotice tone="info">{L(`This app comes from the App Store Server "${initial.sourceName}". Changes to the recipe are overwritten there; enable, groups, order and file manager are kept.`, `Diese App kommt vom App Store Server „${initial.sourceName}“. Änderungen am Rezept werden dort gepflegt; Aktivierung, Gruppen, Reihenfolge und Dateimanager bleiben hier erhalten.`)}</InlineNotice> : null;
   if (mac) {
     return (
       <form className="mac-form mac-appeditor" onSubmit={save}>
@@ -710,6 +712,7 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
             </div>
           </header>
           {error ? <InlineNotice tone="danger" persistent>{error}</InlineNotice> : null}
+          {sourceNotice}
           <nav className="mac-segmented mac-segmented-inline mac-appeditor-tabs" role="tablist" aria-label={L('App configuration', 'App-Konfiguration')}>
             {tabs.map((item) => (
               <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>
@@ -731,6 +734,7 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
   return (
     <form className="settings-layout-clean app-store-editor" onSubmit={save}>
       {error ? <InlineNotice tone="danger" persistent>{error}</InlineNotice> : null}
+      {sourceNotice}
       <SectionCard
         className="app-store-editor-head"
         title={isNew ? L('New app', 'Neue App') : `${app.name || app.slug} · ${L('revision', 'Revision')} ${initial.revision}`}
@@ -759,6 +763,66 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
 
 /* ------------------------------------------------------------------- PAGE */
 
+// 1.5.105: App Store Servers. Their published apps are loaded in and shown apart from own apps.
+function SourcesCard({ L, sources, busy, onAdd, onSync, onToggle, onRemove }) {
+  const [url, setUrl] = useState('');
+  const statusOf = (source) => {
+    if (!source.lastSyncAt) return ['neutral', L('Not loaded yet', 'Noch nicht geladen')];
+    if (source.lastStatus === 'error') return ['danger', L('Not reachable', 'Nicht erreichbar')];
+    if (source.lastStatus === 'partial') return ['warning', L('Partly loaded', 'Teilweise geladen')];
+    return ['success', L('Loaded', 'Geladen')];
+  };
+  const when = (value) => (value ? new Date(String(value).replace(' ', 'T') + (String(value).includes('Z') ? '' : 'Z')).toLocaleString() : '');
+  return (
+    <SectionCard
+      title={L('App Store Servers', 'App Store Server')}
+      subtitle={L('Apps published on these servers are loaded in automatically every few hours. New apps arrive disabled.', 'Apps, die auf diesen Servern freigegeben sind, werden alle paar Stunden automatisch geladen. Neue Apps kommen deaktiviert an.')}
+    >
+      {sources.length ? (
+        <div className="asrc-list">
+          {sources.map((source) => {
+            const [tone, label] = statusOf(source);
+            return (
+              <div key={source.id} className={`asrc-row ${source.enabled ? '' : 'is-disabled'}`}>
+                <div className="asrc-main">
+                  <strong>{source.name}</strong>
+                  <small>{source.url}</small>
+                  {source.lastError ? <small className="asrc-error">{translateMessage(source.lastError)}</small> : null}
+                  {source.skipped?.length ? (
+                    <details className="asrc-skipped">
+                      <summary>{L(`${source.skipped.length} apps skipped`, `${source.skipped.length} Apps übersprungen`)}</summary>
+                      <ul>{source.skipped.map((item) => <li key={item.slug}><strong>{item.name}</strong> {translateMessage(item.reason)}</li>)}</ul>
+                    </details>
+                  ) : null}
+                </div>
+                <div className="asrc-meta">
+                  <span className={`status-badge ${tone}`}>{label}</span>
+                  <small>{L(`${source.appCount} apps`, `${source.appCount} Apps`)}{source.lastSyncAt ? ` · ${when(source.lastSyncAt)}` : ''}</small>
+                </div>
+                <div className="asrc-actions">
+                  <Toggle checked={source.enabled} onChange={(value) => onToggle(source, value)} label={L('Use this server', 'Server nutzen')} disabled={busy} />
+                  <button type="button" className="asrc-icon-btn" onClick={() => onSync(source)} disabled={busy || !source.enabled} title={L('Load now', 'Jetzt laden')} aria-label={L('Load now', 'Jetzt laden')}><RefreshIcon size={16} /></button>
+                  <button type="button" className="asrc-icon-btn is-danger" onClick={() => onRemove(source)} disabled={busy} title={L('Remove', 'Entfernen')} aria-label={L('Remove', 'Entfernen')}><TrashIcon size={16} /></button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+      <form className="asrc-add" onSubmit={(event) => { event.preventDefault(); onAdd(url).then((ok) => { if (ok) setUrl(''); }); }}>
+        <label className="form-group">
+          <span>{L('Address of the App Store Server', 'Adresse des App Store Servers')}</span>
+          <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://apps.example.com" required />
+          <small>{L('The start page or the catalog address (/api/v1/catalog) of the server.', 'Die Startseite oder die Katalog-Adresse (/api/v1/catalog) des Servers.')}</small>
+        </label>
+        <div className="form-actions">
+          <button type="submit" className="btn-primary" disabled={busy || !url.trim()}>{L('Add server', 'Server hinzufügen')}</button>
+        </div>
+      </form>
+    </SectionCard>
+  );
+}
+
 export default function AppStoreAdmin({ users = [], groups = [], language = 'en' }) {
   const L = useL(language);
   const [settings, setSettings] = useState({ enabled: false, debianVersion: '12', clusterIds: [], customApps: true });
@@ -770,6 +834,8 @@ export default function AppStoreAdmin({ users = [], groups = [], language = 'en'
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useState(null);
+  const [sources, setSources] = useState([]);
+  const [sourcesOn, setSourcesOn] = useState(false);
   const importRef = useRef(null);
 
   const loadSettings = useCallback(async () => {
@@ -786,6 +852,11 @@ export default function AppStoreAdmin({ users = [], groups = [], language = 'en'
     try {
       const [, appsRes] = await Promise.all([loadSettings(), adminApi.getAppStoreApps()]);
       setApps(appsRes.data?.apps || []);
+      try {
+        const sourcesRes = await adminApi.getAppStoreSources();
+        setSources(sourcesRes.data?.sources || []);
+        setSourcesOn(true);
+      } catch (_) { setSourcesOn(false); }
     } catch (err) {
       setError(getErrorMessage(err, L('The App Store could not be loaded.', 'Der App Store konnte nicht geladen werden.')));
     } finally {
@@ -881,6 +952,42 @@ export default function AppStoreAdmin({ users = [], groups = [], language = 'en'
     reader.readAsText(file);
   };
 
+  const reloadApps = async () => {
+    const [appsRes, sourcesRes] = await Promise.all([adminApi.getAppStoreApps(), adminApi.getAppStoreSources()]);
+    setApps(appsRes.data?.apps || []);
+    setSources(sourcesRes.data?.sources || []);
+  };
+  const syncText = (data) => L(
+    `Loaded: ${data.added} new, ${data.updated} updated, ${data.removed} removed${data.skipped?.length ? `, ${data.skipped.length} skipped` : ''}.`,
+    `Geladen: ${data.added} neu, ${data.updated} aktualisiert, ${data.removed} entfernt${data.skipped?.length ? `, ${data.skipped.length} übersprungen` : ''}.`
+  );
+  const addSource = async (url) => {
+    let ok = false;
+    await run(async () => {
+      const response = await adminApi.addAppStoreSource({ url });
+      await reloadApps();
+      setNotice(syncText(response.data || {}));
+      ok = true;
+    });
+    return ok;
+  };
+  const syncSource = (source) => run(async () => {
+    const response = await adminApi.syncAppStoreSource(source.id);
+    await reloadApps();
+    setNotice(syncText(response.data || {}));
+  });
+  const toggleSource = (source, enabled) => run(async () => {
+    await adminApi.updateAppStoreSource(source.id, { enabled });
+    await reloadApps();
+  });
+  const removeSource = async (source) => {
+    if (!(await portalConfirm(L(`Remove "${source.name}"? Its apps leave the catalog. Installed services are not affected.`, `„${source.name}“ entfernen? Seine Apps verschwinden aus dem Katalog. Installierte Services bleiben unverändert.`), { danger: true }))) return;
+    run(async () => {
+      await adminApi.deleteAppStoreSource(source.id);
+      await reloadApps();
+    }, L('App Store Server removed.', 'App Store Server entfernt.'));
+  };
+
   if (editing) {
     return (
       <AppEditor
@@ -902,42 +1009,7 @@ export default function AppStoreAdmin({ users = [], groups = [], language = 'en'
     );
   }
 
-  return (
-    <div className="settings-layout-clean app-store-admin">
-      {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
-      {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
-
-      <SettingsCard L={L} settings={settings} clusters={clusters} baseImage={baseImage} onSave={saveSettings} onPrepare={prepare} busy={busy || loading} />
-
-      <SectionCard
-        title={L('Applications', 'Applikationen')}
-        subtitle={L(`${apps.length} ${apps.length === 1 ? 'app' : 'apps'} · ${apps.filter((item) => item.enabled).length} enabled`, `${apps.length} ${apps.length === 1 ? 'App' : 'Apps'} · ${apps.filter((item) => item.enabled).length} aktiv`)}
-        action={(
-          <div className="app-store-header-actions">
-            <button type="button" className="btn-secondary" onClick={() => importRef.current?.click()}>{L('Import', 'Importieren')}</button>
-            <button type="button" className="btn-primary" onClick={() => setEditing({ ...EMPTY_APP })}>{L('New app', 'Neue App')}</button>
-            <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={importFile} />
-          </div>
-        )}
-      >
-        {apps.length ? (
-          <div className="app-store-toolbar app-store-admin-toolbar">
-            <label className="app-store-search">
-              <SearchIcon size={16} />
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={L('Search apps…', 'Apps durchsuchen…')} aria-label={L('Search apps', 'Apps durchsuchen')} />
-            </label>
-            <div className="app-store-categories">
-              {[['all', L('All', 'Alle')], ['enabled', L('Enabled', 'Aktiv')], ['disabled', L('Disabled', 'Inaktiv')]].map(([key, label]) => (
-                <button key={key} type="button" className={`app-store-chip ${stateFilter === key ? 'active' : ''}`} onClick={() => setStateFilter(key)}>{label}</button>
-              ))}
-            </div>
-          </div>
-        ) : null}
-        {apps.length && !visibleApps.length ? <EmptyState title={L('No app matches your search.', 'Keine App passt zur Suche.')} text="" /> : null}
-        {!loading && !apps.length ? <EmptyState title={L('No apps yet', 'Noch keine Apps')} text={L('Create your first app – "Load example" in the editor adds a ready-to-use Uptime Kuma recipe.', 'Lege deine erste App an – „Beispiel laden“ im Editor fügt ein fertiges Uptime-Kuma-Rezept ein.')} /> : null}
-        {/* Calm list: one row per app, logo first; secondary actions in "⋯". */}
-        <div className="app-admin-list">
-          {visibleApps.map((app) => (
+  const renderRow = (app) => (
             <div
               key={app.id}
               className={`app-admin-row ${app.enabled ? '' : 'is-disabled'}`}
@@ -965,15 +1037,74 @@ export default function AppStoreAdmin({ users = [], groups = [], language = 'en'
                     { key: 'edit', label: L('Edit', 'Bearbeiten'), onClick: () => openEditor(app), disabled: busy },
                     { key: 'export', label: L('Export', 'Exportieren'), onClick: () => exportApp(app), disabled: busy },
                     { key: 'verify', label: app.verified ? L('Remove approval', 'Freigabe entfernen') : L('Mark as tested & approved', 'Als getestet & freigegeben markieren'), onClick: () => verifyApp(app, !app.verified), disabled: busy },
-                    { separator: true },
-                    { key: 'delete', label: L('Delete', 'Löschen'), danger: true, onClick: () => removeApp(app), disabled: busy }
+                    ...(app.sourceId ? [] : [
+                      { separator: true },
+                      { key: 'delete', label: L('Delete', 'Löschen'), danger: true, onClick: () => removeApp(app), disabled: busy }
+                    ])
                   ]}
                 />
               </div>
             </div>
-          ))}
+  );
+
+  return (
+    <div className="settings-layout-clean app-store-admin">
+      {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
+      {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
+
+      <SettingsCard L={L} settings={settings} clusters={clusters} baseImage={baseImage} onSave={saveSettings} onPrepare={prepare} busy={busy || loading} />
+
+      <SectionCard
+        title={sources.length ? L('Own apps', 'Eigene Apps') : L('Applications', 'Applikationen')}
+        subtitle={(() => { const own = apps.filter((item) => !item.sourceId); return L(`${own.length} ${own.length === 1 ? 'app' : 'apps'} · ${own.filter((item) => item.enabled).length} enabled`, `${own.length} ${own.length === 1 ? 'App' : 'Apps'} · ${own.filter((item) => item.enabled).length} aktiv`); })()}
+        action={(
+          <div className="app-store-header-actions">
+            <button type="button" className="btn-secondary" onClick={() => importRef.current?.click()}>{L('Import', 'Importieren')}</button>
+            <button type="button" className="btn-primary" onClick={() => setEditing({ ...EMPTY_APP })}>{L('New app', 'Neue App')}</button>
+            <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={importFile} />
+          </div>
+        )}
+      >
+        {apps.length ? (
+          <div className="app-store-toolbar app-store-admin-toolbar">
+            <label className="app-store-search">
+              <SearchIcon size={16} />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={L('Search apps…', 'Apps durchsuchen…')} aria-label={L('Search apps', 'Apps durchsuchen')} />
+            </label>
+            <div className="app-store-categories">
+              {[['all', L('All', 'Alle')], ['enabled', L('Enabled', 'Aktiv')], ['disabled', L('Disabled', 'Inaktiv')]].map(([key, label]) => (
+                <button key={key} type="button" className={`app-store-chip ${stateFilter === key ? 'active' : ''}`} onClick={() => setStateFilter(key)}>{label}</button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {apps.length && !visibleApps.length ? <EmptyState title={L('No app matches your search.', 'Keine App passt zur Suche.')} text="" /> : null}
+        {!loading && !apps.length ? <EmptyState title={L('No apps yet', 'Noch keine Apps')} text={L('Create your first app – "Load example" in the editor adds a ready-to-use Uptime Kuma recipe.', 'Lege deine erste App an – „Beispiel laden“ im Editor fügt ein fertiges Uptime-Kuma-Rezept ein.')} /> : null}
+        {/* Calm list: one row per app, logo first; secondary actions in "⋯". */}
+        <div className="app-admin-list">
+          {visibleApps.filter((app) => !app.sourceId).map(renderRow)}
         </div>
       </SectionCard>
+
+      {sourcesOn ? (
+        <SourcesCard L={L} sources={sources} busy={busy || loading} onAdd={addSource} onSync={syncSource} onToggle={toggleSource} onRemove={removeSource} />
+      ) : null}
+
+      {sources.map((source) => {
+        const list = visibleApps.filter((app) => app.sourceId === source.id);
+        const total = apps.filter((app) => app.sourceId === source.id);
+        if (!total.length) return null;
+        return (
+          <SectionCard
+            key={`source-${source.id}`}
+            title={L(`Apps from ${source.name}`, `Apps von ${source.name}`)}
+            subtitle={L(`${total.length} apps · ${total.filter((item) => item.enabled).length} enabled · recipe is maintained on the App Store Server`, `${total.length} Apps · ${total.filter((item) => item.enabled).length} aktiv · das Rezept wird auf dem App Store Server gepflegt`)}
+          >
+            {!list.length ? <EmptyState title={L('No app matches your search.', 'Keine App passt zur Suche.')} text="" /> : null}
+            <div className="app-admin-list">{list.map(renderRow)}</div>
+          </SectionCard>
+        );
+      })}
 
     </div>
   );

@@ -49,7 +49,7 @@ server {
 
 ## Cloudflare Tunnel
 
-Point the tunnel at `http://localhost:3000` and keep `TRUSTED_IP_HEADER=cf-connecting-ip`. If you use the Tiks, add a WAF skip rule for `/api/buddy-connector/*`, otherwise bot protection can block the node agents.
+Point the tunnel at `http://localhost:3000` and keep `TRUSTED_IP_HEADER=cf-connecting-ip`. If you use the Tiks, add a WAF skip rule for `/api/tiks-connector/*`, otherwise bot protection can block the node agents.
 
 ## Pangolin
 

@@ -80,14 +80,14 @@ function RdpGatewayTutorial({ clusterName }) {
   };
   const current = steps[step];
   return (
-    <section className="buddy-tutorial rdp-gateway-tutorial" aria-label="Remote desktop gateway setup guide">
+    <section className="tiks-tutorial rdp-gateway-tutorial" aria-label="Remote desktop gateway setup guide">
       <header>
         <div><strong>Gateway setup</strong><p>Step {step + 1} of {steps.length} · one gateway per cluster site</p></div>
         <nav aria-label="Setup steps">{steps.map((item, index) => <button key={item.title} type="button" className={index === step ? 'active' : ''} aria-current={index === step ? 'step' : undefined} aria-label={`Step ${index + 1}: ${item.title}`} onClick={() => { setStep(index); setCopied(''); }}>{index + 1}</button>)}</nav>
       </header>
       <h3>{current.title}</h3>
       <p>{current.description}</p>
-      {current.command ? <div className="buddy-tutorial-code"><pre>{current.command}</pre><button className="btn-secondary" type="button" onClick={() => copy(current.command)}>Copy commands</button></div> : null}
+      {current.command ? <div className="tiks-tutorial-code"><pre>{current.command}</pre><button className="btn-secondary" type="button" onClick={() => copy(current.command)}>Copy commands</button></div> : null}
       {current.note ? <p>{current.note}</p> : null}
       {copied ? <p role="status">{copied}</p> : null}
       <footer>

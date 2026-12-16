@@ -13637,12 +13637,12 @@ body.theme-dark .global-search-input-row {
   .portal-agent-page .hermes-chat-compose,
   .portal-agent-page .hermes-chat-error { flex: 0 0 auto; }
 }
-.buddy-refresh-nodes {
+.tiks-refresh-nodes {
   align-self: end;
   justify-self: start;
 }
 
-.buddy-tutorial {
+.tiks-tutorial {
   display: grid;
   gap: 14px;
   min-width: 0;
@@ -13651,20 +13651,20 @@ body.theme-dark .global-search-input-row {
   border-radius: 10px;
   background: var(--portal-bg-soft);
 }
-.buddy-tutorial header,
-.buddy-tutorial footer {
+.tiks-tutorial header,
+.tiks-tutorial footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
 }
-.buddy-tutorial header p,
-.buddy-tutorial > p { margin: 4px 0; color: var(--portal-text-soft); }
-.buddy-tutorial h3 { margin: 4px 0 0; font-size: 1.06rem; }
-.buddy-tutorial nav,
-.buddy-tutorial footer { display: flex; gap: 8px; }
-.buddy-tutorial nav button {
+.tiks-tutorial header p,
+.tiks-tutorial > p { margin: 4px 0; color: var(--portal-text-soft); }
+.tiks-tutorial h3 { margin: 4px 0 0; font-size: 1.06rem; }
+.tiks-tutorial nav,
+.tiks-tutorial footer { display: flex; gap: 8px; }
+.tiks-tutorial nav button {
   width: 36px;
   height: 36px;
   border: 1px solid var(--portal-border-strong);
@@ -13673,19 +13673,19 @@ body.theme-dark .global-search-input-row {
   background: var(--portal-input-bg);
   cursor: pointer;
 }
-.buddy-tutorial nav button.active {
+.tiks-tutorial nav button.active {
   color: #fff;
   background: var(--portal-primary);
   border-color: var(--portal-primary);
 }
-.buddy-tutorial-code {
+.tiks-tutorial-code {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 170px;
   align-items: start;
   gap: 10px;
   min-width: 0;
 }
-.buddy-tutorial-code pre {
+.tiks-tutorial-code pre {
   min-width: 0;
   box-sizing: border-box;
   width: 100%;
@@ -13700,19 +13700,19 @@ body.theme-dark .global-search-input-row {
   line-height: 1.5;
   white-space: pre;
 }
-.buddy-tutorial-code > button {
+.tiks-tutorial-code > button {
   width: 170px;
   min-height: 44px;
   white-space: normal;
 }
 @media (max-width: 640px) {
-  .buddy-tutorial { padding: 15px; }
-  .buddy-tutorial nav button { width: 32px; height: 32px; }
-  .buddy-tutorial-code { grid-template-columns: minmax(0, 1fr); }
-  .buddy-tutorial-code > button { width: 100%; }
+  .tiks-tutorial { padding: 15px; }
+  .tiks-tutorial nav button { width: 32px; height: 32px; }
+  .tiks-tutorial-code { grid-template-columns: minmax(0, 1fr); }
+  .tiks-tutorial-code > button { width: 100%; }
 }
 
-/* Buddy working indicator: stays visible across command -> reasoning transitions. */
+/* Tiks working indicator: stays visible across command -> reasoning transitions. */
 
 
 /* v303 health display widget palette scrolling */
@@ -13739,7 +13739,7 @@ body.theme-dark .global-search-input-row {
 /* v304 admin user billing positions */
 
 
-/* Buddy live container output */
+/* Tiks live container output */
 
 /* v312 Health Display selected widget label and responsive node resource bars */
 .cluster-health-selected-title {
@@ -13853,8 +13853,8 @@ body.theme-dark .global-search-input-row {
 
 
 
-/* Buddy node connector version and self-update status */
-.buddy-update-box {
+/* Tiks node connector version and self-update status */
+.tiks-update-box {
   border: 1px solid var(--portal-border);
   border-radius: 12px;
   background: var(--portal-surface-soft);
@@ -13862,29 +13862,29 @@ body.theme-dark .global-search-input-row {
   display: grid;
   gap: 14px;
 }
-.buddy-update-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
-.buddy-update-head p { margin: 4px 0 0; color: var(--portal-text-soft); }
-.buddy-version-pill { white-space: nowrap; border: 1px solid var(--portal-border); border-radius: 999px; padding: 7px 10px; background: var(--portal-surface); font-weight: 700; font-size: .82rem; }
-.buddy-update-list { display: grid; gap: 8px; }
-.buddy-update-row { display: grid; grid-template-columns: 10px minmax(130px, 1.25fr) minmax(86px, .7fr) minmax(86px, .7fr) minmax(130px, 1fr) auto; gap: 12px; align-items: center; border: 1px solid var(--portal-border); border-radius: 10px; padding: 11px 12px; background: var(--portal-surface); }
-.buddy-update-dot { width: 8px; height: 8px; border-radius: 50%; background: #d96b82; box-shadow: 0 0 0 4px color-mix(in srgb, #d96b82 12%, transparent); }
-.buddy-update-dot.online { background: #62c894; box-shadow: 0 0 0 4px color-mix(in srgb, #62c894 12%, transparent); }
-.buddy-update-node, .buddy-update-version, .buddy-update-state { min-width: 0; display: grid; gap: 2px; }
-.buddy-update-node span, .buddy-update-version span, .buddy-update-state span { color: var(--portal-text-soft); font-size: .8rem; }
-.buddy-update-version strong { font-size: .9rem; }
-.buddy-update-state.ok strong { color: #319869; }
-.buddy-update-state.warn strong { color: var(--portal-accent-strong, var(--portal-accent)); }
-.buddy-update-message, .buddy-update-empty { margin: 0; color: var(--portal-text-soft); }
+.tiks-update-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.tiks-update-head p { margin: 4px 0 0; color: var(--portal-text-soft); }
+.tiks-version-pill { white-space: nowrap; border: 1px solid var(--portal-border); border-radius: 999px; padding: 7px 10px; background: var(--portal-surface); font-weight: 700; font-size: .82rem; }
+.tiks-update-list { display: grid; gap: 8px; }
+.tiks-update-row { display: grid; grid-template-columns: 10px minmax(130px, 1.25fr) minmax(86px, .7fr) minmax(86px, .7fr) minmax(130px, 1fr) auto; gap: 12px; align-items: center; border: 1px solid var(--portal-border); border-radius: 10px; padding: 11px 12px; background: var(--portal-surface); }
+.tiks-update-dot { width: 8px; height: 8px; border-radius: 50%; background: #d96b82; box-shadow: 0 0 0 4px color-mix(in srgb, #d96b82 12%, transparent); }
+.tiks-update-dot.online { background: #62c894; box-shadow: 0 0 0 4px color-mix(in srgb, #62c894 12%, transparent); }
+.tiks-update-node, .tiks-update-version, .tiks-update-state { min-width: 0; display: grid; gap: 2px; }
+.tiks-update-node span, .tiks-update-version span, .tiks-update-state span { color: var(--portal-text-soft); font-size: .8rem; }
+.tiks-update-version strong { font-size: .9rem; }
+.tiks-update-state.ok strong { color: #319869; }
+.tiks-update-state.warn strong { color: var(--portal-accent-strong, var(--portal-accent)); }
+.tiks-update-message, .tiks-update-empty { margin: 0; color: var(--portal-text-soft); }
 @media (max-width: 900px) {
-  .buddy-update-row { grid-template-columns: 10px minmax(0, 1fr) auto; }
-  .buddy-update-version, .buddy-update-state { grid-column: 2; }
-  .buddy-update-row > button,
-  .buddy-update-row > .buddy-update-buttons { grid-column: 3; grid-row: 1 / span 4; flex-direction: column; align-items: stretch; }
-  .buddy-version-pill { align-self: flex-start; }
+  .tiks-update-row { grid-template-columns: 10px minmax(0, 1fr) auto; }
+  .tiks-update-version, .tiks-update-state { grid-column: 2; }
+  .tiks-update-row > button,
+  .tiks-update-row > .tiks-update-buttons { grid-column: 3; grid-row: 1 / span 4; flex-direction: column; align-items: stretch; }
+  .tiks-version-pill { align-self: flex-start; }
 }
 
-.buddy-update-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-@media (max-width: 900px) { .buddy-update-actions { justify-content: flex-start; } }
+.tiks-update-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 900px) { .tiks-update-actions { justify-content: flex-start; } }
 
 
 /* v1.0.3 Health Display: calmer four-node layout + reliable config widgets */
@@ -14187,7 +14187,7 @@ body.theme-dark .global-search-input-row {
 }
 
 
-/* v1.1.17 Buddy live activity status */
+/* v1.1.17 Tiks live activity status */
 
 /* v1.1.31 page-aware content skeletons */
 .page-skeleton {
@@ -14506,7 +14506,7 @@ body.theme-dark .global-search-input-row {
 
 .skeleton-editor-block { height: 250px; }
 
-/* Buddy: conversation geometry instead of generic cards. */
+/* Tiks: conversation geometry instead of generic cards. */
 .skeleton-agent-shell {
   min-height: min(620px, calc(100vh - 250px)) !important;
   padding: 18px !important;
@@ -14784,7 +14784,7 @@ body.theme-dark .global-search-input-row {
   }
 }
 
-/* Buddy source links discovered through Portal-controlled web research. */
+/* Tiks source links discovered through Portal-controlled web research. */
 
 /* Self-service sharing and post-provision resource expansion. */
 .resource-share-invite,
@@ -15713,7 +15713,7 @@ body.theme-dark .system-update-progress-track > span,
 body.theme-dark .hermes-chat-fab,
 body.theme-dark .hermes-chat-message.user span,
 body.theme-dark .hermes-chat-send,
-body.theme-dark .buddy-tutorial nav button.active {
+body.theme-dark .tiks-tutorial nav button.active {
   color: var(--button-primary-text) !important;
 }
 
@@ -17812,8 +17812,8 @@ html body.ui-elevated-panels .portal-content .section-card.has-header:has(.app-s
   .app-store-modal .form-actions > a { flex: 1 1 0; min-width: 0; }
 }
 
-/* 1.3.14: Buddy connector update actions side by side. */
-.buddy-update-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+/* 1.3.14: Tiks connector update actions side by side. */
+.tiks-update-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
 
 /* 1.3.16: App Store installation tiles, app settings, values and logs. */
 .app-store-deployment {
@@ -20858,14 +20858,14 @@ body.theme-dark .task-seg button.active { background: var(--portal-primary-soft)
 }
 
 /* 1.4.66: agent tasks in admin-assigned containers */
-.buddy-managed-flag { color: var(--portal-text-soft); font-size: .74rem; }
-.buddy-managed-flag.on { color: var(--portal-success, #48a27d); }
-.buddy-managed { display: grid; gap: 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--elev-divider, var(--portal-border)); }
-.buddy-managed-head { display: grid; gap: 4px; }
-.buddy-managed-head strong { color: var(--portal-heading); }
-.buddy-managed-head p { margin: 0; color: var(--portal-text-soft); font-size: .88rem; line-height: 1.5; max-width: 860px; }
-.buddy-managed-step { display: grid; gap: 6px; min-width: 0; }
-.buddy-managed-step > span { font-size: .84rem; font-weight: 600; color: var(--portal-text); }
+.tiks-managed-flag { color: var(--portal-text-soft); font-size: .74rem; }
+.tiks-managed-flag.on { color: var(--portal-success, #48a27d); }
+.tiks-managed { display: grid; gap: 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--elev-divider, var(--portal-border)); }
+.tiks-managed-head { display: grid; gap: 4px; }
+.tiks-managed-head strong { color: var(--portal-heading); }
+.tiks-managed-head p { margin: 0; color: var(--portal-text-soft); font-size: .88rem; line-height: 1.5; max-width: 860px; }
+.tiks-managed-step { display: grid; gap: 6px; min-width: 0; }
+.tiks-managed-step > span { font-size: .84rem; font-weight: 600; color: var(--portal-text); }
 
 /* 1.4.67: setup page hint in the recipe port editor */
 .app-store-port-hint { display: block; margin-top: 6px; color: var(--portal-text-soft); font-size: .8rem; line-height: 1.45; }
@@ -20948,15 +20948,15 @@ html body .modal-card.cluster-delete-modal { width: min(520px, calc(100vw - 24px
 
 /* 1.4.76: remote desktop gateway setup guide (uses the node agent guide styles) */
 .rdp-gateway-tutorial { margin-bottom: 18px; }
-.rdp-gateway-tutorial .buddy-tutorial-code > button { white-space: nowrap; }
-.rdp-gateway-tutorial .buddy-tutorial-code pre { overflow-x: auto; }
+.rdp-gateway-tutorial .tiks-tutorial-code > button { white-space: nowrap; }
+.rdp-gateway-tutorial .tiks-tutorial-code pre { overflow-x: auto; }
 
 /* 1.4.77: node agent guide behind "Setup guide" once the node is connected */
-.buddy-node-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; }
-html body .portal-content .cluster-api-test-row > div.buddy-node-actions, html body .portal-content .section-card-content .cluster-api-test-row > div.buddy-node-actions { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.buddy-managed-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.buddy-managed-head > div { display: grid; gap: 4px; min-width: 0; }
-.buddy-managed-head > .btn-secondary { flex: none; white-space: nowrap; }
+.tiks-node-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; }
+html body .portal-content .cluster-api-test-row > div.tiks-node-actions, html body .portal-content .section-card-content .cluster-api-test-row > div.tiks-node-actions { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.tiks-managed-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.tiks-managed-head > div { display: grid; gap: 4px; min-width: 0; }
+.tiks-managed-head > .btn-secondary { flex: none; white-space: nowrap; }
 
 /* ===================================================================
    1.4.78: Desktop look (beta) – user side like a NAS operating system
@@ -21941,9 +21941,9 @@ html body .portal-content .pg-card .pg-actions { margin-top: 16px; flex-wrap: wr
 html body .portal-content .section-card .cluster-health-builder-actions { margin-top: 18px !important; }
 html body .portal-content .rdp-gateway-card .svc-panel-actions { flex-wrap: wrap; align-items: stretch; }
 /* Step guides (UPC agent, RDP gateway): Back and Next sit together on the right. */
-.buddy-tutorial footer { justify-content: flex-end; }
+.tiks-tutorial footer { justify-content: flex-end; }
 @media (max-width: 900px) {
-  .buddy-update-actions { justify-content: flex-end; }
+  .tiks-update-actions { justify-content: flex-end; }
 }
 @media (max-width: 760px) {
   .pg-row-control { justify-content: flex-end; }
@@ -22442,3 +22442,31 @@ html body .bc-embedded .bc-snapshot-new > input { min-height: 46px; }
 html body .section-card-header:has(> .section-card-action) { padding-bottom: 14px !important; }
 html body .svd-section-head:has(> :is(button, .btn-primary, .btn-secondary, div > button)) { padding-bottom: 14px !important; }
 html body .bc-page .bc-snapshot:has(+ :is(.bc-snapshot-foot, form)) { border-bottom: 0; }
+
+/* 1.5.105: App Store Servers in the admin App Store */
+.asrc-list { display: grid; margin-bottom: 18px; }
+.asrc-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--portal-border, rgba(255,255,255,.08)); }
+.asrc-row:last-child { border-bottom: 0; }
+.asrc-row.is-disabled .asrc-main { opacity: .6; }
+.asrc-main, .asrc-meta { display: grid; gap: 4px; min-width: 0; }
+.asrc-main small, .asrc-meta small { color: var(--portal-text-muted, #8b9895); overflow-wrap: anywhere; }
+.asrc-meta .status-badge { justify-self: start; }
+.asrc-error { color: var(--portal-danger, #ff6bb5) !important; }
+.asrc-skipped summary { cursor: pointer; color: var(--portal-text-muted, #8b9895); font-size: 13px; }
+.asrc-skipped ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; display: grid; gap: 4px; }
+.asrc-actions { display: flex; align-items: center; gap: 8px; }
+.asrc-icon-btn { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--portal-border, rgba(255,255,255,.12)); background: transparent; color: var(--portal-text-muted, #8b9895); cursor: pointer; border-radius: var(--portal-radius-sm, 8px); }
+.asrc-icon-btn:hover:not(:disabled) { border-color: var(--portal-primary); color: var(--portal-text, inherit); }
+.asrc-icon-btn.is-danger:hover:not(:disabled) { border-color: var(--portal-danger, #ff2d95); color: var(--portal-danger, #ff6bb5); }
+.asrc-icon-btn:disabled { opacity: .45; cursor: default; }
+.asrc-add .form-group { display: grid; gap: 6px; }
+.asrc-add .form-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+.app-store-source-section + .app-store-source-section { margin-top: 26px; }
+.app-store-source-head { margin: 0 0 12px; font-size: 15px; }
+@media (max-width: 760px) {
+  .asrc-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .asrc-row > .asrc-meta { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* 1.5.106: a switch next to buttons sits on their centre line */
+.toggle-clean { align-self: center; vertical-align: middle; flex-shrink: 0; }
