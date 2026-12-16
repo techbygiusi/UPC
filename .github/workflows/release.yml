@@ -1,34 +1,52 @@
 name: Release
 
-# Pushing a tag vX.Y.Z creates the GitHub release with the notes in .github/release-notes/vX.Y.Z.md
-# (falls back to the changelog) and attaches a clean source archive.
+# A new version in portal-release.json on main creates the tag vX.Y.Z and the GitHub release,
+# with the notes from .github/release-notes/vX.Y.Z.md (or the changelog) and a clean source archive.
+# Pushing a tag vX.Y.Z by hand or starting the workflow manually does the same. Existing releases are left alone.
 on:
   push:
+    branches: [main]
+    paths: ['portal-release.json', '.github/workflows/release.yml']
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check version
-        run: |
-          tag="${GITHUB_REF_NAME#v}"
-          ver="$(node -p "require('./portal-release.json').version")"
-          [ "$tag" = "$ver" ] || { echo "Tag $tag does not match portal-release.json $ver"; exit 1; }
-      - name: Source archive
-        run: |
-          name="upc-${GITHUB_REF_NAME#v}"
-          git archive --format=tar.gz --prefix="$name/" -o "$name.tar.gz" "$GITHUB_REF_NAME" -- . ':!website' ':!.github'
-          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
-      - name: Create release
+      - name: Version
+        id: v
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes=".github/release-notes/${GITHUB_REF_NAME}.md"
+          ver="$(node -p "require('./portal-release.json').version")"
+          tag="v$ver"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match portal-release.json ($ver)"; exit 1
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then echo "Release $tag exists already"; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+          echo "ver=$ver" >> "$GITHUB_OUTPUT"; echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Source archive
+        if: steps.v.outputs.skip != '1'
+        run: |
+          name="upc-${{ steps.v.outputs.ver }}"
+          git archive --format=tar.gz --prefix="$name/" -o "$name.tar.gz" HEAD -- . ':!website' ':!.github'
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+      - name: Create release
+        if: steps.v.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${{ steps.v.outputs.tag }}"
+          notes=".github/release-notes/$tag.md"
           [ -f "$notes" ] || notes="CHANGELOG.md"
-          gh release create "$GITHUB_REF_NAME" --title "UPC ${GITHUB_REF_NAME#v}" --notes-file "$notes" --latest \
+          gh release create "$tag" --target "$GITHUB_SHA" --title "UPC ${{ steps.v.outputs.ver }}" --notes-file "$notes" --latest \
             upc-*.tar.gz upc-*.tar.gz.sha256
