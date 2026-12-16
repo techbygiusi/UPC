@@ -1,0 +1,34 @@
+name: Release
+
+# Pushing a tag vX.Y.Z creates the GitHub release with the notes in .github/release-notes/vX.Y.Z.md
+# (falls back to the changelog) and attaches a clean source archive.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          ver="$(node -p "require('./portal-release.json').version")"
+          [ "$tag" = "$ver" ] || { echo "Tag $tag does not match portal-release.json $ver"; exit 1; }
+      - name: Source archive
+        run: |
+          name="upc-${GITHUB_REF_NAME#v}"
+          git archive --format=tar.gz --prefix="$name/" -o "$name.tar.gz" "$GITHUB_REF_NAME" -- . ':!website' ':!.github'
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=".github/release-notes/${GITHUB_REF_NAME}.md"
+          [ -f "$notes" ] || notes="CHANGELOG.md"
+          gh release create "$GITHUB_REF_NAME" --title "UPC ${GITHUB_REF_NAME#v}" --notes-file "$notes" --latest \
+            upc-*.tar.gz upc-*.tar.gz.sha256
