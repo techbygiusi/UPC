@@ -39,7 +39,7 @@ function ensureSchema() {
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`).then(async () => {
       // 1.5.100: vulnerabilities of the pending updates
-      for (const column of ['os_json TEXT', 'vulns_json TEXT', 'vuln_max REAL', 'vuln_count INTEGER', 'vuln_state TEXT', 'vuln_checked_at DATETIME', 'security_reboot_max REAL']) {
+      for (const column of ['os_json TEXT', 'vulns_json TEXT', 'vuln_max REAL', 'vuln_count INTEGER', 'vuln_state TEXT', 'vuln_checked_at DATETIME', 'security_reboot_max REAL', 'reboot_started_at TEXT']) {
         // eslint-disable-next-line no-await-in-loop
         await run(`ALTER TABLE patch_targets ADD COLUMN ${column}`).catch(() => {});
       }
@@ -175,23 +175,71 @@ async function rebootNode(cluster, node) {
   const response = await client.post(`/api2/json/nodes/${encodeURIComponent(node)}/status`, { command: 'reboot' });
   if (response.status >= 300) throw httpError(response.data?.message || 'The node could not be restarted.', 502);
   rebootingClusters.set(Number(cluster.id), node);
-  await save(key, { action: 'rebooting', message: 'Restarting' });
-  // Watch in the background until the node is back; only then may the next node restart.
-  (async () => {
-    const started = Date.now();
-    await new Promise((resolve) => setTimeout(resolve, 60000));
-    while (Date.now() - started < NODE_BACK_TIMEOUT_MS) {
-      // eslint-disable-next-line no-await-in-loop
-      const uptime = await nodeUptime(cluster, node).catch(() => null);
-      if (uptime && uptime < (Date.now() - started) / 1000 + 60) break;
-      // eslint-disable-next-line no-await-in-loop
-      await new Promise((resolve) => setTimeout(resolve, 15000));
-    }
-    rebootingClusters.delete(Number(cluster.id));
-    await save(key, { action: null, reboot_required: 0, message: null }).catch(() => {});
-    checkNode(cluster, node).catch(() => {});
-  })().catch(() => rebootingClusters.delete(Number(cluster.id)));
+  const startedAt = new Date().toISOString();
+  await save(key, { action: 'rebooting', message: 'Restarting', reboot_started_at: startedAt });
+  watchReboot(cluster, node, startedAt);
   return { ok: true };
+}
+
+// 1.5.118: the watch for a restarting node. Before, it only lived in memory: when UPC itself restarted while a
+// node restarted (UPC update, UPC running on that node), the row kept the action "rebooting" for ever. The start
+// time is now stored (reboot_started_at), every overview resumes a lost watch, and the node counts as back as soon
+// as its uptime began after the start of the restart. After NODE_BACK_TIMEOUT_MS the row says so instead.
+const rebootWatches = new Set(); // target keys with a running watch
+function parseStart(value) {
+  if (!value) return NaN;
+  const text = String(value);
+  // updated_at of SQLite is UTC without a zone ("YYYY-MM-DD HH:MM:SS")
+  return Date.parse(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(text) ? `${text.replace(' ', 'T')}Z` : text);
+}
+function watchReboot(cluster, node, startedAt) {
+  const key = targetKey('node', cluster.id, node);
+  if (rebootWatches.has(key)) return;
+  rebootWatches.add(key);
+  const started = Number.isFinite(parseStart(startedAt)) ? parseStart(startedAt) : Date.now();
+  rebootingClusters.set(Number(cluster.id), node);
+  (async () => {
+    let back = false;
+    while (Date.now() - started < NODE_BACK_TIMEOUT_MS) {
+      // the node needs a moment to go down; uptime from before the restart never counts
+      if (Date.now() - started >= 30000) {
+        // eslint-disable-next-line no-await-in-loop
+        back = await nodeRestartedSince(cluster, node, new Date(started).toISOString()).catch(() => false);
+        if (back) break;
+      }
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise((resolve) => setTimeout(resolve, 10000));
+    }
+    if (!back) back = await nodeRestartedSince(cluster, node, new Date(started).toISOString()).catch(() => false);
+    await save(key, back
+      ? { action: null, reboot_required: 0, message: null, reboot_started_at: null }
+      : { action: null, message: `${node} did not report back within ${Math.round(NODE_BACK_TIMEOUT_MS / 60000)} minutes after the restart. Check it in Proxmox, then click Check.`, reboot_started_at: null }).catch(() => {});
+    if (back) checkNode(cluster, node).catch(() => {});
+  })().catch(() => {}).finally(() => {
+    rebootWatches.delete(key);
+    if (rebootingClusters.get(Number(cluster.id)) === node) rebootingClusters.delete(Number(cluster.id));
+  });
+}
+async function resumeReboots(clusterRows) {
+  const rows = await all("SELECT target_key, cluster_id, node, reboot_started_at, updated_at FROM patch_targets WHERE kind = 'node' AND action = 'rebooting'").catch(() => []);
+  for (const row of rows) {
+    if (rebootWatches.has(row.target_key)) continue;
+    const clusterRow = clusterRows.find((item) => Number(item.id) === Number(row.cluster_id));
+    if (!clusterRow) {
+      // eslint-disable-next-line no-await-in-loop
+      await save(row.target_key, { action: null, message: null, reboot_started_at: null }).catch(() => {});
+      continue;
+    }
+    const cluster = { ...clusterRow, token: decrypt(clusterRow.api_token) };
+    if (!row.reboot_started_at) {
+      // a row from before 1.5.118 has no start time (updated_at may be newer): online again means back
+      // eslint-disable-next-line no-await-in-loop
+      const uptime = await nodeUptime(cluster, row.node).catch(() => null);
+      // eslint-disable-next-line no-await-in-loop
+      if (uptime) { await save(row.target_key, { action: null, message: null }).catch(() => {}); checkNode(cluster, row.node).catch(() => {}); continue; }
+    }
+    watchReboot(cluster, row.node, row.reboot_started_at || row.updated_at);
+  }
 }
 
 /* ---------------------------------------------------------------- VMs */
@@ -463,6 +511,7 @@ async function overview() {
   const rows = await all('SELECT * FROM patch_targets ORDER BY kind DESC, cluster_id, node, vmid');
   const known = new Map(rows.map((row) => [row.target_key, row]));
   const clusterRows = await clusters();
+  await resumeReboots(clusterRows);
   const names = new Map(clusterRows.map((row) => [Number(row.id), row.name]));
   const result = [];
   for (const { cluster, nodes, vms, lxcs } of await discover()) {

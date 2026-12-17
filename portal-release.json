@@ -1,4 +1,4 @@
 {
-  "version": "1.0.6",
-  "description": "Switch knob exactly centred in both states"
+  "version": "1.0.7",
+  "description": "Node restart on the Updates page no longer hangs on Restarting"
 }

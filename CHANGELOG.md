@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7 (2026-12-17)
+
+- **Fixed:** a node restarted from the Updates page no longer hangs on "Restarting" when UPC itself restarted in between. UPC stores the start of the restart, resumes the watch and clears the state as soon as the node is back; after 20 minutes without the node it says so.
+
 ## 1.0.6 (2026-12-17)
 
 - **Fixed:** the knob of every switch sits exactly in the middle of its frame, in both states.
