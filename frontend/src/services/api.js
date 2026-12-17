@@ -484,6 +484,7 @@ export const authApi = {
 };
 
 export const adminApi = {
+  setResourceIcon: (id, icon) => apiClient.put(`/admin/resources/${encodeURIComponent(id)}/icon`, { icon }), // 1.5.120
   // 1.5.113: system update (GitHub releases, update and rollback through the updater)
   getSystemUpdate: (refresh = false) => apiClient.get('/admin/system-update', { params: refresh ? { refresh: 1 } : {} }),
   startSystemUpdate: (version) => apiClient.post('/admin/system-update/update', { version }),
@@ -671,6 +672,7 @@ export const overviewLayoutApi = {
 };
 
 export const userApi = {
+  setResourceIcon: (id, icon) => apiClient.put(`/user/resources/${encodeURIComponent(id)}/icon`, { icon }), // 1.5.120
   // 1.3.146: Hermes chat for users an administrator enabled.
   getHermesChatStatus: () => apiClient.get('/user/hermes/status'),
   startHermesChat: (messages) => apiClient.post('/user/hermes/chat', { messages }),

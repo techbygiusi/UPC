@@ -1793,6 +1793,20 @@ router.post('/resources', async (req, res, next) => {
   }
 });
 
+// 1.5.120: own icon of an administrator-assigned server (built-in icon or uploaded SVG).
+router.put('/resources/:id/icon', async (req, res, next) => {
+  try {
+    const resource = await get('SELECT id, name FROM resources WHERE id = ?', [req.params.id]);
+    if (!resource) throw new AppError('Resource not found', HTTP_STATUS.NOT_FOUND);
+    await assertResourceEditableByAdmin(resource.id, 'edited');
+    const { normalizeResourceIcon } = require('../utils/resourceIcon');
+    const icon = normalizeResourceIcon(req.body?.icon);
+    await run('UPDATE resources SET custom_icon = ? WHERE id = ?', [icon, resource.id]);
+    await logAudit(req, 'resource.icon', `resource:${resource.id}`, `${resource.name} → ${icon ? (icon.startsWith('builtin:') ? icon : 'svg') : 'default'}`);
+    res.json({ customIcon: icon || '' });
+  } catch (err) { next(err); }
+});
+
 router.put('/resources/:id', async (req, res, next) => {
   try {
     const resourceId = req.params.id;

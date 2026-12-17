@@ -185,6 +185,7 @@ function normalizeResourceRow(row, liveResource = null, error = null, diskInfo =
     appStoreApp: row.app_store_app_name || '',
     appStoreLogoUrl: appStoreLogoUrl(row),
     templateLogoUrl: templateLogoUrl(row),
+    customIcon: row.custom_icon || '', // 1.5.120
     operatingSystem,
     operatingSystemCode: String(systemInfo?.operatingSystemCode || '').trim(),
     sourceTemplate,
