@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6 (2026-12-17)
+
+- **Fixed:** the knob of every switch sits exactly in the middle of its frame, in both states.
+
 ## 1.0.5 (2026-12-17)
 
 - **Fixed:** the commands for reading the updates of a Proxmox Backup Server used `/system/updates`, which PBS refuses ("invalid acl path"). PBS checks `Sys.Audit` on `/`: the commands now set the role Audit on `/` with `--propagate false` for user and token (Backup Server form and the "No permission" row on the Updates page). See *Troubleshooting* in the wiki.
