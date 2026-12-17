@@ -1,7 +1,7 @@
 # Firewall and usage modes
 
 > [!IMPORTANT]
-> Since UPC 1.0.2 the usage mode decides whether UPC creates firewall rules. **"Only for me" creates none. "Share with friends" isolates every server UPC created.** Switching the mode adds or removes the rules for all of them.
+> The usage mode decides whether UPC creates firewall rules. **"Only for me" creates none. "Share with friends" isolates every server UPC created.** Switching the mode adds or removes the rules for all of them.
 
 ## Why "Share with friends" creates firewall rules
 
@@ -29,14 +29,10 @@ You switch under *Admin › Portal settings › Usage*. UPC shows what it is goi
 - Tip: switch first, wait until the rules are in place, and only then give your friends access.
 
 **"Share with friends" → "Only for me"**
-- UPC deletes every firewall rule and IP set whose comment starts with `UPC:` (rules of older versions: `Hosting Portal:`).
+- UPC deletes every firewall rule and IP set whose comment starts with `UPC:`.
 - Your own rules stay untouched. The guest firewall of a server is only switched off when no rule is left on it.
 - The datacenter firewall is never changed.
 
-## Existing installations
-
-An installation that was already set to "Only for me" before 1.0.2 removes the rules UPC created once, right after the update.
-
 ## Way back
 
-`PERSONAL_FIREWALL=1` in `.env` keeps creating firewall rules in "Only for me", as before 1.0.2 (then `docker compose up -d`). See [Configuration](configuration.md).
+`PERSONAL_FIREWALL=1` in `.env` keeps creating firewall rules in "Only for me" (then `docker compose up -d`). See [Configuration](configuration.md).
