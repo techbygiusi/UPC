@@ -1723,3 +1723,94 @@ html body .patch-agent-help { display: flex; flex-direction: column; gap: 8px; p
 html body .patch-agent-help p { margin: 0; color: var(--portal-text-soft); font-size: 13px; line-height: 1.5; }
 html body .patch-agent-help-label { font-size: 12px; font-weight: 600; color: var(--portal-heading); }
 @media (max-width: 760px) { html body .patch-agent-help { padding-left: 0; } }
+
+/* 1.5.114: commands copy with one click (services/copyCommands.js). Hover shows the hint top right,
+   a click turns it into "Copied". No extra background: only the outline of the block lights up. */
+html body .upc-copyable { position: relative; cursor: copy; transition: border-color .15s ease, box-shadow .15s ease; }
+html body pre.upc-copyable, html body .tiks-tutorial-code pre.upc-copyable { padding-right: 150px; }
+html body .upc-copyable:hover, html body .upc-copyable:focus-visible { border-color: var(--neon-line, var(--neon)); outline: none; }
+html body code.upc-copyable { padding: 0 2px; }
+html body .upc-copyable::after {
+  content: attr(data-copy-hint);
+  position: absolute; top: 50%; right: 10px; transform: translateY(-50%);
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--text-soft); white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity .15s ease;
+}
+html body pre.upc-copyable::after { top: 10px; transform: none; }
+html body code.upc-copyable::after { top: auto; bottom: calc(100% + 4px); right: 0; transform: none; }
+html body .upc-copyable:hover::after, html body .upc-copyable:focus-visible::after, html body .upc-copyable.is-copied::after, html body .upc-copyable.is-copy-failed::after { opacity: 1; }
+html body .upc-copyable.is-copied { border-color: var(--neon); }
+html body .upc-copyable.is-copied::after { color: var(--neon); text-shadow: 0 0 8px currentColor; }
+html body .upc-copyable.is-copy-failed::after { color: var(--danger, #ff4d6d); }
+@media (max-width: 640px) { html body pre.upc-copyable, html body .tiks-tutorial-code pre.upc-copyable { padding-right: 12px; padding-top: 28px; } }
+
+/* 1.5.114: Backup Server token: user and datastore fields above the commands */
+html body .bc-token-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+html body .bc-token-fields small { color: var(--text-soft); font-size: 12px; }
+html body .bc-token-use { display: flex; justify-content: flex-end; }
+@media (max-width: 640px) { html body .bc-token-fields { grid-template-columns: minmax(0, 1fr); } }
+
+/* 1.5.114: backup job editor in steps (BackupCenter JobEditor). Steps are separated by lines,
+   no own background (only page and card background). Step title left, choices right. */
+html body .bcj { display: flex; flex-direction: column; gap: 0; padding: 0 0 16px; }
+html body .bcj-step { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 18px; padding: 18px 0; border-top: 1px solid var(--line); }
+html body .bcj-step:first-child { border-top: 0; padding-top: 6px; }
+html body .bcj-step > header { display: flex; gap: 12px; align-items: flex-start; }
+html body .bcj-step > header > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+html body .bcj-step > header strong { color: var(--heading); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+html body .bcj-step > header small { color: var(--text-soft); font-size: 12px; line-height: 1.4; }
+html body .bcj-index { font-family: var(--font-mono); font-size: 12px; line-height: 20px; color: var(--neon); letter-spacing: .1em; }
+html body .bcj-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; align-items: flex-start; }
+html body .bcj-body > .bc-seg { max-width: 100%; }
+html body .bcj-wide { width: 100%; max-width: 640px; }
+html body .bcj-note { color: var(--text-soft); font-size: 12.5px; line-height: 1.45; }
+html body .bcj-when { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+html body .bcj-days { display: inline-flex; border: 1px solid var(--line-strong); }
+html body .bcj-days button { min-width: 46px; height: 38px; padding: 0 10px; border: 0; border-left: 1px solid var(--line-strong); background: transparent; color: var(--text); font-weight: 600; cursor: pointer; }
+html body .bcj-days button:first-child { border-left: 0; }
+html body .bcj-days button.is-active { background: var(--neon); color: var(--on-neon, #060806); }
+html body .bcj-time { display: inline-flex; align-items: center; gap: 10px; }
+html body .bcj-time > span { color: var(--text-soft); font-size: 13px; }
+html body .bcj-time > *:last-child { min-width: 140px; }
+html body .bcj-guests { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+html body .bcj-guest-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+html body .bcj-guest-tools input { flex: 1 1 240px; max-width: 360px; min-height: 38px; }
+html body .bcj-guest-tools button { min-height: 38px; }
+html body .bcj .bc-chip.is-stopped:not(.is-picked):not(.is-excluded) { color: var(--text-soft); }
+html body .bcj-targets { display: flex; flex-wrap: wrap; gap: 8px; }
+html body .bcj-targets button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 170px; padding: 9px 14px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+html body .bcj-targets button strong { color: var(--heading); font-size: 14px; }
+html body .bcj-targets button span { color: var(--text-soft); font-size: 12px; }
+html body .bcj-targets button:hover { border-color: var(--neon-line); }
+html body .bcj-targets button.is-active { border-color: var(--neon); box-shadow: inset 0 0 0 1px var(--neon); }
+html body .bcj-targets button.is-active strong { color: var(--neon); }
+html body .bcj-mode { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+html body .bcj-name { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; width: 100%; }
+html body .bcj-name > input { flex: 1 1 280px; max-width: 520px; min-height: 38px; }
+html body .bcj-footer { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; padding-top: 16px; border-top: 1px solid var(--line); }
+html body .bcj-summary { margin: 0; flex: 1 1 320px; color: var(--text); font-size: 13.5px; line-height: 1.5; }
+html body .bcj-footer .form-actions { margin-left: auto; }
+@media (max-width: 760px) {
+  html body .bcj-step { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  html body .bcj-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); width: 100%; }
+  html body .bcj-days button { min-width: 0; padding: 0; }
+  html body .bcj-targets button { flex: 1 1 100%; }
+}
+
+/* 1.5.114: fallback address of the Tiks (TiksConnectorSettings) */
+html body .tiks-fallback { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 24px; padding-top: 18px; margin-top: 4px; border-top: 1px solid var(--line); align-items: start; }
+html body .tiks-fallback-text { display: flex; flex-direction: column; gap: 6px; }
+html body .tiks-fallback-text strong { color: var(--heading); font-weight: 600; }
+html body .tiks-fallback-scope { color: var(--text-soft); font-size: 12px; }
+html body .tiks-fallback-text p { margin: 0; color: var(--text-soft); font-size: 13px; line-height: 1.5; }
+html body .tiks-fallback-off { color: var(--warn, #ffb020) !important; }
+html body .tiks-fallback-input { display: flex; flex-direction: column; gap: 6px; }
+html body .tiks-fallback-input input { min-height: 38px; }
+html body .tiks-fallback-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+html body .tiks-fallback-actions button { min-height: 38px; }
+html body .tiks-fallback-message { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--text-soft); }
+html body .tiks-fallback-message.is-error { color: var(--danger); }
+@media (max-width: 760px) { html body .tiks-fallback { grid-template-columns: minmax(0, 1fr); } }
+/* 1.5.114: fields of the job editor also outside .bc-page (admin view) */
+html body .bcj :is(.bcj-guest-tools, .bcj-name) input { padding: 0 12px; box-sizing: border-box; font: inherit; font-size: 14px; }

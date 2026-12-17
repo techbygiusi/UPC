@@ -22345,11 +22345,11 @@ html body .setup-wizard-body { flex: none; }
   .bc-restore-new { grid-template-columns: 1fr; }
 }
 /* 1.5.102: inputs of the backup center outside .form-group look like every portal field */
-html body .bc-page :is(.bc-filters, .bc-notes-edit, .bc-keep, .bc-restore-new, .bc-prune-body) input {
+html body .bc-page :is(.bc-filters, .bc-notes-edit, .bc-keep, .bc-restore-new, .bc-prune-body, .bcj-guest-tools, .bcj-name) input {
   border: 1px solid var(--portal-border-strong); background: var(--portal-input-bg); color: var(--portal-text);
   border-radius: 0; padding: 0 12px; min-height: 38px; font: inherit; font-size: .86rem; box-sizing: border-box;
 }
-html body .bc-page :is(.bc-filters, .bc-notes-edit, .bc-keep, .bc-restore-new, .bc-prune-body) input:focus { outline: none; border-color: var(--portal-primary); }
+html body .bc-page :is(.bc-filters, .bc-notes-edit, .bc-keep, .bc-restore-new, .bc-prune-body, .bcj-guest-tools, .bcj-name) input:focus { outline: none; border-color: var(--portal-primary); }
 html body .bc-page .section-card-action:has(.bc-filters) { display: flex; }
 html body .bc-page .bc-filters { flex-direction: row; flex-wrap: nowrap; align-items: stretch; }
 html body .bc-page .bc-filters > * { min-height: 46px; margin: 0; }

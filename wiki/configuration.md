@@ -40,6 +40,8 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `UPC_UPDATE_KEEP` | `5` | How many earlier versions the updater keeps for a rollback. |
 | `PERSONAL_FIREWALL` | `0` | `1` keeps creating firewall rules in "Only for me", see [Firewall and usage modes](firewall.md). |
 | `LXC_PATCH` | `1` | `0` hides containers (LXC) on the Updates page. |
+| `PBS_UPDATES` | `1` | `0` hides the section *Backup Servers* on the Updates page. |
+| `TIKS_IP_FALLBACK` | `1` | `0`: Tiks get no fallback address and forget a stored one, see [Tiks](tiks.md). |
 | `PATCH_WINDOWS_BY_OSTYPE` | `1` | `0`: Windows VMs are only recognised through the guest agent. |
 | `TIKS_NEED_SELF_SERVICE` | `0` | `1`: Tiks only on clusters with Self-service. |
 | `PATCH_MANAGEMENT` | `1` | `0` turns off the daily update check of nodes and Linux VMs. |

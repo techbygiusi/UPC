@@ -56,7 +56,8 @@ function formatUptime(seconds, de) {
   return de ? `${hours} Std ${minutes} Min` : `${hours}h ${minutes}m`;
 }
 
-function Segments({ value, small = false, neutral = false }) {
+// 1.5.114: also used for the datastores of the Backup Servers (BackupCenter)
+export function Segments({ value, small = false, neutral = false }) {
   const safe = clamp(value);
   const lit = safe > 0 ? Math.max(1, Math.round(safe / 5)) : 0;
   return (

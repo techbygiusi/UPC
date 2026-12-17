@@ -24,6 +24,8 @@ needs neither curl nor a route to the Portal.
 scripts of this helper: "check" lists the pending updates (apt or dnf), "install" installs
 them. The Portal only chooses the container and check or install, never the commands.
 Allowed for every running container unless the node says TIKS_ALLOW_LXC_PATCH=0.
+
+1.7.1: no change in the helper itself; same version as the agent (fallback address of the Portal).
 """
 import base64
 import json
@@ -36,7 +38,7 @@ import sys
 import threading
 import time
 
-HELPER_VERSION = '1.7.0'
+HELPER_VERSION = '1.7.1'
 PCT = '/usr/sbin/pct'
 LXC_INFO = '/usr/bin/lxc-info'
 CONF_DIR = '/etc/pve/lxc'

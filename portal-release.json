@@ -1,4 +1,4 @@
 {
-  "version": "1.0.2",
-  "description": "System update from the portal, container updates through Tik 1.7.0, Only for me without firewall rules"
+  "version": "1.0.3",
+  "description": "Backup Server updates, new backup job editor, Tik 1.7.1 with fallback to the portal IP"
 }

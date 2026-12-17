@@ -8,6 +8,8 @@ EnvironmentFile=/etc/portal-tiks-connector.env (root-only):
   TIKS_CONNECTOR_TOKEN=generated-in-admin-portal
   TIKS_ALLOW_MANAGED=1   (optional, 1.3.0: tasks in containers tagged portal-managed)
   TIKS_ALLOW_NODE_PATCH=0 (optional, 1.5.0: refuse installing updates of this node from the Portal)
+  PORTAL_FALLBACK_URL=http://192.168.1.20:3000 (optional, 1.7.1: second address of the Portal,
+                         normally sent by the Portal itself; TIKS_PORTAL_FALLBACK=0 ignores it)
 
 1.6.0: renamed from "Buddy" to "Tiks". Nodes installed earlier keep working unchanged:
 the old file /etc/portal-buddy-connector.env, the BUDDY_* variables, the files
@@ -18,6 +20,7 @@ import base64
 import contextlib
 import importlib.machinery
 import io
+import ipaddress
 import json
 import os
 import re
@@ -28,6 +31,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 def env(name, default=''):
@@ -42,7 +46,7 @@ ROOT = os.environ.get('PORTAL_URL', '').rstrip('/')
 CLUSTER = env('CLUSTER_ID')
 NODE = env('NODE_NAME')
 TOKEN = env('CONNECTOR_TOKEN')
-CONNECTOR_VERSION = '1.7.0'
+CONNECTOR_VERSION = '1.7.1'
 # 1.2.2: an own User-Agent. Bot protection such as Cloudflare blocks the
 # default "Python-urllib" agent on some paths (seen: 403 on download and
 # update-result while poll worked).
@@ -85,6 +89,117 @@ NODE_PATCH_SCRIPT = (
 )
 
 
+# 1.7.1: fallback address. The agent always starts with PORTAL_URL. When the Portal cannot be reached
+# there (DNS, tunnel, reverse proxy or certificate down) it tries the fallback address, normally the IP of
+# the Portal in the local network, and goes back to PORTAL_URL every 5 minutes. The address comes from
+# PORTAL_FALLBACK_URL or from the Portal itself (every poll and heartbeat answer carries it; it is kept in
+# FALLBACK_FILE so it also works after a restart while the URL is down). http is accepted only for a
+# private IP address, because the node key travels with every request. Self-updates only run over https.
+FALLBACK_FILE = '/var/lib/portal-tiks/fallback-url'
+FALLBACK_ALLOWED = env('PORTAL_FALLBACK', '1').strip() != '0'
+RETRY_PRIMARY_SECONDS = 300
+ROUTE_LOCK = threading.Lock()
+ROUTE = {'active': ROOT, 'since': time.monotonic()}
+
+
+def valid_fallback(value):
+    text = str(value or '').strip().rstrip('/')
+    if not text:
+        return ''
+    try:
+        parsed = urllib.parse.urlsplit(text)
+    except ValueError:
+        return ''
+    if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password \
+            or parsed.path not in ('', '/') or parsed.query or parsed.fragment:
+        return ''
+    if parsed.scheme == 'http':
+        try:
+            address = ipaddress.ip_address(parsed.hostname)
+        except ValueError:
+            return ''
+        if not (address.is_private or address.is_loopback or address.is_link_local):
+            return ''
+    try:
+        port = parsed.port
+    except ValueError:
+        return ''
+    host = parsed.hostname if ':' not in parsed.hostname else '[' + parsed.hostname + ']'
+    return '{}://{}{}'.format(parsed.scheme, host, ':' + str(port) if port else '')
+
+
+def read_fallback_file():
+    try:
+        with open(FALLBACK_FILE, 'r', encoding='utf-8') as handle:
+            return valid_fallback(handle.read(300))
+    except OSError:
+        return ''
+
+
+FALLBACK = {'url': valid_fallback(os.environ.get('PORTAL_FALLBACK_URL') or env('PORTAL_FALLBACK_URL')) or read_fallback_file(),
+            'fixed': bool(valid_fallback(os.environ.get('PORTAL_FALLBACK_URL') or env('PORTAL_FALLBACK_URL')))}
+
+
+def remember_fallback(answer, root):
+    # Only an answer that came over https may change the stored address.
+    if not FALLBACK_ALLOWED or FALLBACK['fixed'] or not isinstance(answer, dict) or 'fallbackUrl' not in answer:
+        return
+    if not root.startswith('https://'):
+        return
+    value = valid_fallback(answer.get('fallbackUrl'))
+    if value == FALLBACK['url'] or (answer.get('fallbackUrl') and not value):
+        return
+    FALLBACK['url'] = value
+    try:
+        if value:
+            os.makedirs(os.path.dirname(FALLBACK_FILE), mode=0o700, exist_ok=True)
+            with open(FALLBACK_FILE + '.new', 'w', encoding='utf-8') as handle:
+                handle.write(value + '\n')
+            os.chmod(FALLBACK_FILE + '.new', 0o600)
+            os.replace(FALLBACK_FILE + '.new', FALLBACK_FILE)
+            print('Portal agent: fallback address {}'.format(value), flush=True)
+        elif os.path.exists(FALLBACK_FILE):
+            os.remove(FALLBACK_FILE)
+            print('Portal agent: fallback address removed', flush=True)
+    except OSError as error:
+        print('Portal agent: could not store the fallback address: {}'.format(explain(error)), flush=True)
+
+
+def portal_root():
+    with ROUTE_LOCK:
+        return ROUTE['active']
+
+
+def candidates():
+    """Addresses to try, in order. On the fallback the URL is tried first again every 5 minutes."""
+    fallback = FALLBACK['url'] if FALLBACK_ALLOWED and FALLBACK['url'] != ROOT else ''
+    with ROUTE_LOCK:
+        active = ROUTE['active']
+        if active != ROOT and (not fallback or time.monotonic() - ROUTE['since'] >= RETRY_PRIMARY_SECONDS):
+            ROUTE['since'] = time.monotonic()
+            return [ROOT] + ([fallback] if fallback else [])
+    if active == ROOT:
+        return [ROOT] + ([fallback] if fallback else [])
+    return [fallback, ROOT]
+
+
+def switch_route(root):
+    with ROUTE_LOCK:
+        if ROUTE['active'] == root:
+            return
+        ROUTE['active'] = root
+        ROUTE['since'] = time.monotonic()
+    print('Portal agent: now using {} ({})'.format(root, 'portal URL' if root == ROOT else 'fallback address'), flush=True)
+
+
+def unreachable(error):
+    """True when the address itself does not answer (as opposed to an answer of the Portal)."""
+    if isinstance(error, urllib.error.HTTPError):
+        # a proxy or tunnel in front of the Portal answers for a Portal it cannot reach
+        return error.code in (502, 503, 504, 521, 522, 523, 525, 526, 530)
+    return isinstance(error, (urllib.error.URLError, OSError, TimeoutError, ssl.SSLError))
+
+
 # 1.6.0: the Portal answers on /api/tiks-connector/; an older Portal only knows
 # /api/buddy-connector/. The agent switches once on a 404 and stays there.
 API_BASE = ['/api/tiks-connector/']
@@ -99,23 +214,47 @@ def install_layout():
 
 
 def post(endpoint, data, timeout=35):
+    # 1.7.1: try the portal URL and, when it does not answer, the fallback address
+    roots = candidates()
+    last = None
+    for index, root in enumerate(roots):
+        try:
+            answer = post_api(root, endpoint, data, timeout if index == 0 else min(timeout, 35))
+        except Exception as error:
+            cause = getattr(error, '__cause__', None) or getattr(error, 'network_error', None) or error
+            if index + 1 < len(roots) and unreachable(cause):
+                print('Portal agent: {} not reachable ({}), trying {}'.format(root, explain(error), roots[index + 1]), flush=True)
+                last = error
+                continue
+            if isinstance(error, urllib.error.HTTPError):
+                raise RuntimeError('HTTP {} on {}: {}'.format(error.code, endpoint, describe_http_error(error))) from None
+            raise
+        switch_route(root)
+        remember_fallback(answer, root)
+        return answer
+    raise last or RuntimeError('Portal not reachable')
+
+
+def post_api(root, endpoint, data, timeout=35):
     try:
-        return post_once(endpoint, data, timeout)
+        return post_once(endpoint, data, timeout, root)
     except urllib.error.HTTPError as error:
+        if error.code in (502, 503, 504, 521, 522, 523, 525, 526, 530):
+            raise
         if error.code == 404 and API_BASE[0] != LEGACY_API_BASE:
             API_BASE[0] = LEGACY_API_BASE
             try:
-                return post_once(endpoint, data, timeout)
+                return post_once(endpoint, data, timeout, root)
             except urllib.error.HTTPError as legacy_error:
                 raise RuntimeError('HTTP {} on {}: {}'.format(legacy_error.code, endpoint, describe_http_error(legacy_error))) from None
         raise RuntimeError('HTTP {} on {}: {}'.format(error.code, endpoint, describe_http_error(error))) from None
 
 
-def post_once(endpoint, data, timeout=35):
+def post_once(endpoint, data, timeout=35, root=None):
     payload = {'clusterId': int(CLUSTER), 'node': NODE, 'connectorVersion': CONNECTOR_VERSION, 'helperVersion': HELPER_VERSION,
                'allowManaged': ALLOW_MANAGED, 'allowLxcPatch': ALLOW_LXC_PATCH, **data}
     request = urllib.request.Request(
-        ROOT + API_BASE[0] + endpoint,
+        (root or portal_root()) + API_BASE[0] + endpoint,
         data=json.dumps(payload).encode('utf-8'),
         headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN, 'User-Agent': USER_AGENT},
         method='POST')
@@ -140,10 +279,11 @@ def explain(error):
 
 
 def transfer_url(token):
-    # Only the token comes from the job; the address is always the configured Portal.
+    # Only the token comes from the job; the address is always the configured Portal
+    # (1.7.1: the address the agent is using right now, the URL or the fallback).
     if not re.fullmatch(r'[a-f0-9]{64}', str(token or '')):
         raise ValueError('Invalid transfer token')
-    return ROOT + TRANSFER_PATH + token
+    return portal_root() + TRANSFER_PATH + token
 
 
 def portal_download(token, size, beat):
@@ -510,6 +650,10 @@ def apply_update(job):
     import hashlib
     import tempfile
 
+    # 1.7.1: new files only over https (the portal URL), never over the plain http fallback
+    update_root = portal_root()
+    if not update_root.startswith('https://'):
+        raise RuntimeError('Updates only run over the HTTPS portal URL; the agent is on the fallback address right now')
     stage_root = '/var/lib/portal-tiks-update'
     os.makedirs(stage_root, mode=0o700, exist_ok=True)
     stage_dir = tempfile.mkdtemp(prefix=str(job['id'])[:12] + '-', dir=stage_root)
@@ -522,7 +666,7 @@ def apply_update(job):
             if not re.fullmatch(r'[a-f0-9]{64}', expected):
                 raise ValueError('Invalid update checksum')
             request = urllib.request.Request(
-                ROOT + API_BASE[0] + 'download/' + public_name,
+                update_root + API_BASE[0] + 'download/' + public_name,
                 headers={'Cache-Control': 'no-cache', 'User-Agent': USER_AGENT},
                 method='GET')
             try:
