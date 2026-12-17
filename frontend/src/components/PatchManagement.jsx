@@ -276,9 +276,18 @@ export default function PatchManagement({ language = 'en' }) {
     message: server.state === 'error' || server.state === 'offline' || server.state === 'forbidden' ? server.message : '', action: pbsBusy ? 'check' : null
   })), [pbs, pbsBusy]);
   const nodes = targets.filter((item) => item.kind === 'node');
-  const vms = targets.filter((item) => item.kind === 'vm');
-  const lxcs = targets.filter((item) => item.kind === 'lxc'); // 1.5.113
-  const guests = [...vms, ...lxcs];
+  // 1.5.120: VMs whose QEMU guest agent does not answer and containers whose node has no usable Tik get their own
+  // card after the containers, so the lists above only show guests that can be checked.
+  const agentProblem = (item) => item.state === 'error' && (
+    (item.kind === 'vm' && /QEMU guest agent does not answer/i.test(String(item.message || '')))
+    || (item.kind === 'lxc' && /\bTik\b|TIKS_ALLOW_LXC_PATCH/.test(String(item.message || '')))
+  );
+  const allVms = targets.filter((item) => item.kind === 'vm');
+  const allLxcs = targets.filter((item) => item.kind === 'lxc'); // 1.5.113
+  const guests = [...allVms, ...allLxcs];
+  const vms = allVms.filter((item) => !agentProblem(item));
+  const lxcs = allLxcs.filter((item) => !agentProblem(item));
+  const agentIssues = [...allVms, ...(data?.lxcDisabled ? [] : allLxcs)].filter(agentProblem);
   // 1.5.97: VM rows only count when VMs are shown at all
   const pendingPackages = targets.reduce((sum, item) => sum + (item.state === 'updates' ? item.updates.length : 0), 0);
   const withUpdates = targets.filter((item) => item.state === 'updates').length;
@@ -357,11 +366,15 @@ export default function PatchManagement({ language = 'en' }) {
       </SectionCard> : null}
 
       {data.nodesOnly ? null : <SectionCard title={de ? 'Linux VMs' : 'Linux VMs'} subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent (apt oder dnf). Windows VMs sind nicht dabei.' : 'Checked and installed through the QEMU guest agent (apt or dnf). Windows VMs are not included.'}>
-        <div className="patch-list">{vms.length ? rowsFor(vms) : <EmptyState title={de ? 'Keine Linux VMs' : 'No Linux VMs'} text={de ? 'Es wurden keine laufenden Linux VMs gefunden.' : 'No Linux VMs were found.'} />}</div>
+        <div className="patch-list">{vms.length ? rowsFor(vms) : <EmptyState title={de ? 'Keine Linux VMs' : 'No Linux VMs'} text={allVms.length ? (de ? 'Alle Linux VMs stehen unter „Agent fehlt“.' : 'All Linux VMs are listed under "Agent missing".') : (de ? 'Es wurden keine laufenden Linux VMs gefunden.' : 'No Linux VMs were found.')} />}</div>
       </SectionCard>}
 
       {data.nodesOnly || data.lxcDisabled ? null : <SectionCard title={de ? 'Container (LXC)' : 'Containers (LXC)'} subtitle={de ? 'Geprüft und installiert über den Tik des Nodes (Tik 1.7.0 oder neuer, apt oder dnf). Ein Neustart startet nur den Container neu.' : 'Checked and installed through the Tik of the node (Tik 1.7.0 or newer, apt or dnf). A restart only restarts the container.'}>
-        <div className="patch-list">{lxcs.length ? rowsFor(lxcs) : <EmptyState title={de ? 'Keine Container' : 'No containers'} text={de ? 'Es wurden keine LXC Container gefunden.' : 'No LXC containers were found.'} />}</div>
+        <div className="patch-list">{lxcs.length ? rowsFor(lxcs) : <EmptyState title={de ? 'Keine Container' : 'No containers'} text={allLxcs.length ? (de ? 'Alle Container stehen unter „Agent fehlt“.' : 'All containers are listed under "Agent missing".') : (de ? 'Es wurden keine LXC Container gefunden.' : 'No LXC containers were found.')} />}</div>
+      </SectionCard>}
+
+      {data.nodesOnly || !agentIssues.length ? null : <SectionCard title={de ? 'Agent fehlt' : 'Agent missing'} subtitle={de ? 'Diese VMs und Container können nicht geprüft werden. Bei VMs antwortet der QEMU Guest Agent nicht, bei Containern fehlt der Tik des Nodes oder er ist zu alt.' : 'These VMs and containers cannot be checked. For VMs the QEMU guest agent does not answer, for containers the Tik of the node is missing or too old.'}>
+        <div className="patch-list">{rowsFor(agentIssues)}</div>
       </SectionCard>}
 
       {data.security ? <SecurityCard security={data.security} de={de} busy={busy} onSave={saveSecurity} /> : null}

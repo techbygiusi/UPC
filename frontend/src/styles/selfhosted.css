@@ -1846,3 +1846,52 @@ html body .console-v2-topbar :is(.btn-small, .terminal-status) { box-sizing: bor
 html body .console-v2-topbar .console-v2-meta { box-sizing: border-box !important; height: 32px !important; padding-top: 3px !important; align-items: flex-start; align-content: flex-start; align-self: center; }
 html body .console-v2-topbar .console-v2-meta .console-v2-chip { box-sizing: border-box !important; height: 26px !important; min-height: 26px !important; display: inline-flex !important; align-items: center !important; }
 html body .console-v2-topbar .console-v2-status .terminal-toolbar-actions .btn-small { height: 32px !important; min-height: 32px !important; }
+
+/* 1.5.120: no box in a box in the settings. When a panel only holds something that is a box itself
+   (choice tiles of the portal mode, the avatar drop zone), the panel drops its frame and the inner box
+   takes its full size. Session rows become lines like the SSH key rows. */
+html body .settings-v8 .settings-v8-panel:has(> .settings-v8-body > :only-child:is(.nx-choice, .settings-v8-avatar)) { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html body .settings-v8 .settings-v8-panel:has(> .settings-v8-body > :only-child:is(.nx-choice, .settings-v8-avatar)) > .settings-v8-body { padding: 0 !important; }
+html body .settings-v8 .settings-v8-panel:has(> .settings-v8-body > :only-child.settings-v8-avatar) .settings-v8-avatar { min-height: 120px; padding: 24px !important; }
+html body .settings-v8 .session-row { padding: 12px 0 !important; border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; background: transparent !important; }
+html body .settings-v8 .session-row:last-child { border-bottom: 0 !important; }
+html body .settings-v8 .session-row.is-current .session-row-text strong { color: var(--neon); }
+
+/* 1.5.120: the logo head of the sidebar and the top bar (search, account) stay at the top while the menu
+   or the page scrolls. Both scroll containers have padding at the top; the negative margin lets the sticky
+   part cover it so nothing shows through above. */
+@media (min-width: 901px) {
+  html body .portal-sidebar > .portal-sidebar-top > .portal-sidebar-head { position: sticky; top: -20px; z-index: 6; margin-top: -20px; padding-top: 20px; padding-bottom: 10px; margin-bottom: -10px; background: var(--surface); }
+  html body.portal-shell-active .portal-main-area > .portal-topbar { position: sticky; top: -18px; z-index: 30; margin-top: -18px; padding-top: 18px; background: var(--surface); }
+}
+
+/* 1.5.120: mobile. The tiles/list switch is only as wide as its two buttons. */
+@media (max-width: 900px) {
+  html body .section-card-action .svc-view-toggle, html body .svc-view-toggle { width: max-content !important; max-width: max-content !important; flex: none !important; align-self: flex-start !important; justify-self: start !important; }
+  html body .svc-view-toggle button { flex: none !important; width: 48px !important; }
+}
+
+/* 1.5.120: mobile cards of the admin lists (servers, users, groups): header with logo, name and state,
+   values in aligned columns between thin lines, the button bottom right. */
+@media (max-width: 900px) {
+  html body .admin-service-list-item {
+    display: grid !important; grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "metrics" "assign" "action";
+    gap: 0 !important; padding: 16px !important; align-items: center;
+  }
+  html body .admin-service-list-item > .admin-service-list-identity { grid-area: id; display: flex !important; align-items: center; gap: 12px; min-width: 0; padding: 0 0 14px !important; margin: 0 !important; }
+  html body .admin-service-list-item .admin-service-list-identity-text { min-width: 0; flex: 1 1 auto; display: grid; gap: 2px; }
+  html body .admin-service-list-item .admin-service-list-title { display: flex !important; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+  html body .admin-service-list-item .admin-service-list-title strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html body .admin-service-list-item .admin-service-list-title :is(.status-badge, [class*="badge"]) { flex: none; }
+  html body .admin-service-list-item :is(.admin-service-list-metrics, .admin-service-list-assignment) {
+    display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px !important; margin: 0 !important; padding: 12px 0 !important; border-top: 1px solid var(--line); width: auto !important;
+  }
+  html body .admin-service-list-item > .admin-service-list-metrics { grid-area: metrics; }
+  html body .admin-service-list-item > .admin-service-list-assignment { grid-area: assign; }
+  html body .admin-service-list-item :is(.admin-service-list-metrics, .admin-service-list-assignment) > div { display: grid !important; gap: 3px; min-width: 0; padding: 0 !important; margin: 0 !important; text-align: left !important; }
+  html body .admin-service-list-item :is(.admin-service-list-metrics, .admin-service-list-assignment) > div > span { font: 11px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-soft); }
+  html body .admin-service-list-item :is(.admin-service-list-metrics, .admin-service-list-assignment) > div > strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--heading); }
+  /* the kind of entry ("Assigned", "Self-service") sits in the third column, under Storage */
+  html body .admin-service-list-item > .admin-service-list-assignment > small { grid-column: 3 !important; grid-row: 1 !important; margin: 0 !important; align-self: end; justify-self: start; padding: 3px 8px; border: 1px solid var(--line-strong); font: 11px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-soft); white-space: nowrap; }
+  html body .admin-service-list-item > .admin-service-list-action { grid-area: action; display: flex !important; justify-content: flex-end; padding: 12px 0 0 !important; margin: 0 !important; border-top: 1px solid var(--line); }
+}

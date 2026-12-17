@@ -2243,6 +2243,24 @@ router.post('/resources/:id/rdp/forget', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// 1.5.120: own icon of a server (built-in icon or uploaded SVG). Allowed for the owner in "Only for me",
+// for administrators and for self-service machines whose role may manage the machine.
+router.put('/resources/:id/icon', async (req, res, next) => {
+  try {
+    const rows = await getResourceRowsForUser(req.user.id, req.params.id);
+    if (rows.length === 0) throw new AppError('Resource not accessible', HTTP_STATUS.FORBIDDEN);
+    const row = rows[0];
+    const allowed = Number(row.personal_owner) === 1 || req.user.role === 'admin'
+      || (row.provisioned_id && hasResourcePermission(row, req.user.id, 'power'));
+    if (!allowed) throw new AppError('Your role does not allow changing the icon', HTTP_STATUS.FORBIDDEN);
+    const { normalizeResourceIcon } = require('../utils/resourceIcon');
+    const icon = normalizeResourceIcon(req.body?.icon);
+    await run('UPDATE resources SET custom_icon = ? WHERE id = ?', [icon, row.id]);
+    await logAudit(req, 'resource.icon', `resource:${row.id}`, `${row.name} → ${icon ? (icon.startsWith('builtin:') ? icon : 'svg') : 'default'}`);
+    res.json({ customIcon: icon || '' });
+  } catch (err) { next(err); }
+});
+
 // 1.4.198: console settings per user and machine, kept in the account.
 router.get('/resources/:id/console-prefs', async (req, res, next) => {
   try {

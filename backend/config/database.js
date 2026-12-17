@@ -370,6 +370,8 @@ async function initDatabase() {
       // 1.3.107: operating system read over SSH for VMs without guest agent (service logos).
       database.run(`ALTER TABLE resources ADD COLUMN detected_os TEXT`, () => {});
       database.run(`ALTER TABLE resources ADD COLUMN detected_os_checked_at DATETIME`, () => {});
+      // 1.5.120: own icon per server ("builtin:<key>" or the text of an uploaded SVG).
+      database.run(`ALTER TABLE resources ADD COLUMN custom_icon TEXT`, () => {});
 
       // v2.0: provisioning configuration per cluster
       database.run(`ALTER TABLE proxmox_clusters ADD COLUMN allow_provisioning INTEGER DEFAULT 0`, () => {});

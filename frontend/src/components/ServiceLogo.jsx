@@ -1,6 +1,7 @@
 import React from 'react';
 import { AppIcon } from './AppStoreShared';
 import { ServerIcon, MonitorIcon } from './Icons';
+import { CustomResourceIcon } from './ResourceIcons';
 
 /**
  * Service icon: App Store services show their app logo, machines from a
@@ -24,6 +25,8 @@ export default function ServiceLogo({ resource, size = 20, box = 38, className =
   const logo = String(resource?.appStoreLogoUrl || '').trim();
   const templateLogo = String(resource?.templateLogoUrl || '').trim();
   const os = serviceOsFamily(resource);
+  // 1.5.120: an icon chosen for the server wins over every automatic logo
+  if (resource?.customIcon) return <div className={`service-tile-icon service-logo-custom${extra}`}><CustomResourceIcon value={resource.customIcon} size={size} /></div>;
   if (logo) return <div className={`service-tile-icon service-logo service-logo-app${extra}`}><AppIcon src={logo} name={resource?.appStoreApp || resource?.name} size={box} logo={showLogo} /></div>;
   if (templateLogo) return <div className={`service-tile-icon service-logo service-logo-app${extra}`}><AppIcon src={templateLogo} name={resource?.operatingSystem || resource?.name} size={box} logo /></div>;
   if (os === 'windows') return <div className={`service-tile-icon service-logo service-logo-windows${extra}`} title="Windows"><MonitorIcon size={size} /></div>;

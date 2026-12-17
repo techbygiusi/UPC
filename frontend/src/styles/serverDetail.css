@@ -207,3 +207,22 @@ html body .resource-usage-stat-track > span,
 html body .admin-cluster-load-track > span,
 html body .cluster-card-bar > span,
 html body .cdw-meter > span { height: 100% !important; border-radius: 0 !important; box-shadow: none !important; }
+
+/* 1.5.120: the logo opens the icon dialog; own icons follow the colour of the theme */
+html body .svd-emblem .svd-emblem-button { all: unset; box-sizing: border-box; position: absolute; inset: 0; display: grid; place-items: center; cursor: pointer; color: var(--neon); }
+html body .svd-emblem .svd-emblem-button:hover { background: var(--neon-soft); }
+html body .svd-emblem .svd-emblem-button:focus-visible { outline: 1px solid var(--neon); outline-offset: -4px; }
+html body .resource-custom-svg { display: inline-block; flex: none; background-color: currentColor; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; }
+html body .service-logo-custom { color: var(--neon); }
+html body .resource-icon-modal { width: min(560px, calc(100vw - 32px)); }
+html body .resource-icon-picker { display: grid; gap: 18px; }
+html body .resource-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; }
+html body .resource-icon-choice { box-sizing: border-box; height: 52px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--text-soft); cursor: pointer; }
+html body .resource-icon-choice:hover { color: var(--heading); border-color: var(--line-strong); }
+html body .resource-icon-choice.is-active { color: var(--neon); border-color: var(--neon-line); background: var(--neon-soft); }
+html body .resource-icon-upload { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+html body .resource-icon-upload > div { display: grid; gap: 4px; min-width: 0; }
+html body .resource-icon-upload .btn-secondary { flex: none; white-space: nowrap; }
+html body .resource-icon-upload small { color: var(--text-soft); }
+html body .resource-icon-actions { display: flex; justify-content: flex-end; gap: 10px; margin: 0; }
+@media (max-width: 560px) { html body .resource-icon-upload { flex-direction: column; align-items: stretch; } }

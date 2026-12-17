@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.9 (2026-12-17)
+
+- **New:** own icon per server (36 icons or an own SVG, drawn in the theme colour) by clicking the logo in the server details.
+- **New:** card *Agent missing* on the Updates page for VMs without a working QEMU guest agent and containers without a usable Tik.
+- **Improved:** no box in a box in the settings; sidebar head and top bar stay fixed while scrolling; mobile admin cards and a compact tiles/list switch.
+
 ## 1.0.8 (2026-12-17)
 
 - **Fixed:** fields next to a dropdown are equally high; the activity list shows a short state and the message only after a click; console bar controls have one height with centred info fields; the "…" menu is no longer cut off; the hidden console bar stays open while one of its menus is open.

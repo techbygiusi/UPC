@@ -5,6 +5,7 @@ import OverviewBoard from '../components/OverviewBoard';
 import PortalShell from '../components/PortalShell';
 import PageSkeleton from '../components/PageSkeleton';
 import ServiceLogo from '../components/ServiceLogo';
+import ResourceIconPicker from '../components/ResourceIconPicker'; // 1.5.120
 import { ServerIcon, SettingsIcon, HomeIcon, UserIcon, ClockIcon, SearchIcon, ConsoleTypeIcon, LinkIcon, OpenExternalIcon, GlobeIcon, LogsIcon, BackupIcon, AppStoreIcon, ChevronRightIcon, StoreIcon, BookIcon, NetworkIcon, RackIcon } from '../components/Icons';
 import { KeyIcon, FolderIcon, PatchIcon } from '../components/Icons';
 import PatchManagement from '../components/PatchManagement';
@@ -316,6 +317,13 @@ function PowerGlyph({ kind }) {
 
 function ServiceDetailView({ resource, history = [], language = 'en', onBack, onConsole, onOpenFiles = null, onResourceUpdate, onDeleted, onTransferred, backLabel = '', onOpenPublicAccess, onClone = null }) {
   const [liveResource, setLiveResource] = useState(resource);
+  const [iconOpen, setIconOpen] = useState(false); // 1.5.120
+  const saveIcon = async (icon) => {
+    const response = await userApi.setResourceIcon(liveResource.id, icon);
+    const next = { ...liveResource, customIcon: response.data?.customIcon || '' };
+    setLiveResource(next);
+    onResourceUpdate?.(next);
+  };
   const [powerBusy, setPowerBusy] = useState('');
   const [powerError, setPowerError] = useState('');
   const [powerNotice, setPowerNotice] = useState('');
@@ -574,11 +582,15 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
 
   return (
     <div className={`service-detail-page svd ${isApp ? 'is-app' : ''}`}>
+      {iconOpen ? <ResourceIconPicker resource={liveResource} language={language} onClose={() => setIconOpen(false)} onSave={saveIcon} /> : null}
       <Breadcrumb parent={backLabel || text.back} current={liveResource.name} onBack={onBack} />
       <header className="svd-hero">
         <div className="svd-hero-id">
           <div className={`svd-emblem ${running ? 'on' : 'off'}`}>
-            <ServiceLogo resource={liveResource} size={34} box={60} className="svd-emblem-logo" showLogo />
+            {/* 1.5.120: a click on the logo opens the icon dialog */}
+            <button type="button" className="svd-emblem-button" onClick={() => setIconOpen(true)} title={de ? 'Icon ändern' : 'Change icon'} aria-label={de ? 'Icon ändern' : 'Change icon'}>
+              <ServiceLogo resource={liveResource} size={34} box={60} className="svd-emblem-logo" showLogo />
+            </button>
           </div>
           <div className="svd-hero-text">
             <span className="svd-kicker">

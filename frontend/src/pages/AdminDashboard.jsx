@@ -56,6 +56,7 @@ import HermesChatBubble from '../components/HermesChatBubble';
 import PortalSelect from '../components/PortalSelect';
 import Modal from '../components/Modal';
 import ServiceLogo from '../components/ServiceLogo';
+import ResourceIconPicker from '../components/ResourceIconPicker'; // 1.5.120
 
 function formatPercent(value) {
   const number = Number(value || 0);
@@ -736,6 +737,14 @@ export default function AdminDashboard() {
   const [users, setUsers] = useState([]);
   const [clusters, setClusters] = useState([]);
   const [resources, setResources] = useState([]);
+  const [iconTarget, setIconTarget] = useState(null); // 1.5.120: icon dialog of a server
+  const saveResourceIcon = async (icon) => {
+    const id = iconTarget.id;
+    const response = await adminApi.setResourceIcon(id, icon);
+    const customIcon = response.data?.customIcon || '';
+    setResources((current) => current.map((item) => String(item.id) === String(id) ? { ...item, customIcon } : item));
+    setEditor((current) => current?.data && String(current.data.id) === String(id) ? { ...current, data: { ...current.data, customIcon } } : current);
+  };
   const [groups, setGroups] = useState([]);
   const [clusterStats, setClusterStats] = useState([]);
   const [editor, setEditor] = useState(null);
@@ -1158,11 +1167,19 @@ export default function AdminDashboard() {
     const adminUrl = data.adminUrl ?? data.admin_url ?? '';
     return (
       <div className="admin-editor-replacement service-detail-page svd admin-svd">
+        {iconTarget ? <ResourceIconPicker resource={iconTarget} language={language} onClose={() => setIconTarget(null)} onSave={saveResourceIcon} /> : null}
         <Breadcrumb parent={listTitle} current={resourceName} onBack={() => setEditor(null)} />
         <header className="svd-hero">
           <div className="svd-hero-id">
             <div className={`svd-emblem ${running ? 'on' : 'off'}`}>
-              <ServiceLogo resource={data} size={34} box={60} className="svd-emblem-logo" showLogo />
+              {/* 1.5.120: icon dialog; self-service machines belong to their user */}
+              {data.isSelfService === true || data.source === 'self-service'
+                ? <ServiceLogo resource={data} size={34} box={60} className="svd-emblem-logo" showLogo />
+                : (
+                  <button type="button" className="svd-emblem-button" onClick={() => setIconTarget(data)} title={language === 'de' ? 'Icon ändern' : 'Change icon'} aria-label={language === 'de' ? 'Icon ändern' : 'Change icon'}>
+                    <ServiceLogo resource={data} size={34} box={60} className="svd-emblem-logo" showLogo />
+                  </button>
+                )}
             </div>
             <div className="svd-hero-text">
               <span className="svd-kicker">{data.appStoreApp ? `App · ${data.appStoreApp}` : typeLabel}{data.containerId || data.container_id ? <b>#{data.containerId || data.container_id}</b> : null}</span>
