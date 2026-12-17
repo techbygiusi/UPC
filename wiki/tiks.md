@@ -80,18 +80,26 @@ Tiks have their own version, independent of UPC (current: agent **1.7.1**, helpe
 
 When a new UPC version brings a new Tik, click **Update** for one node or **Update all**. The node downloads the two scripts from your portal, checks their SHA-256 against the values UPC sends, replaces them and restarts the service. Running commands finish first. Nothing else on the node changes.
 
-## Fallback address of the Portal (agent 1.7.1)
+## Fallback address of the Portal
 
-Tiks always connect to `PORTAL_URL`. From agent 1.7.1 a Tik that cannot reach UPC there (DNS, tunnel, reverse proxy or certificate down) tries a **second address**, normally the IP of UPC in the local network (for example `http://192.168.1.20:3000`), and goes back to `PORTAL_URL` every 5 minutes. The journal shows each switch (`Portal agent: now using …`).
+Tiks always connect to `PORTAL_URL`. A Tik that cannot reach UPC there (DNS, tunnel, reverse proxy or certificate down) tries a **second address**, normally the IP of UPC in the local network (for example `http://192.168.1.20:3000`), and goes back to `PORTAL_URL` every 5 minutes. The journal shows each switch (`Portal agent: now using …`).
 
 - **Set it once in UPC:** admin area, **Clusters**, **Tiks** of any cluster, field **Fallback address** (the same address for all clusters). UPC sends it to every Tik with each poll and heartbeat; the Tik keeps it in `/var/lib/portal-tiks/fallback-url` (mode 0600), so it also works after a restart of the node while the URL is down. Only an answer that came over HTTPS can change the stored address. Removing it in UPC removes it on the nodes.
 - **Or on the node:** `PORTAL_FALLBACK_URL=http://192.168.1.20:3000` in `/etc/portal-tiks-connector.env` fixes the address on this node; the value from UPC is then ignored. The setup guide in UPC adds this line to new nodes when an address is saved. `TIKS_PORTAL_FALLBACK=0` switches the fallback off on a node.
 - **Security:** the node key travels with every request. `http` is therefore accepted only for a private IP address (10.x, 172.16 to 31.x, 192.168.x, 100.64/10, fd00::/8, link local); any host name needs `https`. Use the plain http fallback only in a network you trust. Tik updates (new files) only run over the HTTPS portal URL, never over the fallback.
 - **When does it switch?** Only when the address itself does not answer (connection refused, timeout, DNS, TLS) or a proxy in front of UPC answers 502, 503, 504 or a Cloudflare 52x/530. An answer of UPC itself (401, 403, 404) never switches.
 - **Switch off in UPC:** `TIKS_IP_FALLBACK=0` in the `.env` of UPC sends an empty address; the Tiks then forget the stored one.
-- **Compatible:** Tiks below 1.7.1 ignore the extra field and keep working with `PORTAL_URL` only.
 
-**How the nodes get 1.7.1:** admin area, **Clusters**, **Tiks** of the cluster, **Update all** (or **Update** for one node). Then enter the fallback address once in the same section.
+## Change the address of the Portal
+
+Tiks do not follow a new domain by themselves: each node keeps `PORTAL_URL` in `/etc/portal-tiks-connector.env`. After you move UPC to a new address, set it on **every node** and restart the Tik:
+
+```bash
+sed -i 's#^PORTAL_URL=.*#PORTAL_URL=https://upc.example.com#' /etc/portal-tiks-connector.env
+systemctl restart portal-tiks-connector
+```
+
+Until then a Tik with a fallback address stays connected over the IP of UPC, but Tik updates only run over the HTTPS portal URL.
 
 ## What a Tik can do on the node
 
@@ -99,7 +107,7 @@ Tiks only run fixed actions; UPC never sends free shell commands to the Proxmox 
 
 - **Commands inside containers** of users (App Store installations, tasks, scripts, SSH keys) through `pct exec`, only for running containers with the tag `client-lxc`. Containers tagged `portal-managed` only when the node allows it with `TIKS_ALLOW_MANAGED=1`.
 - **File manager:** fixed file actions (list, read, write, rename, upload, download) inside the container. Every path is checked to stay inside the allowed folder. Transfers run through the node, the container needs no internet access. `FILE_MANAGER_AGENT_FS=0` in UPC switches this off.
-- **Container updates** (page Updates, section Containers (LXC), Tik 1.7.0): `lxcpatch <vmid> check|install` runs one of two fixed scripts inside a running container (apt or dnf); nothing from the request is executed. Restarting the container is a normal Proxmox restart from UPC. `TIKS_ALLOW_LXC_PATCH=0` in `/etc/portal-tiks-connector.env` makes the node refuse it; `LXC_PATCH=0` in UPC hides containers on the Updates page.
+- **Container updates** (page Updates, section Containers (LXC)): `lxcpatch <vmid> check|install` runs one of two fixed scripts inside a running container (apt or dnf); nothing from the request is executed. Restarting the container is a normal Proxmox restart from UPC. `TIKS_ALLOW_LXC_PATCH=0` in `/etc/portal-tiks-connector.env` makes the node refuse it; `LXC_PATCH=0` in UPC hides containers on the Updates page.
 - **Node updates** (page Updates): `apt-get update` and `apt-get -y dist-upgrade` in their own systemd unit, keeping changed config files. The Tik never restarts the node; UPC restarts a node only after you click **Restart**, one node per cluster at a time. `TIKS_ALLOW_NODE_PATCH=0` in `/etc/portal-tiks-connector.env` makes the node refuse updates (then `systemctl restart portal-tiks-connector`).
 
 ## Remove a Tik

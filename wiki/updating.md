@@ -2,12 +2,9 @@
 
 ## From the portal (recommended)
 
-Since 1.0.2 UPC updates itself: *Admin › Portal settings › System update* shows the installed version and the latest release with its notes. **Update** downloads the release from GitHub, checks its SHA-256, saves the running version and a copy of the database, installs the new version and rebuilds the containers. If the new version does not start, UPC returns to the previous one by itself. The last 5 versions are kept, **Return to this version** goes back to one of them.
+UPC updates itself: *Admin › Portal settings › System update* shows the installed version and the latest release with its notes. **Update** downloads the release from GitHub, checks its SHA-256, saves the running version and a copy of the database, installs the new version and rebuilds the containers. If the new version does not start, UPC returns to the previous one by itself. The last 5 versions are kept, **Return to this version** goes back to one of them.
 
 This is done by the small `updater` service in `docker-compose.yml`. It has access to the Docker socket and the install folder and only acts on a request file the portal writes. Saved versions and database copies are in `.upc-update/` of the install folder. Turn it off with `SYSTEM_UPDATES=0` in `.env` and `docker compose stop updater`.
-
-> [!NOTE]
-> Coming from 1.0.0 or 1.0.1? Those versions have no updater yet. Update once by hand as below; from 1.0.2 on the portal can do it.
 
 ## By hand
 
@@ -31,7 +28,7 @@ With git:
 ```bash
 cd /opt/upc
 git fetch --tags
-git checkout v1.0.1   # the new version
+git checkout v1.0.3   # the new version
 docker compose up -d --build
 ```
 
@@ -39,7 +36,7 @@ With the release archive:
 
 ```bash
 cd /opt/upc
-curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.1.tar.gz | tar xz --strip-components=1
+curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.3.tar.gz | tar xz --strip-components=1
 docker compose up -d --build
 ```
 
@@ -59,7 +56,7 @@ Restore the backup and check out the previous tag:
 cd /opt/upc
 docker compose down
 rm -rf backend/data && tar xzf /root/upc-data-YYYY-MM-DD.tar.gz
-git checkout v1.0.0
+git checkout v1.0.2   # the previous version
 docker compose up -d --build
 ```
 
