@@ -26,11 +26,22 @@ export function splitTime(value, language = 'en') {
   };
 }
 
+// 1.5.119: Proxmox puts the whole error text into exitstatus ("CT is locked (snapshot-delete)"). The list only
+// shows a short state; the text is shown when the entry is opened.
+export function taskResult(task) {
+  const raw = String(task?.exitstatus || task?.status || '').trim();
+  const normalized = raw.toLowerCase();
+  if (normalized === 'ok' || normalized === 'success') return { state: 'ok', message: '' };
+  if (!task?.endtime && (!raw || normalized === 'running' || normalized === 'active')) return { state: 'running', message: '' };
+  if (normalized.startsWith('warnings')) return { state: 'warning', message: raw };
+  if (!raw || normalized === 'stopped') return { state: 'done', message: '' };
+  return { state: 'error', message: raw };
+}
+
 function taskTone(task) {
-  const raw = String(task?.exitstatus || task?.status || '').trim().toLowerCase();
-  if (raw === 'ok' || raw === 'success') return 'info';
-  if (!task?.endtime && (!raw || raw === 'running')) return 'neutral';
-  if (raw.includes('error') || raw.includes('fail')) return 'danger';
+  const { state } = taskResult(task);
+  if (state === 'ok') return 'info';
+  if (state === 'error') return 'danger';
   return 'neutral';
 }
 
@@ -57,13 +68,13 @@ export function taskLabel(type) {
 }
 
 
-export function TaskStatus({ task }) {
-  const raw = String(task?.exitstatus || task?.status || '').trim();
-  const normalized = raw.toLowerCase();
-  const running = !task?.endtime && (!raw || normalized === 'running');
-  const success = normalized === 'ok' || normalized === 'success';
-  const tone = success ? 'success' : running ? 'neutral' : (normalized.includes('error') || normalized.includes('fail') ? 'danger' : 'neutral');
-  const label = success ? 'OK' : running ? 'Running' : (raw || 'Finished');
+export function TaskStatus({ task, language = 'en' }) {
+  const de = language === 'de';
+  const { state } = taskResult(task);
+  const tone = { ok: 'success', running: 'neutral', warning: 'warning', error: 'danger', done: 'neutral' }[state];
+  const label = {
+    ok: 'OK', running: de ? 'Läuft' : 'Running', warning: de ? 'Warnungen' : 'Warnings', error: de ? 'Fehler' : 'Error', done: de ? 'Fertig' : 'Finished'
+  }[state];
   return <span className={`status-badge ${tone}`}>{label}</span>;
 }
 
@@ -208,7 +219,7 @@ export default function UserLogs({ resources = [], language = 'en' }) {
                     <span className="audit-log-v2-detail">{task.node ? `${de ? 'Node' : 'Node'} ${task.node}` : (selectedResource?.name || '')}</span>
                   </span>
                   <span className="audit-log-v2-who">
-                    <TaskStatus task={task} />
+                    <TaskStatus task={task} language={language} />
                     <span className="audit-log-v2-user">{task.user || 'System'}</span>
                   </span>
                 </button>
@@ -229,6 +240,7 @@ export default function UserLogs({ resources = [], language = 'en' }) {
       {selectedTask ? (
         <Modal title={taskLabel(selectedTask.type)} onClose={() => setSelectedTask(null)} className="create-machine-modal user-log-modal">
           <p className="user-log-modal-meta">{selectedResource?.name || 'Server'} · {formatDate(selectedTask.starttime, language)}</p>
+          {taskResult(selectedTask).message ? <InlineNotice tone={taskResult(selectedTask).state === 'warning' ? 'warning' : 'danger'}>{taskResult(selectedTask).message}</InlineNotice> : null}
           {logError ? <InlineNotice tone="danger">{logError}</InlineNotice> : null}
           {logLoading ? <div className="page-state-clean compact-state">{de ? 'Log wird geladen…' : 'Loading log…'}</div> : null}
           {!logLoading && !logError ? (

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.8 (2026-12-17)
+
+- **Fixed:** fields next to a dropdown are equally high; the activity list shows a short state and the message only after a click; console bar controls have one height with centred info fields; the "…" menu is no longer cut off; the hidden console bar stays open while one of its menus is open.
+
 ## 1.0.7 (2026-12-17)
 
 - **Fixed:** a node restarted from the Updates page no longer hangs on "Restarting" when UPC itself restarted in between. UPC stores the start of the restart, resumes the watch and clears the state as soon as the node is back; after 20 minutes without the node it says so.
