@@ -269,7 +269,7 @@ async function prune(id, store, input) {
 // 1.5.114: pending package updates of every Backup Server for the Updates page (Nodes). Only listed:
 // the PBS API has no call that installs them with an API token (the GUI upgrade runs as root@pam in a
 // console). PBS refreshes its package list itself every day; the page shows the command to install.
-// Needs Sys.Audit on /system/updates (role Audit), otherwise state 'forbidden' with a hint.
+// Needs Sys.Audit on / itself (role Audit, propagate false; 1.5.116: /system/updates is no valid ACL path in PBS), otherwise state 'forbidden' with a hint.
 async function updatesAll() {
   const servers = await listServers();
   return Promise.all(servers.map(async (item) => {
@@ -284,7 +284,7 @@ async function updatesAll() {
     }
     const version = await call(server, 'get', '/version').catch(() => null);
     const withVersion = { ...base, version: version?.version || '' };
-    if (response.status === 403) return { ...withVersion, state: 'forbidden', message: 'The API token may not read the updates (it needs the role Audit on /system/updates).', updates: [] };
+    if (response.status === 403) return { ...withVersion, state: 'forbidden', message: 'The API token may not read the updates (it needs the role Audit on /).', updates: [] };
     if (response.status >= 300) return { ...withVersion, state: 'error', message: failure(response, `The Backup Server answered with HTTP ${response.status}.`).message, updates: [] };
     const updates = (response.data?.data || []).map((pkg) => ({ name: String(pkg.Package || pkg.package || ''), from: String(pkg.OldVersion || ''), to: String(pkg.Version || ''), title: String(pkg.Title || '') }))
       .filter((pkg) => pkg.name).sort((a, b) => a.name.localeCompare(b.name));

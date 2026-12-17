@@ -1,4 +1,4 @@
 {
-  "version": "1.0.4",
-  "description": "Tiks follow a new portal address, working QEMU guest agent commands, page reloads by itself after a system update"
+  "version": "1.0.5",
+  "description": "Correct Proxmox Backup Server permission for reading updates (role Audit on / without propagation)"
 }

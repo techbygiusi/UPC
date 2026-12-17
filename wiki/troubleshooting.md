@@ -44,6 +44,17 @@ UPC reads and installs the updates of a Linux VM through the QEMU guest agent. C
 
 `systemctl enable` is not needed and fails on Debian and Ubuntu ("no installation config"): the service is started automatically as soon as the interface exists.
 
+## A Backup Server shows "No permission" on the Updates page
+
+UPC reads the pending updates of a Proxmox Backup Server through its API. PBS checks the privilege `Sys.Audit` on `/` for this. In the shell of the Backup Server, for the user and for the token (replace `upc@pbs` with your user):
+
+```bash
+proxmox-backup-manager acl update / Audit --auth-id upc@pbs --propagate false
+proxmox-backup-manager acl update / Audit --auth-id 'upc@pbs!upc' --propagate false
+```
+
+With `--propagate false` the role only applies to `/` itself and gives no read access to datastores or other paths. Then click **Check**.
+
 ## Console or remote desktop stays black
 
 The reverse proxy must pass WebSockets, see [HTTPS and reverse proxy](reverse-proxy.md). For VMs at another site use the [remote desktop gateway](../deploy/guacd-gateway/README.md).
