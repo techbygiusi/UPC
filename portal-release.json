@@ -1,4 +1,4 @@
 {
-  "version": "1.0.3",
-  "description": "Backup Server updates, new backup job editor, Tik 1.7.1 with fallback to the portal IP"
+  "version": "1.0.4",
+  "description": "Tiks follow a new portal address, working QEMU guest agent commands, page reloads by itself after a system update"
 }

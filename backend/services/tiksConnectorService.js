@@ -9,8 +9,8 @@ const pending = new Map();
 const online = new Map();
 const connectorInfo = new Map();
 const connectorUpdates = new Map();
-const LATEST_CONNECTOR_VERSION = '1.7.1'; // 1.5.114: fallback address (portal IP); 1.5.113: action lxc_patch; 1.5.106 renamed to Tiks
-const LATEST_HELPER_VERSION = '1.7.1';
+const LATEST_CONNECTOR_VERSION = '1.8.0'; // 1.5.115: new portal address over https; 1.5.114: fallback address (portal IP); 1.5.113: action lxc_patch; 1.5.106 renamed to Tiks
+const LATEST_HELPER_VERSION = '1.8.0';
 // 1.3.0: scheduled tasks in containers (action lxc_task).
 const TASK_MIN_VERSION = '1.3.0';
 const MAX_TASK_SCRIPT = 60000;
@@ -711,4 +711,39 @@ function fallbackInfo() {
   return { enabled: process.env.TIKS_IP_FALLBACK !== '0', minVersion: '1.7.1' };
 }
 
-module.exports = { fallbackUrl, setFallbackUrl, fallbackInfo, normalizeFallbackUrl, supportsNodePatch, runNodePatch, supportsLxcPatch, lxcPatchState, runLxcPatch, LXC_PATCH_MIN_VERSION, reachable, fsSupport, runFs, taskSupport, runTask, issueToken, enableDockerFeatures, supportsDockerFeatures, authenticate, status, statusAll, poll, heartbeat, dispatch, progress, complete, requestUpdate, completeUpdate, latest };
+// 1.5.115: portal address for the Tiks (agent 1.8.0). After a change of the domain the administrator saves the
+// new address here while the old one still answers. The Tiks get it with every poll and heartbeat answer, check
+// that it answers and then write it into their env file. Only https; the agent only takes it from an answer that
+// came over https from its current portal URL, never over the http fallback.
+const PORTAL_URL_KEY = 'tiks_portal_url';
+function normalizePortalUrl(value) {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  let url;
+  try { url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`); } catch (_) { throw Object.assign(new Error('The portal address is not valid.'), { status: 400 }); }
+  if (url.protocol !== 'https:' || url.username || url.password || (url.pathname && url.pathname !== '/') || url.search || url.hash) {
+    throw Object.assign(new Error('The portal address must look like https://upc.example.com (https, no path).'), { status: 400 });
+  }
+  return `https://${url.host}`;
+}
+let portalUrlCache = { at: 0, value: '' };
+async function portalUrl() {
+  if (process.env.TIKS_URL_UPDATE === '0') return '';
+  if (Date.now() - portalUrlCache.at < 10000) return portalUrlCache.value;
+  const row = await get('SELECT value FROM settings WHERE key = ?', [PORTAL_URL_KEY]).catch(() => null);
+  let value = '';
+  try { value = normalizePortalUrl(row?.value || ''); } catch (_) { value = ''; }
+  portalUrlCache = { at: Date.now(), value };
+  return value;
+}
+async function setPortalUrl(input) {
+  const value = normalizePortalUrl(input);
+  await run(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [PORTAL_URL_KEY, value]);
+  portalUrlCache = { at: 0, value: '' };
+  return value;
+}
+function portalUrlInfo() {
+  return { enabled: process.env.TIKS_URL_UPDATE !== '0', minVersion: '1.8.0' };
+}
+
+module.exports = { portalUrl, setPortalUrl, portalUrlInfo, normalizePortalUrl, fallbackUrl, setFallbackUrl, fallbackInfo, normalizeFallbackUrl, supportsNodePatch, runNodePatch, supportsLxcPatch, lxcPatchState, runLxcPatch, LXC_PATCH_MIN_VERSION, reachable, fsSupport, runFs, taskSupport, runTask, issueToken, enableDockerFeatures, supportsDockerFeatures, authenticate, status, statusAll, poll, heartbeat, dispatch, progress, complete, requestUpdate, completeUpdate, latest };

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4 (2026-12-17)
+
+- **Tiks follow a new domain:** *Clusters › Tiks › Portal address*; Tik 1.8.0 checks the new address, switches to it and writes it into its env file. Only https, never over the fallback. Off: `TIKS_URL_UPDATE=0`.
+- Install agent: working QEMU guest agent commands (`sudo sh -c`, `systemctl start`), Alpine variant, Proxmox step first and a note for "A dependency job … failed".
+- System update: the page reloads by itself after the update.
+
 ## 1.0.3 (2026-12-17)
 
 - **Backup Server updates:** the Updates page lists pending updates of the connected Proxmox Backup Servers, with a copyable install command (token needs role Audit on `/system/updates`). Off: `PBS_UPDATES=0`.
