@@ -1,4 +1,4 @@
 {
-  "version": "1.0.7",
-  "description": "Node restart on the Updates page no longer hangs on Restarting"
+  "version": "1.0.8",
+  "description": "Equal field heights, short activity states, console bar and menu fixes"
 }

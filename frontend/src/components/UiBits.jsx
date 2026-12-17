@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { MoreIcon, ArrowLeftIcon, ChevronRightIcon } from './Icons';
 
 export function StatCard({ label, value, hint, tone = 'neutral' }) {
@@ -105,9 +106,35 @@ export function InlineNotice({ tone = 'info', children, persistent = false }) {
 export function ActionMenu({ label = 'More actions', items = [] }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const panelRef = useRef(null);
+  // 1.5.119: the panel is drawn on document.body with a fixed position, so a card or list with overflow hidden
+  // can no longer cut it off. It opens below the button, or above it when there is no room below.
+  const [position, setPosition] = useState(null);
+  useLayoutEffect(() => {
+    if (!open) { setPosition(null); return undefined; }
+    const place = () => {
+      const trigger = ref.current?.getBoundingClientRect();
+      const panel = panelRef.current;
+      if (!trigger || !panel) return;
+      const width = panel.offsetWidth;
+      const height = panel.offsetHeight;
+      const gap = 6;
+      const below = window.innerHeight - trigger.bottom - gap;
+      const top = below >= height || trigger.top - gap < height ? Math.min(trigger.bottom + gap, Math.max(8, window.innerHeight - height - 8)) : trigger.top - gap - height;
+      const left = Math.min(Math.max(8, trigger.right - width), window.innerWidth - width - 8);
+      setPosition({ top: Math.max(8, top), left });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+  }, [open]);
   useEffect(() => {
     if (!open) return undefined;
-    const close = (event) => { if (ref.current && !ref.current.contains(event.target)) setOpen(false); };
+    const close = (event) => {
+      if (ref.current?.contains(event.target) || panelRef.current?.contains(event.target)) return;
+      setOpen(false);
+    };
     const key = (event) => { if (event.key === 'Escape') setOpen(false); };
     document.addEventListener('mousedown', close);
     document.addEventListener('touchstart', close);
@@ -127,8 +154,9 @@ export function ActionMenu({ label = 'More actions', items = [] }) {
       <button type="button" className="action-menu-trigger" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen((value) => !value)}>
         <MoreIcon size={18} />
       </button>
-      {open ? (
-        <div className="action-menu-panel" role="menu">
+      {open ? createPortal(
+        <div className="action-menu-panel action-menu-floating" role="menu" ref={panelRef}
+          style={{ position: 'fixed', top: position ? position.top : -9999, left: position ? position.left : -9999, right: 'auto', bottom: 'auto', zIndex: 3000, visibility: position ? 'visible' : 'hidden' }}>
           {list.map((item, index) => (item.separator
             ? <div key={`separator-${index}`} className="action-menu-separator" role="separator" />
             : (
@@ -144,7 +172,8 @@ export function ActionMenu({ label = 'More actions', items = [] }) {
                 <span>{item.label}</span>
               </button>
             )))}
-        </div>
+        </div>,
+        document.body
       ) : null}
     </div>
   );

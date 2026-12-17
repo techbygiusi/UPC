@@ -1823,3 +1823,26 @@ html body .toggle-switch { box-sizing: border-box !important; display: inline-bl
 html body .toggle-clean > span,
 html body .toggle-switch .toggle-knob { position: absolute !important; top: 50% !important; left: 3px !important; width: 16px !important; height: 16px !important; margin: 0 !important; transform: translateY(-50%) !important; }
 html body :is(.toggle-clean.active > span, .toggle-switch.is-on .toggle-knob) { transform: translate(20px, -50%) !important; }
+
+/* 1.5.119: fields in one row are equally high. A text field next to a dropdown was 28px high (50px in panel cards)
+   while the dropdown has 46px, so the field sat lower and its label was shifted. In every row of labelled fields that
+   holds a dropdown (PortalSelect or a native select), every field is 46px high. */
+html body :is(div, fieldset, section, form, li):has(> label :is(.portal-select-trigger, select)) > label > :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]), select),
+html body :is(div, fieldset, section, form, li):has(> label :is(.portal-select-trigger, select)) > label .portal-select-trigger {
+  box-sizing: border-box !important;
+  height: 46px !important;
+  min-height: 46px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+html body :is(div, fieldset, section, form, li):has(> label :is(.portal-select-trigger, select)) > label > input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]) { padding-left: 14px !important; padding-right: 14px !important; }
+
+/* 1.5.119: the console top bar had controls of four heights (34 back and icons, 30 Paste/RDP, 28 logo, 26 status
+   and chip). Buttons, icons and status are 32px high now; icon buttons are 32 x 32. The info chips (project,
+   IP) stay 26px and sit vertically centred in the 32px row. */
+html body .console-v2-topbar :is(.console-v2-back, .console-v2-icon) { box-sizing: border-box !important; width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important; }
+html body .console-v2-topbar .console-v2-logo { box-sizing: border-box !important; width: 32px !important; height: 32px !important; }
+html body .console-v2-topbar :is(.btn-small, .terminal-status) { box-sizing: border-box !important; height: 32px !important; min-height: 32px !important; display: inline-flex !important; align-items: center !important; }
+html body .console-v2-topbar .console-v2-meta { box-sizing: border-box !important; height: 32px !important; padding-top: 3px !important; align-items: flex-start; align-content: flex-start; align-self: center; }
+html body .console-v2-topbar .console-v2-meta .console-v2-chip { box-sizing: border-box !important; height: 26px !important; min-height: 26px !important; display: inline-flex !important; align-items: center !important; }
+html body .console-v2-topbar .console-v2-status .terminal-toolbar-actions .btn-small { height: 32px !important; min-height: 32px !important; }

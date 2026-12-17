@@ -17,6 +17,9 @@ import { useConsolePrefs } from '../services/consoleSession';
 import { ArrowLeftIcon, ChevronDownIcon, CloseIcon, GlobeIcon } from '../components/Icons';
 import { openPortalTab } from '../services/portalContext';
 
+// 1.5.119: popups that belong to the console bar (they are portals outside the header).
+const BAR_POPUPS = '.console-pop, .rdp-paste-menu, .action-menu-floating, .vm-upload-panel, .console-netsetup-drawer';
+
 function SessionTimer() {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
@@ -113,7 +116,14 @@ export default function ConsolePage() {
   const hidePeekAfter = useCallback((ms) => {
     clearPeekTimer();
     if (peekPinnedRef.current) return;
-    peekTimer.current = setTimeout(() => setBarPeek(false), ms);
+    // 1.5.119: an open popup of the bar (paste menu, keys, clipboard, view, "…" menu) counts as part of the bar,
+    // so the bar never folds away underneath it; check again once it is closed.
+    const tick = () => {
+      if (document.querySelector(BAR_POPUPS)) { peekTimer.current = setTimeout(tick, 500); return; }
+      peekTimer.current = null;
+      setBarPeek(false);
+    };
+    peekTimer.current = setTimeout(tick, ms);
   }, [clearPeekTimer]);
   const showPeek = useCallback(() => {
     clearPeekTimer();
@@ -131,11 +141,26 @@ export default function ConsolePage() {
     if (!barHidden || !barPeek) return undefined;
     // Touch: tapping outside the floating bar hides it again.
     const onPointer = (event) => {
-      if (topbarRef.current && !topbarRef.current.contains(event.target) && !event.target.closest?.('.console-v2-reveal, .console-pop, .rdp-paste-menu')) setBarPeek(false);
+      if (topbarRef.current && !topbarRef.current.contains(event.target) && !event.target.closest?.(`.console-v2-reveal, ${BAR_POPUPS}`)) setBarPeek(false);
     };
     document.addEventListener('pointerdown', onPointer);
     return () => document.removeEventListener('pointerdown', onPointer);
   }, [barHidden, barPeek]);
+  // 1.5.119: the pointer on a popup of the bar counts as "on the bar": the header's mouseleave
+  // fires when moving into a popup, so track the pointer on the document and keep the bar open there.
+  useEffect(() => {
+    if (!barHidden || !barPeek) return undefined;
+    let inside = false;
+    const onMove = (event) => {
+      const target = event.target;
+      const now = Boolean((topbarRef.current && topbarRef.current.contains(target)) || target?.closest?.(BAR_POPUPS));
+      if (now) clearPeekTimer();
+      else if (inside) hidePeekSoon();
+      inside = now;
+    };
+    document.addEventListener('pointermove', onMove, true);
+    return () => document.removeEventListener('pointermove', onMove, true);
+  }, [barHidden, barPeek, clearPeekTimer, hidePeekSoon]);
   useEffect(() => () => { if (peekTimer.current) clearTimeout(peekTimer.current); }, []);
 
   useEffect(() => {
