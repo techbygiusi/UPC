@@ -9,8 +9,8 @@ const pending = new Map();
 const online = new Map();
 const connectorInfo = new Map();
 const connectorUpdates = new Map();
-const LATEST_CONNECTOR_VERSION = '1.7.0'; // 1.5.113: action lxc_patch (updates of containers); 1.5.106 renamed to Tiks
-const LATEST_HELPER_VERSION = '1.7.0';
+const LATEST_CONNECTOR_VERSION = '1.7.1'; // 1.5.114: fallback address (portal IP); 1.5.113: action lxc_patch; 1.5.106 renamed to Tiks
+const LATEST_HELPER_VERSION = '1.7.1';
 // 1.3.0: scheduled tasks in containers (action lxc_task).
 const TASK_MIN_VERSION = '1.3.0';
 const MAX_TASK_SCRIPT = 60000;
@@ -661,4 +661,54 @@ function reachable(clusterId, node) {
   }
 }
 
-module.exports = { supportsNodePatch, runNodePatch, supportsLxcPatch, lxcPatchState, runLxcPatch, LXC_PATCH_MIN_VERSION, reachable, fsSupport, runFs, taskSupport, runTask, issueToken, enableDockerFeatures, supportsDockerFeatures, authenticate, status, statusAll, poll, heartbeat, dispatch, progress, complete, requestUpdate, completeUpdate, latest };
+// 1.5.114: second address of the portal for the Tiks (normally its IP in the local network, for example
+// http://192.168.1.20:3000). A Tik that cannot reach the portal URL tries this address and goes back to
+// the URL every 5 minutes. The address reaches the Tiks with every poll and heartbeat (agent 1.7.1 keeps it
+// in /var/lib/portal-tiks/fallback-url). http is only allowed for a private IP address, because the node key
+// travels with every request; any other host needs https. TIKS_IP_FALLBACK=0 sends an empty address, so the
+// Tiks forget it again.
+const FALLBACK_KEY = 'tiks_fallback_url';
+const net = require('net');
+function privateIp(host) {
+  const value = String(host || '').replace(/^\[|\]$/g, '');
+  if (net.isIPv4(value)) {
+    const [a, b] = value.split('.').map(Number);
+    return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127);
+  }
+  if (net.isIPv6(value)) return /^(fc|fd|fe8|fe9|fea|feb)/i.test(value) || value === '::1';
+  return false;
+}
+function normalizeFallbackUrl(value) {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  let url;
+  try { url = new URL(/^https?:\/\//i.test(text) ? text : `http://${text}`); } catch (_) { throw Object.assign(new Error('The fallback address is not valid.'), { status: 400 }); }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || (url.pathname && url.pathname !== '/') || url.search || url.hash) {
+    throw Object.assign(new Error('The fallback address must look like http://192.168.1.20:3000 (no path).'), { status: 400 });
+  }
+  if (url.protocol === 'http:' && !privateIp(url.hostname)) {
+    throw Object.assign(new Error('Without https only a private IP address is allowed (10.x, 172.16 to 31.x, 192.168.x, fd00::/8).'), { status: 400 });
+  }
+  return `${url.protocol}//${url.host}`;
+}
+let fallbackCache = { at: 0, value: '' };
+async function fallbackUrl() {
+  if (process.env.TIKS_IP_FALLBACK === '0') return '';
+  if (Date.now() - fallbackCache.at < 10000) return fallbackCache.value;
+  const row = await get('SELECT value FROM settings WHERE key = ?', [FALLBACK_KEY]).catch(() => null);
+  let value = '';
+  try { value = normalizeFallbackUrl(row?.value || ''); } catch (_) { value = ''; }
+  fallbackCache = { at: Date.now(), value };
+  return value;
+}
+async function setFallbackUrl(input) {
+  const value = normalizeFallbackUrl(input);
+  await run(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [FALLBACK_KEY, value]);
+  fallbackCache = { at: 0, value: '' };
+  return value;
+}
+function fallbackInfo() {
+  return { enabled: process.env.TIKS_IP_FALLBACK !== '0', minVersion: '1.7.1' };
+}
+
+module.exports = { fallbackUrl, setFallbackUrl, fallbackInfo, normalizeFallbackUrl, supportsNodePatch, runNodePatch, supportsLxcPatch, lxcPatchState, runLxcPatch, LXC_PATCH_MIN_VERSION, reachable, fsSupport, runFs, taskSupport, runTask, issueToken, enableDockerFeatures, supportsDockerFeatures, authenticate, status, statusAll, poll, heartbeat, dispatch, progress, complete, requestUpdate, completeUpdate, latest };

@@ -602,6 +602,21 @@ router.get('/clusters/:id/tiks-connectors', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+// 1.5.114: fallback address of the portal for all Tiks (for example its IP in the local network)
+router.get('/tiks-fallback', async (req, res, next) => {
+  try { res.json({ url: await tiksConnector.fallbackUrl(), ...tiksConnector.fallbackInfo() }); } catch (error) { next(error); }
+});
+router.put('/tiks-fallback', async (req, res, next) => {
+  try {
+    const url = await tiksConnector.setFallbackUrl(req.body?.url || '');
+    await logAudit(req, 'tiks.fallback.update', 'tiks', url || 'none');
+    res.json({ url, ...tiksConnector.fallbackInfo() });
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ message: error.message });
+    next(error);
+  }
+});
+
 router.post('/clusters/:id/tiks-connector/:node/update', async (req, res, next) => {
   try {
     const cluster = await get('SELECT id FROM proxmox_clusters WHERE id = ?', [req.params.id]);
@@ -1973,6 +1988,8 @@ const bcRoute = (handler, audit) => async (req, res, next) => {
   }
 };
 router.get('/pbs', bcRoute(async () => ({ servers: await pbsSvc().listServers() })));
+// 1.5.114: pending updates of the Backup Servers (Updates page, Nodes). PBS_UPDATES=0 hides them.
+router.get('/pbs-updates', bcRoute(async () => (process.env.PBS_UPDATES === '0' ? { disabled: true, servers: [] } : { servers: await pbsSvc().updatesAll() })));
 router.post('/pbs/test', bcRoute(async (req) => pbsSvc().testServer(req.body || {}, req.body?.id || null)));
 router.post('/pbs', bcRoute(async (req) => pbsSvc().saveServer(req.body || {}), 'pbs.server_add'));
 router.put('/pbs/:id', bcRoute(async (req) => pbsSvc().saveServer(req.body || {}, req.params.id), 'pbs.server_update'));

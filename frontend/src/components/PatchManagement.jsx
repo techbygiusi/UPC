@@ -33,6 +33,7 @@ function stateInfo(target, de) {
     case 'error': return { tone: 'danger', label: de ? 'Fehler' : 'Error' };
     case 'unsupported': return { tone: 'neutral', label: de ? 'Nicht unterstützt' : 'Not supported' };
     case 'stopped': return { tone: 'neutral', label: de ? 'Gestoppt' : 'Stopped' };
+    case 'forbidden': return { tone: 'warning', label: de ? 'Keine Berechtigung' : 'No permission' };
     default: return { tone: 'neutral', label: de ? 'Nicht geprüft' : 'Not checked' };
   }
 }
@@ -57,6 +58,8 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
   const [confirm, setConfirm] = useState('');
   const [showLog, setShowLog] = useState(false);
   const [agentHelp, setAgentHelp] = useState(false);
+  const [pbsHelp, setPbsHelp] = useState(false); // 1.5.114: Backup Server rows show the install command
+  const isPbs = target.kind === 'pbs';
   // 1.5.113: the guest agent of a VM does not answer: offer the commands to install it
   const agentMissing = target.kind === 'vm' && target.state === 'error' && /QEMU guest agent does not answer/i.test(String(target.message || ''));
   const info = stateInfo(target, de);
@@ -84,7 +87,7 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
         </button>
         <div className="patch-row-name">
           <strong>{target.name}</strong>
-          <span>{target.kind === 'node' ? target.clusterName : `${target.clusterName} · ${target.node} · ${target.vmid}`}</span>
+          <span>{isPbs ? ['Proxmox Backup Server' + (target.version ? ` ${target.version}` : ''), target.url].join(' · ') : target.kind === 'node' ? target.clusterName : `${target.clusterName} · ${target.node} · ${target.vmid}`}</span>
         </div>
         <div className="patch-row-state">
           <span className={`patch-badge tone-${info.tone}`}>{working ? <i className="patch-spinner" aria-hidden="true" /> : null}{info.label}</span>
@@ -96,11 +99,28 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
           {agentMissing ? <button type="button" className="btn-secondary" onClick={() => setAgentHelp((value) => !value)} aria-expanded={agentHelp}>{de ? 'Agent installieren' : 'Install agent'}</button> : null}
           <button type="button" className="btn-secondary" disabled={busy || working || !target.online} onClick={() => run('check')}>{de ? 'Prüfen' : 'Check'}</button>
           {target.rebootRequired ? <button type="button" className="btn-secondary" disabled={busy || !canReboot} title={otherNodeRebooting ? (de ? `${rebootingNode} startet gerade neu` : `${rebootingNode} is restarting`) : undefined} onClick={() => setConfirm('reboot')}>{de ? 'Neu starten' : 'Restart'}</button> : null}
-          {target.state === 'updates' || target.action === 'install' ? <button type="button" className="btn-primary" disabled={busy || !canInstall} onClick={() => setConfirm('install')}>{target.action === 'install' ? (de ? 'Installiert…' : 'Installing…') : (de ? 'Installieren' : 'Install')}</button> : null}
+          {isPbs ? (target.state === 'updates' ? <button type="button" className="btn-primary" onClick={() => setPbsHelp((value) => !value)} aria-expanded={pbsHelp}>{de ? 'Installieren' : 'Install'}</button> : null)
+            : target.state === 'updates' || target.action === 'install' ? <button type="button" className="btn-primary" disabled={busy || !canInstall} onClick={() => setConfirm('install')}>{target.action === 'install' ? (de ? 'Installiert…' : 'Installing…') : (de ? 'Installieren' : 'Install')}</button> : null}
         </div>
       </div>
       {note && target.state === 'updates' ? <p className="patch-row-note">{note}</p> : null}
       {target.message && !working ? <p className={`patch-row-note ${target.state === 'error' ? 'is-error' : ''}`}>{translateMessage(target.message)}</p> : null}
+      {isPbs && target.state === 'forbidden' ? (
+        <div className="patch-agent-help">
+          <p>{de ? 'In der Shell des Backup Servers, damit der Token die Updates lesen darf (für Benutzer und Token):' : 'In the shell of the Backup Server, so the token may read the updates (for the user and the token):'}</p>
+          <pre className="nx-code">{`proxmox-backup-manager acl update /system/updates Audit --auth-id ${String(target.tokenId || '').split('!')[0]}`}</pre>
+          <pre className="nx-code">{`proxmox-backup-manager acl update /system/updates Audit --auth-id '${target.tokenId}'`}</pre>
+        </div>
+      ) : null}
+      {isPbs && pbsHelp ? (
+        <div className="patch-agent-help">
+          <p>{de ? 'Ein Backup Server installiert Updates nicht über einen API-Token. In seiner Shell als root (oder in seiner Oberfläche unter Administration, Updates, Upgrade):' : 'A Backup Server does not install updates through an API token. In its shell as root (or in its web interface under Administration, Updates, Upgrade):'}</p>
+          <pre className="nx-code">apt update && apt full-upgrade -y</pre>
+          <p>{de ? 'Laufende Backups vorher abwarten. Wurde ein neuer Kernel installiert, den Server danach neu starten:' : 'Wait for running backups first. If a new kernel was installed, restart the server afterwards:'}</p>
+          <pre className="nx-code">reboot</pre>
+          <p>{de ? 'Danach hier auf Prüfen klicken.' : 'Then click Check here.'}</p>
+        </div>
+      ) : null}
       {agentMissing && agentHelp ? (
         <div className="patch-agent-help">
           <p>{de ? 'In der VM als root, je nach System:' : 'In the VM as root, depending on the system:'}</p>
@@ -208,6 +228,15 @@ export default function PatchManagement({ language = 'en' }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const timer = useRef(null);
+  const [pbs, setPbs] = useState(null); // 1.5.114: Backup Servers
+  const [pbsBusy, setPbsBusy] = useState(false);
+  const loadPbs = useCallback(async () => {
+    setPbsBusy(true);
+    try { setPbs((await adminApi.pbsUpdates()).data || { servers: [] }); }
+    catch (_) { setPbs({ servers: [] }); }
+    finally { setPbsBusy(false); }
+  }, []);
+  useEffect(() => { loadPbs(); }, [loadPbs]);
 
   const load = useCallback(async () => {
     try {
@@ -233,6 +262,11 @@ export default function PatchManagement({ language = 'en' }) {
   }, [active, data, load]);
 
   const targets = useMemo(() => data?.targets || [], [data]);
+  const pbsTargets = useMemo(() => (pbs?.servers || []).map((server) => ({
+    key: `pbs:${server.id}`, kind: 'pbs', name: server.name, url: server.url, version: server.version, tokenId: server.tokenId,
+    online: server.state !== 'offline', state: server.state, updates: server.updates || [], checkedAt: server.checkedAt,
+    message: server.state === 'error' || server.state === 'offline' || server.state === 'forbidden' ? server.message : '', action: pbsBusy ? 'check' : null
+  })), [pbs, pbsBusy]);
   const nodes = targets.filter((item) => item.kind === 'node');
   const vms = targets.filter((item) => item.kind === 'vm');
   const lxcs = targets.filter((item) => item.kind === 'lxc'); // 1.5.113
@@ -265,6 +299,7 @@ export default function PatchManagement({ language = 'en' }) {
   };
 
   const onAction = async (target, action) => {
+    if (target.kind === 'pbs') { await loadPbs(); return; }
     setBusy(true); setNotice(''); setError('');
     try {
       const response = await adminApi.patchAction(target.kind, target.clusterId, target.kind === 'node' ? target.node : target.vmid, action);
@@ -308,6 +343,10 @@ export default function PatchManagement({ language = 'en' }) {
       <SectionCard title={de ? 'Proxmox Nodes' : 'Proxmox nodes'} subtitle={de ? 'Updates werden über den Tik installiert. Pro Cluster startet immer nur ein Node neu, und nur wenn alle anderen online sind.' : 'Updates are installed through the Tik. Per cluster only one node restarts at a time, and only while all other nodes are online.'}>
         <div className="patch-list">{nodes.length ? rowsFor(nodes) : <EmptyState title={de ? 'Keine Nodes' : 'No nodes'} text={de ? 'Es ist noch kein Cluster verbunden.' : 'No cluster is connected yet.'} />}</div>
       </SectionCard>
+
+      {pbsTargets.length ? <SectionCard title={de ? 'Backup Server' : 'Backup Servers'} subtitle={de ? 'Ausstehende Updates der angeschlossenen Proxmox Backup Server. Der Backup Server prüft selbst jeden Tag; installiert wird in seiner Shell.' : 'Pending updates of the connected Proxmox Backup Servers. The Backup Server checks by itself every day; updates are installed in its shell.'}>
+        <div className="patch-list">{rowsFor(pbsTargets)}</div>
+      </SectionCard> : null}
 
       {data.nodesOnly ? null : <SectionCard title={de ? 'Linux VMs' : 'Linux VMs'} subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent (apt oder dnf). Windows VMs sind nicht dabei.' : 'Checked and installed through the QEMU guest agent (apt or dnf). Windows VMs are not included.'}>
         <div className="patch-list">{vms.length ? rowsFor(vms) : <EmptyState title={de ? 'Keine Linux VMs' : 'No Linux VMs'} text={de ? 'Es wurden keine laufenden Linux VMs gefunden.' : 'No Linux VMs were found.'} />}</div>

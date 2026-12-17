@@ -5,6 +5,9 @@ import { AuthProvider } from './context/AuthContext';
 import './styles/globals.css';
 import './styles/selfhosted.css';
 import './styles/serverDetail.css';
+import { installCommandCopy } from './services/copyCommands';
+
+installCommandCopy();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(

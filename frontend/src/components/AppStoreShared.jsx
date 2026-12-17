@@ -338,7 +338,7 @@ function CommandBlock({ label, command, language }) {
     <div className="app-store-command">
       {label ? <span className="app-store-command-label">{label}</span> : null}
       <div className="app-store-command-box">
-        <pre><code>{command}</code></pre>
+        <pre className="upc-copy"><code>{command}</code></pre>
         <button type="button" className="secret-input-btn" onClick={copy} title={de ? 'Kopieren' : 'Copy'} aria-label={de ? 'Kopieren' : 'Copy'}>
           {copied ? <small className="secret-input-state">{de ? 'Kopiert' : 'Copied'}</small> : <CopyIcon size={17} />}
         </button>

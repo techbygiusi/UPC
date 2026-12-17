@@ -120,7 +120,7 @@ export default function SystemUpdateSection({ language = 'en' }) {
         {data && !updater.present ? (
           <SettingsMessage tone="warning">
             {de ? 'Der Updater läuft nicht. Updates und Rückkehr gehen erst, wenn er läuft. Im UPC-Ordner auf dem Server: ' : 'The updater is not running. Updates and rollbacks need it. In the UPC folder on the server: '}
-            <code>docker compose up -d --build updater</code>
+            <code className="upc-copy">docker compose up -d --build updater</code>
           </SettingsMessage>
         ) : null}
         {data?.error ? <SettingsMessage tone="warning">{data.error}</SettingsMessage> : null}

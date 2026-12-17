@@ -14,8 +14,8 @@ Installation for each relevant node (example: `haley`):
    ```bash
    curl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/tiks-pct-exec.py https://upc.example.com/api/tiks-connector/download/tiks-pct-exec.py
    curl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/tiks-node-connector.py https://upc.example.com/api/tiks-connector/download/tiks-node-connector.py
-   echo '527b4bf508c711e7bf0bda34255995a647879c68e9d8279a89b29bc4fd353ed9  /root/tiks-pct-exec.py' | sha256sum -c -
-   echo '07d4f63a955302b3d20a3d90a2f47017f79e4d639cee8f62c173e13c5b54cc35  /root/tiks-node-connector.py' | sha256sum -c -
+   echo 'c8792d60f73ef02eb4c4c95c684c7a0409a1eb222957fcfadc8b6e68e4686b10  /root/tiks-pct-exec.py' | sha256sum -c -
+   echo '91d84d16302deb9ff1e01aded587068dd48672d5e3c4d905e66fca785dd820cb  /root/tiks-node-connector.py' | sha256sum -c -
    install -o root -g root -m 0755 /root/tiks-pct-exec.py /usr/local/sbin/portal-tiks-exec
    install -o root -g root -m 0755 /root/tiks-node-connector.py /usr/local/sbin/portal-tiks-connector
    ```
@@ -76,9 +76,22 @@ An `exitCode` of `0` confirms the node can execute inside that guest. Otherwise,
 
 ## Updates
 
-Tiks have their own version, independent of UPC (current: agent **1.7.0**, helper **1.7.0**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
+Tiks have their own version, independent of UPC (current: agent **1.7.1**, helper **1.7.1**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
 
 When a new UPC version brings a new Tik, click **Update** for one node or **Update all**. The node downloads the two scripts from your portal, checks their SHA-256 against the values UPC sends, replaces them and restarts the service. Running commands finish first. Nothing else on the node changes.
+
+## Fallback address of the Portal (agent 1.7.1)
+
+Tiks always connect to `PORTAL_URL`. From agent 1.7.1 a Tik that cannot reach UPC there (DNS, tunnel, reverse proxy or certificate down) tries a **second address**, normally the IP of UPC in the local network (for example `http://192.168.1.20:3000`), and goes back to `PORTAL_URL` every 5 minutes. The journal shows each switch (`Portal agent: now using …`).
+
+- **Set it once in UPC:** admin area, **Clusters**, **Tiks** of any cluster, field **Fallback address** (the same address for all clusters). UPC sends it to every Tik with each poll and heartbeat; the Tik keeps it in `/var/lib/portal-tiks/fallback-url` (mode 0600), so it also works after a restart of the node while the URL is down. Only an answer that came over HTTPS can change the stored address. Removing it in UPC removes it on the nodes.
+- **Or on the node:** `PORTAL_FALLBACK_URL=http://192.168.1.20:3000` in `/etc/portal-tiks-connector.env` fixes the address on this node; the value from UPC is then ignored. The setup guide in UPC adds this line to new nodes when an address is saved. `TIKS_PORTAL_FALLBACK=0` switches the fallback off on a node.
+- **Security:** the node key travels with every request. `http` is therefore accepted only for a private IP address (10.x, 172.16 to 31.x, 192.168.x, 100.64/10, fd00::/8, link local); any host name needs `https`. Use the plain http fallback only in a network you trust. Tik updates (new files) only run over the HTTPS portal URL, never over the fallback.
+- **When does it switch?** Only when the address itself does not answer (connection refused, timeout, DNS, TLS) or a proxy in front of UPC answers 502, 503, 504 or a Cloudflare 52x/530. An answer of UPC itself (401, 403, 404) never switches.
+- **Switch off in UPC:** `TIKS_IP_FALLBACK=0` in the `.env` of UPC sends an empty address; the Tiks then forget the stored one.
+- **Compatible:** Tiks below 1.7.1 ignore the extra field and keep working with `PORTAL_URL` only.
+
+**How the nodes get 1.7.1:** admin area, **Clusters**, **Tiks** of the cluster, **Update all** (or **Update** for one node). Then enter the fallback address once in the same section.
 
 ## What a Tik can do on the node
 

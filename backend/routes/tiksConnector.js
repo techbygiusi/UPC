@@ -31,12 +31,17 @@ async function authorize(req, res, next) {
 }
 
 router.post('/poll', authorize, async (req, res) => {
-  try { res.json({ job: await relay.poll(req.body.clusterId, req.body.node, res, { connectorVersion: req.body.connectorVersion, helperVersion: req.body.helperVersion, allowManaged: req.body.allowManaged === true, allowLxcPatch: req.body.allowLxcPatch !== false }) }); }
+  try {
+    const job = await relay.poll(req.body.clusterId, req.body.node, res, { connectorVersion: req.body.connectorVersion, helperVersion: req.body.helperVersion, allowManaged: req.body.allowManaged === true, allowLxcPatch: req.body.allowLxcPatch !== false });
+    if (res.headersSent) return;
+    // 1.5.114: the fallback address of the portal travels with every answer (agent 1.7.1)
+    res.json({ job, fallbackUrl: await relay.fallbackUrl() });
+  }
   catch (_) { res.status(400).json({ error: 'Connector poll failed' }); }
 });
 
 router.post('/heartbeat', authorize, async (req, res) => {
-  try { res.json({ ok: await relay.heartbeat(req.body.clusterId, req.body.node, { connectorVersion: req.body.connectorVersion, helperVersion: req.body.helperVersion, allowManaged: req.body.allowManaged === true, allowLxcPatch: req.body.allowLxcPatch !== false }) }); }
+  try { res.json({ ok: await relay.heartbeat(req.body.clusterId, req.body.node, { connectorVersion: req.body.connectorVersion, helperVersion: req.body.helperVersion, allowManaged: req.body.allowManaged === true, allowLxcPatch: req.body.allowLxcPatch !== false }), fallbackUrl: await relay.fallbackUrl() }); }
   catch (_) { res.status(400).json({ error: 'Connector heartbeat failed' }); }
 });
 

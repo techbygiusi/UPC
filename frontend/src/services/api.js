@@ -494,6 +494,9 @@ export const adminApi = {
   setPatchSecurity: (settings) => apiClient.put('/admin/patches/security', settings), // 1.5.100
   // 1.5.102: Proxmox Backup Server and backup center
   pbsServers: () => apiClient.get('/admin/pbs'),
+  pbsUpdates: () => apiClient.get('/admin/pbs-updates'),
+  getTiksFallback: () => apiClient.get('/admin/tiks-fallback'),
+  setTiksFallback: (url) => apiClient.put('/admin/tiks-fallback', { url }),
   pbsTest: (input) => apiClient.post('/admin/pbs/test', input),
   pbsSave: (input, id) => (id ? apiClient.put(`/admin/pbs/${id}`, input) : apiClient.post('/admin/pbs', input)),
   pbsDelete: (id) => apiClient.delete(`/admin/pbs/${id}`),

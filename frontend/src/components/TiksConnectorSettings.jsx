@@ -5,9 +5,9 @@ import PortalSelect from './PortalSelect';
 import { adminApi, getErrorMessage } from '../services/api';
 
 // 1.4.130: shared with the Clusters desktop app (Agents tab).
-export function tiksNodeSteps({ clusterId, node, token, latestHelperSha256 = '', latestConnectorSha256 = '' }) {
-  const helperHash = /^[a-f0-9]{64}$/i.test(latestHelperSha256) ? latestHelperSha256.toLowerCase() : '8867710201947df370daba31a6bbf0a85d81341078dae0fc6ae5566f66cd543c';
-  const connectorHash = /^[a-f0-9]{64}$/i.test(latestConnectorSha256) ? latestConnectorSha256.toLowerCase() : 'df7484c0267c6a8e4ec49b660fbc46be85414f140b5f69db7524504af62b85c7';
+export function tiksNodeSteps({ clusterId, node, token, latestHelperSha256 = '', latestConnectorSha256 = '', fallbackUrl = '' }) {
+  const helperHash = /^[a-f0-9]{64}$/i.test(latestHelperSha256) ? latestHelperSha256.toLowerCase() : 'c8792d60f73ef02eb4c4c95c684c7a0409a1eb222957fcfadc8b6e68e4686b10';
+  const connectorHash = /^[a-f0-9]{64}$/i.test(latestConnectorSha256) ? latestConnectorSha256.toLowerCase() : '91d84d16302deb9ff1e01aded587068dd48672d5e3c4d905e66fca785dd820cb';
   return [
     {
       title: 'Download the two scripts',
@@ -23,7 +23,7 @@ export function tiksNodeSteps({ clusterId, node, token, latestHelperSha256 = '',
     {
       title: 'Save this node’s key',
       description: token ? 'The copied command includes the newly issued key for this node and writes it to a root-only file. Keep this command private; the key is never part of the public downloads.' : 'Create a node key above first. An existing key cannot be recovered from the Portal; rotate it only if you no longer have it and the node is not already connected.',
-      command: token ? `set +o history\ninstall -o root -g root -m 0600 /dev/null /etc/portal-tiks-connector.env\ncat > /etc/portal-tiks-connector.env <<'TIKS_NODE_CONFIG'\nPORTAL_URL=${window.location.origin}\nTIKS_CLUSTER_ID=${clusterId}\nTIKS_NODE_NAME=${node}\nTIKS_CONNECTOR_TOKEN=${token}\nTIKS_NODE_CONFIG\nset -o history` : ''
+      command: token ? `set +o history\ninstall -o root -g root -m 0600 /dev/null /etc/portal-tiks-connector.env\ncat > /etc/portal-tiks-connector.env <<'TIKS_NODE_CONFIG'\nPORTAL_URL=${window.location.origin}\nTIKS_CLUSTER_ID=${clusterId}\nTIKS_NODE_NAME=${node}\nTIKS_CONNECTOR_TOKEN=${token}\n${fallbackUrl ? `PORTAL_FALLBACK_URL=${fallbackUrl}\n` : ''}TIKS_NODE_CONFIG\nset -o history` : ''
     },
     {
       title: 'Create the systemd service',
@@ -39,10 +39,10 @@ export function tiksNodeSteps({ clusterId, node, token, latestHelperSha256 = '',
   ];
 }
 
-function TiksNodeTutorial({ clusterId, node, token, latestHelperSha256 = '', latestConnectorSha256 = '' }) {
+function TiksNodeTutorial({ clusterId, node, token, latestHelperSha256 = '', latestConnectorSha256 = '', fallbackUrl = '' }) {
   const [step, setStep] = useState(0);
   const [copied, setCopied] = useState('');
-  const steps = tiksNodeSteps({ clusterId, node, token, latestHelperSha256, latestConnectorSha256 });
+  const steps = tiksNodeSteps({ clusterId, node, token, latestHelperSha256, latestConnectorSha256, fallbackUrl });
   const copy = async (value) => {
     try { await navigator.clipboard.writeText(value); setCopied('Copied'); }
     catch { setCopied('Copy failed; select and copy the text manually.'); }
@@ -219,7 +219,57 @@ function TiksManagedTasks({ onMessage }) {
   </div>;
 }
 
+// 1.5.114: second address of UPC for the Tiks (normally its IP in the local network). Same for every cluster.
+function useTiksFallback() {
+  const [state, setState] = useState({ saved: '', draft: '', enabled: true, loaded: false });
+  useEffect(() => {
+    let alive = true;
+    adminApi.getTiksFallback().then((response) => {
+      if (!alive) return;
+      const url = response.data?.url || '';
+      setState({ saved: url, draft: url, enabled: response.data?.enabled !== false, loaded: true });
+    }).catch(() => { if (alive) setState((current) => ({ ...current, loaded: true })); });
+    return () => { alive = false; };
+  }, []);
+  return [state, setState];
+}
+
+function TiksFallbackField({ fallback, setFallback }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+  const host = window.location.hostname;
+  const suggestion = /^(\d{1,3}\.){3}\d{1,3}$/.test(host) ? window.location.origin : '';
+  const save = async (value) => {
+    setBusy(true); setMessage(null);
+    try {
+      const response = await adminApi.setTiksFallback(value);
+      const url = response.data?.url || '';
+      setFallback((current) => ({ ...current, saved: url, draft: url }));
+      setMessage({ tone: 'ok', text: url ? 'Saved. The Tiks get the address with their next contact (Tik 1.7.1 or newer).' : 'Removed. The Tiks forget the address with their next contact.' });
+    } catch (err) { setMessage({ tone: 'error', text: getErrorMessage(err, 'The address could not be saved.') }); }
+    finally { setBusy(false); }
+  };
+  if (!fallback.loaded) return null;
+  return <div className="tiks-fallback span-full">
+    <div className="tiks-fallback-text">
+      <strong>Fallback address</strong><span className="tiks-fallback-scope">Same for all clusters</span>
+      <p>Tiks always connect to the portal URL. When it cannot be reached (DNS, tunnel or reverse proxy down) they try this address, usually the IP of UPC in the local network, and switch back to the URL every 5 minutes. http only works with a private IP address; the node key travels with every request, so use it only in a network you trust.</p>
+      {!fallback.enabled ? <p className="tiks-fallback-off">Switched off with TIKS_IP_FALLBACK=0.</p> : null}
+    </div>
+    <label className="tiks-fallback-input"><span>Address of UPC in the local network</span>
+      <input value={fallback.draft} onChange={(event) => setFallback((current) => ({ ...current, draft: event.target.value }))} placeholder={suggestion || 'http://192.168.1.20:3000'} spellCheck={false} autoComplete="off" disabled={!fallback.enabled} />
+    </label>
+    <div className="tiks-fallback-actions">
+      {suggestion && !fallback.draft ? <button type="button" className="btn-secondary" disabled={busy || !fallback.enabled} onClick={() => setFallback((current) => ({ ...current, draft: suggestion }))}>Use {suggestion}</button> : null}
+      {fallback.saved ? <button type="button" className="btn-secondary" disabled={busy || !fallback.enabled} onClick={() => save('')}>Remove</button> : null}
+      <button type="button" className="btn-primary" disabled={busy || !fallback.enabled || fallback.draft.trim() === fallback.saved} onClick={() => save(fallback.draft)}>{busy ? 'Saving…' : 'Save'}</button>
+    </div>
+    {message ? <p role="status" className={`tiks-fallback-message ${message.tone === 'error' ? 'is-error' : ''}`}>{message.text}</p> : null}
+  </div>;
+}
+
 export default function TiksConnectorSettings({ clusterId, nodes = [] }) {
+  const [fallback, setFallback] = useTiksFallback();
   const [node, setNode] = useState('');
   const [refreshedNodes, setRefreshedNodes] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -302,8 +352,9 @@ export default function TiksConnectorSettings({ clusterId, nodes = [] }) {
       : null}
       {visibleToken ? <label className="span-full"><span>Key for {selectedNode} — copy now; shown only once</span><input readOnly value={visibleToken} onFocus={event => event.target.select()} autoComplete="off" /></label> : null}
       {error ? <p role="alert" className="span-full">{error}</p> : null}
-      {selectedNode && guideOpen ? <TiksNodeTutorial key={selectedNode} clusterId={clusterId} node={selectedNode} token={visibleToken} latestHelperSha256={selectedStatus?.latestHelperSha256} latestConnectorSha256={selectedStatus?.latestConnectorSha256} /> : null}
+      {selectedNode && guideOpen ? <TiksNodeTutorial key={selectedNode} clusterId={clusterId} node={selectedNode} token={visibleToken} latestHelperSha256={selectedStatus?.latestHelperSha256} latestConnectorSha256={selectedStatus?.latestConnectorSha256} fallbackUrl={fallback.saved} /> : null}
       <TiksConnectorUpdateBox clusterId={clusterId} />
+      <TiksFallbackField fallback={fallback} setFallback={setFallback} />
     </div>
   </SectionCard>;
 }

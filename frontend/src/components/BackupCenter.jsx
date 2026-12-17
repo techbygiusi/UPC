@@ -7,6 +7,7 @@ import TimePicker from './TimePicker';
 import DangerConfirm from './DangerConfirm';
 import PageSkeleton from './PageSkeleton';
 import PbsServers from './PbsServers';
+import { Segments } from './ClusterOverview';
 
 // 1.5.102: backup center. "Only for me": the owner's Backups page. "Share with friends": the administrators'
 // page Backup Server (the users keep their Backups page with backups and snapshots of their own servers).
@@ -44,23 +45,53 @@ function formatIn(seconds, de) {
   const d = Math.round(diff / DAY); return de ? `in ${d} ${d === 1 ? 'Tag' : 'Tagen'}` : `in ${d} day${d === 1 ? '' : 's'}`;
 }
 
+// 1.5.114: weekly jobs may run on several days ("mon,wed,fri 02:00", also "mon..fri 02:00").
+function expandDays(text) {
+  const days = new Set();
+  for (const part of text.split(',')) {
+    const range = part.match(/^(mon|tue|wed|thu|fri|sat|sun)\.\.(mon|tue|wed|thu|fri|sat|sun)$/);
+    if (range) {
+      let index = WEEKDAYS.indexOf(range[1]); const end = WEEKDAYS.indexOf(range[2]);
+      for (let guard = 0; guard < 7; guard += 1) { days.add(WEEKDAYS[index]); if (index === end) break; index = (index + 1) % 7; }
+    } else if (WEEKDAYS.includes(part)) days.add(part);
+    else return null;
+  }
+  return WEEKDAYS.filter((day) => days.has(day));
+}
 function parseSchedule(value) {
   const text = String(value || '').trim();
   let match = text.match(/^(\d{1,2}):(\d{2})$/);
-  if (match) return { kind: 'daily', time: `${match[1].padStart(2, '0')}:${match[2]}`, weekday: 'sun', raw: text };
-  match = text.match(/^(mon|tue|wed|thu|fri|sat|sun) (\d{1,2}):(\d{2})$/);
-  if (match) return { kind: 'weekly', weekday: match[1], time: `${match[2].padStart(2, '0')}:${match[3]}`, raw: text };
-  return { kind: 'custom', time: '02:00', weekday: 'sun', raw: text };
+  if (match) return { kind: 'daily', time: `${match[1].padStart(2, '0')}:${match[2]}`, weekday: 'sun', days: ['sun'], raw: text };
+  match = text.match(/^([a-z.,]+) (\d{1,2}):(\d{2})$/);
+  const days = match ? expandDays(match[1]) : null;
+  if (match && days && days.length) {
+    const time = `${match[2].padStart(2, '0')}:${match[3]}`;
+    if (days.length === 7) return { kind: 'daily', time, weekday: 'sun', days: ['sun'], raw: text };
+    return { kind: 'weekly', weekday: days[0], days, time, raw: text };
+  }
+  return { kind: 'custom', time: '02:00', weekday: 'sun', days: ['sun'], raw: text };
 }
 function buildSchedule(form) {
   if (form.kind === 'daily') return form.time;
-  if (form.kind === 'weekly') return `${form.weekday} ${form.time}`;
+  if (form.kind === 'weekly') {
+    const days = WEEKDAYS.filter((day) => (form.days || [form.weekday]).includes(day));
+    if (days.length === 7) return form.time;
+    if (days.join(',') === 'mon,tue,wed,thu,fri') return `mon..fri ${form.time}`;
+    return `${(days.length ? days : ['sun']).join(',')} ${form.time}`;
+  }
   return form.raw;
 }
+const WEEKDAY_SHORT_DE = { mon: 'Mo', tue: 'Di', wed: 'Mi', thu: 'Do', fri: 'Fr', sat: 'Sa', sun: 'So' };
+const WEEKDAY_SHORT_EN = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
 function scheduleText(value, de) {
   const parsed = parseSchedule(value);
   if (parsed.kind === 'daily') return de ? `Täglich um ${parsed.time} Uhr` : `Daily at ${parsed.time}`;
-  if (parsed.kind === 'weekly') return de ? `${WEEKDAY_DE[parsed.weekday]}s um ${parsed.time} Uhr` : `${WEEKDAY_EN[parsed.weekday]}s at ${parsed.time}`;
+  if (parsed.kind === 'weekly') {
+    if (parsed.days.join(',') === 'mon,tue,wed,thu,fri') return de ? `Montag bis Freitag um ${parsed.time} Uhr` : `Monday to Friday at ${parsed.time}`;
+    if (parsed.days.length === 1) return de ? `${WEEKDAY_DE[parsed.weekday]}s um ${parsed.time} Uhr` : `${WEEKDAY_EN[parsed.weekday]}s at ${parsed.time}`;
+    const short = parsed.days.map((day) => (de ? WEEKDAY_SHORT_DE[day] : WEEKDAY_SHORT_EN[day])).join(', ');
+    return de ? `${short} um ${parsed.time} Uhr` : `${short} at ${parsed.time}`;
+  }
   return value || '—';
 }
 function keepText(keep, de) {
@@ -100,83 +131,153 @@ function Seg({ value, options, onChange, label, disabled }) {
 }
 
 /* ------------------------------------------------------------------ jobs */
+// 1.5.114: the job editor reads top to bottom in four steps (When, What, Where, Keep), each on its own
+// line with the step on the left and the choices on the right. A sentence at the bottom says what the
+// job will do before it is saved. Saved jobs are unchanged (same Proxmox job fields).
+const KEEP_PRESETS = [
+  { id: 'week', keep: { 'keep-daily': 7 }, de: '1 Woche', en: '1 week', hintDe: 'die letzten 7 Tage', hintEn: 'the last 7 days' },
+  { id: 'month', keep: { 'keep-daily': 7, 'keep-weekly': 4 }, de: '1 Monat', en: '1 month', hintDe: '7 Tage und 4 Wochen', hintEn: '7 days and 4 weeks' },
+  { id: 'half', keep: { 'keep-daily': 7, 'keep-weekly': 4, 'keep-monthly': 6 }, de: '6 Monate', en: '6 months', hintDe: '7 Tage, 4 Wochen, 6 Monate', hintEn: '7 days, 4 weeks, 6 months' },
+  { id: 'year', keep: { 'keep-daily': 7, 'keep-weekly': 4, 'keep-monthly': 12 }, de: '1 Jahr', en: '1 year', hintDe: '7 Tage, 4 Wochen, 12 Monate', hintEn: '7 days, 4 weeks, 12 months' }
+];
+const KEEP_KEYS = ['keep-last', 'keep-daily', 'keep-weekly', 'keep-monthly'];
+const sameKeep = (a, b) => KEEP_KEYS.every((key) => Number(a[key] || 0) === Number(b[key] || 0));
+const keepNumbers = (keep) => Object.fromEntries(Object.entries(keep).filter(([, value]) => Number(value) > 0).map(([key, value]) => [key, Number(value)]));
+
+function JobStep({ index, title, hint, children }) {
+  return (
+    <section className="bcj-step">
+      <header><span className="bcj-index">{String(index).padStart(2, '0')}</span><div><strong>{title}</strong>{hint ? <small>{hint}</small> : null}</div></header>
+      <div className="bcj-body">{children}</div>
+    </section>
+  );
+}
+
 function JobEditor({ job, state, de, busy, onCancel, onSave }) {
   const parsed = parseSchedule(job?.schedule || '02:00');
   const backupStorages = state.storages;
+  const initialKeep = { 'keep-last': '', 'keep-daily': '', 'keep-weekly': '', 'keep-monthly': '', ...Object.fromEntries(Object.entries(job?.keep || { 'keep-daily': 7, 'keep-weekly': 4 }).map(([key, value]) => [key, String(value)])) };
   const [form, setForm] = useState(() => ({
-    kind: parsed.kind, time: parsed.time, weekday: parsed.weekday, raw: parsed.raw,
+    kind: parsed.kind, time: parsed.time, weekday: parsed.weekday, days: parsed.days, raw: parsed.raw,
     storage: job?.storage || backupStorages.find((item) => item.type === 'pbs')?.storage || backupStorages[0]?.storage || '',
-    all: job ? job.all : true, vmids: job?.vmids || [], exclude: job?.exclude || [],
+    scope: !job || (job.all && !job.exclude.length) ? 'all' : job.all ? 'except' : 'only',
+    vmids: job?.vmids || [], exclude: job?.exclude || [],
     mode: job?.mode || 'snapshot', enabled: job ? job.enabled : true, comment: job?.comment || '',
-    keep: { 'keep-last': '', 'keep-daily': '', 'keep-weekly': '', 'keep-monthly': '', ...Object.fromEntries(Object.entries(job?.keep || { 'keep-daily': 7, 'keep-weekly': 4 }).map(([key, value]) => [key, String(value)])) }
+    keep: initialKeep,
+    keepPreset: KEEP_PRESETS.find((preset) => sameKeep(preset.keep, initialKeep))?.id || 'custom'
   }));
+  const [search, setSearch] = useState('');
   const set = (patch) => setForm((current) => ({ ...current, ...patch }));
-  const toggleGuest = (vmid) => {
-    const key = form.all ? 'exclude' : 'vmids';
-    const list = form[key];
-    set({ [key]: list.includes(vmid) ? list.filter((item) => item !== vmid) : [...list, vmid] });
+  const listKey = form.scope === 'except' ? 'exclude' : 'vmids';
+  const picked = form[listKey];
+  const toggleGuest = (vmid) => set({ [listKey]: picked.includes(vmid) ? picked.filter((item) => item !== vmid) : [...picked, vmid] });
+  const toggleDay = (day) => {
+    const days = form.days.includes(day) ? form.days.filter((item) => item !== day) : [...form.days, day];
+    set({ days: days.length ? days : [day] });
   };
+  const query = search.trim().toLowerCase();
+  const shown = state.guests.filter((guest) => !query || String(guest.vmid).includes(query) || String(guest.name || '').toLowerCase().includes(query));
+  const total = state.guests.length;
+  const count = form.scope === 'all' ? total : form.scope === 'except' ? Math.max(0, total - form.exclude.length) : form.vmids.length;
+  const storage = backupStorages.find((item) => item.storage === form.storage);
+  const keepNow = keepNumbers(form.keep);
+  const perServer = Object.values(keepNow).reduce((sum, value) => sum + value, 0);
+  const schedule = buildSchedule(form);
+  const invalid = !form.storage || (form.scope === 'only' && !form.vmids.length) || (form.kind === 'custom' && !String(form.raw || '').trim());
   const submit = (event) => {
     event.preventDefault();
+    if (invalid) return;
+    const all = form.scope !== 'only';
     onSave({
-      schedule: buildSchedule(form), storage: form.storage, all: form.all, vmids: form.vmids, exclude: form.exclude, mode: form.mode, enabled: form.enabled,
-      comment: form.comment, keep: Object.fromEntries(Object.entries(form.keep).filter(([, value]) => Number(value) > 0).map(([key, value]) => [key, Number(value)]))
+      schedule, storage: form.storage, all, vmids: all ? [] : form.vmids, exclude: form.scope === 'except' ? form.exclude : [], mode: form.mode, enabled: form.enabled,
+      comment: form.comment, keep: keepNow
     });
   };
+  const sentence = de
+    ? `${form.kind === 'custom' ? `Nach Zeitplan „${schedule || '…'}“` : scheduleText(schedule, de)} werden ${form.scope === 'all' ? `alle ${total} Server und Apps (auch neue)` : `${count} von ${total} Servern`} auf ${form.storage || '…'} gesichert${perServer ? `, je Server bleiben bis zu ${perServer} Backups` : ''}.`
+    : `${form.kind === 'custom' ? `On the schedule "${schedule || '…'}"` : scheduleText(schedule, de)}, ${form.scope === 'all' ? `all ${total} servers and apps (new ones too)` : `${count} of ${total} servers`} ${form.scope === 'all' || count !== 1 ? 'are' : 'is'} backed up to ${form.storage || '…'}${perServer ? `; up to ${perServer} backups stay per server` : ''}.`;
+
   return (
-    <form className="bc-form bc-job-editor" onSubmit={submit}>
-      <div className="bc-form-grid">
-        <label className="form-group span-full"><span>{de ? 'Bezeichnung' : 'Label'}</span><input value={form.comment} maxLength={120} onChange={(event) => set({ comment: event.target.value })} placeholder={de ? 'z. B. Nachts auf den Backup Server' : 'e.g. Nightly to the Backup Server'} /></label>
-        <div className="form-group"><span>{de ? 'Wann' : 'When'}</span>
-          <Seg value={form.kind} label={de ? 'Wann' : 'When'} onChange={(kind) => set({ kind })} options={[{ value: 'daily', label: de ? 'Täglich' : 'Daily' }, { value: 'weekly', label: de ? 'Wöchentlich' : 'Weekly' }, { value: 'custom', label: de ? 'Eigener Zeitplan' : 'Custom' }]} />
-        </div>
+    <form className="bc-form bcj" onSubmit={submit}>
+      <JobStep index={1} title={de ? 'Wann' : 'When'} hint={de ? 'Zeit der Nodes' : 'Node time'}>
+        <Seg value={form.kind} label={de ? 'Wann' : 'When'} onChange={(kind) => set({ kind })} options={[{ value: 'daily', label: de ? 'Täglich' : 'Daily' }, { value: 'weekly', label: de ? 'An Wochentagen' : 'On weekdays' }, { value: 'custom', label: de ? 'Eigener Zeitplan' : 'Custom' }]} />
         {form.kind === 'custom' ? (
-          <label className="form-group"><span>{de ? 'Zeitplan (Proxmox-Kalender)' : 'Schedule (Proxmox calendar)'}</span><input value={form.raw} onChange={(event) => set({ raw: event.target.value })} placeholder="mon..fri 22:00" required spellCheck={false} /><small>{de ? 'Zum Beispiel „mon..fri 22:00“ oder „*-*-01 03:00“.' : 'For example "mon..fri 22:00" or "*-*-01 03:00".'}</small></label>
+          <label className="form-group bcj-wide"><span>{de ? 'Zeitplan (Proxmox-Kalender)' : 'Schedule (Proxmox calendar)'}</span><input value={form.raw} onChange={(event) => set({ raw: event.target.value })} placeholder="mon..fri 22:00" required spellCheck={false} /><small>{de ? 'Zum Beispiel „mon..fri 22:00“, „12,22:00“ (12 und 22 Uhr) oder „*-*-01 03:00“ (am Ersten des Monats).' : 'For example "mon..fri 22:00", "12,22:00" (at 12:00 and 22:00) or "*-*-01 03:00" (on the first of the month).'}</small></label>
         ) : (
-          <div className="form-group bc-when">
-            <span>{de ? 'Uhrzeit (Zeit der Nodes)' : 'Time (node time)'}</span>
-            <div className="bc-when-row">
-              {form.kind === 'weekly' ? (
-                <PortalSelect value={form.weekday} onChange={(event) => set({ weekday: event.target.value })} aria-label={de ? 'Wochentag' : 'Weekday'}>
-                  {WEEKDAYS.map((day) => <option key={day} value={day}>{de ? WEEKDAY_DE[day] : WEEKDAY_EN[day]}</option>)}
-                </PortalSelect>
-              ) : null}
-              <TimePicker value={form.time} onChange={(value) => set({ time: value })} aria-label={de ? 'Uhrzeit' : 'Time'} />
-            </div>
+          <div className="bcj-when">
+            {form.kind === 'weekly' ? (
+              <div className="bcj-days" role="group" aria-label={de ? 'Wochentage' : 'Weekdays'}>
+                {WEEKDAYS.map((day) => <button key={day} type="button" aria-pressed={form.days.includes(day)} className={form.days.includes(day) ? 'is-active' : ''} onClick={() => toggleDay(day)} title={de ? WEEKDAY_DE[day] : WEEKDAY_EN[day]}>{de ? WEEKDAY_SHORT_DE[day] : WEEKDAY_SHORT_EN[day]}</button>)}
+              </div>
+            ) : null}
+            <label className="bcj-time"><span>{de ? 'um' : 'at'}</span><TimePicker value={form.time} onChange={(value) => set({ time: value })} aria-label={de ? 'Uhrzeit' : 'Time'} /></label>
           </div>
         )}
-        <label className="form-group"><span>{de ? 'Ziel' : 'Target'}</span>
-          <PortalSelect value={form.storage} onChange={(event) => set({ storage: event.target.value })} required>
-            {backupStorages.map((storage) => <option key={storage.storage} value={storage.storage}>{storageLabel(storage, de)}</option>)}
-          </PortalSelect>
-        </label>
-        <div className="form-group"><span>{de ? 'Modus' : 'Mode'}</span>
-          <Seg value={form.mode} label={de ? 'Modus' : 'Mode'} onChange={(mode) => set({ mode })} options={Object.entries(MODE).map(([value, item]) => ({ value, label: de ? item.de : item.en }))} />
-          <small>{de ? `${MODE[form.mode].de}: ${MODE[form.mode].hintDe}.` : `${MODE[form.mode].en}: ${MODE[form.mode].hintEn}.`}</small>
-        </div>
-        <div className="form-group span-full">
-          <div className="bc-inline-switch"><Switch on={form.all} label={de ? 'Alle Server und Apps' : 'All servers and apps'} onChange={(all) => set({ all })} /><span>{de ? 'Alle Server und Apps, auch neue' : 'All servers and apps, new ones too'}</span></div>
-          <small>{form.all ? (de ? 'Ausgewählte werden ausgenommen.' : 'Selected ones are left out.') : (de ? 'Nur die ausgewählten werden gesichert.' : 'Only the selected ones are backed up.')}</small>
-          <div className="bc-chips">
-            {state.guests.map((guest) => {
-              const picked = form.all ? form.exclude.includes(guest.vmid) : form.vmids.includes(guest.vmid);
-              return <button key={guest.vmid} type="button" aria-pressed={picked} className={`bc-chip ${picked ? (form.all ? 'is-excluded' : 'is-picked') : ''}`} onClick={() => toggleGuest(guest.vmid)}><b>{guest.vmid}</b>{guest.name}</button>;
-            })}
+      </JobStep>
+
+      <JobStep index={2} title={de ? 'Was' : 'What'} hint={form.scope === 'all' ? (de ? `${total} Server und Apps` : `${total} servers and apps`) : (de ? `${count} von ${total} ausgewählt` : `${count} of ${total} selected`)}>
+        <Seg value={form.scope} label={de ? 'Was' : 'What'} onChange={(scope) => set({ scope })} options={[{ value: 'all', label: de ? 'Alle' : 'All' }, { value: 'only', label: de ? 'Nur ausgewählte' : 'Only selected' }, { value: 'except', label: de ? 'Alle außer' : 'All except' }]} />
+        <small className="bcj-note">{form.scope === 'all' ? (de ? 'Alle Server und Apps des Clusters, auch die, die später dazukommen.' : 'Every server and app of the cluster, also the ones added later.') : form.scope === 'except' ? (de ? 'Alle außer den markierten. Neue Server kommen automatisch dazu.' : 'Everything except the marked ones. New servers are included automatically.') : (de ? 'Nur die markierten. Neue Server musst du selbst hinzufügen.' : 'Only the marked ones. Add new servers yourself.')}</small>
+        {form.scope !== 'all' ? (
+          <div className="bcj-guests">
+            <div className="bcj-guest-tools">
+              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={de ? 'Name oder ID suchen' : 'Search name or ID'} aria-label={de ? 'Server suchen' : 'Search servers'} />
+              <button type="button" className="btn-secondary" onClick={() => set({ [listKey]: [...new Set([...picked, ...shown.map((guest) => guest.vmid)])] })}>{de ? 'Alle markieren' : 'Mark all'}</button>
+              <button type="button" className="btn-secondary" disabled={!picked.length} onClick={() => set({ [listKey]: query ? picked.filter((id) => !shown.some((guest) => guest.vmid === id)) : [] })}>{de ? 'Keine' : 'None'}</button>
+            </div>
+            <div className="bc-chips">
+              {shown.map((guest) => {
+                const on = picked.includes(guest.vmid);
+                return <button key={guest.vmid} type="button" aria-pressed={on} className={`bc-chip ${on ? (form.scope === 'except' ? 'is-excluded' : 'is-picked') : ''} ${guest.status && guest.status !== 'running' ? 'is-stopped' : ''}`.trim()} onClick={() => toggleGuest(guest.vmid)} title={`${kindLabel(guest.type === 'qemu' ? 'qemu' : guest.type)} ${guest.vmid}${guest.node ? ` · ${guest.node}` : ''}${guest.status ? ` · ${guest.status}` : ''}`}><b>{guest.vmid}</b>{guest.name}</button>;
+              })}
+              {!shown.length ? <span className="bcj-note">{de ? 'Nichts gefunden.' : 'Nothing found.'}</span> : null}
+            </div>
           </div>
+        ) : null}
+      </JobStep>
+
+      <JobStep index={3} title={de ? 'Wohin' : 'Where'} hint={storage ? storageLabel(storage, de) : ''}>
+        <div className="bcj-targets" role="radiogroup" aria-label={de ? 'Ziel' : 'Target'}>
+          {backupStorages.map((item) => (
+            <button key={item.storage} type="button" role="radio" aria-checked={form.storage === item.storage} className={form.storage === item.storage ? 'is-active' : ''} onClick={() => set({ storage: item.storage })}>
+              <strong>{item.storage}</strong><span>{item.type === 'pbs' ? 'Backup Server' : item.shared ? (de ? 'gemeinsam' : 'shared') : (de ? 'je Node' : 'per node')}</span>
+            </button>
+          ))}
         </div>
-        <div className="form-group span-full"><span>{de ? 'Aufbewahren' : 'Keep'}</span>
+        <div className="bcj-mode">
+          <Seg value={form.mode} label={de ? 'Modus' : 'Mode'} onChange={(mode) => set({ mode })} options={Object.entries(MODE).map(([value, item]) => ({ value, label: de ? item.de : item.en }))} />
+          <small className="bcj-note">{de ? `${MODE[form.mode].de}: der Server ${MODE[form.mode].hintDe}.` : `${MODE[form.mode].en}: the server ${MODE[form.mode].hintEn === 'safest' ? 'is stopped, the safest' : MODE[form.mode].hintEn}.`}</small>
+        </div>
+      </JobStep>
+
+      <JobStep index={4} title={de ? 'Aufbewahren' : 'Keep'} hint={perServer ? (de ? `bis zu ${perServer} Backups je Server` : `up to ${perServer} backups per server`) : (de ? 'Einstellung des Speichers' : 'storage default')}>
+        <Seg value={form.keepPreset} label={de ? 'Aufbewahren' : 'Keep'} onChange={(keepPreset) => {
+          const preset = KEEP_PRESETS.find((item) => item.id === keepPreset);
+          set(preset ? { keepPreset, keep: { 'keep-last': '', 'keep-daily': '', 'keep-weekly': '', 'keep-monthly': '', ...Object.fromEntries(Object.entries(preset.keep).map(([key, value]) => [key, String(value)])) } } : { keepPreset });
+        }} options={[...KEEP_PRESETS.map((preset) => ({ value: preset.id, label: de ? preset.de : preset.en })), { value: 'custom', label: de ? 'Eigene Werte' : 'Custom' }]} />
+        {form.keepPreset === 'custom' ? (
           <div className="bc-keep">
             {[['keep-last', de ? 'Letzte' : 'Last'], ['keep-daily', de ? 'Tage' : 'Daily'], ['keep-weekly', de ? 'Wochen' : 'Weekly'], ['keep-monthly', de ? 'Monate' : 'Monthly']].map(([key, label]) => (
               <label key={key}><input inputMode="numeric" value={form.keep[key]} onChange={(event) => set({ keep: { ...form.keep, [key]: numeric(event.target.value) } })} placeholder="0" aria-label={label} /><span>{label}</span></label>
             ))}
           </div>
-          <small>{de ? 'Ältere Backups dieses Jobs löscht Proxmox nach jedem Lauf. Geschützte Backups bleiben immer.' : 'Proxmox deletes older backups of this job after every run. Protected backups always stay.'}</small>
+        ) : null}
+        <small className="bcj-note">{(() => { const preset = KEEP_PRESETS.find((item) => item.id === form.keepPreset); return preset ? (de ? `Behält ${preset.hintDe}. ` : `Keeps ${preset.hintEn}. `) : ''; })()}{de ? 'Ältere Backups dieses Jobs löscht Proxmox nach jedem Lauf. Geschützte Backups bleiben immer.' : 'Proxmox deletes older backups of this job after every run. Protected backups always stay.'}</small>
+      </JobStep>
+
+      <JobStep index={5} title={de ? 'Name' : 'Name'} hint={de ? 'optional' : 'optional'}>
+        <div className="bcj-name">
+          <input value={form.comment} maxLength={120} onChange={(event) => set({ comment: event.target.value })} placeholder={de ? 'z. B. Nachts auf den Backup Server' : 'e.g. Nightly to the Backup Server'} aria-label={de ? 'Bezeichnung' : 'Label'} />
+          <div className="bc-inline-switch"><Switch on={form.enabled} label={de ? 'Aktiv' : 'Active'} onChange={(enabled) => set({ enabled })} /><span>{form.enabled ? (de ? 'Job ist aktiv' : 'Job is active') : (de ? 'Job ist pausiert' : 'Job is paused')}</span></div>
         </div>
-        <div className="form-group span-full"><div className="bc-inline-switch"><Switch on={form.enabled} label={de ? 'Aktiv' : 'Active'} onChange={(enabled) => set({ enabled })} /><span>{de ? 'Job ist aktiv' : 'Job is active'}</span></div></div>
-      </div>
-      <div className="form-actions">
-        <button type="button" className="btn-secondary" onClick={onCancel} disabled={busy}>{de ? 'Abbrechen' : 'Cancel'}</button>
-        <button type="submit" className="btn-primary" disabled={busy || !form.storage}>{busy ? (de ? 'Speichert…' : 'Saving…') : (de ? 'Job speichern' : 'Save job')}</button>
+      </JobStep>
+
+      <div className="bcj-footer">
+        <p className="bcj-summary">{sentence}</p>
+        <div className="form-actions">
+          <button type="button" className="btn-secondary" onClick={onCancel} disabled={busy}>{de ? 'Abbrechen' : 'Cancel'}</button>
+          <button type="submit" className="btn-primary" disabled={busy || invalid}>{busy ? (de ? 'Speichert…' : 'Saving…') : (job ? (de ? 'Job speichern' : 'Save job') : (de ? 'Job anlegen' : 'Create job'))}</button>
+        </div>
       </div>
     </form>
   );
@@ -481,8 +582,8 @@ function DatastoreRow({ server, store, link, state, de, busy, act, clusterId, on
         <button type="button" className="patch-row-toggle" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label="Details">{open ? <ChevronDownIcon size={16} /> : <ChevronRightIcon size={16} />}</button>
         <div className="patch-row-name"><strong>{store.store}</strong><span>{store.comment || server.name}</span></div>
         <div className="bc-usage">
-          <div className="bc-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, used)}%` }} className={used >= 85 ? 'is-high' : ''} /></div>
-          <span>{formatBytes(store.used)} / {formatBytes(store.total)} · {used} %{store.estimatedFull ? (de ? ` · voll ${formatIn(store.estimatedFull, de)}` : ` · full ${formatIn(store.estimatedFull, de)}`) : ''}</span>
+          <Segments value={used} />
+          <span>{formatBytes(store.used)} / {formatBytes(store.total)} · {used} %{store.estimatedFull && store.estimatedFull - Date.now() / 1000 < 3 * 365 * DAY ? (de ? ` · voll ${formatIn(store.estimatedFull, de)}` : ` · full ${formatIn(store.estimatedFull, de)}`) : ''}</span>
         </div>
         <div className="patch-row-state">
           <span className="patch-badge">{store.snapshots.length} Backups · {store.groups} {de ? 'Server' : 'servers'}</span>
