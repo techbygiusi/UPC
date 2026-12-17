@@ -10,6 +10,7 @@ EnvironmentFile=/etc/portal-tiks-connector.env (root-only):
   TIKS_ALLOW_NODE_PATCH=0 (optional, 1.5.0: refuse installing updates of this node from the Portal)
   PORTAL_FALLBACK_URL=http://192.168.1.20:3000 (optional, 1.7.1: second address of the Portal,
                          normally sent by the Portal itself; TIKS_PORTAL_FALLBACK=0 ignores it)
+  TIKS_PORTAL_URL_UPDATE=0 (optional, 1.8.0: never take a new portal address from the Portal)
 
 1.6.0: renamed from "Buddy" to "Tiks". Nodes installed earlier keep working unchanged:
 the old file /etc/portal-buddy-connector.env, the BUDDY_* variables, the files
@@ -46,7 +47,7 @@ ROOT = os.environ.get('PORTAL_URL', '').rstrip('/')
 CLUSTER = env('CLUSTER_ID')
 NODE = env('NODE_NAME')
 TOKEN = env('CONNECTOR_TOKEN')
-CONNECTOR_VERSION = '1.7.1'
+CONNECTOR_VERSION = '1.8.0'
 # 1.2.2: an own User-Agent. Bot protection such as Cloudflare blocks the
 # default "Python-urllib" agent on some paths (seen: 403 on download and
 # update-result while poll worked).
@@ -165,6 +166,84 @@ def remember_fallback(answer, root):
         print('Portal agent: could not store the fallback address: {}'.format(explain(error)), flush=True)
 
 
+# 1.8.0: new address of the Portal (change of the domain). Every poll and heartbeat answer may carry
+# portalUrl, the address the administrator saved under Clusters, Tiks. The agent takes it only from an answer
+# that came over https from its current PORTAL_URL (never over the fallback), only an https address, and only
+# after an authenticated heartbeat to the new address succeeded. Then it writes PORTAL_URL into its env file,
+# so the address also stays after a restart. A new address that does not answer is tried again every 5 minutes.
+URL_UPDATE_ALLOWED = env('PORTAL_URL_UPDATE', '1').strip() != '0'
+ENV_FILES = ('/etc/portal-tiks-connector.env', '/etc/portal-buddy-connector.env')
+URL_LOCK = threading.Lock()
+URL_STATE = {'tried': '', 'next': 0.0}
+
+
+def store_portal_url(value):
+    path = next((item for item in ENV_FILES if os.path.exists(item)), '')
+    if not path:
+        print('Portal agent: no env file found; the new portal address is only used until the next restart', flush=True)
+        return
+    try:
+        with open(path, 'r', encoding='utf-8') as handle:
+            lines = handle.read().splitlines()
+        output = []
+        written = False
+        for line in lines:
+            if re.match(r'\s*PORTAL_URL\s*=', line):
+                if not written:
+                    output.append('PORTAL_URL=' + value)
+                    written = True
+                continue
+            output.append(line)
+        if not written:
+            output.insert(0, 'PORTAL_URL=' + value)
+        temporary = path + '.new'
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(descriptor, 'w', encoding='utf-8') as handle:
+            handle.write('\n'.join(output) + '\n')
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, path)
+    except OSError as error:
+        print('Portal agent: could not write the new portal address to {}: {}'.format(path, explain(error)), flush=True)
+
+
+def adopt_portal_url(answer, root):
+    global ROOT
+    if not URL_UPDATE_ALLOWED or not isinstance(answer, dict) or not answer.get('portalUrl'):
+        return
+    if root != ROOT or not root.startswith('https://'):
+        return
+    value = valid_fallback(answer.get('portalUrl'))
+    if not value.startswith('https://') or value == ROOT:
+        return
+    if not URL_LOCK.acquire(blocking=False):
+        return
+    try:
+        now = time.monotonic()
+        if URL_STATE['tried'] == value and now < URL_STATE['next']:
+            return
+        URL_STATE['tried'] = value
+        URL_STATE['next'] = now + RETRY_PRIMARY_SECONDS
+        try:
+            check = post_once('heartbeat', {}, 10, value)
+            if not isinstance(check, dict) or 'ok' not in check:
+                raise RuntimeError('unexpected answer')
+        except Exception as error:
+            print('Portal agent: new portal address {} does not answer yet ({}); staying on {}'.format(value, explain(error), ROOT), flush=True)
+            return
+        old = ROOT
+        with ROUTE_LOCK:
+            ROOT = value
+            if ROUTE['active'] == old:
+                ROUTE['active'] = value
+                ROUTE['since'] = time.monotonic()
+        store_portal_url(value)
+        print('Portal agent: portal address changed from {} to {}'.format(old, value), flush=True)
+    finally:
+        URL_LOCK.release()
+
+
 def portal_root():
     with ROUTE_LOCK:
         return ROUTE['active']
@@ -231,6 +310,7 @@ def post(endpoint, data, timeout=35):
             raise
         switch_route(root)
         remember_fallback(answer, root)
+        adopt_portal_url(answer, root)
         return answer
     raise last or RuntimeError('Portal not reachable')
 

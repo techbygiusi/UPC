@@ -87,6 +87,8 @@ services:
       PBS_UPDATES: ${PBS_UPDATES:-1}
       # 1.5.114 TIKS_IP_FALLBACK=0: the Tiks get no fallback address (the one saved under Clusters, Tiks) and forget a stored one.
       TIKS_IP_FALLBACK: ${TIKS_IP_FALLBACK:-1}
+      # 1.5.115 TIKS_URL_UPDATE=0: the Tiks get no new portal address (the one saved under Clusters, Tiks) and keep their PORTAL_URL.
+      TIKS_URL_UPDATE: ${TIKS_URL_UPDATE:-1}
       # 1.5.113 PERSONAL_FIREWALL=1: keep creating firewall rules with "Only for me" (as before). Default 0: "Only for me"
       # creates no firewall rules, switching to it deletes the rules UPC created, switching to "Share with friends" creates them again.
       PERSONAL_FIREWALL: ${PERSONAL_FIREWALL:-0}

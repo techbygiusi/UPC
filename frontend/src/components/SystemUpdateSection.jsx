@@ -25,31 +25,54 @@ export default function SystemUpdateSection({ language = 'en' }) {
   const [restarting, setRestarting] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [hiddenFailure, setHiddenFailure] = useState('');
-  const timer = useRef(null);
+  // 1.5.115: while an update or rollback runs the page watches UPC restart. Errors in that time (no answer,
+  // 502/503 of a proxy, a signed out session) only mean "restarting". Once UPC answers again with the update
+  // finished, the page reloads itself, so the new version of the interface is loaded.
+  const watch = useRef(null); // { from: version before, since: ms, down: UPC did not answer in between }
+  const [watching, setWatching] = useState(false);
 
   const load = useCallback(async (refresh = false) => {
     try {
       const response = await adminApi.getSystemUpdate(refresh);
-      setData(response.data);
+      const next = response.data;
+      const runningNow = next?.updater?.state === 'working' || next?.updater?.pending === true
+        || (watch.current && Date.now() - watch.current.since < 20000);
+      if (runningNow && !watch.current) { watch.current = { from: next.current, since: Date.now(), down: false }; setWatching(true); }
+      if (!runningNow && watch.current) {
+        const before = watch.current;
+        watch.current = null;
+        setWatching(false);
+        if (before.down || (next?.current && before.from && next.current !== before.from)) {
+          window.location.reload();
+          return next;
+        }
+      }
+      setData(next);
       setRestarting(false);
       setError('');
-      return response.data;
+      return next;
     } catch (err) {
-      // During an update the portal itself restarts for a moment.
-      if (!err?.response && data?.updater?.state === 'working') { setRestarting(true); return data; }
+      if (watch.current && Date.now() - watch.current.since < 20 * 60 * 1000) {
+        watch.current.down = true;
+        setRestarting(true);
+        return null;
+      }
+      watch.current = null;
+      setWatching(false);
+      setRestarting(false);
       setError(getErrorMessage(err, de ? 'Der Update-Status konnte nicht geladen werden.' : 'The update status could not be loaded.'));
       return null;
     }
-  }, [data, de]);
+  }, [de]);
 
   useEffect(() => { load(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const working = data?.updater?.state === 'working' || restarting;
+  const working = data?.updater?.state === 'working' || data?.updater?.pending === true || restarting || watching;
   useEffect(() => {
-    window.clearTimeout(timer.current);
-    if (working) timer.current = window.setTimeout(() => load(false), 3000);
-    return () => window.clearTimeout(timer.current);
-  }, [working, data, load]);
+    if (!working) return undefined;
+    const id = window.setInterval(() => load(false), 3000);
+    return () => window.clearInterval(id);
+  }, [working, load]);
 
   if (data && data.enabled === false) return null;
 
@@ -61,6 +84,8 @@ export default function SystemUpdateSection({ language = 'en' }) {
       const response = confirm.action === 'update'
         ? await adminApi.startSystemUpdate(confirm.version)
         : await adminApi.startSystemRollback(confirm.version);
+      watch.current = { from: data?.current || '', since: Date.now(), down: false };
+      setWatching(true);
       setData(response.data?.overview || data);
       setConfirm(null);
       window.setTimeout(() => load(false), 1500);

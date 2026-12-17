@@ -268,6 +268,50 @@ function TiksFallbackField({ fallback, setFallback }) {
   </div>;
 }
 
+// 1.5.115: portal address for the Tiks (agent 1.8.0). After a change of the domain the Tiks move to it by themselves.
+function TiksPortalUrlField() {
+  const [state, setState] = useState({ saved: '', draft: '', enabled: true, loaded: false });
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    adminApi.getTiksPortalUrl().then((response) => {
+      if (!alive) return;
+      const url = response.data?.url || '';
+      setState({ saved: url, draft: url, enabled: response.data?.enabled !== false, loaded: true });
+    }).catch(() => { if (alive) setState((current) => ({ ...current, loaded: true })); });
+    return () => { alive = false; };
+  }, []);
+  const suggestion = window.location.protocol === 'https:' ? window.location.origin : '';
+  const save = async (value) => {
+    setBusy(true); setMessage(null);
+    try {
+      const response = await adminApi.setTiksPortalUrl(value);
+      const url = response.data?.url || '';
+      setState((current) => ({ ...current, saved: url, draft: url }));
+      setMessage({ tone: 'ok', text: url ? 'Saved. Tiks 1.8.0 or newer check the address with their next contact and switch to it once it answers.' : 'Removed. The Tiks keep the address they use now.' });
+    } catch (err) { setMessage({ tone: 'error', text: getErrorMessage(err, 'The address could not be saved.') }); }
+    finally { setBusy(false); }
+  };
+  if (!state.loaded) return null;
+  return <div className="tiks-fallback span-full">
+    <div className="tiks-fallback-text">
+      <strong>Portal address</strong><span className="tiks-fallback-scope">Same for all clusters</span>
+      <p>Moving UPC to a new domain? Save the new address here while the old one still works. Every Tik checks that the new address answers, switches to it and keeps it after a restart. Only https; the Tiks never take it over the fallback address.</p>
+      {!state.enabled ? <p className="tiks-fallback-off">Switched off with TIKS_URL_UPDATE=0.</p> : null}
+    </div>
+    <label className="tiks-fallback-input"><span>Address of UPC for the Tiks</span>
+      <input value={state.draft} onChange={(event) => setState((current) => ({ ...current, draft: event.target.value }))} placeholder={suggestion || 'https://upc.example.com'} spellCheck={false} autoComplete="off" disabled={!state.enabled} />
+    </label>
+    <div className="tiks-fallback-actions">
+      {suggestion && !state.draft ? <button type="button" className="btn-secondary" disabled={busy || !state.enabled} onClick={() => setState((current) => ({ ...current, draft: suggestion }))}>Use {suggestion}</button> : null}
+      {state.saved ? <button type="button" className="btn-secondary" disabled={busy || !state.enabled} onClick={() => save('')}>Remove</button> : null}
+      <button type="button" className="btn-primary" disabled={busy || !state.enabled || state.draft.trim() === state.saved} onClick={() => save(state.draft)}>{busy ? 'Saving…' : 'Save'}</button>
+    </div>
+    {message ? <p role="status" className={`tiks-fallback-message ${message.tone === 'error' ? 'is-error' : ''}`}>{message.text}</p> : null}
+  </div>;
+}
+
 export default function TiksConnectorSettings({ clusterId, nodes = [] }) {
   const [fallback, setFallback] = useTiksFallback();
   const [node, setNode] = useState('');
@@ -354,6 +398,7 @@ export default function TiksConnectorSettings({ clusterId, nodes = [] }) {
       {error ? <p role="alert" className="span-full">{error}</p> : null}
       {selectedNode && guideOpen ? <TiksNodeTutorial key={selectedNode} clusterId={clusterId} node={selectedNode} token={visibleToken} latestHelperSha256={selectedStatus?.latestHelperSha256} latestConnectorSha256={selectedStatus?.latestConnectorSha256} fallbackUrl={fallback.saved} /> : null}
       <TiksConnectorUpdateBox clusterId={clusterId} />
+      <TiksPortalUrlField />
       <TiksFallbackField fallback={fallback} setFallback={setFallback} />
     </div>
   </SectionCard>;

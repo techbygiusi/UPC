@@ -88,6 +88,8 @@ async function overview({ force = false } = {}) {
     updater: {
       present: !!updater.present,
       state: updater.state || '',
+      // 1.5.115: a request is written but the updater has not picked it up yet
+      pending: fs.existsSync(path.join(DIR, 'request.json')),
       action: updater.action || '',
       target: updater.target || '',
       step: updater.step || '',

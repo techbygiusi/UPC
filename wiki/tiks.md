@@ -14,8 +14,8 @@ Installation for each relevant node (example: `haley`):
    ```bash
    curl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/tiks-pct-exec.py https://upc.example.com/api/tiks-connector/download/tiks-pct-exec.py
    curl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/tiks-node-connector.py https://upc.example.com/api/tiks-connector/download/tiks-node-connector.py
-   echo 'c8792d60f73ef02eb4c4c95c684c7a0409a1eb222957fcfadc8b6e68e4686b10  /root/tiks-pct-exec.py' | sha256sum -c -
-   echo '91d84d16302deb9ff1e01aded587068dd48672d5e3c4d905e66fca785dd820cb  /root/tiks-node-connector.py' | sha256sum -c -
+   echo '90a1dd8174e29351383f037a4f87c5436b3cb2eb3e6aaa44aa05e6063fd5dc0d  /root/tiks-pct-exec.py' | sha256sum -c -
+   echo '198aef457d473917018f20baf22bf2bb1d5a71e7517eaeab3870e9b0963eb538  /root/tiks-node-connector.py' | sha256sum -c -
    install -o root -g root -m 0755 /root/tiks-pct-exec.py /usr/local/sbin/portal-tiks-exec
    install -o root -g root -m 0755 /root/tiks-node-connector.py /usr/local/sbin/portal-tiks-connector
    ```
@@ -76,7 +76,7 @@ An `exitCode` of `0` confirms the node can execute inside that guest. Otherwise,
 
 ## Updates
 
-Tiks have their own version, independent of UPC (current: agent **1.7.1**, helper **1.7.1**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
+Tiks have their own version, independent of UPC (current: agent **1.8.0**, helper **1.8.0**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
 
 When a new UPC version brings a new Tik, click **Update** for one node or **Update all**. The node downloads the two scripts from your portal, checks their SHA-256 against the values UPC sends, replaces them and restarts the service. Running commands finish first. Nothing else on the node changes.
 
@@ -92,14 +92,21 @@ Tiks always connect to `PORTAL_URL`. A Tik that cannot reach UPC there (DNS, tun
 
 ## Change the address of the Portal
 
-Tiks do not follow a new domain by themselves: each node keeps `PORTAL_URL` in `/etc/portal-tiks-connector.env`. After you move UPC to a new address, set it on **every node** and restart the Tik:
+Each node keeps `PORTAL_URL` in `/etc/portal-tiks-connector.env`. When you move UPC to a new domain, UPC moves the Tiks for you:
+
+1. Make UPC reachable under the new address **while the old one still works**.
+2. Admin area, **Clusters**, **Tiks** of any cluster, field **Portal address** (the same for all clusters): enter the new address, for example `https://upc.example.com`, and save.
+3. With their next contact the Tiks check that the new address answers, switch to it and write it into their env file, so it stays after a restart. The journal shows `Portal agent: portal address changed from … to …`. An address that does not answer yet is tried again every 5 minutes.
+4. When every Tik shows **Connected** again, switch off the old address.
+
+The Tiks only take the address over https from their current portal URL, never over the fallback address, and only an https address. `TIKS_URL_UPDATE=0` in the `.env` of UPC sends no address; `TIKS_PORTAL_URL_UPDATE=0` in the env file of a node makes that node ignore it.
+
+Old address already gone? Tiks with a fallback address stay connected over the IP, but cannot take the new address there. Set it by hand on every node:
 
 ```bash
 sed -i 's#^PORTAL_URL=.*#PORTAL_URL=https://upc.example.com#' /etc/portal-tiks-connector.env
 systemctl restart portal-tiks-connector
 ```
-
-Until then a Tik with a fallback address stays connected over the IP of UPC, but Tik updates only run over the HTTPS portal URL.
 
 ## What a Tik can do on the node
 

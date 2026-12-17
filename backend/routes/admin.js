@@ -617,6 +617,21 @@ router.put('/tiks-fallback', async (req, res, next) => {
   }
 });
 
+// 1.5.115: portal address for all Tiks (agent 1.8.0 moves to it after a change of the domain)
+router.get('/tiks-portal-url', async (req, res, next) => {
+  try { res.json({ url: await tiksConnector.portalUrl(), ...tiksConnector.portalUrlInfo() }); } catch (error) { next(error); }
+});
+router.put('/tiks-portal-url', async (req, res, next) => {
+  try {
+    const url = await tiksConnector.setPortalUrl(req.body?.url || '');
+    await logAudit(req, 'tiks.portal_url.update', 'tiks', url || 'none');
+    res.json({ url, ...tiksConnector.portalUrlInfo() });
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ message: error.message });
+    next(error);
+  }
+});
+
 router.post('/clusters/:id/tiks-connector/:node/update', async (req, res, next) => {
   try {
     const cluster = await get('SELECT id FROM proxmox_clusters WHERE id = ?', [req.params.id]);

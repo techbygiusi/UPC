@@ -123,14 +123,22 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
       ) : null}
       {agentMissing && agentHelp ? (
         <div className="patch-agent-help">
-          <p>{de ? 'In der VM als root, je nach System:' : 'In the VM as root, depending on the system:'}</p>
-          <span className="patch-agent-help-label">Debian, Ubuntu</span>
-          <pre className="nx-code">apt-get install -y qemu-guest-agent && systemctl enable --now qemu-guest-agent</pre>
-          <span className="patch-agent-help-label">Rocky, Alma, Fedora, RHEL</span>
-          <pre className="nx-code">dnf install -y qemu-guest-agent && systemctl enable --now qemu-guest-agent</pre>
-          <p>{de ? <>In Proxmox muss der Agent für die VM an sein (VM, Optionen, QEMU Guest Agent). In der Shell des Nodes:</> : <>In Proxmox the agent must be on for the VM (VM, Options, QEMU Guest Agent). In the shell of the node:</>}</p>
+          {/* 1.5.115: Proxmox first (without the option the service has no device to talk to), sudo for the whole
+              line, "start" instead of "enable": on Debian and Ubuntu the unit is static and starts through udev. */}
+          <span className="patch-agent-help-label">{de ? '1. In Proxmox einschalten' : '1. Switch it on in Proxmox'}</span>
+          <p>{de ? <>In Proxmox bei der VM unter Optionen „QEMU Guest Agent“ einschalten, oder in der Shell des Nodes:</> : <>In Proxmox at the VM under Options switch on “QEMU Guest Agent”, or in the shell of the node:</>}</p>
           <pre className="nx-code">{`qm set ${target.vmid} --agent enabled=1`}</pre>
-          <p>{de ? 'Danach die VM einmal herunterfahren und wieder starten (ein Neustart in der VM reicht dafür nicht) und hier auf Prüfen klicken.' : 'Then shut the VM down once and start it again (a restart inside the VM is not enough) and click Check here.'}</p>
+          <p>{de ? 'Danach die VM einmal herunterfahren und wieder starten. Ein Neustart in der VM reicht dafür nicht.' : 'Then shut the VM down once and start it again. A restart inside the VM is not enough.'}</p>
+          <span className="patch-agent-help-label">{de ? '2. In der VM installieren und starten' : '2. Install and start it in the VM'}</span>
+          <p>{de ? 'Je nach System (fragt nach dem Passwort für sudo):' : 'Depending on the system (asks for the sudo password):'}</p>
+          <span className="patch-agent-help-label">Debian, Ubuntu</span>
+          <pre className="nx-code">sudo sh -c 'apt-get update &amp;&amp; apt-get install -y qemu-guest-agent &amp;&amp; systemctl start qemu-guest-agent'</pre>
+          <span className="patch-agent-help-label">Rocky, Alma, Fedora, RHEL</span>
+          <pre className="nx-code">sudo sh -c 'dnf install -y qemu-guest-agent &amp;&amp; systemctl start qemu-guest-agent'</pre>
+          <span className="patch-agent-help-label">{de ? 'Alpine (als root)' : 'Alpine (as root)'}</span>
+          <pre className="nx-code">apk add qemu-guest-agent &amp;&amp; rc-update add qemu-guest-agent default &amp;&amp; rc-service qemu-guest-agent start</pre>
+          <p>{de ? <>Meldet die VM „A dependency job for qemu-guest-agent.service failed“, fehlt ihr die Schnittstelle zum Agent: Schritt 1 ist noch nicht erledigt. „QEMU Guest Agent“ in Proxmox einschalten, die VM in Proxmox herunterfahren und wieder starten. Danach startet der Agent von selbst.</> : <>If the VM says “A dependency job for qemu-guest-agent.service failed”, it has no interface to the agent yet: step 1 is not done. Switch on “QEMU Guest Agent” in Proxmox, shut the VM down in Proxmox and start it again. The agent then starts by itself.</>}</p>
+          <p>{de ? 'Danach hier auf Prüfen klicken.' : 'Then click Check here.'}</p>
         </div>
       ) : null}
       {confirm ? (

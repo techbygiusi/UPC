@@ -22,6 +22,28 @@ The frontend waits until the backend is healthy. A failed first build is mostly 
 
 Port `587` needs STARTTLS, `465` needs SSL. Many providers need an app password instead of the normal password.
 
+## A VM shows "The QEMU guest agent does not answer"
+
+UPC reads and installs the updates of a Linux VM through the QEMU guest agent. Click **Install agent** on the Updates page for the commands, or:
+
+1. **In Proxmox:** at the VM under **Options** switch on **QEMU Guest Agent**, or in the shell of the node `qm set <vmid> --agent enabled=1`.
+2. **Shut the VM down in Proxmox and start it again.** A restart inside the VM is not enough: only a fresh start gives the VM the interface to the agent.
+3. **In the VM** install and start the agent:
+
+   ```bash
+   # Debian, Ubuntu
+   sudo sh -c 'apt-get update && apt-get install -y qemu-guest-agent && systemctl start qemu-guest-agent'
+   # Rocky, Alma, Fedora, RHEL
+   sudo sh -c 'dnf install -y qemu-guest-agent && systemctl start qemu-guest-agent'
+   # Alpine (as root)
+   apk add qemu-guest-agent && rc-update add qemu-guest-agent default && rc-service qemu-guest-agent start
+   ```
+
+> [!NOTE]
+> **"A dependency job for qemu-guest-agent.service failed"** means the VM has no interface to the agent yet: step 1 or 2 is missing. Switch on **QEMU Guest Agent** in Proxmox, shut the VM down in Proxmox and start it again. The agent then starts by itself.
+
+`systemctl enable` is not needed and fails on Debian and Ubuntu ("no installation config"): the service is started automatically as soon as the interface exists.
+
 ## Console or remote desktop stays black
 
 The reverse proxy must pass WebSockets, see [HTTPS and reverse proxy](reverse-proxy.md). For VMs at another site use the [remote desktop gateway](../deploy/guacd-gateway/README.md).
