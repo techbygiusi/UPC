@@ -1,4 +1,4 @@
 {
-  "version": "1.0.5",
-  "description": "Correct Proxmox Backup Server permission for reading updates (role Audit on / without propagation)"
+  "version": "1.0.6",
+  "description": "Switch knob exactly centred in both states"
 }

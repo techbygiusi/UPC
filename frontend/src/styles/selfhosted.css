@@ -1814,3 +1814,12 @@ html body .tiks-fallback-message.is-error { color: var(--danger); }
 @media (max-width: 760px) { html body .tiks-fallback { grid-template-columns: minmax(0, 1fr); } }
 /* 1.5.114: fields of the job editor also outside .bc-page (admin view) */
 html body .bcj :is(.bcj-guest-tools, .bcj-name) input { padding: 0 12px; box-sizing: border-box; font: inherit; font-size: 14px; }
+
+/* 1.5.117: switch knob exactly in the middle in both states. Older rules stacked up (padding 2px, knob 18px,
+   top 3px), so the knob sat 4px from the top and 2px from the bottom. One last word: frame 44 x 24 with a 1px
+   border, knob 16 x 16 centred vertically, 3px from the side in both states. */
+html body .toggle-clean,
+html body .toggle-switch { box-sizing: border-box !important; display: inline-block !important; position: relative !important; width: 44px !important; min-width: 44px !important; height: 24px !important; min-height: 24px !important; padding: 0 !important; line-height: 0 !important; }
+html body .toggle-clean > span,
+html body .toggle-switch .toggle-knob { position: absolute !important; top: 50% !important; left: 3px !important; width: 16px !important; height: 16px !important; margin: 0 !important; transform: translateY(-50%) !important; }
+html body :is(.toggle-clean.active > span, .toggle-switch.is-on .toggle-knob) { transform: translate(20px, -50%) !important; }
