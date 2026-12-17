@@ -29,9 +29,11 @@ function TokenHelp({ de, onUseTokenId }) {
     `proxmox-backup-manager acl update /datastore/${datastore} DatastoreAdmin --auth-id ${auth}`,
     `proxmox-backup-manager acl update /datastore/${datastore} DatastoreAdmin --auth-id '${tokenId}'`
   ];
+  // 1.5.116: PBS checks Sys.Audit on / itself for the APT API; /system/updates is no valid ACL path.
+  // propagate false: the role only applies to / and gives no read access to datastores or other paths.
   const updates = [
-    `proxmox-backup-manager acl update /system/updates Audit --auth-id ${auth}`,
-    `proxmox-backup-manager acl update /system/updates Audit --auth-id '${tokenId}'`
+    `proxmox-backup-manager acl update / Audit --auth-id ${auth} --propagate false`,
+    `proxmox-backup-manager acl update / Audit --auth-id '${tokenId}' --propagate false`
   ];
   return (
     <div className="span-full bc-token-help">
@@ -44,7 +46,7 @@ function TokenHelp({ de, onUseTokenId }) {
       {commands.map((command) => <pre key={command} className="nx-code">{command}</pre>)}
       <p>{de ? <>Die Token-ID ist dann <code>{tokenId}</code>, das Secret zeigt der zweite Befehl nur einmal. Nur lesen reicht? Dann <code>DatastoreAudit</code> statt <code>DatastoreAdmin</code>.</> : <>The token ID is then <code>{tokenId}</code>; the second command shows the secret only once. Read only is enough? Use <code>DatastoreAudit</code> instead of <code>DatastoreAdmin</code>.</>}</p>
       <div className="bc-token-use"><button type="button" className="btn-secondary" onClick={() => onUseTokenId(tokenId)}>{de ? 'Als Token-ID eintragen' : 'Use as token ID'}</button></div>
-      <p>{de ? 'Damit UPC unter Updates die ausstehenden Updates dieses Servers zeigt (optional):' : 'So UPC shows the pending updates of this server under Updates (optional):'}</p>
+      <p>{de ? 'Damit UPC unter Updates die ausstehenden Updates dieses Servers zeigt (optional). Die Rolle Audit gilt nur für / selbst und gibt keinen Zugriff auf andere Datastores:' : 'So UPC shows the pending updates of this server under Updates (optional). The role Audit only applies to / itself and gives no access to other datastores:'}</p>
       {updates.map((command) => <pre key={command} className="nx-code">{command}</pre>)}
       <p>{de ? 'Den Fingerprint zeigt:' : 'The fingerprint comes from:'}</p>
       <pre className="nx-code">proxmox-backup-manager cert info | grep Fingerprint</pre>

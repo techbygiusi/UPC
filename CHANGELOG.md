@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5 (2026-12-17)
+
+- **Fixed:** the commands for reading the updates of a Proxmox Backup Server used `/system/updates`, which PBS refuses ("invalid acl path"). PBS checks `Sys.Audit` on `/`: the commands now set the role Audit on `/` with `--propagate false` for user and token (Backup Server form and the "No permission" row on the Updates page). See *Troubleshooting* in the wiki.
+
 ## 1.0.4 (2026-12-17)
 
 - **Tiks follow a new domain:** *Clusters › Tiks › Portal address*; Tik 1.8.0 checks the new address, switches to it and writes it into its env file. Only https, never over the fallback. Off: `TIKS_URL_UPDATE=0`.
@@ -8,7 +12,7 @@
 
 ## 1.0.3 (2026-12-17)
 
-- **Backup Server updates:** the Updates page lists pending updates of the connected Proxmox Backup Servers, with a copyable install command (token needs role Audit on `/system/updates`). Off: `PBS_UPDATES=0`.
+- **Backup Server updates:** the Updates page lists pending updates of the connected Proxmox Backup Servers, with a copyable install command (token needs role Audit on `/`, see 1.0.5). Off: `PBS_UPDATES=0`.
 - **Tik 1.7.1 with a fallback address:** when the portal URL is down, Tiks fall back to the IP of UPC (*Clusters › Tiks › Fallback address*, then **Update all**). Off: `TIKS_IP_FALLBACK=0`. See the wiki page *Tiks*.
 - New backup job editor (When, What, Where, Keep; several weekdays; retention presets).
 - PBS token commands follow user name and datastore; every command copies with one click.

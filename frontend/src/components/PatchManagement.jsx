@@ -108,8 +108,8 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
       {isPbs && target.state === 'forbidden' ? (
         <div className="patch-agent-help">
           <p>{de ? 'In der Shell des Backup Servers, damit der Token die Updates lesen darf (für Benutzer und Token):' : 'In the shell of the Backup Server, so the token may read the updates (for the user and the token):'}</p>
-          <pre className="nx-code">{`proxmox-backup-manager acl update /system/updates Audit --auth-id ${String(target.tokenId || '').split('!')[0]}`}</pre>
-          <pre className="nx-code">{`proxmox-backup-manager acl update /system/updates Audit --auth-id '${target.tokenId}'`}</pre>
+          <pre className="nx-code">{`proxmox-backup-manager acl update / Audit --auth-id ${String(target.tokenId || '').split('!')[0]} --propagate false`}</pre>
+          <pre className="nx-code">{`proxmox-backup-manager acl update / Audit --auth-id '${target.tokenId}' --propagate false`}</pre>
         </div>
       ) : null}
       {isPbs && pbsHelp ? (
