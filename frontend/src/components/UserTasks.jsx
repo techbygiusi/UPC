@@ -402,8 +402,8 @@ export default function UserTasks({ resources = [], language = 'en' }) {
       {error ? <InlineNotice tone="danger" persistent>{error}</InlineNotice> : null}
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
 
+      {/* 1.5.122: no card title: it repeated the page title above */}
       <SectionCard
-        title={L('Aufgaben', 'Tasks')}
         subtitle={backupTasks
           ? L('Updates, Neustarts, Backups und eigene Skripte für deine Maschinen planen. VMs laufen über den Guest Agent, Container per SSH oder über den Tiks, Backups über Proxmox.', 'Schedule updates, reboots, backups and own scripts for your machines. VMs run through the guest agent, containers via SSH or the Tiks, backups through Proxmox.')
           : L('Updates, Neustarts und eigene Skripte für deine Maschinen planen. VMs laufen über den Guest Agent, Container per SSH oder über den Tiks. Regelmäßige Backups richtest du unter Backups ein.', 'Schedule updates, reboots and own scripts for your machines. VMs run through the guest agent, containers via SSH or the Tiks. Set up recurring backups under Backups.')}

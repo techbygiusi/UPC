@@ -55,6 +55,7 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `PATCH_AUTO_INSTALL` | `1` | `0` locks "Install security updates automatically". Nothing is ever restarted automatically. |
 | `CLUSTER_HEALTH` | `1` | `0` hides the cluster health on the overview of "Only for me". |
 | `IPAM` | `1` | `0` removes the IP addresses page. |
+| `IPAM_AUTO_ADD` | `1` | `0`: opening *IP addresses* no longer adds the servers of the cluster automatically. Removed entries are never added again. |
 | `RACKS` | `1` | `0` removes the Racks page. |
 | `BACKUP_CENTER` | `1` | `0` brings back the simple backups page (no Proxmox Backup Server, no backup jobs, no restore from the portal) and hides the Snapshots section in the details. |
 | `PBS_TLS_VERIFY` | `0` | `1`: the Proxmox Backup Server needs a trusted certificate. Otherwise the pinned fingerprint is checked. |

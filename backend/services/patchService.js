@@ -351,8 +351,18 @@ const WIN_INSTALL = [...WIN_COMMON,
 ].join('\n');
 const powershell = (script) => ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')];
 
+// 1.5.122: Proxmox hands the output of the guest agent over byte by byte as Latin-1, so the UTF-8 of
+// PowerShell arrived as "fÃ¼r" and "â" plus control characters. Turn such text back into UTF-8; text
+// that is not of this kind (or would not decode cleanly) stays as it is. Also repairs stored titles.
+function fixUtf8(text) {
+  const value = String(text || '');
+  if (!/[\u00c2-\u00f4][\u0080-\u00bf]/.test(value) || /[^\u0000-\u00ff]/.test(value)) return value;
+  const decoded = Buffer.from(value, 'latin1').toString('utf8');
+  return decoded.includes('\ufffd') ? value : decoded;
+}
+
 function parseWindowsCheck(output) {
-  const text = String(output || '');
+  const text = fixUtf8(output);
   const updates = text.split(/\r?\n/).filter((line) => line.startsWith('PM_WIN|')).map((line) => {
     const [, kb, severity, size, ...rest] = line.split('|');
     const title = rest.join('|').trim();
@@ -380,7 +390,7 @@ async function checkWindows(cluster, guest, base, key) {
   }
   try {
     const result = await proxmox.vmAgentExec(cluster.url, cluster.token, guest.node, guest.vmid, powershell(WIN_CHECK), { timeoutMs: 20 * 60 * 1000 });
-    const parsed = parseWindowsCheck(`${result.out}\n${result.err}`);
+    const parsed = parseWindowsCheck(`${result.out}\n${result.err}`); // fixUtf8 inside
     if (parsed.error || result.exitcode !== 0) {
       await save(key, { ...base, state: 'error', manager: 'windows', os_json: parsed.os ? JSON.stringify(parsed.os) : null,
         message: parsed.error ? windowsError(parsed.error) : `The check failed (exit code ${result.exitcode}).` });
@@ -404,7 +414,7 @@ async function checkWindows(cluster, guest, base, key) {
 async function installWindows(cluster, guest) {
   const key = targetKey('vm', cluster.id, guest.node, guest.vmid);
   const result = await proxmox.vmAgentExec(cluster.url, cluster.token, guest.node, guest.vmid, powershell(WIN_INSTALL), { timeoutMs: WINDOWS_TIMEOUT_MS });
-  const output = `${result.out || ''}${result.err ? `\n${result.err}` : ''}`.trim();
+  const output = fixUtf8(`${result.out || ''}${result.err ? `\n${result.err}` : ''}`.trim());
   const error = ((output.match(/^PM_ERROR (.+)$/m) || [])[1] || '').trim();
   if (result.exitcode !== 0) {
     await save(key, { state: 'error', message: error ? windowsError(error) : `Installation failed (exit code ${result.exitcode}).`, action_log: output.slice(-20000) });
@@ -645,6 +655,32 @@ function startCheckAll() {
   return checkAllRunning;
 }
 
+// 1.5.122: the ostype of VMs that were never checked (or have no package manager stored yet), so a Windows VM
+// shows under "Windows VMs" right away and not as "Not checked" under "Linux VMs". Cached for 30 minutes;
+// at most 6 config reads run at the same time.
+const osTypeCache = new Map(); // "cluster:vmid" -> { ostype, at }
+const OSTYPE_TTL_MS = 30 * 60 * 1000;
+async function vmOsTypes(cluster, guests) {
+  const result = new Map();
+  const todo = [];
+  guests.forEach((guest) => {
+    const cacheKey = `${cluster.id}:${guest.vmid}`;
+    const cached = osTypeCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < OSTYPE_TTL_MS) result.set(Number(guest.vmid), cached.ostype);
+    else todo.push(guest);
+  });
+  for (let index = 0; index < todo.length; index += 6) {
+    // eslint-disable-next-line no-await-in-loop
+    await Promise.all(todo.slice(index, index + 6).map(async (guest) => {
+      const ostype = await proxmox.vmOsType(cluster.url, cluster.token, guest.node, guest.vmid).catch(() => null);
+      if (ostype === null) return; // not readable now: ask again next time
+      osTypeCache.set(`${cluster.id}:${guest.vmid}`, { ostype, at: Date.now() });
+      result.set(Number(guest.vmid), ostype);
+    }));
+  }
+  return result;
+}
+
 async function overview() {
   await ensureSchema();
   const rows = await all('SELECT * FROM patch_targets ORDER BY kind DESC, cluster_id, node, vmid');
@@ -661,10 +697,13 @@ async function overview() {
         agent: agentStateFor(agentStates, cluster.id, node.node) }));
       known.delete(key);
     });
+    const unsure = windowsEnabled() ? vms.filter((guest) => !known.get(targetKey('vm', cluster.id, guest.node, guest.vmid))?.manager) : [];
+    const osTypes = unsure.length ? await vmOsTypes(cluster, unsure).catch(() => new Map()) : new Map();
     vms.forEach((guest) => {
       const key = targetKey('vm', cluster.id, guest.node, guest.vmid);
       if (known.get(key)?.state === 'windows' && !windowsEnabled()) return;
-      result.push(present(known.get(key), { key, kind: 'vm', clusterId: cluster.id, clusterName: cluster.name, node: guest.node, vmid: Number(guest.vmid), name: guest.name, online: guest.status === 'running' }));
+      const windowsHint = windowsEnabled() && isWindows({ ...guest, ostype: osTypes.get(Number(guest.vmid)) || '' });
+      result.push(present(known.get(key), { key, kind: 'vm', clusterId: cluster.id, clusterName: cluster.name, node: guest.node, vmid: Number(guest.vmid), name: guest.name, online: guest.status === 'running', windows: windowsHint }));
       known.delete(key);
     });
     lxcs.forEach((guest) => {
@@ -699,17 +738,20 @@ function agentStateFor(states, clusterId, node) {
 function present(row, base) {
   let updates = [];
   try { updates = JSON.parse(row?.updates_json || '[]'); } catch (_) { updates = []; }
+  // 1.5.122: Windows titles stored by 1.5.121 with broken umlauts
+  if (row?.manager === 'windows') updates = updates.map((item) => ({ ...item, name: fixUtf8(item.name), title: fixUtf8(item.title) }));
   return {
     ...base,
     state: row?.state || 'unknown',
     manager: row?.manager || null,
     // 1.5.121: a Windows VM (checked through Windows Update, or recognised before 1.5.121)
-    windows: row?.manager === 'windows' || row?.state === 'windows',
+    // 1.5.122: before the first check the ostype of the VM config decides (base.windows); a stored package manager wins
+    windows: row?.manager ? row.manager === 'windows' : (row?.state === 'windows' || !!base.windows),
     updates,
     rebootRequired: Number(row?.reboot_required || 0) === 1,
     message: row?.message || null,
     action: running.get(base.key) || row?.action || null,
-    log: row?.action_log || '',
+    log: row?.manager === 'windows' ? fixUtf8(row?.action_log || '') : (row?.action_log || ''),
     checkedAt: row?.checked_at || null,
     installedAt: row?.installed_at || null,
     os: parseJson(row?.os_json, null),
@@ -973,4 +1015,4 @@ function startPatchScheduler() {
   setInterval(tick, 60 * 1000).unref?.();
 }
 
-module.exports = { ensureSchema, overview, act, startCheckAll, startPatchScheduler, parseVmCheck, parseWindowsCheck, notifyWindowsRestart, WIN_CHECK, WIN_INSTALL, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };
+module.exports = { ensureSchema, overview, act, startCheckAll, startPatchScheduler, parseVmCheck, parseWindowsCheck, fixUtf8, notifyWindowsRestart, WIN_CHECK, WIN_INSTALL, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };
