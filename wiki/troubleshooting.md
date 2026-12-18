@@ -44,6 +44,25 @@ UPC reads and installs the updates of a Linux VM through the QEMU guest agent. C
 
 `systemctl enable` is not needed and fails on Debian and Ubuntu ("no installation config"): the service is started automatically as soon as the interface exists.
 
+**Windows VMs:** switch on **QEMU Guest Agent** in Proxmox and shut the VM down and start it again as above. Then attach the `virtio-win` ISO as CD drive of the VM and run `virtio-win-guest-tools.exe` on it as administrator; it installs the QEMU guest agent as a service. Check in PowerShell:
+
+```powershell
+Get-Service QEMU-GA
+# not running?
+Set-Service QEMU-GA -StartupType Automatic; Start-Service QEMU-GA
+```
+
+## Windows VMs on the Updates page
+
+UPC checks and installs the updates of Windows VMs (Windows Server and desktop Windows) through the **QEMU guest agent**, with PowerShell and the Windows Update interface inside the VM. No password and no remote access to Windows is needed; the agent runs as LocalSystem.
+
+- **Guest agent required:** without a working agent the VM is listed under *Agent missing*. See the section above.
+- **Software updates only:** drivers are left out. The updates come from where the VM is set to get them: Windows Update, or the **WSUS** server configured in the VM (only approved updates are offered then).
+- The card **Windows VMs** shows each update with its KB number, size and rating (Critical, Important). Automatic security updates never include Windows (there are no CVSS values for Windows updates).
+- **Never restarted automatically:** when updates need a restart, the VM shows "Restart required", the page shows a warning and the administrators get one mail. Restart the VM with **Restart** when it suits you.
+- An installation may take hours. It runs at most `PATCH_WINDOWS_TIMEOUT_MIN` minutes (default 240); if that time runs out, Windows Update keeps working inside the VM and the next check shows the real state.
+- `PATCH_WINDOWS=0` in `.env` hides Windows VMs on the Updates page, `PATCH_WINDOWS_MAIL=0` only switches the mail off. See [Configuration](configuration.md).
+
 ## A Backup Server shows "No permission" on the Updates page
 
 UPC reads the pending updates of a Proxmox Backup Server through its API. PBS checks the privilege `Sys.Audit` on `/` for this. In the shell of the Backup Server, for the user and for the token (replace `upc@pbs` with your user):

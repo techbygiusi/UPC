@@ -1895,3 +1895,11 @@ html body .settings-v8 .session-row.is-current .session-row-text strong { color:
   html body .admin-service-list-item > .admin-service-list-assignment > small { grid-column: 3 !important; grid-row: 1 !important; margin: 0 !important; align-self: end; justify-self: start; padding: 3px 8px; border: 1px solid var(--line-strong); font: 11px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-soft); white-space: nowrap; }
   html body .admin-service-list-item > .admin-service-list-action { grid-area: action; display: flex !important; justify-content: flex-end; padding: 12px 0 0 !important; margin: 0 !important; border-top: 1px solid var(--line); }
 }
+
+/* 1.5.121: Windows updates: long titles first, then KB, size and the rating of Windows Update */
+.patch-packages-head.is-windows, .patch-packages-row.is-windows { grid-template-columns: minmax(0, 2.6fr) minmax(0, .8fr) minmax(0, .6fr) minmax(0, .8fr); }
+.patch-packages-row.is-windows span:first-child { font-family: inherit; }
+.patch-packages-row.is-windows .patch-badge { font-family: inherit; }
+@media (max-width: 1200px) {
+  .patch-packages-head.is-windows, .patch-packages-row.is-windows { grid-template-columns: minmax(0, 1fr) auto; }
+}

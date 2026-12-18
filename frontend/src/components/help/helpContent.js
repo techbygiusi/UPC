@@ -884,7 +884,7 @@ export const HELP_ARTICLES = [
         ] },
         { type: 'list', items: [
           'Nodes: installiert wird über den Tik auf dem Node (ab Version 1.5.0). Fehlt er oder ist er älter, steht der Hinweis direkt an der Zeile.',
-          'Linux VMs: geprüft und installiert über den QEMU Guest Agent mit apt oder dnf. Windows VMs sind nicht dabei. Bei „Share with friends“ gehören die VMs den Benutzern: dort patcht der Administrator nur die Nodes.'
+          'Linux VMs: geprüft und installiert über den QEMU Guest Agent mit apt oder dnf. Windows VMs: über den Guest Agent mit Windows Update (nur Software-Updates, keine Treiber); Windows startet nie automatisch neu, stattdessen gibt es eine Warnung und eine Mail. Bei „Share with friends“ gehören die VMs den Benutzern: dort patcht der Administrator nur die Nodes.'
         ] },
         { type: 'h', text: 'Neustart' },
         { type: 'p', text: 'Braucht ein System nach dem Update einen Neustart (z. B. neuer Kernel), erscheint „Neustart nötig“ und der Knopf „Neu starten“. Auch den bestätigst du direkt in der Zeile.' },
@@ -909,7 +909,7 @@ export const HELP_ARTICLES = [
         ] },
         { type: 'list', items: [
           'Nodes: updates are installed through the Tik on the node (version 1.5.0 or later). If it is missing or older, the row says so.',
-          'Linux VMs: checked and installed through the QEMU guest agent with apt or dnf. Windows VMs are not included. In "Share with friends" the VMs belong to the users: there the administrator patches only the nodes.'
+          'Linux VMs: checked and installed through the QEMU guest agent with apt or dnf. Windows VMs: through the guest agent with Windows Update (software updates only, no drivers); Windows never restarts automatically, there is a warning and a mail instead. In "Share with friends" the VMs belong to the users: there the administrator patches only the nodes.'
         ] },
         { type: 'h', text: 'Restart' },
         { type: 'p', text: 'If a system needs a restart after the update (for example a new kernel), "Restart required" and a "Restart" button appear. You confirm it right in the row as well.' },

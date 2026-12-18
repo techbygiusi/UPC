@@ -20860,6 +20860,10 @@ body.theme-dark .task-seg button.active { background: var(--portal-primary-soft)
 /* 1.4.66: agent tasks in admin-assigned containers */
 .tiks-managed-flag { color: var(--portal-text-soft); font-size: .74rem; }
 .tiks-managed-flag.on { color: var(--portal-success, #48a27d); }
+/* 1.5.121: Tik connection over domain or IP */
+span.tiks-route-flag { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--portal-text-soft); font-size: .74rem; }
+.tiks-route-flag code { font-family: var(--font-mono, ui-monospace, monospace); font-size: .72rem; color: var(--portal-text); overflow-wrap: anywhere; }
+span.tiks-route-flag.ip { color: var(--warn, var(--portal-warning, #d9a400)); }
 .tiks-managed { display: grid; gap: 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--elev-divider, var(--portal-border)); }
 .tiks-managed-head { display: grid; gap: 4px; }
 .tiks-managed-head strong { color: var(--portal-heading); }

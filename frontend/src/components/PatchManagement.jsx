@@ -34,6 +34,7 @@ function stateInfo(target, de) {
     case 'unsupported': return { tone: 'neutral', label: de ? 'Nicht unterstützt' : 'Not supported' };
     case 'stopped': return { tone: 'neutral', label: de ? 'Gestoppt' : 'Stopped' };
     case 'forbidden': return { tone: 'warning', label: de ? 'Keine Berechtigung' : 'No permission' };
+    case 'windows': return { tone: 'neutral', label: de ? 'Nicht geprüft' : 'Not checked' }; // 1.5.121: Windows VM from before 1.5.121
     default: return { tone: 'neutral', label: de ? 'Nicht geprüft' : 'Not checked' };
   }
 }
@@ -44,6 +45,11 @@ const scoreText = (score) => (score === null || score === undefined ? '?' : Numb
 const cveCount = (n, de) => (de ? `${n} ${n === 1 ? 'Schwachstelle' : 'Schwachstellen'}` : `${n} vulnerabilit${n === 1 ? 'y' : 'ies'}`);
 
 const pkgCount = (n, de) => (de ? `${n} ${n === 1 ? 'Paket' : 'Pakete'}` : `${n} package${n === 1 ? '' : 's'}`);
+const updCount = (n, de) => (de ? `${n} ${n === 1 ? 'Update' : 'Updates'}` : `${n} update${n === 1 ? '' : 's'}`);
+// 1.5.121: Windows Update rates its updates (MsrcSeverity); there is no CVSS for them
+const SEVERITY_DE = { Critical: 'Kritisch', Important: 'Wichtig', Moderate: 'Mittel', Low: 'Niedrig' };
+const severityTone = (value) => (value === 'Critical' ? 'danger' : value === 'Important' ? 'warning' : 'neutral');
+const sizeText = (bytes) => (bytes >= 1073741824 ? `${(bytes / 1073741824).toFixed(1)} GB` : bytes >= 1048576 ? `${Math.round(bytes / 1048576)} MB` : bytes > 0 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : '—');
 
 function agentNote(target, de) {
   if (target.kind !== 'node') return '';
@@ -60,6 +66,7 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
   const [agentHelp, setAgentHelp] = useState(false);
   const [pbsHelp, setPbsHelp] = useState(false); // 1.5.114: Backup Server rows show the install command
   const isPbs = target.kind === 'pbs';
+  const isWin = target.kind === 'vm' && !!target.windows; // 1.5.121
   // 1.5.113: the guest agent of a VM does not answer: offer the commands to install it
   const agentMissing = target.kind === 'vm' && target.state === 'error' && /QEMU guest agent does not answer/i.test(String(target.message || ''));
   const info = stateInfo(target, de);
@@ -74,10 +81,14 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
       ? (de ? `${pkgCount(target.updates.length, de)} auf ${target.name} installieren. Laufende Server bleiben an; ein Neustart des Nodes ist danach eventuell nötig.` : `Install ${pkgCount(target.updates.length, de)} on ${target.name}. Running servers stay on; the node may need a restart afterwards.`)
       : target.kind === 'lxc'
         ? (de ? `${pkgCount(target.updates.length, de)} in ${target.name} installieren. Dienste im Container können kurz neu starten.` : `Install ${pkgCount(target.updates.length, de)} in ${target.name}. Services in the container may restart briefly.`)
-        : (de ? `${pkgCount(target.updates.length, de)} in ${target.name} installieren. Dienste in der VM können kurz neu starten.` : `Install ${pkgCount(target.updates.length, de)} in ${target.name}. Services in the VM may restart briefly.`))
+        : isWin
+          ? (de ? `${updCount(target.updates.length, de)} über Windows Update in ${target.name} installieren. Das kann bis zu einigen Stunden dauern. Windows startet dabei nicht neu; ist danach ein Neustart nötig, siehst du es hier und bekommst eine Mail.` : `Install ${updCount(target.updates.length, de)} in ${target.name} through Windows Update. This can take up to a few hours. Windows does not restart; if a restart is needed afterwards, it shows here and you get a mail.`)
+          : (de ? `${pkgCount(target.updates.length, de)} in ${target.name} installieren. Dienste in der VM können kurz neu starten.` : `Install ${pkgCount(target.updates.length, de)} in ${target.name}. Services in the VM may restart briefly.`))
     : (target.kind === 'node'
       ? (de ? `${target.name} startet neu. Server auf diesem Node sind solange nicht erreichbar, außer sie werden vorher migriert. Andere Nodes starten erst danach neu.` : `${target.name} restarts. Servers on this node are unreachable until it is back, unless you migrate them first. Other nodes can restart only afterwards.`)
-      : (de ? `${target.name} startet neu und ist für kurze Zeit nicht erreichbar.` : `${target.name} restarts and is unreachable for a short time.`));
+      : isWin
+        ? (de ? `${target.name} startet neu. Windows richtet dabei die Updates ein, das kann einige Minuten dauern. Angemeldete Benutzer werden abgemeldet.` : `${target.name} restarts. Windows sets up the updates meanwhile, which can take a few minutes. Signed in users are signed out.`)
+        : (de ? `${target.name} startet neu und ist für kurze Zeit nicht erreichbar.` : `${target.name} restarts and is unreachable for a short time.`));
 
   return (
     <div className={`patch-row ${open ? 'is-open' : ''}`}>
@@ -121,7 +132,22 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
           <p>{de ? 'Danach hier auf Prüfen klicken.' : 'Then click Check here.'}</p>
         </div>
       ) : null}
-      {agentMissing && agentHelp ? (
+      {agentMissing && agentHelp && isWin ? (
+        <div className="patch-agent-help">
+          {/* 1.5.121: Windows has no package manager for the agent: it comes with the virtio-win guest tools */}
+          <span className="patch-agent-help-label">{de ? '1. In Proxmox einschalten' : '1. Switch it on in Proxmox'}</span>
+          <p>{de ? <>In Proxmox bei der VM unter Optionen „QEMU Guest Agent“ einschalten, oder in der Shell des Nodes:</> : <>In Proxmox at the VM under Options switch on “QEMU Guest Agent”, or in the shell of the node:</>}</p>
+          <pre className="nx-code">{`qm set ${target.vmid} --agent enabled=1`}</pre>
+          <p>{de ? 'Danach die VM einmal herunterfahren und wieder starten. Ein Neustart in Windows reicht dafür nicht.' : 'Then shut the VM down once and start it again. A restart inside Windows is not enough.'}</p>
+          <span className="patch-agent-help-label">{de ? '2. In Windows installieren' : '2. Install it in Windows'}</span>
+          <p>{de ? <>Das ISO „virtio-win“ als CD-Laufwerk der VM einbinden und darauf <code>virtio-win-guest-tools.exe</code> als Administrator ausführen. Es installiert den QEMU Guest Agent als Dienst. Prüfen in PowerShell:</> : <>Attach the “virtio-win” ISO as CD drive of the VM and run <code>virtio-win-guest-tools.exe</code> on it as administrator. It installs the QEMU Guest Agent as a service. Check in PowerShell:</>}</p>
+          <pre className="nx-code">Get-Service QEMU-GA</pre>
+          <p>{de ? 'Steht er nicht auf Running:' : 'If it is not Running:'}</p>
+          <pre className="nx-code">Set-Service QEMU-GA -StartupType Automatic; Start-Service QEMU-GA</pre>
+          <p>{de ? 'Danach hier auf Prüfen klicken.' : 'Then click Check here.'}</p>
+        </div>
+      ) : null}
+      {agentMissing && agentHelp && !isWin ? (
         <div className="patch-agent-help">
           {/* 1.5.115: Proxmox first (without the option the service has no device to talk to), sudo for the whole
               line, "start" instead of "enable": on Debian and Ubuntu the unit is static and starts through udev. */}
@@ -154,8 +180,14 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
         <div className="patch-row-detail">
           {target.updates.length ? (
             <div className="patch-packages" role="table">
-              <div className="patch-packages-head" role="row"><span>{de ? 'Paket' : 'Package'}</span><span>{de ? 'Installiert' : 'Installed'}</span><span>{de ? 'Neu' : 'New'}</span><span>{de ? 'Behebt' : 'Fixes'}</span></div>
-              {target.updates.map((item) => {
+              {isWin ? <div className="patch-packages-head is-windows" role="row"><span>Update</span><span>KB</span><span>{de ? 'Größe' : 'Size'}</span><span>{de ? 'Einstufung' : 'Rating'}</span></div>
+                : <div className="patch-packages-head" role="row"><span>{de ? 'Paket' : 'Package'}</span><span>{de ? 'Installiert' : 'Installed'}</span><span>{de ? 'Neu' : 'New'}</span><span>{de ? 'Behebt' : 'Fixes'}</span></div>}
+              {isWin ? target.updates.map((item, index) => (
+                <div className="patch-packages-row is-windows" role="row" key={`${item.kb || item.name}-${index}`}>
+                  <span title={item.title || undefined}>{item.title || item.name}</span><span>{item.kb || '—'}</span><span>{sizeText(Number(item.size) || 0)}</span>
+                  <span className="patch-cves">{item.severity && item.severity !== 'Unspecified' ? <span className={`patch-badge tone-${severityTone(item.severity)}`}>{de ? (SEVERITY_DE[item.severity] || item.severity) : item.severity}</span> : <em>—</em>}</span>
+                </div>
+              )) : target.updates.map((item) => {
                 const fixes = (target.vulns || []).find((entry) => entry.name === item.name)?.vulns || [];
                 return (
                   <div className="patch-packages-row" role="row" key={item.name}>
@@ -285,7 +317,10 @@ export default function PatchManagement({ language = 'en' }) {
   const allVms = targets.filter((item) => item.kind === 'vm');
   const allLxcs = targets.filter((item) => item.kind === 'lxc'); // 1.5.113
   const guests = [...allVms, ...allLxcs];
-  const vms = allVms.filter((item) => !agentProblem(item));
+  const vms = allVms.filter((item) => !agentProblem(item) && !item.windows);
+  // 1.5.121: Windows VMs (Windows Update through the guest agent) in their own card
+  const winVms = data?.windowsDisabled ? [] : allVms.filter((item) => !agentProblem(item) && item.windows);
+  const winRestart = winVms.filter((item) => item.rebootRequired);
   const lxcs = allLxcs.filter((item) => !agentProblem(item));
   const agentIssues = [...allVms, ...(data?.lxcDisabled ? [] : allLxcs)].filter(agentProblem);
   // 1.5.97: VM rows only count when VMs are shown at all
@@ -365,8 +400,15 @@ export default function PatchManagement({ language = 'en' }) {
         <div className="patch-list">{rowsFor(pbsTargets)}</div>
       </SectionCard> : null}
 
-      {data.nodesOnly ? null : <SectionCard title={de ? 'Linux VMs' : 'Linux VMs'} subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent (apt oder dnf). Windows VMs sind nicht dabei.' : 'Checked and installed through the QEMU guest agent (apt or dnf). Windows VMs are not included.'}>
-        <div className="patch-list">{vms.length ? rowsFor(vms) : <EmptyState title={de ? 'Keine Linux VMs' : 'No Linux VMs'} text={allVms.length ? (de ? 'Alle Linux VMs stehen unter „Agent fehlt“.' : 'All Linux VMs are listed under "Agent missing".') : (de ? 'Es wurden keine laufenden Linux VMs gefunden.' : 'No Linux VMs were found.')} />}</div>
+      {data.nodesOnly ? null : <SectionCard title={de ? 'Linux VMs' : 'Linux VMs'} subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent (apt oder dnf).' : 'Checked and installed through the QEMU guest agent (apt or dnf).'}>
+        <div className="patch-list">{vms.length ? rowsFor(vms) : <EmptyState title={de ? 'Keine Linux VMs' : 'No Linux VMs'} text={allVms.some((item) => !item.windows) ? (de ? 'Alle Linux VMs stehen unter „Agent fehlt“.' : 'All Linux VMs are listed under "Agent missing".') : (de ? 'Es wurden keine laufenden Linux VMs gefunden.' : 'No Linux VMs were found.')} />}</div>
+      </SectionCard>}
+
+      {data.nodesOnly || data.windowsDisabled || !winVms.length ? null : <SectionCard title={de ? 'Windows VMs' : 'Windows VMs'} subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent mit Windows Update (oder dem WSUS der VM). Nur Software-Updates, keine Treiber. Windows startet nie automatisch neu.' : 'Checked and installed through the QEMU guest agent with Windows Update (or the WSUS of the VM). Software updates only, no drivers. Windows never restarts automatically.'}>
+        {winRestart.length ? <InlineNotice tone="warning" persistent>{de
+          ? `${winRestart.length === 1 ? `${winRestart[0].name} braucht` : `${winRestart.length} Windows VMs brauchen`} einen Neustart, damit die Updates wirken. UPC startet Windows nie selbst neu; die Administratoren bekommen dazu eine Mail.`
+          : `${winRestart.length === 1 ? `${winRestart[0].name} needs` : `${winRestart.length} Windows VMs need`} a restart for the updates to take effect. UPC never restarts Windows by itself; the administrators get a mail about it.`}</InlineNotice> : null}
+        <div className="patch-list">{rowsFor(winVms)}</div>
       </SectionCard>}
 
       {data.nodesOnly || data.lxcDisabled ? null : <SectionCard title={de ? 'Container (LXC)' : 'Containers (LXC)'} subtitle={de ? 'Geprüft und installiert über den Tik des Nodes (Tik 1.7.0 oder neuer, apt oder dnf). Ein Neustart startet nur den Container neu.' : 'Checked and installed through the Tik of the node (Tik 1.7.0 or newer, apt or dnf). A restart only restarts the container.'}>

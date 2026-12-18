@@ -600,4 +600,24 @@ function securityAlertTemplate({ name, nodes = [], threshold: limit = 8, path = 
   return { subject, text, html };
 }
 
-module.exports = { securityAlertTemplate, loginAlertTemplate, passwordResetTemplate, welcomeTemplate, inviteTemplate, resourceDownTemplate, resourceRecoveredTemplate, maintenanceTemplate, infrastructureDownTemplate, serviceShareTemplate, serviceOwnershipTransferTemplate, testMailTemplate, bugReportTemplate };
+// 1.5.121: Windows VMs that need a restart after updates. UPC never restarts them by itself.
+function windowsRestartTemplate({ name, vms = [], path = 'dashboard?tab=updates', language = 'en', theme = 'light' }) {
+  const lang = normalizeLanguage(language); const de = lang === 'de';
+  const link = `${portalAddress()}${path}`;
+  const count = vms.length;
+  const subject = de ? `${BRAND_NAME}: ${count} Windows ${count === 1 ? 'VM braucht' : 'VMs brauchen'} einen Neustart` : `${BRAND_NAME}: ${count} Windows ${count === 1 ? 'VM needs' : 'VMs need'} a restart`;
+  const what = de ? 'Updates installiert, Neustart nötig' : 'updates installed, restart required';
+  const intro = de
+    ? 'Auf diesen Windows VMs wurden Updates installiert. Sie wirken erst nach einem Neustart. UPC startet Windows nie selbst neu: Starte die VMs zu einer passenden Zeit unter Updates oder in Windows neu.'
+    : 'Updates were installed on these Windows VMs. They take effect only after a restart. UPC never restarts Windows by itself: restart the VMs at a suitable time under Updates or in Windows.';
+  const label = (item) => `${item.name}${item.clusterName ? ` (${item.clusterName})` : ''}`;
+  const html = baseLayout({ language: lang, theme, preheader: intro.split('. ')[0], title: de ? 'Neustart nötig' : 'Restart required', eyebrow: BRAND_NAME, bodyHtml: `
+    ${paragraph(hello(name, lang), theme)}
+    ${paragraph(intro, theme)}
+    ${infoTable(vms.map((item) => infoRow(label(item), what, theme)), theme)}
+    ${button(link, de ? 'Zu den Updates' : 'Open updates', theme)}` });
+  const text = `${de ? `Hallo ${name || ''},` : `Hello ${name || ''},`}\n\n${intro}\n\n${vms.map((item) => `- ${label(item)}: ${what}`).join('\n')}\n\n${de ? 'Zu den Updates' : 'Open updates'}: ${link}\n\n${BRAND_NAME}`;
+  return { subject, text, html };
+}
+
+module.exports = { securityAlertTemplate, windowsRestartTemplate, loginAlertTemplate, passwordResetTemplate, welcomeTemplate, inviteTemplate, resourceDownTemplate, resourceRecoveredTemplate, maintenanceTemplate, infrastructureDownTemplate, serviceShareTemplate, serviceOwnershipTransferTemplate, testMailTemplate, bugReportTemplate };

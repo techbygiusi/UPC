@@ -43,7 +43,10 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `PBS_UPDATES` | `1` | `0` hides the section *Backup Servers* on the Updates page. |
 | `TIKS_IP_FALLBACK` | `1` | `0`: Tiks get no fallback address and forget a stored one, see [Tiks](tiks.md). |
 | `TIKS_URL_UPDATE` | `1` | `0`: Tiks get no new portal address after a change of the domain, see [Tiks](tiks.md). |
+| `PATCH_WINDOWS` | `1` | `0` hides Windows VMs on the Updates page (no check and no installation through Windows Update). |
 | `PATCH_WINDOWS_BY_OSTYPE` | `1` | `0`: Windows VMs are only recognised through the guest agent. |
+| `PATCH_WINDOWS_MAIL` | `1` | `0`: no mail when a Windows VM needs a restart after updates. The warning on the Updates page stays; Windows is never restarted automatically. |
+| `PATCH_WINDOWS_TIMEOUT_MIN` | `240` | How long one Windows Update installation may run, in minutes (at least 30). |
 | `TIKS_NEED_SELF_SERVICE` | `0` | `1`: Tiks only on clusters with Self-service. |
 | `PATCH_MANAGEMENT` | `1` | `0` turns off the daily update check of nodes and Linux VMs. |
 | `PATCH_CHECK_TIME` | `05:00` | Time of the daily update check (HH:MM). |

@@ -69,6 +69,15 @@ export function displayVersion(value, fallback = 'unknown') {
   return text.replace(/^v(?=\d)/i, '');
 }
 
+// 1.5.121: shows whether a Tik reaches UPC over its domain or over an IP address (fallback)
+export function TiksRouteFlag({ route }) {
+  if (!route || !route.kind) return null;
+  const ip = route.kind === 'ip';
+  return <span className={`tiks-route-flag ${ip ? 'ip' : 'domain'}`} title={ip ? 'This Tik reaches UPC over an IP address, for example the fallback address in the local network.' : 'This Tik reaches UPC over its domain.'}>
+    {ip ? 'Via IP' : 'Via domain'}{route.host ? <code>{route.host}</code> : null}
+  </span>;
+}
+
 function TiksConnectorUpdateBox({ clusterId }) {
   const [data, setData] = useState(null);
   const [busyNode, setBusyNode] = useState('');
@@ -171,7 +180,7 @@ function TiksConnectorUpdateBox({ clusterId }) {
         const state = item.update?.status;
         return <div className="tiks-update-row" key={item.node}>
           <div className={`tiks-update-dot ${item.connected ? 'online' : 'offline'}`} aria-hidden="true" />
-          <div className="tiks-update-node"><strong>{item.node}</strong><span>{item.connected ? 'Connected' : 'Offline'}</span>{item.connected && item.tasksSupported ? <span className={`tiks-managed-flag ${item.allowManaged ? 'on' : ''}`}>{item.allowManaged ? 'Tasks in portal-managed containers' : 'Tasks only in self-service containers'}</span> : null}</div>
+          <div className="tiks-update-node"><strong>{item.node}</strong><span>{item.connected ? 'Connected' : 'Offline'}</span>{item.connected ? <TiksRouteFlag route={item.route} /> : null}{item.connected && item.tasksSupported ? <span className={`tiks-managed-flag ${item.allowManaged ? 'on' : ''}`}>{item.allowManaged ? 'Tasks in portal-managed containers' : 'Tasks only in self-service containers'}</span> : null}</div>
           <div className="tiks-update-version"><span>Tik</span><strong>{current}</strong></div>
           <div className="tiks-update-version"><span>Helper</span><strong>{helper}</strong></div>
           <div className={`tiks-update-state ${upToDate ? 'ok' : 'warn'}`}><strong>{state === 'queued' || state === 'claimed' ? 'Updating…' : state === 'failed' ? 'Update failed' : upToDate ? 'Up to date' : item.selfUpdateSupported ? 'Update available' : 'Manual bootstrap required'}</strong>{item.update?.message ? <span>{item.update.message}</span> : !item.selfUpdateSupported && !upToDate ? <span>Upgrade once to 1.0.4; future Tik updates can then run from the Portal.</span> : null}</div>
@@ -387,7 +396,7 @@ export default function TiksConnectorSettings({ clusterId, nodes = [] }) {
       <button type="button" className="btn-secondary tiks-refresh-nodes" onClick={refreshNodes} disabled={refreshing}>{refreshing ? 'Loading…' : 'Refresh nodes'}</button>
       {nodeError ? <p role="alert" className="span-full">{nodeError}</p> : null}
       {!selectedNode ? <p className="span-full">Check the Proxmox cluster connection, then refresh the node list.</p> : null}
-      {selectedNode ? <div className="cluster-api-test-row span-full"><div><strong>{checking ? 'Checking…' : selectedStatus?.connected ? 'Connected' : selectedStatus?.registered ? 'Key created; waiting for the Tik' : selectedStatus ? 'Not configured' : 'Status unavailable'}</strong><span>Each Proxmox node has its own key. Install the Tik on {selectedNode}.</span></div>
+      {selectedNode ? <div className="cluster-api-test-row span-full"><div><strong>{checking ? 'Checking…' : selectedStatus?.connected ? 'Connected' : selectedStatus?.registered ? 'Key created; waiting for the Tik' : selectedStatus ? 'Not configured' : 'Status unavailable'}</strong><span>Each Proxmox node has its own key. Install the Tik on {selectedNode}.</span>{selectedStatus?.connected ? <TiksRouteFlag route={selectedStatus.route} /> : null}</div>
         <div className="tiks-node-actions">
           <button type="button" className="btn-secondary" onClick={() => setGuide(!guideOpen)}>{guideOpen ? 'Hide setup guide' : 'Setup guide'}</button>
           <button type="button" className="btn-secondary" onClick={issue} disabled={busy || checking || !selectedStatus}>{busy ? 'Generating…' : selectedStatus?.registered ? 'Rotate node key' : 'Create node key'}</button>
