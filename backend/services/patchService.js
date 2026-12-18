@@ -5,6 +5,7 @@
 // (agent 1.5.0+, nothing else can be run that way). A node restart goes through the API;
 // per cluster only one node restarts at a time, and only while all other nodes are online.
 // VMs: everything runs through the QEMU guest agent (apt or dnf); restart through the API.
+// 1.5.121: Windows VMs through the guest agent too, with PowerShell and the Windows Update API.
 // A check runs once a day for every target; results are kept in the table patch_targets.
 const { run, get, all } = require('../config/database');
 const { decrypt } = require('./cryptoService');
@@ -286,6 +287,137 @@ function parseVmCheck(output) {
   return { manager, updates, os, reboot: /PM_REBOOT=1/.test(output), warn: /PM_WARN=update-failed/.test(output) };
 }
 
+/* 1.5.121 Windows: the Windows Update Agent (COM object Microsoft.Update.Session) in the VM. The
+   guest agent runs as LocalSystem, so the search, download and installation run locally with full
+   rights. Only software updates (no drivers), as Windows Update or the WSUS of the VM offer them.
+   The installer never restarts Windows by itself; RebootRequired is reported and a restart stays a
+   button (plus a mail to the administrators). PATCH_WINDOWS=0 leaves Windows out as before. */
+const windowsEnabled = () => process.env.PATCH_WINDOWS !== '0';
+const WINDOWS_TIMEOUT_MS = Math.max(30, Number(process.env.PATCH_WINDOWS_TIMEOUT_MIN) || 240) * 60 * 1000;
+const WIN_COMMON = [
+  '$ErrorActionPreference = "Stop"',
+  '$ProgressPreference = "SilentlyContinue"',
+  'try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }',
+  'function Out-Line($text) { [Console]::Out.WriteLine(([string]$text -replace "[\\r\\n]+", " ")) }',
+  'function Get-Pending($session) {',
+  '  $searcher = $session.CreateUpdateSearcher()',
+  "  return $searcher.Search(\"IsInstalled=0 and IsHidden=0 and Type='Software'\").Updates",
+  '}',
+  'function Write-Os {',
+  '  try { $os = Get-CimInstance Win32_OperatingSystem; Out-Line ("PM_OS windows " + $os.Version); Out-Line ("PM_CAPTION " + $os.Caption) } catch { Out-Line "PM_OS windows 0" }',
+  '}',
+  'function Write-Reboot {',
+  '  $pending = $false',
+  '  try { $pending = (New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired } catch { }',
+  '  if (Test-Path "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending") { $pending = $true }',
+  '  if ($pending) { Out-Line "PM_REBOOT=1" }',
+  '}'
+];
+const WIN_CHECK = [...WIN_COMMON,
+  'Out-Line "PM_MANAGER=windows"',
+  'try {',
+  '  $session = New-Object -ComObject Microsoft.Update.Session',
+  '  $session.ClientApplicationID = "UPC"',
+  '  foreach ($u in (Get-Pending $session)) {',
+  '    $kb = (@($u.KBArticleIDs) | ForEach-Object { "KB$_" }) -join ","',
+  '    $title = ([string]$u.Title) -replace "\\|", "/"',
+  '    Out-Line ("PM_WIN|" + $kb + "|" + $u.MsrcSeverity + "|" + [int64]$u.MaxDownloadSize + "|" + $title)',
+  '  }',
+  '} catch { Out-Line ("PM_ERROR " + $_.Exception.Message); Write-Os; exit 3 }',
+  'Write-Reboot', 'Write-Os', 'exit 0'
+].join('\n');
+const WIN_INSTALL = [...WIN_COMMON,
+  'try {',
+  '  $session = New-Object -ComObject Microsoft.Update.Session',
+  '  $session.ClientApplicationID = "UPC"',
+  '  $list = New-Object -ComObject Microsoft.Update.UpdateColl',
+  '  foreach ($u in (Get-Pending $session)) { if (-not $u.EulaAccepted) { $u.AcceptEula() }; [void]$list.Add($u) }',
+  '  if ($list.Count -eq 0) { Out-Line "No updates to install."; Write-Reboot; exit 0 }',
+  '  Out-Line ("Downloading " + $list.Count + " updates")',
+  '  $downloader = $session.CreateUpdateDownloader(); $downloader.Updates = $list; [void]$downloader.Download()',
+  '  $ready = New-Object -ComObject Microsoft.Update.UpdateColl',
+  '  foreach ($u in $list) { if ($u.IsDownloaded) { [void]$ready.Add($u) } else { Out-Line ("Not downloaded: " + $u.Title) } }',
+  '  if ($ready.Count -eq 0) { Out-Line "PM_ERROR Nothing could be downloaded."; exit 4 }',
+  '  Out-Line ("Installing " + $ready.Count + " updates")',
+  '  $installer = $session.CreateUpdateInstaller(); $installer.Updates = $ready',
+  '  try { $installer.AllowSourcePrompts = $false; $installer.ForceQuiet = $true } catch { }',
+  '  $result = $installer.Install()',
+  '  $names = @{ 2 = "installed"; 3 = "installed with errors"; 4 = "failed"; 5 = "aborted" }',
+  '  for ($i = 0; $i -lt $ready.Count; $i++) { $code = [int]$result.GetUpdateResult($i).ResultCode; Out-Line ("  " + $names[$code] + ": " + $ready.Item($i).Title) }',
+  '  if ($result.RebootRequired) { Out-Line "PM_REBOOT=1" } else { Write-Reboot }',
+  '  if ([int]$result.ResultCode -eq 2 -or [int]$result.ResultCode -eq 3) { exit 0 }',
+  '  exit 1',
+  '} catch { Out-Line ("PM_ERROR " + $_.Exception.Message); exit 3 }'
+].join('\n');
+const powershell = (script) => ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')];
+
+function parseWindowsCheck(output) {
+  const text = String(output || '');
+  const updates = text.split(/\r?\n/).filter((line) => line.startsWith('PM_WIN|')).map((line) => {
+    const [, kb, severity, size, ...rest] = line.split('|');
+    const title = rest.join('|').trim();
+    return { name: (kb || title).slice(0, 80), kb: kb || '', from: '', to: kb || '', title: title.slice(0, 200), severity: String(severity || '').trim(), size: Number(size) || 0 };
+  }).filter((item) => item.name);
+  const error = ((text.match(/^PM_ERROR (.+)$/m) || [])[1] || '').trim();
+  const version = (text.match(/^PM_OS windows (\S+)/m) || [])[1] || '';
+  const caption = ((text.match(/^PM_CAPTION (.+)$/m) || [])[1] || '').trim();
+  return { updates, reboot: /PM_REBOOT=1/.test(text), error, os: version && version !== '0' ? { id: 'windows', version, name: caption } : null };
+}
+
+// Windows Update errors as text an administrator can act on
+function windowsError(message) {
+  const text = String(message || '');
+  if (/0x8024402C|0x80072EE2|0x80072EFD|0x80072F8F|0x8024401C/i.test(text)) return 'Windows Update cannot reach its update server (Microsoft or WSUS). Check the network and proxy of the VM.';
+  if (/0x80070422/i.test(text)) return 'The Windows Update service is switched off in the VM (service wuauserv).';
+  if (/0x8024001E|0x80240016|0x8024A000/i.test(text)) return 'Windows Update is busy in the VM (another installation or a pending restart). Try again later.';
+  return `Windows Update: ${text.slice(0, 250)}`;
+}
+
+async function checkWindows(cluster, guest, base, key) {
+  if (guest.status !== 'running') {
+    await save(key, { ...base, state: 'stopped', manager: 'windows', message: 'The VM is not running.' });
+    return;
+  }
+  try {
+    const result = await proxmox.vmAgentExec(cluster.url, cluster.token, guest.node, guest.vmid, powershell(WIN_CHECK), { timeoutMs: 20 * 60 * 1000 });
+    const parsed = parseWindowsCheck(`${result.out}\n${result.err}`);
+    if (parsed.error || result.exitcode !== 0) {
+      await save(key, { ...base, state: 'error', manager: 'windows', os_json: parsed.os ? JSON.stringify(parsed.os) : null,
+        message: parsed.error ? windowsError(parsed.error) : `The check failed (exit code ${result.exitcode}).` });
+      return;
+    }
+    const previous = await get('SELECT reboot_required, installed_at FROM patch_targets WHERE target_key = ?', [key]).catch(() => null);
+    const uptime = Number(guest.uptime || 0);
+    const restartedSince = uptime > 0 && previous?.installed_at && Date.now() - uptime * 1000 > new Date(previous.installed_at).getTime();
+    const keepReboot = Number(previous?.reboot_required || 0) === 1 && !restartedSince;
+    // no CVSS data for Windows updates (OSV has none): the vulnerability columns stay empty
+    await save(key, { ...base, state: parsed.updates.length ? 'updates' : 'current', manager: 'windows', updates_json: JSON.stringify(parsed.updates),
+      os_json: parsed.os ? JSON.stringify(parsed.os) : null, reboot_required: parsed.reboot || keepReboot ? 1 : 0, message: null,
+      vulns_json: '[]', vuln_max: null, vuln_count: 0, vuln_state: 'unsupported' });
+  } catch (error) {
+    const agentMissing = /agent|not running/i.test(String(error.message));
+    await save(key, { ...base, state: 'error', manager: 'windows',
+      message: agentMissing ? 'The QEMU guest agent does not answer. Install the guest agent in Windows (virtio-win-guest-tools).' : String(error.message || error).slice(0, 300) });
+  }
+}
+
+async function installWindows(cluster, guest) {
+  const key = targetKey('vm', cluster.id, guest.node, guest.vmid);
+  const result = await proxmox.vmAgentExec(cluster.url, cluster.token, guest.node, guest.vmid, powershell(WIN_INSTALL), { timeoutMs: WINDOWS_TIMEOUT_MS });
+  const output = `${result.out || ''}${result.err ? `\n${result.err}` : ''}`.trim();
+  const error = ((output.match(/^PM_ERROR (.+)$/m) || [])[1] || '').trim();
+  if (result.exitcode !== 0) {
+    await save(key, { state: 'error', message: error ? windowsError(error) : `Installation failed (exit code ${result.exitcode}).`, action_log: output.slice(-20000) });
+    throw httpError(`Installing the updates in ${guest.name} failed. See the log.`, 502);
+  }
+  const reboot = /PM_REBOOT=1/.test(output);
+  await save(key, { state: 'current', updates_json: '[]', reboot_required: reboot ? 1 : 0, message: null, action_log: output.slice(-20000), installed_at: new Date().toISOString() });
+  // never a restart here: a warning on the Updates page and one mail to the administrators
+  if (reboot) notifyWindowsRestart().catch((mailError) => console.warn('[patches] windows restart mail:', mailError.message));
+  checkVm(cluster, guest).catch(() => {});
+  return { rebootRequired: reboot };
+}
+
 const isWindows = (guest) => /^(win|w2k)/i.test(String(guest.ostype || '')) || /windows/i.test(String(guest.name || '') + String(guest.tags || ''));
 
 async function checkVm(cluster, guest) {
@@ -296,6 +428,7 @@ async function checkVm(cluster, guest) {
   if (process.env.PATCH_WINDOWS_BY_OSTYPE !== '0') {
     const ostype = await proxmox.vmOsType(cluster.url, cluster.token, guest.node, guest.vmid).catch(() => '');
     if (isWindows({ ...guest, ostype })) {
+      if (windowsEnabled()) { await checkWindows(cluster, guest, base, key); return; }
       await save(key, { ...base, state: 'windows', updates_json: '[]', message: null });
       return;
     }
@@ -308,6 +441,7 @@ async function checkVm(cluster, guest) {
     // Windows is not handled here (Windows Update); such VMs are left out of the list.
     const os = await proxmox.vmAgentOsInfo(cluster.url, cluster.token, guest.node, guest.vmid).catch(() => null);
     if (os && (os.id === 'mswindows' || /windows/i.test(String(os.name || '')))) {
+      if (windowsEnabled()) { await checkWindows(cluster, guest, base, key); return; }
       await save(key, { ...base, state: 'windows', updates_json: '[]', message: null });
       return;
     }
@@ -343,6 +477,11 @@ async function installVm(cluster, vmid) {
   const guest = await findGuest(cluster, vmid);
   const key = targetKey('vm', cluster.id, guest.node, guest.vmid);
   if (guest.status !== 'running') throw httpError('The VM is not running.', 409);
+  const known = await get('SELECT manager FROM patch_targets WHERE target_key = ?', [key]).catch(() => null);
+  if (known?.manager === 'windows') {
+    if (!windowsEnabled()) throw httpError('Windows updates are switched off (PATCH_WINDOWS=0).', 409);
+    return installWindows(cluster, guest);
+  }
   const before = await get('SELECT updates_json FROM patch_targets WHERE target_key = ?', [key]);
   let updates = [];
   try { updates = JSON.parse(before?.updates_json || '[]'); } catch (_) { updates = []; }
@@ -473,7 +612,7 @@ async function discover() {
     let guests = [];
     try { nodes = await proxmox.getClusterNodes(cluster.url, cluster.token); } catch (_) { nodes = []; }
     try { guests = await proxmox.getClusterResources(cluster.url, cluster.token); } catch (_) { guests = []; }
-    list.push({ cluster, nodes, vms: skipVms ? [] : guests.filter((item) => item.type === 'qemu' && Number(item.template || 0) !== 1 && !isWindows(item)),
+    list.push({ cluster, nodes, vms: skipVms ? [] : guests.filter((item) => item.type === 'qemu' && Number(item.template || 0) !== 1 && (windowsEnabled() || !isWindows(item))),
       lxcs: skipVms || !lxcEnabled() ? [] : guests.filter((item) => item.type === 'lxc' && Number(item.template || 0) !== 1) });
   }
   return list;
@@ -524,7 +663,7 @@ async function overview() {
     });
     vms.forEach((guest) => {
       const key = targetKey('vm', cluster.id, guest.node, guest.vmid);
-      if (known.get(key)?.state === 'windows') return;
+      if (known.get(key)?.state === 'windows' && !windowsEnabled()) return;
       result.push(present(known.get(key), { key, kind: 'vm', clusterId: cluster.id, clusterName: cluster.name, node: guest.node, vmid: Number(guest.vmid), name: guest.name, online: guest.status === 'running' }));
       known.delete(key);
     });
@@ -544,6 +683,7 @@ async function overview() {
     clusterNames: Object.fromEntries(names),
     nodesOnly: await nodesOnly(),
     lxcDisabled: !lxcEnabled(),
+    windowsDisabled: !windowsEnabled(),
     security: { ...(await securitySettings()), online: vuln.enabled(), autoAllowed: process.env.PATCH_AUTO_INSTALL !== '0' }
   };
 }
@@ -563,6 +703,8 @@ function present(row, base) {
     ...base,
     state: row?.state || 'unknown',
     manager: row?.manager || null,
+    // 1.5.121: a Windows VM (checked through Windows Update, or recognised before 1.5.121)
+    windows: row?.manager === 'windows' || row?.state === 'windows',
     updates,
     rebootRequired: Number(row?.reboot_required || 0) === 1,
     message: row?.message || null,
@@ -722,6 +864,32 @@ async function afterCheck() {
     }
   }
   if (settings.notify) await notifyAdmins();
+  await notifyWindowsRestart().catch((error) => console.warn('[patches] windows restart mail:', error.message));
+}
+
+// 1.5.121: Windows VMs are never restarted automatically. When one needs a restart after updates
+// (installed by UPC, or found by the check), the administrators get one mail about exactly these VMs.
+// PATCH_WINDOWS_MAIL=0 switches the mail off; the warning on the Updates page stays.
+async function notifyWindowsRestart() {
+  if (!windowsEnabled() || process.env.PATCH_WINDOWS_MAIL === '0') return;
+  if (await nodesOnly()) return;
+  const rows = await all("SELECT target_key, cluster_id, name FROM patch_targets WHERE kind = 'vm' AND manager = 'windows' AND reboot_required = 1 ORDER BY name").catch(() => []);
+  const signature = rows.map((row) => row.target_key).sort().join('|');
+  if (!rows.length) { await putSetting('patch_windows_notified', ''); return; }
+  if (signature === (await setting('patch_windows_notified'))) return; // already told about exactly these
+  const names = new Map((await clusters()).map((row) => [Number(row.id), row.name]));
+  const vms = rows.map((row) => ({ name: row.name, clusterName: names.get(Number(row.cluster_id)) || '' }));
+  const { sendEmail } = require('./emailService');
+  const { windowsRestartTemplate } = require('./emailTemplates');
+  const recipients = await all("SELECT email, name, preferred_language, preferred_theme FROM users WHERE role = 'admin' AND admin_of_user_id IS NULL AND email IS NOT NULL AND email != ''").catch(() => []);
+  let sent = 0;
+  for (const user of recipients) {
+    const template = windowsRestartTemplate({ name: user.name, vms, path: 'dashboard?tab=updates', language: user.preferred_language || 'en', theme: user.preferred_theme || 'light' });
+    // eslint-disable-next-line no-await-in-loop
+    const result = await sendEmail(user.email, template.subject, template.text, template.html).catch(() => ({ success: false }));
+    if (result?.success) sent += 1;
+  }
+  if (sent) await putSetting('patch_windows_notified', signature);
 }
 
 async function notifyAdmins() {
@@ -805,4 +973,4 @@ function startPatchScheduler() {
   setInterval(tick, 60 * 1000).unref?.();
 }
 
-module.exports = { ensureSchema, overview, act, startCheckAll, startPatchScheduler, parseVmCheck, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };
+module.exports = { ensureSchema, overview, act, startCheckAll, startPatchScheduler, parseVmCheck, parseWindowsCheck, notifyWindowsRestart, WIN_CHECK, WIN_INSTALL, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };

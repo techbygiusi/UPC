@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.10 (2026-12-18)
+
+- **New:** Windows VMs on the Updates page, checked and updated through the QEMU guest agent with Windows Update (software updates only, no drivers; Windows Update or the WSUS of the VM). Card *Windows VMs* with KB, size and rating. Windows is never restarted automatically: a warning on the page and one mail to the administrators instead. Off: `PATCH_WINDOWS=0`; mail off: `PATCH_WINDOWS_MAIL=0`; time limit `PATCH_WINDOWS_TIMEOUT_MIN` (default 240).
+- **New:** the Tik list and the node status show *Via domain* or *Via IP* with the address the Tik last reached UPC on.
+
 ## 1.0.9 (2026-12-17)
 
 - **New:** own icon per server (36 icons or an own SVG, drawn in the theme colour) by clicking the logo in the server details.

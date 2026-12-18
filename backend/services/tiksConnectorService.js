@@ -58,7 +58,11 @@ function isAlive(setting) {
 function rememberConnector(setting, metadata = {}) {
   const connectorVersion = String(metadata.connectorVersion || 'unknown').slice(0, 32);
   const helperVersion = String(metadata.helperVersion || 'unknown').slice(0, 32);
-  connectorInfo.set(setting, { connectorVersion, helperVersion, allowManaged: metadata.allowManaged === true, allowLxcPatch: metadata.allowLxcPatch !== false, lastSeen: Date.now() });
+  // 1.5.121: the address the Tik reached UPC on (domain or IP), from its last poll or heartbeat
+  const route = metadata.route && ['ip', 'domain'].includes(metadata.route.kind)
+    ? { kind: metadata.route.kind, host: String(metadata.route.host || '').slice(0, 253), secure: metadata.route.secure === true, at: Date.now() }
+    : (connectorInfo.get(setting) || {}).route || null;
+  connectorInfo.set(setting, { connectorVersion, helperVersion, allowManaged: metadata.allowManaged === true, allowLxcPatch: metadata.allowLxcPatch !== false, lastSeen: Date.now(), route });
 
   // The connector restarts after replacing its files. Treat the first heartbeat
   // that reports the requested versions as authoritative completion even when
@@ -244,6 +248,7 @@ async function status(clusterId, node) {
     selfUpdateSupported: supportsSelfUpdate(info.connectorVersion),
     allowManaged: info.allowManaged === true,
     tasksSupported: versionsAtLeast(info, TASK_MIN_VERSION),
+    route: info.route ? { kind: info.route.kind, host: info.route.host, secure: info.route.secure } : null,
     update: updateState(setting) };
 }
 
@@ -282,6 +287,7 @@ async function statusAll(clusterId, expectedNodes = []) {
       selfUpdateSupported: supportsSelfUpdate(info.connectorVersion),
       allowManaged: info.allowManaged === true,
       tasksSupported: versionsAtLeast(info, TASK_MIN_VERSION),
+      route: info.route ? { kind: info.route.kind, host: info.route.host, secure: info.route.secure } : null,
       update: updateState(setting)
     };
   });

@@ -96,6 +96,12 @@ services:
       TIKS_NEED_SELF_SERVICE: ${TIKS_NEED_SELF_SERVICE:-0}
       # 1.5.112 PATCH_WINDOWS_BY_OSTYPE=0: Windows VMs are only recognised through the guest agent again (stopped ones then show under Linux VMs).
       PATCH_WINDOWS_BY_OSTYPE: ${PATCH_WINDOWS_BY_OSTYPE:-1}
+      # 1.5.121 PATCH_WINDOWS=0: Windows VMs are left out of the Updates page again (no check and no installation through Windows Update).
+      PATCH_WINDOWS: ${PATCH_WINDOWS:-1}
+      # 1.5.121 PATCH_WINDOWS_MAIL=0: no mail when a Windows VM needs a restart after updates (the warning on the Updates page stays). Windows is never restarted automatically.
+      PATCH_WINDOWS_MAIL: ${PATCH_WINDOWS_MAIL:-1}
+      # 1.5.121 PATCH_WINDOWS_TIMEOUT_MIN: how long one Windows Update installation may run (minutes, at least 30).
+      PATCH_WINDOWS_TIMEOUT_MIN: ${PATCH_WINDOWS_TIMEOUT_MIN:-240}
       # 1.5.97 CLUSTER_HEALTH=0: no cluster health on the overview of "Only for me" (the tiles of 1.5.96 come back).
       CLUSTER_HEALTH: ${CLUSTER_HEALTH:-1}
       # FILE_MANAGER_SERVERS=0: no file manager for containers and VMs (only App Store installations, as before 1.5.4).

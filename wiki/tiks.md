@@ -88,6 +88,7 @@ Tiks always connect to `PORTAL_URL`. A Tik that cannot reach UPC there (DNS, tun
 - **Or on the node:** `PORTAL_FALLBACK_URL=http://192.168.1.20:3000` in `/etc/portal-tiks-connector.env` fixes the address on this node; the value from UPC is then ignored. The setup guide in UPC adds this line to new nodes when an address is saved. `TIKS_PORTAL_FALLBACK=0` switches the fallback off on a node.
 - **Security:** the node key travels with every request. `http` is therefore accepted only for a private IP address (10.x, 172.16 to 31.x, 192.168.x, 100.64/10, fd00::/8, link local); any host name needs `https`. Use the plain http fallback only in a network you trust. Tik updates (new files) only run over the HTTPS portal URL, never over the fallback.
 - **When does it switch?** Only when the address itself does not answer (connection refused, timeout, DNS, TLS) or a proxy in front of UPC answers 502, 503, 504 or a Cloudflare 52x/530. An answer of UPC itself (401, 403, 404) never switches.
+- **Which address is in use?** The Tik list of the cluster and the status of a node show **Via domain** or **Via IP** with the address the Tik last reached UPC on (taken from its last poll or heartbeat). Behind a reverse proxy this is the host the proxy passes on (`X-Forwarded-Host`, see `TRUST_PROXY_HOPS`).
 - **Switch off in UPC:** `TIKS_IP_FALLBACK=0` in the `.env` of UPC sends an empty address; the Tiks then forget the stored one.
 
 ## Change the address of the Portal
