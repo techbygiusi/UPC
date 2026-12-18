@@ -140,8 +140,8 @@ export default function UserIpam({ resources = [], language = 'en' }) {
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
 
       <SectionCard
-        title={L('IP-Adressen', 'IP addresses')}
-        subtitle={L('Belegte IP-Adressen suchen und eintragen. Maschinen werden beim Anlegen automatisch eingetragen, wenn der Schalter an ist.', 'Search and note used IP addresses. Machines are added automatically when they are created with the switch on.')}
+        // 1.5.122: no card title: it repeated the page title above
+        subtitle={L('Belegte IP-Adressen suchen und eintragen. Deine Server im Cluster kommen automatisch dazu, auch gefundene. Entfernst du einen, bleibt er draußen.', 'Search and note used IP addresses. Your servers in the cluster are added automatically, found ones too. If you remove one, it stays out.')}
         className="admin-services-list-card"
         action={<button type="button" className="btn-primary" onClick={() => openNew()}>{L('IP eintragen', 'Add IP')}</button>}
       >
@@ -170,7 +170,7 @@ export default function UserIpam({ resources = [], language = 'en' }) {
         {!loading && !entries.length ? (
           <EmptyState
             title={L('Noch keine IP-Adressen', 'No IP addresses yet')}
-            text={L('Trage eine IP von Hand ein oder wähle eine Maschine. Neue Container, VMs und Apps kommen automatisch dazu.', 'Add an IP by hand or choose a machine. New containers, VMs and apps are added automatically.')}
+            text={L('Trage eine IP von Hand ein oder wähle eine Maschine. Deine Server im Cluster kommen automatisch dazu.', 'Add an IP by hand or choose a machine. Your servers in the cluster are added automatically.')}
           />
         ) : null}
         {!loading && entries.length && !visible.length && !freeHint ? <EmptyState title={L('Keine Treffer', 'No matches')} text={L('Andere Suche oder anderen Filter versuchen.', 'Try another search or filter.')} /> : null}

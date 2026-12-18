@@ -168,8 +168,8 @@ function SettingsCard({ L, settings, clusters, baseImage, onSave, onPrepare, bus
   // 1.3.121: three sections directly on the page (no box in box).
   return (
     <>
+    {/* 1.5.122: no card title: it repeated the page title above */}
     <SectionCard
-      title={L('App Store', 'App Store')}
       subtitle={L(
         'Users only see the App Store when it is enabled, at least one selected cluster allows Self-service and at least one app is enabled for them.',
         'Benutzer sehen den App Store nur, wenn er aktiv ist, mindestens ein ausgewählter Cluster Self-Service erlaubt und mindestens eine App für sie freigegeben ist.'

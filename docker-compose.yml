@@ -57,6 +57,8 @@ services:
       HIDE_TIK_FEATURES: ${HIDE_TIK_FEATURES:-1}
       # 1.5.67 IPAM=0: no "IP addresses" page and no switch "Add to IP addresses" (API answers 404).
       IPAM: ${IPAM:-1}
+      # 1.5.122 IPAM_AUTO_ADD=0: servers of the cluster are no longer added to "IP addresses" automatically (only new ones with the switch on and by hand).
+      IPAM_AUTO_ADD: ${IPAM_AUTO_ADD:-1}
       # 1.5.69 RACKS=0: no "Racks" page and no switch for it in the settings (API answers 404).
       # IP addresses and Racks are off per account until it turns them on under Settings > Features.
       RACKS: ${RACKS:-1}

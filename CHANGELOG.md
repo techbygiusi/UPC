@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.11 (2026-12-18)
+
+- **Fixed:** a Windows VM shows under *Windows VMs* before its first check; umlauts and other non ASCII characters in Windows update titles and logs are shown correctly.
+- **New:** *IP addresses* takes over every server of the cluster automatically (also existing ones) as a linked entry; an entry written by hand with the same IP is linked instead of doubled, removed servers are not added again. Off: `IPAM_AUTO_ADD=0`.
+- **New:** rack components *1U Shelf half* (front or rear) and *1U Shelf full* (full depth).
+- **Improved:** the rack component editor has Remove, Move and Save at the bottom instead of an X at the top; IP addresses, Racks, Tasks and App Store no longer repeat the page title as card title.
+
 ## 1.0.10 (2026-12-18)
 
 - **New:** Windows VMs on the Updates page, checked and updated through the QEMU guest agent with Windows Update (software updates only, no drivers; Windows Update or the WSUS of the VM). Card *Windows VMs* with KB, size and rating. Windows is never restarted automatically: a warning on the page and one mail to the administrators instead. Off: `PATCH_WINDOWS=0`; mail off: `PATCH_WINDOWS_MAIL=0`; time limit `PATCH_WINDOWS_TIMEOUT_MIN` (default 240).

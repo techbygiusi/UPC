@@ -3641,8 +3641,24 @@ async function ipamLive(userId) {
   }
 }
 const ipamCanUse = (userId) => async (resourceId) => (await getResourceRowsForUser(userId, resourceId)).length > 0;
+// 1.5.122: machines of the user (also those found in the cluster) are added to the list automatically
+const ipamSynced = new Map(); // user id -> last sync (ms)
 router.get('/ipam', ipamGuard, async (req, res, next) => {
-  try { res.json({ entries: await ipam.list(req.user.id, { live: await ipamLive(req.user.id) }) }); } catch (err) { next(err); }
+  try {
+    let live;
+    if (ipam.autoAddEnabled() && Date.now() - (ipamSynced.get(req.user.id) || 0) > 60000) {
+      try {
+        const rows = await getResourceRowsForUser(req.user.id);
+        const resources = await enrichResources(rows);
+        live = new Map(resources.map((item) => [String(item.id), item.primaryIp || item.manualIp || '']));
+        await ipam.syncResources(req.user.id, rows.map((row) => ({ id: row.id })), live);
+        ipamSynced.set(req.user.id, Date.now());
+      } catch (error) {
+        console.warn('[ipam] automatic adding:', error.message);
+      }
+    }
+    res.json({ entries: await ipam.list(req.user.id, { live: live || await ipamLive(req.user.id) }), autoAdd: ipam.autoAddEnabled() });
+  } catch (err) { next(err); }
 });
 router.post('/ipam', ipamGuard, async (req, res, next) => {
   try {
@@ -3661,6 +3677,7 @@ router.put('/ipam/:id', ipamGuard, async (req, res, next) => {
 router.delete('/ipam/:id', ipamGuard, async (req, res, next) => {
   try {
     await ipam.remove(req.user.id, Number(req.params.id));
+    ipamSynced.delete(req.user.id);
     await logAudit(req, 'ipam.delete', `ipam:${req.params.id}`, '');
     res.json({ ok: true });
   } catch (err) { next(err); }

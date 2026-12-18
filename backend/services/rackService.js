@@ -18,11 +18,14 @@ const COMPONENTS = [
   ['kvm-1u', 'management', 1, 1], ['kvm-2u', 'management', 2, 1],
   // 1.5.78: shelves hold devices that are not rack mounted
   ['shelf-1u', 'shelf', 1, 2], ['shelf-2u', 'shelf', 2, 2],
+  // 1.5.122: 1U shelves in two types: half (front or rear only) and full (always the full depth)
+  ['shelfh-1u', 'shelf', 1, 2], ['shelff-1u', 'shelf', 1, 2],
   ['blank-1u', 'filler', 1, 0], ['blank-2u', 'filler', 2, 0], ['blank-3u', 'filler', 3, 0], ['blank-4u', 'filler', 4, 0]
 ].map(([kind, category, size, slots]) => ({ kind, category, size, slots }));
 const BY_KIND = new Map(COMPONENTS.map((item) => [item.kind, item]));
 // 1.5.78: these components may take the full depth; then the same units on the other side are blocked
 const FULL_DEPTH = /^(server|shelf|pc2|pc3|router|ups|kvm)-/;
+const ALWAYS_FULL_DEPTH = /^shelff-/; // 1.5.122: full shelf
 const DEVICE_TYPES = new Set(['cluster', 'node', 'resource', 'custom']);
 // 1.5.74: switches, patch panels (1.5.75), PDUs and UPS can have several connected devices (other components of the rack too)
 const LINK_TYPES = new Set(['item', 'cluster', 'node', 'resource', 'custom']);
@@ -78,7 +81,7 @@ function cleanLayout(items, heightU) {
     const side = raw.side === 'rear' ? 'rear' : 'front';
     const position = Number(raw.position);
     if (!Number.isInteger(position) || position < 1 || position + component.size - 1 > heightU) throw bad('A component does not fit into the rack');
-    const fullDepth = FULL_DEPTH.test(component.kind) && raw.fullDepth === true;
+    const fullDepth = ALWAYS_FULL_DEPTH.test(component.kind) || (FULL_DEPTH.test(component.kind) && raw.fullDepth === true);
     const sides = fullDepth ? ['front', 'rear'] : [side];
     for (let u = position; u < position + component.size; u += 1) {
       sides.forEach((taken) => {

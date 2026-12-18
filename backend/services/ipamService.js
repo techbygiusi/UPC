@@ -33,6 +33,13 @@ function ensureTable() {
       // 1.5.68: optional subnet mask and gateway
       await run('ALTER TABLE ipam_entries ADD COLUMN subnet_mask TEXT').catch(() => {});
       await run('ALTER TABLE ipam_entries ADD COLUMN gateway TEXT').catch(() => {});
+      // 1.5.122: machines the user removed from the list are not added automatically again
+      await run(`CREATE TABLE IF NOT EXISTS ipam_dismissed (
+        user_id INTEGER NOT NULL,
+        resource_id INTEGER NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_id, resource_id)
+      )`);
     })().catch((error) => { ready = null; throw error; });
   }
   return ready;
@@ -231,8 +238,50 @@ async function update(userId, id, body = {}, { live } = {}) {
 
 async function remove(userId, id) {
   await ensureTable();
-  const result = await run('DELETE FROM ipam_entries WHERE id = ? AND user_id = ?', [id, userId]);
-  if (!result.changes) throw httpError('Not found', 404);
+  const entry = await get('SELECT * FROM ipam_entries WHERE id = ? AND user_id = ?', [id, userId]);
+  if (!entry) throw httpError('Not found', 404);
+  // 1.5.122: remember the machine, so the automatic adding does not bring it back
+  const linked = entry.resource_id
+    || (entry.job_id ? (await get('SELECT resource_id FROM provisioning_jobs WHERE id = ?', [entry.job_id]).catch(() => null))?.resource_id : null)
+    || (entry.deployment_id ? (await get('SELECT resource_id FROM app_store_deployments WHERE id = ?', [entry.deployment_id]).catch(() => null))?.resource_id : null);
+  if (linked) await run('INSERT OR IGNORE INTO ipam_dismissed (user_id, resource_id) VALUES (?, ?)', [userId, Number(linked)]).catch(() => {});
+  await run('DELETE FROM ipam_entries WHERE id = ? AND user_id = ?', [id, userId]);
 }
 
-module.exports = { enabled, list, create, update, remove, cleanIp };
+/**
+ * 1.5.122: every machine of the user that is not in the list yet is added (linked, source "auto"), also
+ * machines found in the cluster that UPC did not create. A hand written entry with the same IP gets linked to
+ * the machine instead, so no IP shows twice. Machines the user removed stay out. IPAM_AUTO_ADD=0 switches it off.
+ * resources: [{ id }] the user can open; live: Map of resource id -> IP from Proxmox.
+ */
+const autoAddEnabled = () => String(process.env.IPAM_AUTO_ADD ?? '1').trim() !== '0';
+async function syncResources(userId, resources = [], live = new Map()) {
+  if (!autoAddEnabled() || !resources.length) return 0;
+  await ensureTable();
+  const linkedRows = await all(`SELECT resource_id AS id FROM ipam_entries WHERE user_id = ? AND resource_id IS NOT NULL
+    UNION SELECT pj.resource_id FROM ipam_entries e JOIN provisioning_jobs pj ON pj.id = e.job_id WHERE e.user_id = ? AND pj.resource_id IS NOT NULL
+    UNION SELECT d.resource_id FROM ipam_entries e JOIN app_store_deployments d ON d.id = e.deployment_id WHERE e.user_id = ? AND d.resource_id IS NOT NULL
+    UNION SELECT resource_id FROM ipam_dismissed WHERE user_id = ?`, [userId, userId, userId, userId]).catch(() => []);
+  const skip = new Set(linkedRows.map((row) => Number(row.id)));
+  const manual = await all("SELECT id, ip FROM ipam_entries WHERE user_id = ? AND resource_id IS NULL AND job_id IS NULL AND deployment_id IS NULL AND COALESCE(ip, '') <> ''", [userId]);
+  let added = 0;
+  for (const resource of resources) {
+    const resourceId = Number(resource.id);
+    if (!resourceId || skip.has(resourceId)) continue;
+    skip.add(resourceId);
+    const ip = bare(live.get(String(resourceId)) || '');
+    const same = ip ? manual.find((item) => bare(item.ip) === ip) : null;
+    if (same) {
+      // eslint-disable-next-line no-await-in-loop
+      await run('UPDATE ipam_entries SET resource_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [resourceId, same.id]);
+      manual.splice(manual.indexOf(same), 1);
+    } else {
+      // eslint-disable-next-line no-await-in-loop
+      await run('INSERT INTO ipam_entries (user_id, resource_id, source) VALUES (?, ?, ?)', [userId, resourceId, 'auto']);
+    }
+    added += 1;
+  }
+  return added;
+}
+
+module.exports = { enabled, list, create, update, remove, cleanIp, syncResources, autoAddEnabled };
