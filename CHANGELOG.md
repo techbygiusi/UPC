@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.12 (2026-12-19)
+
+- **Maintenance:** no changes to the portal; the version moves on together with the internal build.
+
 ## 1.0.11 (2026-12-18)
 
 - **Fixed:** a Windows VM shows under *Windows VMs* before its first check; umlauts and other non ASCII characters in Windows update titles and logs are shown correctly.
