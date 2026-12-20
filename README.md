@@ -3,7 +3,11 @@
 </p>
 
 <h1 align="center">UPC · Ultimate Private Cloud</h1>
-<p align="center"><b>for Proxmox VE</b><br>Your own cloud on your own Proxmox. Servers, apps, console, backups and updates in one self-hosted portal, for you alone or shared with friends.</p>
+
+<p align="center">
+  <b>for Proxmox VE</b><br>
+  Your own cloud on your own Proxmox. Servers, apps, console, backups and updates in one self-hosted portal, for you alone or shared with friends.
+</p>
 
 <p align="center">
   <a href="https://upc.techbygiusi.com/">Website</a> ·
@@ -14,6 +18,32 @@
 </p>
 
 ![UPC dashboard](frontend/public/help/en/dark/classic/overview.jpg)
+
+## A note from Giusi
+
+UPC started with a simple idea: I wanted to build my dream tool for managing Proxmox, self-hosting services and sharing them with friends.
+
+I am a system engineer, not a professional software developer, and I don't have a degree in software development. Most of UPC's code was written withthe help of AI, especially Claude Opus 5.5 from Anthropic.
+
+I want to be open about how this project is built. I understand why AI-assisted software is viewed critically, and I believe some of that criticism is justified. Building software this way also means contributing
+to some of the wider challenges surrounding AI, and I don't want to pretend otherwise.
+
+At the same time, I believe AI gives people the opportunity to bring ideas to life that they might otherwise never be able to build. Without it, UPC and many other beautiful projects simply wouldn't exist.
+If you have experience with software development or security and discover a vulnerability or another serious issue, I would be grateful to hear about it. I am always happy to learn what went wrong and how to fix it.
+
+### How UPC started
+
+UPC is based on the application behind my own [hosting portal](https://hosting.techbygiusi.com/), where I share VMs, LXC
+containers and apps with friends.
+
+I wanted to give them the freedom to create their own servers for games, experiments and other projects without giving them full access to my Proxmox cluster. I couldn't find a solution that worked the way I imagined, so I started building one myself.
+
+The project began in August 2026 and has grown into an all-in-one platform for managing and sharing services. I wanted others to be able to run it themselves, so I separated the self-hosted version from my own hosting portal and created UPC.
+
+Along the way, I introduced two modes: **Only for me**, for managing your own infrastructure, and **Share with friends**, for providing services to other people.
+
+UPC is a personal project driven by curiosity, learning and a love for self-hosting. I hope it helps others build and enjoy their own private cloud too.
+
 
 ## Quick start
 
@@ -28,11 +58,24 @@ Open `http://<host>:3000` and follow the setup assistant. Put the portal behind 
 
 ## Two ways to use it
 
-| Only for me | Share with friends |
-|---|---|
-| A clean cockpit for your own Proxmox. Cluster health, Ceph, updates and vulnerabilities on top, everything about users and sharing hidden. | Invite friends and give them servers, containers, VMs and apps, with users, groups, self-service and access rights. |
+<table width="100%">
+  <tr>
+    <th width="50%">Only for me</th>
+    <th width="50%">Share with friends</th>
+  </tr>
+  <tr>
+    <td>
+      A clean cockpit for your own Proxmox. Cluster health, Ceph, updates and
+      vulnerabilities on top, with everything related to users and sharing hidden.
+    </td>
+    <td>
+      Invite friends and give them servers, containers, VMs and apps, with users,
+      groups, self-service and access rights.
+    </td>
+  </tr>
+</table>
 
-You can switch any time, nothing is lost.
+You can switch between the two modes at any time without losing anything.
 
 ## Features
 
@@ -49,18 +92,56 @@ You can switch any time, nothing is lost.
 
 ## Documentation
 
-| | |
-|---|---|
-| [Installation](wiki/installation.md) | Requirements, Docker Compose, first start |
-| [First setup](wiki/first-setup.md) | Setup assistant and Proxmox API token |
-| [Configuration](wiki/configuration.md) | All `.env` settings |
-| [HTTPS and reverse proxy](wiki/reverse-proxy.md) | Caddy, nginx, Cloudflare Tunnel, Pangolin |
-| [Firewall and usage modes](wiki/firewall.md) | Firewall rules per mode, and why |
-| [Single sign-on and two-factor](wiki/single-sign-on.md) | Pocket ID and MFA |
-| [Updating and backups](wiki/updating.md) | New versions, backup, restore |
-| [Tiks](wiki/tiks.md) | Node agents for remote clusters |
-| [User guide](wiki/guide/README.md) | Every chapter of the in-app help |
-| [Troubleshooting](wiki/troubleshooting.md) | Common problems and FAQ |
+<table>
+  <tr>
+    <td>
+      <img width="400" height="1" alt="">
+      <br>
+      <a href="wiki/installation.md">Installation</a>
+    </td>
+    <td>
+      <img width="650" height="1" alt="">
+      <br>
+      Requirements, Docker Compose, first start
+    </td>
+  </tr>
+  <tr>
+    <td><a href="wiki/first-setup.md">First setup</a></td>
+    <td>Setup assistant and Proxmox API token</td>
+  </tr>
+  <tr>
+    <td><a href="wiki/configuration.md">Configuration</a></td>
+    <td>All <code>.env</code> settings</td>
+  </tr>
+  <tr>
+    <td><a href="wiki/reverse-proxy.md">HTTPS and reverse proxy</a></td>
+    <td>Caddy, nginx, Cloudflare Tunnel, Pangolin</td>
+  </tr>
+  <tr>
+    <td><a href="wiki/firewall.md">Firewall and usage modes</a></td>
+    <td>Firewall rules per mode, and why</td>
+  </tr>
+  <tr>
+    <td><a href="wiki/single-sign-on.md">Single sign-on and two-factor</a></td>
+    <td>Pocket ID and MFA</td>
+  </tr>
+  <tr>
+    <td><a href="wiki/updating.md">Updating and backups</a></td>
+    <td>New versions, backup, restore</td>
+  </tr>
+  <tr>
+    <td><a href="wiki/tiks.md">Tiks</a></td>
+    <td>Node agents for remote clusters</td>
+  </tr>
+  <tr>
+    <td><a href="wiki/guide/README.md">User guide</a></td>
+    <td>Every chapter of the in-app help</td>
+  </tr>
+  <tr>
+    <td><a href="wiki/troubleshooting.md">Troubleshooting</a></td>
+    <td>Common problems and FAQ</td>
+  </tr>
+</table>
 
 ## Architecture
 
