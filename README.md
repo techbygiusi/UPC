@@ -44,6 +44,24 @@ Along the way, I introduced two modes: **Only for me**, for managing your own in
 
 UPC is a personal project driven by curiosity, learning and a love for self-hosting. I hope it helps others build and enjoy their own private cloud too.
 
+## Roadmap
+
+UPC is still growing, and there are a few things I want to improve:
+
+- [ ] **Themes**: Add more ways to personalize the look and feel of UPC.
+- [ ] **Monitoring system**: Add better ways to monitor your infrastructure
+      and services.
+- [ ] **Navigation**: Make it easier and more intuitive to find your way
+      around the portal.
+- [ ] **Mobile experience**: Polish the mobile layout and make UPC more
+      comfortable to use on phones and tablets.
+- [ ] **Website**: Improve the UPC website and make it easier to learn
+      about the project.
+- [ ] **Unraid App Store**: Make UPC available through the Unraid
+      Community Applications store.
+
+This roadmap will grow and change as the project develops. Ideas and
+feedback are always welcome!
 
 ## Quick start
 
