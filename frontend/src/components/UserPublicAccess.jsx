@@ -370,7 +370,9 @@ export default function UserPublicAccess({ resources = [], language = 'en', onRe
     { key: 'udp', label: text.udp, description: text.udpText }
   ];
   const currentPolicy = publishing?.protocols?.[form.protocol]?.allowedPorts || '—';
-  const canCreate = !!publishing?.enabled && !!selectedResource?.primaryIp;
+  // 1.5.124: address the endpoints may point to (can be empty although an IP is shown)
+  const publishIp = selectedResource?.publishIp ?? selectedResource?.primaryIp;
+  const canCreate = !!publishing?.enabled && !!publishIp;
 
   return (
     <div className="public-access-page">
@@ -398,7 +400,7 @@ export default function UserPublicAccess({ resources = [], language = 'en', onRe
       {!loading && publishing && !publishing.enabled ? (
         <InlineNotice tone="warning"><strong>{text.unavailable}</strong> {text.unavailableHint}</InlineNotice>
       ) : null}
-      {!loading && publishing?.enabled && !selectedResource?.primaryIp ? (
+      {!loading && publishing?.enabled && !publishIp ? (
         <InlineNotice tone="warning">{text.noIp}</InlineNotice>
       ) : null}
 

@@ -35,17 +35,13 @@ function componentName(kind, de) {
     pdu: `${u} PDU`,
     kvm: `${u} KVM`,
     shelf: `${u} ${de ? 'Ablage' : 'Shelf'}`,
-    shelfh: `${u} ${de ? 'Ablage halb' : 'Shelf half'}`, // 1.5.122: front or rear only
-    shelff: `${u} ${de ? 'Ablage voll' : 'Shelf full'}`, // 1.5.122: always the full depth
     blank: `${u} ${de ? 'Blende' : 'Blank'}`
   };
   return names[type] || kind;
 }
 
 // 1.5.78: these components may take the full depth of the rack (switch in the editor)
-const canFullDepth = (kind) => /^(server|shelf|shelff|pc2|pc3|router|ups|kvm)-/.test(kind || '');
-// 1.5.122: the full 1U shelf always takes the full depth (no switch); the half one never does
-const alwaysFullDepth = (kind) => /^shelff-/.test(kind || '');
+const canFullDepth = (kind) => /^(server|shelf|pc2|pc3|router|ups|kvm)-/.test(kind || '');
 
 const newId = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -183,7 +179,7 @@ export default function UserRacks({ language = 'en' }) {
     const kind = request.kind || moving?.kind;
     const component = byKind.get(kind);
     if (!component) return null;
-    const full = alwaysFullDepth(kind) || !!(moving?.fullDepth && canFullDepth(kind));
+    const full = !!(moving?.fullDepth && canFullDepth(kind));
     const candidates = [unit - component.size + 1, unit];
     const position = candidates.find((value) => fits(value, component.size, request.moveId || null, onSide, full)) || null;
     const shown = position || Math.max(1, Math.min(unit - component.size + 1, rack.heightU - component.size + 1));
@@ -199,7 +195,7 @@ export default function UserRacks({ language = 'en' }) {
     if (request.moveId) {
       commit(items.map((item) => (item.id === request.moveId ? { ...item, position, side: onSide } : item)));
     } else {
-      const created = { id: newId(), kind, side: onSide, position, label: '', note: '', devices: Array.from({ length: component.slots }, () => null), ...(alwaysFullDepth(kind) ? { fullDepth: true } : {}) };
+      const created = { id: newId(), kind, side: onSide, position, label: '', note: '', devices: Array.from({ length: component.slots }, () => null) };
       commit([...items, created]);
       setSelectedItem(created.id);
     }
@@ -448,7 +444,7 @@ export default function UserRacks({ language = 'en' }) {
         <label className="span-full"><span>{L('Bezeichnung', 'Label')}</span>
           <input value={current.label} onChange={(event) => updateItem(current.id, { label: event.target.value })} maxLength={80} placeholder={componentName(current.kind, de)} />
         </label>
-        {canFullDepth(current.kind) && !alwaysFullDepth(current.kind) ? (
+        {canFullDepth(current.kind) ? (
           <div className="span-full rack-depth-row">
             <span><strong>{L('Volle Tiefe', 'Full depth')}</strong><small>{L('Belegt dieselben Höheneinheiten auch auf der anderen Seite.', 'Also takes the same height units on the other side.')}</small></span>
             <button type="button" role="switch" aria-checked={!!current.fullDepth} aria-label={L('Volle Tiefe', 'Full depth')} className={`toggle-clean ${current.fullDepth ? 'active' : ''}`} onClick={() => {

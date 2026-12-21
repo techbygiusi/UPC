@@ -618,6 +618,7 @@ export const HELP_ARTICLES = [
         ] },
         { type: 'h', text: 'Dateien' },
         { type: 'p', text: '„Dateien“ auf der Detailseite öffnet den Dateimanager. Container laufen über den Tiks, VMs über den QEMU Guest Agent oder ohne Agent per SFTP mit der hinterlegten SSH-Anmeldung.' },
+        { type: 'p', text: 'Mehrere Einträge wählst du mit den Kästchen aus, „Alle auswählen“ steht im Kopf der Liste. Am Computer gehen auch Strg Klick, Umschalt Klick, Umschalt mit den Pfeiltasten, Leertaste und Strg A, Esc hebt die Auswahl auf.' },
         { type: 'tip', text: 'Jede Konsolensitzung wird protokolliert und erscheint unter Logs bei „Konsolensitzungen“.' }
       ]
     },
@@ -632,6 +633,7 @@ export const HELP_ARTICLES = [
         ] },
         { type: 'h', text: 'Files' },
         { type: 'p', text: '"Files" on the detail page opens the file manager. Containers go through the Tiks, VMs through the QEMU Guest Agent or, without an agent, via SFTP with the stored SSH login.' },
+        { type: 'p', text: 'Select several entries with the boxes; "Select all" is in the head of the list. On a computer, Ctrl click, Shift click, Shift with the arrow keys, Space and Ctrl A work too, and Esc clears the selection.' },
         { type: 'tip', text: 'Every console session is logged and shows up under Logs in "Console sessions".' }
       ]
     }
@@ -884,7 +886,7 @@ export const HELP_ARTICLES = [
         ] },
         { type: 'list', items: [
           'Nodes: installiert wird über den Tik auf dem Node (ab Version 1.5.0). Fehlt er oder ist er älter, steht der Hinweis direkt an der Zeile.',
-          'Linux VMs: geprüft und installiert über den QEMU Guest Agent mit apt oder dnf. Windows VMs: über den Guest Agent mit Windows Update (nur Software-Updates, keine Treiber); Windows startet nie automatisch neu, stattdessen gibt es eine Warnung und eine Mail. Bei „Share with friends“ gehören die VMs den Benutzern: dort patcht der Administrator nur die Nodes.'
+          'Linux VMs: geprüft und installiert über den QEMU Guest Agent mit apt oder dnf. Windows VMs: über den Guest Agent mit Windows Update (nur Software-Updates, keine Treiber); Windows startet nie automatisch neu, stattdessen gibt es eine Warnung und eine Mail. Bei „Share with friends“ gehören die VMs den Benutzern: dort heißt die Seite im Adminbereich „Node Updates“ und der Administrator patcht nur die Nodes.'
         ] },
         { type: 'h', text: 'Neustart' },
         { type: 'p', text: 'Braucht ein System nach dem Update einen Neustart (z. B. neuer Kernel), erscheint „Neustart nötig“ und der Knopf „Neu starten“. Auch den bestätigst du direkt in der Zeile.' },
@@ -909,7 +911,7 @@ export const HELP_ARTICLES = [
         ] },
         { type: 'list', items: [
           'Nodes: updates are installed through the Tik on the node (version 1.5.0 or later). If it is missing or older, the row says so.',
-          'Linux VMs: checked and installed through the QEMU guest agent with apt or dnf. Windows VMs: through the guest agent with Windows Update (software updates only, no drivers); Windows never restarts automatically, there is a warning and a mail instead. In "Share with friends" the VMs belong to the users: there the administrator patches only the nodes.'
+          'Linux VMs: checked and installed through the QEMU guest agent with apt or dnf. Windows VMs: through the guest agent with Windows Update (software updates only, no drivers); Windows never restarts automatically, there is a warning and a mail instead. In "Share with friends" the VMs belong to the users: there the page in the admin area is called "Node updates" and the administrator patches only the nodes.'
         ] },
         { type: 'h', text: 'Restart' },
         { type: 'p', text: 'If a system needs a restart after the update (for example a new kernel), "Restart required" and a "Restart" button appear. You confirm it right in the row as well.' },
@@ -1223,7 +1225,8 @@ export const HELP_ARTICLES = [
         ] },
         { type: 'list', items: [
           'Der Schalter „Neue Server“ legt den Key automatisch auf neu erstellten Servern ab.',
-          'Der Papierkorb entfernt einen Key aus dem Portal.'
+          'Der Papierkorb entfernt einen Key aus dem Portal.',
+          'In den Serverdetails unter Zugang überträgst du einen Key auf einen Server oder entfernst ihn. Mit dem letzten Key verschwindet auch der dafür angelegte SSH-Zugang in Public Access.'
         ] }
       ]
     },
@@ -1239,7 +1242,8 @@ export const HELP_ARTICLES = [
         ] },
         { type: 'list', items: [
           'The switch "New servers" places the key on newly created servers automatically.',
-          'The bin removes a key from the portal.'
+          'The bin removes a key from the portal.',
+          'In the server details under Access you add a key to a server or remove it. With the last key, the SSH endpoint created for it in Public Access goes too.'
         ] }
       ]
     }

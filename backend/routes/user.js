@@ -263,7 +263,7 @@ function decorateResourceForUser(resource, row, userId, caps = {}, publishingCon
   const clusterPublishingEnabled = resource.clusterPublishingEnabled !== false;
   const pangolinAvailable = !!publishingConfig.enabled && clusterPublishingEnabled;
   const mayPublish = selfService ? access.permissions.publicAccess === true : true; // 1.4.163: admin-assigned resources too
-  const canPublish = mayPublish && !!resource.primaryIp && pangolinAvailable;
+  const canPublish = mayPublish && !!resource.publishIp && pangolinAvailable;
   const canManageManualPublicPage = mayPublish && !pangolinAvailable;
   const effectivePublicUrl = adminManaged
     ? (resource.adminPublicUrl || resource.publicUrl || resource.webUrl || '')
@@ -614,7 +614,7 @@ async function getOwnedPublishableResource(userId, resourceId, { requireClusterP
   }
   const enriched = await attachPublications(await enrichResources(rows));
   const resource = enriched[0];
-  if (!resource.primaryIp) {
+  if (!resource.publishIp) {
     throw new AppError('No reachable IPv4 address was found for this service', HTTP_STATUS.BAD_REQUEST);
   }
   return resource;
@@ -1398,10 +1398,10 @@ async function syncAllPublicationsFromPangolin(req, resources) {
 }
 
 async function externalPublicationsFor(resource, options = {}) {
-  if (!resource.primaryIp) return [];
+  if (!resource.publishIp) return [];
   const config = await getPangolinConfig(resource.clusterId);
   if (!config.enabled) return [];
-  const found = await findPublicationsForIps(config, [resource.primaryIp], options);
+  const found = await findPublicationsForIps(config, [resource.publishIp], options);
   if (!found.length) return [];
   const known = await all(`SELECT pangolin_resource_id FROM resource_publications WHERE pangolin_resource_id IN (${found.map(() => '?').join(',')})`, found.map((item) => item.pangolinResourceId));
   const knownIds = new Set(known.map((row) => Number(row.pangolin_resource_id)));
@@ -3631,11 +3631,13 @@ function ipamGuard(req, res, next) {
     .catch(next);
 }
 // live IPs of the user's servers as Proxmox reports them (empty map when Proxmox does not answer)
+// 1.5.124: an address that comes from the list itself is not a live one, otherwise it would hide a new entry
+const liveIpMap = (resources) => new Map(resources.map((item) => [String(item.id), item.ipSource === 'ipam' ? '' : (item.primaryIp || item.manualIp || '')]));
 async function ipamLive(userId) {
   try {
     const rows = await getResourceRowsForUser(userId);
     const resources = await enrichResources(rows);
-    return new Map(resources.map((item) => [String(item.id), item.primaryIp || item.manualIp || '']));
+    return liveIpMap(resources);
   } catch (_) {
     return new Map();
   }
@@ -3650,7 +3652,7 @@ router.get('/ipam', ipamGuard, async (req, res, next) => {
       try {
         const rows = await getResourceRowsForUser(req.user.id);
         const resources = await enrichResources(rows);
-        live = new Map(resources.map((item) => [String(item.id), item.primaryIp || item.manualIp || '']));
+        live = liveIpMap(resources);
         await ipam.syncResources(req.user.id, rows.map((row) => ({ id: row.id })), live);
         ipamSynced.set(req.user.id, Date.now());
       } catch (error) {
@@ -4043,6 +4045,30 @@ async function ensureSshPublication(req, resourceId) {
   }
 }
 
+/**
+ * 1.5.124: the counterpart of ensureSshPublication. When the last key is off the machine, the endpoint that came
+ * with the key goes too (recognised by the address "ssh-..."). Endpoints made by hand with another address stay.
+ * SSH_KEY_REMOVE_ENDPOINT=0 keeps every endpoint. Never throws; returns { removed, kept, reason }.
+ */
+async function removeSshPublication(req, resourceId) {
+  if (String(process.env.SSH_KEY_REMOVE_ENDPOINT ?? '1').trim() === '0') return {};
+  try {
+    if (await sshKeyService.countResourceKeys(resourceId)) return {};
+    const rows = (await all("SELECT * FROM resource_publications WHERE resource_id = ? AND protocol = 'tcp' AND target_port = 22", [resourceId]));
+    if (!rows.length) return {};
+    const automatic = rows.filter((row) => (sshEndpointOf([mapPublicationRow(row)])?.host || '').startsWith('ssh-'));
+    if (!automatic.length) return { kept: true };
+    const resource = await getOwnedResourceWithoutIpRequirement(req.user.id, resourceId);
+    for (const row of automatic) {
+      // eslint-disable-next-line no-await-in-loop
+      await deleteResourcePublication(req, resource, row);
+    }
+    return { removed: true, kept: automatic.length < rows.length };
+  } catch (err) {
+    return { reason: err.message || 'The SSH endpoint could not be removed' };
+  }
+}
+
 router.get('/resources/:id/ssh-keys', async (req, res, next) => {
   try {
     await getAccessibleResource(req.user.id, req.params.id);
@@ -4057,7 +4083,8 @@ router.post('/resources/:id/ssh-keys/:keyId', async (req, res, next) => {
     try { await logAudit(req, action === 'add' ? 'resource.ssh_key.add' : 'resource.ssh_key.remove', `resource:${req.params.id}`, `key:${req.params.keyId} user:${result.loginUser} via ${result.method}`); } catch (_) { /* best effort */ }
     // 1.4.172: a key on the machine = SSH from outside, so the TCP endpoint to port 22 comes with it
     const ssh = action === 'add' && !result.noSshServer ? await ensureSshPublication(req, Number(req.params.id)) : {};
-    res.json({ ...result, sshEndpoint: ssh.endpoint || null, sshEndpointCreated: !!ssh.created, sshEndpointReason: ssh.reason || '' });
+    const cleanup = action === 'remove' ? await removeSshPublication(req, Number(req.params.id)) : {};
+    res.json({ ...result, sshEndpoint: ssh.endpoint || null, sshEndpointCreated: !!ssh.created, sshEndpointReason: ssh.reason || cleanup.reason || '', sshEndpointRemoved: !!cleanup.removed, sshEndpointKept: !!cleanup.kept });
   } catch (err) { next(keyError(err)); }
 });
 

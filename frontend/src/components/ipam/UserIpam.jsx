@@ -28,7 +28,10 @@ function sortIp(a, b) {
 export default function UserIpam({ resources = [], language = 'en' }) {
   const de = language === 'de';
   const L = (deText, enText) => (de ? deText : enText);
-  const [entries, setEntries] = useState([]);
+  const [allEntries, setEntries] = useState([]);
+  // 1.5.124: only entries with an IP are listed; for machines without a detected IP the user adds it with "Add IP"
+  const entries = useMemo(() => allEntries.filter((entry) => entry.ip), [allEntries]);
+  const withoutIp = useMemo(() => allEntries.filter((entry) => !entry.ip && entry.link?.state === 'ready' && entry.link.resourceId), [allEntries]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -55,10 +58,10 @@ export default function UserIpam({ resources = [], language = 'en' }) {
   useEffect(() => { load(); }, [load]);
   // pending machines get their IP while they are created
   useEffect(() => {
-    if (!entries.some((entry) => entry.link?.state === 'pending')) return undefined;
+    if (!allEntries.some((entry) => entry.link?.state === 'pending')) return undefined;
     const timer = window.setInterval(load, 10000);
     return () => window.clearInterval(timer);
-  }, [entries, load]);
+  }, [allEntries, load]);
 
   const counts = useMemo(() => ({
     all: entries.length,
@@ -80,7 +83,15 @@ export default function UserIpam({ resources = [], language = 'en' }) {
   const freeHint = looksLikeIp && !entries.some((entry) => String(entry.ip || '').split('/')[0] === query.trim().toLowerCase());
 
   const linkedIds = new Set(entries.map((entry) => String(entry.link?.resourceId || '')).filter(Boolean));
-  const machines = resources.filter((item) => !linkedIds.has(String(item.id)) || String(item.id) === String(form?.resourceId || ''));
+  const missingIds = new Set(withoutIp.map((entry) => String(entry.link.resourceId)));
+  // machines without a detected IP first; hidden entries stay selectable even when the server list is older
+  const machines = [
+    ...withoutIp.map((entry) => ({ id: entry.link.resourceId, name: entry.link.name, ip: '' })),
+    ...resources.filter((item) => !linkedIds.has(String(item.id)) && !missingIds.has(String(item.id))).map((item) => ({ id: item.id, name: item.name, ip: item.primaryIp || '' }))
+  ];
+  const formMachine = form?.resourceId ? machines.find((item) => String(item.id) === String(form.resourceId)) : null;
+  // the IP must be typed unless the machine reports one
+  const ipRequired = !!form && (form.id ? !form.linkIp : !formMachine?.ip);
 
   const openNew = (ip = '') => { setFormError(''); setForm({ ...emptyForm, ip }); };
   const openEdit = (entry) => {
@@ -141,10 +152,15 @@ export default function UserIpam({ resources = [], language = 'en' }) {
 
       <SectionCard
         // 1.5.122: no card title: it repeated the page title above
-        subtitle={L('Belegte IP-Adressen suchen und eintragen. Deine Server im Cluster kommen automatisch dazu, auch gefundene. Entfernst du einen, bleibt er draußen.', 'Search and note used IP addresses. Your servers in the cluster are added automatically, found ones too. If you remove one, it stays out.')}
+        subtitle={L('Belegte IP-Adressen suchen und eintragen. Deine Server im Cluster kommen automatisch dazu, sobald ihre IP bekannt ist. Entfernst du einen, bleibt er draußen.', 'Search and note used IP addresses. Your servers in the cluster are added automatically once their IP is known. If you remove one, it stays out.')}
         className="admin-services-list-card"
         action={<button type="button" className="btn-primary" onClick={() => openNew()}>{L('IP eintragen', 'Add IP')}</button>}
       >
+        {!loading && withoutIp.length ? (
+          <p className="hint-text ipam-missing-hint">{withoutIp.length === 1
+            ? L(`Die IP von ${withoutIp[0].link.name} konnte nicht ermittelt werden. Trage sie über „IP eintragen“ ein.`, `The IP of ${withoutIp[0].link.name} could not be detected. Enter it with "Add IP".`)
+            : L(`Bei ${withoutIp.length} Servern konnte die IP nicht ermittelt werden. Trage sie über „IP eintragen“ ein.`, `The IP of ${withoutIp.length} servers could not be detected. Enter them with "Add IP".`)}</p>
+        ) : null}
         <div className="app-store-toolbar app-store-admin-toolbar">
           <label className="app-store-search">
             <SearchIcon size={16} />
@@ -179,9 +195,9 @@ export default function UserIpam({ resources = [], language = 'en' }) {
           <div className="ipam-list" role="list">
             {visible.map((entry) => (
               <article key={entry.id} className="ipam-row" role="listitem">
-                <button type="button" className="ipam-ip" onClick={() => entry.ip && copy(entry.ip)} title={L('Kopieren', 'Copy')} disabled={!entry.ip}>
-                  <span>{entry.ip || L('IP folgt', 'IP pending')}</span>
-                  {entry.ip ? (copied === entry.ip ? <CheckIcon size={14} /> : <CopyIcon size={14} />) : null}
+                <button type="button" className="ipam-ip" onClick={() => copy(entry.ip)} title={L('Kopieren', 'Copy')}>
+                  <span>{entry.ip}</span>
+                  {copied === entry.ip ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
                 </button>
                 <div className="ipam-main">
                   <strong>{entry.label || entry.link?.name || '—'}</strong>
@@ -218,12 +234,12 @@ export default function UserIpam({ resources = [], language = 'en' }) {
                 <label className="span-full"><span>{L('Maschine (optional)', 'Machine (optional)')}</span>
                   <PortalSelect value={form.resourceId} onChange={(event) => setField('resourceId', event.target.value)}>
                     <option value="">{L('Keine, nur IP eintragen', 'None, only note the IP')}</option>
-                    {machines.map((item) => <option key={item.id} value={item.id}>{[item.name, item.primaryIp].filter(Boolean).join(' · ')}</option>)}
+                    {machines.map((item) => <option key={item.id} value={item.id}>{`${item.name} · ${item.ip || L('IP nicht ermittelt', 'IP not detected')}`}</option>)}
                   </PortalSelect>
                 </label>
               ) : null}
               <label><span>{L('IP-Adresse', 'IP address')}</span>
-                <input value={form.ip} onChange={(event) => setField('ip', event.target.value)} placeholder={form.linkIp || (form.resourceId ? L('Von der Maschine', 'From the machine') : '192.168.1.20')} autoFocus={!form.resourceId} />
+                <input value={form.ip} onChange={(event) => setField('ip', event.target.value)} placeholder={form.linkIp || formMachine?.ip || '192.168.1.20'} autoFocus={!form.resourceId} />
               </label>
               <label><span>{L('Name', 'Name')}</span>
                 <input value={form.label} onChange={(event) => setField('label', event.target.value)} maxLength={80} placeholder={form.resourceId ? L('Name der Maschine', 'Name of the machine') : L('z. B. Drucker', 'e.g. Printer')} />
@@ -241,7 +257,7 @@ export default function UserIpam({ resources = [], language = 'en' }) {
             {form.linked ? <p className="hint-text">{L('Verknüpfte Einträge nehmen die IP der Maschine. Eine IP hier gilt nur, solange die Maschine keine eigene hat.', 'Linked entries use the IP of the machine. An IP here is only used while the machine has none.')}</p> : null}
             <div className="svc-panel-actions">
               <button type="button" className="btn-secondary" onClick={() => setForm(null)}>{L('Abbrechen', 'Cancel')}</button>
-              <button type="submit" className="btn-primary" disabled={saving || (!form.id && !form.ip.trim() && !form.resourceId)}>{saving ? L('Speichern…', 'Saving…') : L('Speichern', 'Save')}</button>
+              <button type="submit" className="btn-primary" disabled={saving || (ipRequired && !form.ip.trim())}>{saving ? L('Speichern…', 'Saving…') : L('Speichern', 'Save')}</button>
             </div>
           </form>
         </Modal>

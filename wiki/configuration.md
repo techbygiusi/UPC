@@ -40,6 +40,7 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `UPC_UPDATE_KEEP` | `5` | How many earlier versions the updater keeps for a rollback. |
 | `PERSONAL_FIREWALL` | `0` | `1` keeps creating firewall rules in "Only for me", see [Firewall and usage modes](firewall.md). |
 | `LXC_PATCH` | `1` | `0` hides containers (LXC) on the Updates page. |
+| `PATCH_TIK_RECHECK` | `1` | `0`: containers whose Tik was offline during the update check are not checked again until the next daily check. |
 | `PBS_UPDATES` | `1` | `0` hides the section *Backup Servers* on the Updates page. |
 | `TIKS_IP_FALLBACK` | `1` | `0`: Tiks get no fallback address and forget a stored one, see [Tiks](tiks.md). |
 | `TIKS_URL_UPDATE` | `1` | `0`: Tiks get no new portal address after a change of the domain, see [Tiks](tiks.md). |
@@ -56,6 +57,7 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `CLUSTER_HEALTH` | `1` | `0` hides the cluster health on the overview of "Only for me". |
 | `IPAM` | `1` | `0` removes the IP addresses page. |
 | `IPAM_AUTO_ADD` | `1` | `0`: opening *IP addresses* no longer adds the servers of the cluster automatically. Removed entries are never added again. |
+| `VM_GUEST_IPS` | `1` | `0`: UPC does not ask the QEMU guest agent for the IP addresses of VMs. Cloud-init and the entry under *IP addresses* still count. |
 | `RACKS` | `1` | `0` removes the Racks page. |
 | `BACKUP_CENTER` | `1` | `0` brings back the simple backups page (no Proxmox Backup Server, no backup jobs, no restore from the portal) and hides the Snapshots section in the details. |
 | `PBS_TLS_VERIFY` | `0` | `1`: the Proxmox Backup Server needs a trusted certificate. Otherwise the pinned fingerprint is checked. |
@@ -83,6 +85,7 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 
 | Variable | Default | Meaning |
 |---|---|---|
+| `SSH_KEY_REMOVE_ENDPOINT` | `1` | `0`: the SSH endpoint in Public Access stays when the last SSH key is removed from a server. |
 | `SELF_SERVICE_DNS_SERVERS` | `1.1.1.1 1.0.0.1` | DNS servers for self-service containers. |
 | `SELF_SERVICE_BLOCKED_NETWORKS` | empty | Networks self-service containers must not use (CIDR, space separated). |
 | `RAW_PORT_POOL` | `1-65535` | Public TCP/UDP ports a cluster policy may allow. |

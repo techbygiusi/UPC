@@ -219,8 +219,10 @@ async function applyKey(runScriptNow, userId, resourceId, keyId, { action = 'add
   await ensureSchema();
   const row = await get('SELECT * FROM user_ssh_keys WHERE id = ? AND user_id = ?', [keyId, userId]);
   if (!row) throw httpError('Key not found.', 404);
-  const user = normalizeLoginUser(loginUser);
+  const storedUser = normalizeLoginUser(loginUser);
   const verb = action === 'remove' ? 'remove' : 'add';
+  // 1.5.124: "Administrators" is the shared Windows key file, not an account; as an account name the key was not found
+  const user = verb === 'remove' && storedUser === 'Administrators' ? '' : storedUser;
   const result = await runScriptNow(userId, resourceId, {
     linux: linuxScript(verb, row.public_key, user),
     windows: windowsScript(verb, row.public_key, user)
@@ -232,7 +234,7 @@ async function applyKey(runScriptNow, userId, resourceId, keyId, { action = 'add
     const detail = output.replace(/\s+/g, ' ').trim().slice(0, 300);
     throw httpError(`The key could not be ${verb === 'add' ? 'added' : 'removed'}${detail ? `: ${detail}` : '.'}`, 502);
   }
-  const effectiveUser = user || result.loginUser || (result.windows ? 'Administrators' : 'root');
+  const effectiveUser = storedUser || result.loginUser || (result.windows ? 'Administrators' : 'root');
   if (verb === 'add') {
     await run('INSERT OR IGNORE INTO resource_ssh_keys (resource_id, key_id, user_id, login_user, deployed_at) VALUES (?, ?, ?, ?, ?)', [resourceId, row.id, userId, effectiveUser, new Date().toISOString()]);
   } else {
@@ -245,6 +247,12 @@ async function applyKey(runScriptNow, userId, resourceId, keyId, { action = 'add
     windows: result.windows,
     noSshServer: /NO_SSHD/.test(output)
   };
+}
+
+/** 1.5.124: keys of all users that UPC put on this machine and that are still there. */
+async function countResourceKeys(resourceId) {
+  await ensureSchema();
+  return Number((await get('SELECT COUNT(*) AS count FROM resource_ssh_keys WHERE resource_id = ?', [resourceId]))?.count || 0);
 }
 
 /** The user's keys with the logins each one was added to on this machine. */
@@ -260,5 +268,5 @@ async function keysForResource(userId, resourceId) {
 
 module.exports = {
   ensureSchema, parsePublicKey, listKeys, addKey, updateKey, deleteKey,
-  autoKeysFor, rememberAutoKeys, copyResourceKeys, applyKey, keysForResource, linuxScript, windowsScript
+  autoKeysFor, rememberAutoKeys, copyResourceKeys, applyKey, countResourceKeys, keysForResource, linuxScript, windowsScript
 };

@@ -12,5 +12,7 @@ _Terminal, graphical console, Remote Desktop and file manager._
 
 "Files" on the detail page opens the file manager. Containers go through the Tiks, VMs through the QEMU Guest Agent or, without an agent, via SFTP with the stored SSH login.
 
+Select several entries with the boxes; "Select all" is in the head of the list. On a computer, Ctrl click, Shift click, Shift with the arrow keys, Space and Ctrl A work too, and Esc clears the selection.
+
 > [!TIP]
 > Every console session is logged and shows up under Logs in "Console sessions".

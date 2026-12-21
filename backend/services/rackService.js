@@ -16,16 +16,20 @@ const COMPONENTS = [
   ['ups-1u', 'power', 1, 1], ['ups-2u', 'power', 2, 1], ['ups-3u', 'power', 3, 1], ['ups-4u', 'power', 4, 1],
   ['pdu-1u', 'power', 1, 1], ['pdu-2u', 'power', 2, 1], ['pdu-3u', 'power', 3, 1],
   ['kvm-1u', 'management', 1, 1], ['kvm-2u', 'management', 2, 1],
-  // 1.5.78: shelves hold devices that are not rack mounted
+  // 1.5.78: shelves hold devices that are not rack mounted; full depth is a switch like on a server
   ['shelf-1u', 'shelf', 1, 2], ['shelf-2u', 'shelf', 2, 2],
-  // 1.5.122: 1U shelves in two types: half (front or rear only) and full (always the full depth)
-  ['shelfh-1u', 'shelf', 1, 2], ['shelff-1u', 'shelf', 1, 2],
   ['blank-1u', 'filler', 1, 0], ['blank-2u', 'filler', 2, 0], ['blank-3u', 'filler', 3, 0], ['blank-4u', 'filler', 4, 0]
 ].map(([kind, category, size, slots]) => ({ kind, category, size, slots }));
 const BY_KIND = new Map(COMPONENTS.map((item) => [item.kind, item]));
 // 1.5.78: these components may take the full depth; then the same units on the other side are blocked
 const FULL_DEPTH = /^(server|shelf|pc2|pc3|router|ups|kvm)-/;
-const ALWAYS_FULL_DEPTH = /^shelff-/; // 1.5.122: full shelf
+// 1.5.124: the half and full 1U shelves of 1.5.122 are one shelf with the full depth switch.
+// Saved racks (and pages still open during the update) may contain the old kinds.
+const OLD_SHELVES = { 'shelfh-1u': false, 'shelff-1u': true };
+function upgradeItem(item) {
+  if (!item || !Object.hasOwn(OLD_SHELVES, item.kind)) return item;
+  return { ...item, kind: 'shelf-1u', fullDepth: OLD_SHELVES[item.kind] };
+}
 const DEVICE_TYPES = new Set(['cluster', 'node', 'resource', 'custom']);
 // 1.5.74: switches, patch panels (1.5.75), PDUs and UPS can have several connected devices (other components of the rack too)
 const LINK_TYPES = new Set(['item', 'cluster', 'node', 'resource', 'custom']);
@@ -75,13 +79,13 @@ function cleanLayout(items, heightU) {
   if (!Array.isArray(items)) throw bad('Invalid rack layout');
   if (items.length > 400) throw bad('Too many components');
   const used = { front: new Map(), rear: new Map() };
-  return items.map((raw, index) => {
+  return items.map(upgradeItem).map((raw, index) => {
     const component = BY_KIND.get(String(raw?.kind || ''));
     if (!component) throw bad('Unknown component');
     const side = raw.side === 'rear' ? 'rear' : 'front';
     const position = Number(raw.position);
     if (!Number.isInteger(position) || position < 1 || position + component.size - 1 > heightU) throw bad('A component does not fit into the rack');
-    const fullDepth = ALWAYS_FULL_DEPTH.test(component.kind) || (FULL_DEPTH.test(component.kind) && raw.fullDepth === true);
+    const fullDepth = FULL_DEPTH.test(component.kind) && raw.fullDepth === true;
     const sides = fullDepth ? ['front', 'rear'] : [side];
     for (let u = position; u < position + component.size; u += 1) {
       sides.forEach((taken) => {
@@ -110,6 +114,7 @@ function cleanLayout(items, heightU) {
 function present(row) {
   let layout = [];
   try { layout = JSON.parse(row.layout_json || '[]'); } catch (_) { layout = []; }
+  if (Array.isArray(layout)) layout = layout.map(upgradeItem);
   return { id: row.id, name: row.name, heightU: row.height_u, location: row.location || '', items: layout, updatedAt: row.updated_at };
 }
 

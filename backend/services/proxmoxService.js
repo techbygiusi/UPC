@@ -510,11 +510,61 @@ async function getLxcLiveIps(client, node, vmid) {
     .filter(Boolean);
 }
 
-async function getContainerIps(clusterUrl, apiToken, node, type, vmid) {
+// 1.5.124: IPs of a VM. The guest agent reports every interface (Docker bridges, VPNs, ...); only the ones
+// whose MAC belongs to a network card of the VM count, in the order net0, net1, ... Without an answer the
+// cloud-init address of the VM config is used. VM_GUEST_IPS=0 switches the guest agent query off.
+const VIRTUAL_GUEST_INTERFACE = /^(lo|docker|br-|veth|virbr|cni|flannel|cali|tun|tap|wg|tailscale|zt|podman|lxc|lxd|loopback|vethernet)/i;
+
+function qemuNetworkCards(config) {
+  return Object.entries(config || {})
+    .filter(([key]) => /^net\d+$/.test(key))
+    .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+    .map(([, value]) => (String(value).match(/([0-9a-f]{2}(?::[0-9a-f]{2}){5})/i) || [])[1])
+    .filter(Boolean)
+    .map((mac) => mac.toLowerCase());
+}
+
+function qemuAgentIps(interfaces, macs) {
+  const list = (Array.isArray(interfaces) ? interfaces : []).map((iface) => ({
+    name: String(iface?.name || ''),
+    card: macs.indexOf(String(iface?.['hardware-address'] || '').toLowerCase()),
+    addresses: Array.isArray(iface?.['ip-addresses']) ? iface['ip-addresses'] : []
+  }));
+  const known = list.filter((iface) => iface.card >= 0);
+  const usable = known.length ? known : list.filter((iface) => !VIRTUAL_GUEST_INTERFACE.test(iface.name));
+  return usable.flatMap((iface) => iface.addresses.map((item) => {
+    const address = item?.['ip-address'];
+    const ipv4 = isUsableIpv4(address) ? stripCidrAddress(address) : '';
+    const ipv6 = !ipv4 && isUsableIpv6(address) ? stripCidrAddress(address) : '';
+    return ipv4 || ipv6 ? { interface: iface.name, ipv4, ipv6, source: 'agent', order: Math.max(iface.card, 0) } : null;
+  })).filter(Boolean).sort((a, b) => a.order - b.order);
+}
+
+async function getQemuIps(client, node, vmid, status) {
+  const config = await getVmConfig(client, node, 'qemu', vmid);
+  const agentEnabled = /^(1|enabled=1)(,|$)|,enabled=1(,|$)/.test(String(config.agent ?? ''));
+  if (agentEnabled && status === 'running' && String(process.env.VM_GUEST_IPS ?? '1').trim() !== '0') {
+    const response = await client.get(`/api2/json/nodes/${node}/qemu/${vmid}/agent/network-get-interfaces`).catch(() => null);
+    const live = response && response.status >= 200 && response.status < 300
+      ? qemuAgentIps(response.data?.data?.result, qemuNetworkCards(config))
+      : [];
+    if (live.some((entry) => entry.ipv4)) return live;
+  }
+  return Object.entries(config)
+    .filter(([key]) => /^ipconfig\d+$/.test(key))
+    .map(([key, value]) => {
+      const entry = parseLxcNetworkConfig(key.replace('ipconfig', 'net'), value);
+      return entry ? { ...entry, order: Number(key.slice(8)) } : null;
+    })
+    .filter(Boolean);
+}
+
+async function getContainerIps(clusterUrl, apiToken, node, type, vmid, status = '') {
   try {
+    const client = createProxmoxClient(clusterUrl, apiToken);
+    if (type === 'qemu') return await getQemuIps(client, node, vmid, status);
     if (type !== 'lxc') return [];
 
-    const client = createProxmoxClient(clusterUrl, apiToken);
     const [configIps, liveIps] = await Promise.all([
       getLxcConfigIps(client, node, vmid).catch(() => []),
       getLxcLiveIps(client, node, vmid).catch(() => [])

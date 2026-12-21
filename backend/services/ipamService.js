@@ -33,6 +33,8 @@ function ensureTable() {
       // 1.5.68: optional subnet mask and gateway
       await run('ALTER TABLE ipam_entries ADD COLUMN subnet_mask TEXT').catch(() => {});
       await run('ALTER TABLE ipam_entries ADD COLUMN gateway TEXT').catch(() => {});
+      // 1.5.124: last IP Proxmox reported, so a stopped machine keeps its IP in the list
+      await run('ALTER TABLE ipam_entries ADD COLUMN last_ip TEXT').catch(() => {});
       // 1.5.122: machines the user removed from the list are not added automatically again
       await run(`CREATE TABLE IF NOT EXISTS ipam_dismissed (
         user_id INTEGER NOT NULL,
@@ -151,9 +153,13 @@ async function resolveLink(entry, live = new Map()) {
 
 async function present(entry, live) {
   const link = await resolveLink(entry, live);
+  // 1.5.124: the last known IP only counts while the machine exists
+  const known = (link && link.ip) || entry.ip || '';
+  const lastIp = !known && link && link.state === 'ready' ? (entry.last_ip || '') : '';
   return {
     id: entry.id,
-    ip: (link && link.ip) || entry.ip || '',
+    ip: known || lastIp,
+    remembered: !!lastIp,
     label: entry.label || (link && link.name) || '',
     note: entry.note || '',
     subnetMask: entry.subnet_mask || '',
@@ -169,7 +175,17 @@ async function present(entry, live) {
 async function list(userId, { live } = {}) {
   await ensureTable();
   const rows = await all('SELECT * FROM ipam_entries WHERE user_id = ? ORDER BY created_at DESC, id DESC', [userId]);
-  return Promise.all(rows.map((row) => present(row, live)));
+  const entries = await Promise.all(rows.map((row) => present(row, live)));
+  for (let i = 0; i < rows.length; i += 1) {
+    const current = entries[i].link?.ip;
+    if (current && current !== rows[i].last_ip) {
+      // eslint-disable-next-line no-await-in-loop
+      await run('UPDATE ipam_entries SET last_ip = ? WHERE id = ?', [current, rows[i].id]).catch(() => {});
+    }
+  }
+  // a remembered IP that another entry uses by now is out of date
+  const used = new Set(entries.filter((item) => item.ip && !item.remembered).map((item) => bare(item.ip)));
+  return entries.map((item) => (item.remembered && used.has(bare(item.ip)) ? { ...item, ip: '', remembered: false } : item));
 }
 
 async function conflict(userId, ip, exceptId = null, live) {
@@ -205,13 +221,18 @@ async function create(userId, body = {}, { canUseResource, live } = {}) {
   const resourceId = Number(body.resourceId) || null;
   if (resourceId && !(canUseResource && await canUseResource(resourceId))) throw httpError('Server not found', 404);
   if (!ip && !resourceId) throw httpError('Please enter an IP address or choose a machine.');
-  if (resourceId) {
-    const linked = await get('SELECT id FROM ipam_entries WHERE user_id = ? AND resource_id = ?', [userId, resourceId]);
-    if (linked) throw httpError('This machine is already in the list.', 409);
-  }
+  // 1.5.124: a machine whose IP could not be detected has a hidden entry; the IP the user enters goes there
+  const linked = resourceId ? (await list(userId, { live })).find((item) => item.link?.resourceId === resourceId) : null;
+  if (linked && linked.ip) throw httpError('This machine is already in the list.', 409);
   const effective = ip || (await resourceInfo(resourceId, live))?.ip || '';
+  if (!effective) throw httpError('The IP of this machine could not be detected. Please enter it.');
   const taken = await conflict(userId, effective, null, live);
   if (taken) throw httpError(`${bare(effective)} is already used by ${taken.label || 'another entry'}.`, 409);
+  if (linked) {
+    await run('UPDATE ipam_entries SET ip = ?, label = ?, note = ?, subnet_mask = ?, gateway = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?',
+      [ip, text(body.label, 80) || (linked.label === linked.link.name ? '' : linked.label), text(body.note, 500) || linked.note, network.mask || linked.subnetMask, network.gateway || linked.gateway, linked.id, userId]);
+    return present(await get('SELECT * FROM ipam_entries WHERE id = ?', [linked.id]), live);
+  }
   const result = await run('INSERT INTO ipam_entries (user_id, ip, label, note, subnet_mask, gateway, resource_id, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [userId, ip, text(body.label, 80), text(body.note, 500), network.mask, network.gateway, resourceId, 'manual']);
   return present(await get('SELECT * FROM ipam_entries WHERE id = ?', [result.lastID]), live);
