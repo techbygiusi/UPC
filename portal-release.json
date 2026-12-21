@@ -1,4 +1,4 @@
 {
-  "version": "1.0.12",
-  "description": "Maintenance release, the portal is unchanged"
+  "version": "1.0.13",
+  "description": "IP addresses of VMs, live Tik state, correct updates for VMs in other languages, selecting several files, one shelf with a depth switch, only two background colours"
 }

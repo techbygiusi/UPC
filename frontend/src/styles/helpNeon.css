@@ -67,7 +67,7 @@ html body .upc-help-search input {
   cursor: pointer;
   transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast);
 }
-.upc-help-item:hover { color: var(--heading); background: var(--surface-raised); }
+.upc-help-item:hover { color: var(--heading); border-color: var(--line-strong); }
 .upc-help-item.active {
   color: var(--neon);
   background: var(--neon-soft);

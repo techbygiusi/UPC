@@ -24,6 +24,8 @@ const TEXT = {
     outside: 'SSH from outside', command: 'Command', config: 'Without port',
     configHint: 'Many servers share one public address, so each gets its own port. Put these lines into ~/.ssh/config on your computer, then {cmd} is enough.',
     created: 'SSH endpoint created in Public Access (port {port}).', noEndpoint: 'No SSH endpoint was created: {reason}',
+    endpointRemoved: 'The SSH endpoint in Public Access was removed too.', endpointNotRemoved: 'The SSH endpoint in Public Access could not be removed: {reason}',
+    endpointKept: 'An SSH endpoint you created yourself stays in Public Access. Delete it there if you no longer need it.',
     copy: 'Copy', copied: 'Copied',
     failed: 'The key could not be changed.', loadFailed: 'The keys could not be loaded.'
   },
@@ -42,6 +44,8 @@ const TEXT = {
     outside: 'SSH von außen', command: 'Befehl', config: 'Ohne Port',
     configHint: 'Viele Server teilen sich eine öffentliche Adresse, deshalb bekommt jeder einen eigenen Port. Trag diese Zeilen auf deinem Rechner in ~/.ssh/config ein, dann reicht {cmd}.',
     created: 'SSH-Zugang in Public Access angelegt (Port {port}).', noEndpoint: 'Es wurde kein SSH-Zugang angelegt: {reason}',
+    endpointRemoved: 'Der SSH-Zugang in Public Access wurde mit entfernt.', endpointNotRemoved: 'Der SSH-Zugang in Public Access konnte nicht entfernt werden: {reason}',
+    endpointKept: 'Ein selbst angelegter SSH-Zugang bleibt in Public Access bestehen. Lösche ihn dort, wenn du ihn nicht mehr brauchst.',
     copy: 'Kopieren', copied: 'Kopiert',
     failed: 'Der Key konnte nicht geändert werden.', loadFailed: 'Die Keys konnten nicht geladen werden.'
   }
@@ -86,6 +90,11 @@ export default function ResourceSshKeys({ resource, language = 'en', mac = false
       setNotice(message.replace('{user}', data.loginUser || 'root'));
       if (data.noSshServer) setWarning(text.noSshd);
       else if (action === 'add' && data.sshEndpointReason) setWarning(text.noEndpoint.replace('{reason}', data.sshEndpointReason));
+      if (action === 'remove') {
+        if (data.sshEndpointReason) setWarning(text.endpointNotRemoved.replace('{reason}', data.sshEndpointReason));
+        else if (data.sshEndpointKept) setWarning(text.endpointKept);
+        if (data.sshEndpointRemoved) setNotice(`${message.replace('{user}', data.loginUser || 'root')} ${text.endpointRemoved}`);
+      }
       if (data.sshEndpointCreated && data.sshEndpoint) setNotice(`${message.replace('{user}', data.loginUser || 'root')} ${text.created.replace('{port}', data.sshEndpoint.port)}`);
       await load();
     } catch (err) {

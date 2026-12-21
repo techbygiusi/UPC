@@ -17,7 +17,7 @@ Under "Updates" you see which packages on your Proxmox nodes and Linux VMs are o
 3. While it runs the row shows "Installing". Afterwards "Log of the last installation" shows the output.
 
 - Nodes: updates are installed through the Tik on the node (version 1.5.0 or later). If it is missing or older, the row says so.
-- Linux VMs: checked and installed through the QEMU guest agent with apt or dnf. Windows VMs: through the guest agent with Windows Update (software updates only, no drivers); Windows never restarts automatically, there is a warning and a mail instead. In "Share with friends" the VMs belong to the users: there the administrator patches only the nodes.
+- Linux VMs: checked and installed through the QEMU guest agent with apt or dnf. Windows VMs: through the guest agent with Windows Update (software updates only, no drivers); Windows never restarts automatically, there is a warning and a mail instead. In "Share with friends" the VMs belong to the users: there the page in the admin area is called "Node updates" and the administrator patches only the nodes.
 
 ## Restart
 

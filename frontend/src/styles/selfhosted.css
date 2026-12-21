@@ -26,8 +26,11 @@ html body.theme-light {
   --bg: #070909;
   --grid-line: rgba(197, 255, 58, 0.045);
   --surface: #0d1011;
-  --surface-raised: #141819;
-  --field: #090c0d;
+  /* 1.5.124: only two backgrounds, page (--bg) and card (--surface). The old third one stays as a name,
+     so older rules keep working, but it paints the card background. Input fields use the page background. */
+  --surface-raised: var(--surface);
+  --field: var(--bg);
+  --track: var(--line);
   --line: #222a2c;
   --line-strong: #56676a;
   --heading: #f0f5ee;
@@ -433,7 +436,7 @@ html body .portal-nav-item {
   background: transparent;
   box-shadow: none !important;
 }
-html body .portal-nav-item:hover:not(.active) { color: var(--heading); background: var(--surface-raised); }
+html body .portal-nav-item:hover:not(.active) { color: var(--heading); border-color: var(--line-strong); background: transparent; }
 html body .portal-nav-item.active,
 html body .portal-nav-item[aria-current="page"] {
   color: var(--neon) !important;
@@ -593,7 +596,7 @@ html body .status-badge.pending { color: var(--warn) !important; border-color: r
 /* Progress and usage bars: segmented feel, neon fill */
 html body .progress-bar,
 html body .usage-bar,
-html body .resource-meter-track { background: var(--surface-raised) !important; }
+html body .resource-meter-track { background: var(--track) !important; }
 html body .progress-bar > span,
 html body .usage-bar > span,
 html body .resource-meter-fill { background: var(--neon) !important; box-shadow: 0 0 10px rgba(197, 255, 58, .35); }
@@ -790,7 +793,7 @@ html body .nx-steps button {
   background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: none;
 }
 html body .nx-steps button:disabled { cursor: default; opacity: 1; }
-html body .nx-steps button::before { content: ""; align-self: stretch; height: 4px; background: var(--surface-raised); }
+html body .nx-steps button::before { content: ""; align-self: stretch; height: 4px; background: var(--track); }
 html body .nx-steps li[data-state="done"] button::before { background: var(--neon); opacity: .55; }
 html body .nx-steps li[data-state="current"] button::before { background: var(--neon); box-shadow: 0 0 12px var(--neon); }
 html body .nx-steps .k { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; color: var(--text-soft); }
@@ -1002,6 +1005,53 @@ html body :is(.app-store-search, .fm-search, .mac-search, .global-search-input-r
   outline: none;
 }
 
+/* 1.5.124: fields with a fixed ending (hostname + domain, retention + days) are one field: the wrapper carries
+   the only frame, the input inside stays flat. The field rule above gave the input a second frame, which showed
+   up as a line in front of the ending. 46px like the dropdowns and fields next to it. */
+html body :is(.public-access-domain-input, .backup-number-suffix):not(#nx-none) {
+  box-sizing: border-box;
+  display: flex !important;
+  flex-wrap: nowrap;
+  align-items: center;
+  height: 46px !important;
+  min-height: 46px;
+  background: var(--field) !important;
+  border: 1px solid var(--line-strong) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+html body :is(.public-access-domain-input, .backup-number-suffix):not(#nx-none):hover { border-color: var(--text-soft) !important; }
+html body :is(.public-access-domain-input, .backup-number-suffix):not(#nx-none):focus-within {
+  border-color: var(--neon) !important;
+  box-shadow: 0 0 0 1px var(--neon), 0 0 14px rgba(197, 255, 58, .14) !important;
+}
+html body :is(.public-access-domain-input, .backup-number-suffix) > input:not(#nx-none),
+html body :is(.public-access-domain-input, .backup-number-suffix) > input:not(#nx-none):hover,
+html body :is(.public-access-domain-input, .backup-number-suffix) > input:not(#nx-none):focus {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 8px 0 14px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none;
+}
+html body :is(.public-access-domain-input, .backup-number-suffix) > span:not(#nx-none) {
+  flex: 0 1 auto;
+  max-width: 60% !important;
+  padding: 0 14px 0 0 !important;
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: 15px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* 1.5.50: no box in a box. A section panel that only holds its own cards (cluster cards,
    operation cards, graphs, selectable tiles) drops its frame; the cards carry the look. */
 html body .section-card-content:not(#nx-none):has(> :is(.cluster-card-grid, .admin-cluster-grid-v9, .admin-operations-grid-v9, .admin-shortcut-grid-v9, .app-store-select-grid, .app-store-grid, .service-tile-grid, .service-card-grid)),
@@ -1165,7 +1215,7 @@ html body :is(div, form, header, section):has(> :is(form, div) > :is(.app-store-
 
 /* 1.5.62: list rows without the yellowish tint, no boxes inside the rows, VM/Windows icon in neon */
 html body :is(.admin-service-list-item, .system-update-history-row, .system-update-package-control) { background: var(--surface) !important; }
-html body .admin-service-list-item:hover { background: var(--surface-raised) !important; border-color: var(--line-strong) !important; }
+html body .admin-service-list-item:hover { background: var(--surface) !important; border-color: var(--line-strong) !important; }
 html body .admin-service-list-item :is(div, span):not(.service-tile-icon):not([class*="badge"]):not([class*="status"]):not([class*="pill"]):not([class*="chip"]):not(.admin-service-list-logo) { background-color: transparent; }
 html body .service-tile-icon.service-logo-windows { background: var(--neon-soft); color: var(--neon); border: 1px solid var(--neon-line); }
 /* the card header action next to a search toolbar (e.g. user server list: view toggle and Create container) */
@@ -1191,7 +1241,7 @@ html body :is(
 html body .svc-view-toggle { display: inline-flex; align-items: stretch; height: var(--search-row-h, 48px); padding: 0 !important; gap: 0; border: 1px solid var(--line-strong); border-radius: 0; background: transparent; box-sizing: border-box; }
 html body .svc-view-toggle button { width: 48px; height: auto !important; min-height: 0 !important; max-height: none !important; margin: 0; border: 0; border-radius: 0; background: transparent; color: var(--text-soft); }
 html body .svc-view-toggle button + button { border-left: 1px solid var(--line-strong); }
-html body .svc-view-toggle button:hover { color: var(--heading); background: var(--surface-raised); }
+html body .svc-view-toggle button:hover { color: var(--heading); background: transparent; }
 html body .svc-view-toggle button.active { color: var(--neon); background: var(--neon-soft); box-shadow: inset 0 -2px 0 var(--neon); }
 html body .services-section-actions { align-items: stretch; }
 
@@ -1225,6 +1275,7 @@ html body .ipam-ip:hover:not(:disabled) svg { opacity: 1; }
 html body .ipam-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 html body .ipam-main strong { color: var(--heading); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html body .ipam-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--text-soft); font-size: 13px; }
+html body .ipam-missing-hint { margin: 0 0 12px; }
 html body .ipam-free-hint { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; margin-bottom: 12px; border: 1px solid var(--neon-line, var(--neon)); background: var(--neon-soft); color: var(--text); }
 html body .ipam-free-hint span { display: inline-flex; align-items: center; gap: 8px; }
 html body .ipam-free-hint svg { color: var(--neon); }
@@ -1262,7 +1313,7 @@ html body .rack-meta { display: flex; flex-wrap: wrap; align-items: baseline; ga
 html body .rack-meta strong { font-family: var(--font-display); color: var(--heading); text-transform: uppercase; letter-spacing: .06em; }
 html body .rack-meta span { color: var(--text-soft); font-size: 13px; }
 html body .rack-meta .rack-saved { color: var(--neon); font-family: var(--font-mono); font-size: 12px; }
-html body .rack-frame { position: relative; width: 100%; max-width: 560px; padding: 10px 14px; border: 1px solid var(--line-strong); background: linear-gradient(90deg, var(--surface-raised) 0 14px, transparent 14px calc(100% - 14px), var(--surface-raised) calc(100% - 14px)); }
+html body .rack-frame { position: relative; width: 100%; max-width: 560px; padding: 10px 14px; border: 1px solid var(--line-strong); background: linear-gradient(90deg, #141819 0 14px, transparent 14px calc(100% - 14px), var(--surface-raised) calc(100% - 14px)); }
 html body .rack-rows { display: flex; flex-direction: column; }
 html body .rack-row { position: relative; height: var(--rack-row); margin: 0; padding: 0 0 0 34px; border: 0; border-bottom: 1px dashed var(--line); background: transparent; text-align: left; cursor: default; }
 html body .rack-row:first-child { border-top: 1px dashed var(--line); }
@@ -1463,7 +1514,7 @@ html body .rack-links { display: grid; gap: 10px; padding-top: 4px; }
 html body .rack-links-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--heading); }
 html body .rack-links-title em { font-style: normal; font-family: var(--font-mono); font-size: 11px; padding: 0 6px; border: 1px solid var(--line-strong); color: var(--text-soft); }
 html body .rack-links ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 220px; overflow-y: auto; }
-html body .rack-links li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 4px 0 10px; border-left: 2px solid var(--info); background: var(--surface-raised); font-size: 13px; }
+html body .rack-links li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 4px 0 10px; border-left: 2px solid var(--info); background: transparent; font-size: 13px; }
 html body .rack-links li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html body .rack-links li .icon-button { width: 30px; height: 30px; flex: none; }
 html body .rack-links small { color: var(--text-soft); }
@@ -1903,3 +1954,42 @@ html body .settings-v8 .session-row.is-current .session-row-text strong { color:
 @media (max-width: 1200px) {
   .patch-packages-head.is-windows, .patch-packages-row.is-windows { grid-template-columns: minmax(0, 1fr) auto; }
 }
+
+/* 1.5.124: no third background colour anywhere, only the page (--bg) and the card (--surface).
+   The one exception is the rack drawing (.rack-frame and everything in it). Areas inside a card are
+   separated by lines. Hover changes text and border, a selected entry stays neon. The tokens at the top
+   do most of the work; this block catches rules that still painted a fixed or mixed colour. */
+html body .mac-app,
+html body.theme-dark .mac-app {
+  --mac-bg: var(--surface);
+  --mac-side: var(--surface);
+  --mac-card: var(--surface);
+  --mac-line: var(--line);
+  --mac-text: var(--text);
+  --mac-soft: var(--text-soft);
+  --mac-hover: transparent;
+}
+html body :is(.mac-progress-bar, .mac-meter, .mac-node-meter b) { background: var(--track); }
+html body :is(.mac-item, .mac-tool, .mac-back, .mac-icon-btn, .mac-log-row, .mac-audit-row):hover:not(:disabled):not(.active) { color: var(--heading); border-color: var(--line-strong); }
+/* consoles, logs and code: page background like every other field */
+html body :is(.app-store-logs, .user-service-log-output, .console-v2-window, .markdown-code-block, .markdown-code-block > pre, .markdown-code-toolbar, .cam-code, .patch-log pre, .bc-log, .console-pop textarea, .console-pop-remote),
+html body :is(.terminal-wrapper, .terminal-container),
+html body .console-v2-window-body :is(.terminal-wrapper, .terminal-container),
+html body .ssh-endpoint :is(code, pre),
+html body .modal-card.custom-app-modal .cam-code,
+html body.theme-dark .mac-app textarea.mac-code { background: var(--bg) !important; }
+/* bars and rows that sat on a slightly lighter strip */
+html body .terminal-toolbar,
+html body .account-menu-item:not(:hover),
+html body .portal-content .section-card-content .pa-form-footer,
+html body .portal-content .section-card-content form.admin-editor-form > .form-actions,
+html body .app-store-deployment > .app-store-update-bar,
+html body .service-tile-icon.service-logo-debian,
+html body :is(.task-seg, .audit-log-v2-action, .console-v2-tab:not(.active), .skeleton-health-widget, .skeleton-document-block) { background: transparent !important; }
+html body :is(.cluster-health-layout-canvas, .cluster-health-layout-widget) { background: var(--surface); }
+/* menus: the entry under the pointer or keyboard is neon, not a lighter grey */
+html body :is(.action-menu-item, .portal-select-option):is(:hover, :focus-visible, .active, .selected):not(:disabled) { background: var(--neon-soft); }
+/* the transparency pattern behind pictures uses the two backgrounds */
+html body .fm-image { background: repeating-conic-gradient(var(--bg) 0 25%, var(--surface) 0 50%) 0 0 / 18px 18px; }
+html body :is(.fm-menu, .console-pop, .hermes-chat-panel, .hermes-chat-compose, .app-boot-mark) { background: var(--surface); }
+html body .hermes-permission-card :is(.hermes-permission-icon, .hermes-permission-icon *) { background-color: transparent; }

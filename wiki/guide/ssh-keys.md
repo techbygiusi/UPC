@@ -13,3 +13,4 @@ _Sign in to your servers via SSH without a password._
 
 - The switch "New servers" places the key on newly created servers automatically.
 - The bin removes a key from the portal.
+- In the server details under Access you add a key to a server or remove it. With the last key, the SSH endpoint created for it in Public Access goes too.

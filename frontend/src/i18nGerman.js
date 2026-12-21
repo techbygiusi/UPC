@@ -14,6 +14,10 @@
 // place of use: `de ? '…' : '…'`). German style: informal "du", no hyphen as a
 // separator, "Tiks".
 export const EN_DE_ADDED = {
+  // 1.5.124: IP addresses
+  "The IP of this machine could not be detected. Please enter it.": "Die IP dieser Maschine konnte nicht ermittelt werden. Bitte trage sie ein.",
+  "This machine is already in the list.": "Diese Maschine steht schon in der Liste.",
+  "Please enter a valid IPv4 or IPv6 address.": "Bitte gib eine gültige IPv4- oder IPv6-Adresse ein.",
   // 1.5.113: container updates, system update
   "The container is not running.": "Der Container läuft nicht.",
   "Container not found.": "Der Container wurde nicht gefunden.",
@@ -511,6 +515,7 @@ export const EN_DE_ADDED = {
   "Try a service, user, cluster or menu name.": "Versuche es mit einem Dienst, Benutzer, Cluster oder Menüpunkt.",
   "Try another search or filter.": "Versuche eine andere Suche oder einen anderen Filter.",
   "Up to date": "Aktuell",
+  "Node updates": "Node Updates",
   "Update available": "Update verfügbar",
   "Updating…": "Wird aktualisiert…",
   "Upgrade once to 1.0.4; future Tik updates can then run from the Portal.": "Aktualisiere einmalig auf 1.0.4, danach laufen Tik-Updates über das Portal.",
@@ -965,6 +970,8 @@ export const EN_DE_ADDED = {
 
 export const EN_DE_DYNAMIC = [
   // 1.5.9: bug reports
+  [/^(\S+) is already used by another entry\.$/, "$1 wird schon von einem anderen Eintrag verwendet."],
+  [/^(\S+) is already used by (.+)\.$/, "$1 wird schon von $2 verwendet."],
   [/^The title may have at most (\d+) characters\.$/, "Der Titel darf höchstens $1 Zeichen haben."],
   [/^The description may have at most (\d+) characters\.$/, "Die Beschreibung darf höchstens $1 Zeichen haben."],
   [/^At most (\d+) images per report\.$/, "Höchstens $1 Bilder pro Meldung."],

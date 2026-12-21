@@ -7,7 +7,7 @@ import DangerConfirm from '../DangerConfirm';
 import CodeEditor from './CodeEditor';
 import useTransfers, { downloadTask } from './useTransfers';
 import {
-  ArrowLeftIcon, ChevronRightIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, FileIcon, FolderIcon, HomeIcon, ImageIcon, MenuIcon,
+  ArrowLeftIcon, CheckIcon, ChevronRightIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, FileIcon, FolderIcon, HomeIcon, ImageIcon, MenuIcon,
   RefreshIcon, SearchIcon, TrashIcon, UploadIcon
 } from '../Icons';
 
@@ -20,8 +20,9 @@ import {
  */
 
 const ROW = 36;
-const CELL_W = 124;
-const CELL_H = 112;
+const CELL_W = 112; // at least this wide; the columns share the full width
+const CELL_H = 116;
+const CELL_GAP = 8;
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp|ico|avif)$/i;
 const ARCHIVE = /\.(zip|tar|gz|tgz|bz2|xz|7z|rar|zst|jar|war)$/i;
 const MEDIA = /\.(mp3|mp4|mkv|mov|avi|wav|flac|ogg|webm)$/i;
@@ -106,6 +107,11 @@ async function collectDropped(dataTransfer) {
   return out;
 }
 
+// 1.5.124: the box to tick entries. The row itself is the option for screen readers (aria-selected).
+function CheckBox({ state }) {
+  return <span className={`fm-box ${state ? 'is-on' : ''} ${state === 'mixed' ? 'is-mixed' : ''}`} aria-hidden="true">{state === true ? <CheckIcon size={13} strokeWidth={3} /> : null}</span>;
+}
+
 // The English text of the backend (the API client translates `message` for display).
 const rawMessage = (error) => String(error?.response?.data?.rawMessage || error?.response?.data?.message || error?.message || '');
 
@@ -150,6 +156,8 @@ export default function FileManager({ source, language = 'en', embedded = false,
   const seq = useRef(0);
   const history = useRef({ stack: [''], index: 0 });
   const anchor = useRef('');
+  const touch = useRef(false); // the last pointer was a finger
+  const picking = useRef(false); // the selection was started with a box, so taps add to it
   const dragDepth = useRef(0);
   const folderNow = useRef('');
   const refreshTimer = useRef(0);
@@ -254,14 +262,17 @@ export default function FileManager({ source, language = 'en', embedded = false,
   const tiny = width < 520;
   const grid = view === 'grid' && !searching;
   const listWidth = listRef.current?.clientWidth || width;
-  const columns = grid ? Math.max(1, Math.floor((listWidth - 16) / CELL_W)) : 1;
-  const rowHeight = grid ? CELL_H : ROW;
+  const columns = grid ? Math.max(1, Math.floor((listWidth - 16 + CELL_GAP) / (CELL_W + CELL_GAP))) : 1;
+  const rowHeight = grid ? CELL_H + CELL_GAP : ROW;
   const lineCount = Math.ceil(rows.length / columns);
   const first = Math.max(0, Math.floor(scroll.top / rowHeight) - 6);
   const last = Math.min(lineCount, Math.ceil((scroll.top + scroll.height) / rowHeight) + 6);
   const visible = rows.slice(first * columns, last * columns);
   const fullPath = useCallback((key) => join(folder, key), [folder]);
+  // Only what is visible counts: a filter must not leave hidden entries in an action.
   const selectedRows = rows.filter((entry) => selected.has(entry.key));
+  const selectedKeys = selectedRows.map((entry) => entry.key);
+  const allState = selectedRows.length ? (selectedRows.length === rows.length ? true : 'mixed') : false;
   const totalSize = (data?.entries || []).reduce((sum, entry) => sum + (entry.type === 'file' ? Number(entry.size) || 0 : 0), 0);
 
   const reveal = (key) => {
@@ -465,21 +476,43 @@ export default function FileManager({ source, language = 'en', embedded = false,
 
   /* ------------------------------------------------------------ selection */
 
+  const toggle = (key) => {
+    const next = new Set(selectedKeys);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    setSelected(next);
+    anchor.current = key;
+    setCursor(key);
+  };
+
+  const selectAll = () => { picking.current = true; setSelected(new Set(rows.map((entry) => entry.key))); };
+  const selectNone = () => { picking.current = false; setSelected(new Set()); };
+
+  // A click on the box adds or removes one entry; with Shift everything since the last one.
+  const tick = (event, entry) => {
+    event.stopPropagation();
+    setMenu(null);
+    picking.current = true;
+    const from = event.shiftKey ? rows.findIndex((item) => item.key === anchor.current) : -1;
+    if (from < 0) { toggle(entry.key); return; }
+    const to = rows.indexOf(entry);
+    setSelected(new Set([...selectedKeys, ...rows.slice(Math.min(from, to), Math.max(from, to) + 1).map((item) => item.key)]));
+    setCursor(entry.key);
+  };
+
   const choose = (event, entry) => {
     const key = entry.key;
     setMenu(null);
+    if (touch.current && picking.current && selectedRows.length) { toggle(key); return; }
+    picking.current = false;
     if (event.shiftKey && anchor.current) {
       const from = rows.findIndex((item) => item.key === anchor.current);
       const to = rows.findIndex((item) => item.key === key);
       if (from >= 0 && to >= 0) {
         const range = rows.slice(Math.min(from, to), Math.max(from, to) + 1).map((item) => item.key);
-        setSelected(new Set(event.ctrlKey || event.metaKey ? [...selected, ...range] : range));
+        setSelected(new Set(event.ctrlKey || event.metaKey ? [...selectedKeys, ...range] : range));
       }
     } else if (event.ctrlKey || event.metaKey) {
-      const next = new Set(selected);
-      if (next.has(key)) next.delete(key); else next.add(key);
-      setSelected(next);
-      anchor.current = key;
+      toggle(key);
     } else {
       setSelected(new Set([key]));
       anchor.current = key;
@@ -499,28 +532,46 @@ export default function FileManager({ source, language = 'en', embedded = false,
         const from = rows.findIndex((item) => item.key === anchor.current);
         const to = rows.indexOf(next);
         setSelected(new Set(rows.slice(Math.min(from, to), Math.max(from, to) + 1).map((item) => item.key)));
-      } else { setSelected(new Set([next.key])); anchor.current = next.key; }
+      } else if (!mod) { setSelected(new Set([next.key])); anchor.current = next.key; } // Ctrl moves without selecting, Space then picks
       setCursor(next.key);
       reveal(next.key);
     };
-    const keys = [...selected];
+    const keys = selectedKeys;
     if (event.key === 'ArrowDown') move(columns);
     else if (event.key === 'ArrowUp') move(-columns);
     else if (event.key === 'ArrowRight' && grid) move(1);
     else if (event.key === 'ArrowLeft' && grid) move(-1);
     else if (event.key === 'Home') move(-rows.length);
     else if (event.key === 'End') move(rows.length);
+    else if (event.key === ' ') { event.preventDefault(); if (index >= 0) toggle(rows[index].key); }
     else if (event.key === 'Enter' && index >= 0) { event.preventDefault(); open(rows[index]); }
     else if (event.key === 'Backspace' && folder && !searching) { event.preventDefault(); go(parentOf(folder)); }
     else if ((event.key === 'Delete' || (mod && event.key === 'Backspace')) && keys.length) { event.preventDefault(); setToDelete(keys.map(fullPath)); }
     else if (event.key === 'F2' && keys.length === 1) { event.preventDefault(); startRename(keys[0]); }
-    else if (mod && event.key.toLowerCase() === 'a') { event.preventDefault(); setSelected(new Set(rows.map((entry) => entry.key))); }
+    else if (mod && event.key.toLowerCase() === 'a') { event.preventDefault(); if (event.shiftKey) selectNone(); else selectAll(); }
     else if (mod && event.key.toLowerCase() === 'c' && keys.length && !canCopy) { event.preventDefault(); setError(tx('Copying is not possible over SFTP. Cut and paste moves the entries.', 'Kopieren ist über SFTP nicht möglich. Ausschneiden und Einfügen verschiebt die Einträge.')); }
     else if (mod && event.key.toLowerCase() === 'c' && keys.length) { event.preventDefault(); setClipboard({ mode: 'copy', paths: keys.map(fullPath) }); setNotice(tx(`${keys.length} copied to the clipboard of the file manager.`, `${keys.length} in die Zwischenablage der Dateiverwaltung kopiert.`)); }
     else if (mod && event.key.toLowerCase() === 'x' && keys.length) { event.preventDefault(); setClipboard({ mode: 'cut', paths: keys.map(fullPath) }); setNotice(tx(`${keys.length} cut. Paste them in the target folder.`, `${keys.length} ausgeschnitten. Füge sie im Zielordner ein.`)); }
     else if (mod && event.key.toLowerCase() === 'v' && clipboard) { event.preventDefault(); paste(); }
-    else if (event.key === 'Escape') { setSelected(new Set()); setMenu(null); setToDelete(null); }
+    else if (event.key === 'Escape') { selectNone(); setMenu(null); setToDelete(null); }
   };
+
+  // Ctrl A also works right after opening the page or after a click next to the list.
+  const pageKeys = useRef(null);
+  pageKeys.current = (event) => {
+    if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'a' || !listRef.current) return;
+    const target = event.target;
+    if (target !== document.body && !rootRef.current?.contains(target)) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.closest?.('.fm-panel')) return;
+    event.preventDefault();
+    if (event.shiftKey) selectNone(); else selectAll();
+    listRef.current.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    const listener = (event) => pageKeys.current(event);
+    document.addEventListener('keydown', listener);
+    return () => document.removeEventListener('keydown', listener);
+  }, []);
 
   /* ---------------------------------------------------- context menu, drag */
 
@@ -540,7 +591,7 @@ export default function FileManager({ source, language = 'en', embedded = false,
   }, [menu]);
 
   const menuItems = () => {
-    const keys = menu?.entry ? [...(selected.has(menu.entry.key) ? selected : new Set([menu.entry.key]))] : [];
+    const keys = menu?.entry ? (selected.has(menu.entry.key) ? selectedKeys : [menu.entry.key]) : [];
     const one = keys.length === 1 ? rows.find((entry) => entry.key === keys[0]) : null;
     const items = [];
     if (one) items.push({ label: one.type === 'dir' ? tx('Open', 'Öffnen') : tx('Open', 'Öffnen'), icon: one.type === 'dir' ? <FolderIcon size={16} /> : <EditIcon size={16} />, run: () => open(one) });
@@ -568,7 +619,7 @@ export default function FileManager({ source, language = 'en', embedded = false,
   const external = (event) => Array.from(event.dataTransfer?.types || []).includes('Files');
   const internalPaths = (event) => { try { return JSON.parse(event.dataTransfer.getData('application/x-portal-files') || '[]'); } catch (_) { return []; } };
   const onDragStart = (event, entry) => {
-    const keys = selected.has(entry.key) ? [...selected] : [entry.key];
+    const keys = selected.has(entry.key) ? selectedKeys : [entry.key];
     event.dataTransfer.setData('application/x-portal-files', JSON.stringify(keys.map(fullPath)));
     event.dataTransfer.effectAllowed = 'move';
   };
@@ -625,7 +676,7 @@ export default function FileManager({ source, language = 'en', embedded = false,
     'aria-selected': selected.has(entry.key),
     className: `${grid ? 'fm-cell' : 'fm-row'} ${entry.type} ${selected.has(entry.key) ? 'is-selected' : ''} ${cursor === entry.key ? 'is-cursor' : ''} ${dropKey === entry.key ? 'is-drop' : ''} ${clipboard?.mode === 'cut' && clipboard.paths.includes(fullPath(entry.key)) ? 'is-cut' : ''} ${panel?.path === fullPath(entry.key) ? 'is-open' : ''}`,
     onClick: (event) => choose(event, entry),
-    onDoubleClick: () => open(entry),
+    onDoubleClick: () => { if (!(touch.current && picking.current && selectedRows.length)) open(entry); },
     onContextMenu: (event) => openMenu(event, entry),
     draggable: !renaming && !searching,
     onDragStart: (event) => onDragStart(event, entry),
@@ -635,6 +686,10 @@ export default function FileManager({ source, language = 'en', embedded = false,
       onDrop: (event) => { if (!dropInto(event, fullPath(entry.key))) onDrop(event); }
     } : {})
   });
+
+  const tickBox = (entry) => (
+    <span className="fm-check" onClick={(event) => tick(event, entry)} onDoubleClick={(event) => event.stopPropagation()}><CheckBox state={selected.has(entry.key)} /></span>
+  );
 
   const createRow = creating ? (
     <div className={`${grid ? 'fm-cell' : 'fm-row'} is-creating`} key="creating">
@@ -731,6 +786,7 @@ export default function FileManager({ source, language = 'en', embedded = false,
         {selectedRows.length ? (
           <>
             <span className="fm-count">{tx(`${selectedRows.length} selected`, `${selectedRows.length} ausgewählt`)}</span>
+            <span className="fm-actions-gap" />
             <button type="button" className="fm-btn" title={tx('Download', 'Herunterladen')} aria-label={tx('Download', 'Herunterladen')} onClick={() => download(selectedRows.map((entry) => entry.key))}><DownloadIcon size={15} /><span>{tx('Download', 'Herunterladen')}</span></button>
             <button type="button" className="fm-btn danger" title={tx('Delete', 'Löschen')} aria-label={tx('Delete', 'Löschen')} onClick={() => setToDelete(selectedRows.map((entry) => fullPath(entry.key)))}><TrashIcon size={15} /><span>{tx('Delete', 'Löschen')}</span></button>
           </>
@@ -780,16 +836,32 @@ export default function FileManager({ source, language = 'en', embedded = false,
         </aside>
 
         <section className="fm-main">
-          {!grid ? (
-            <div className="fm-head">
-              <button type="button" onClick={() => sortBy('name')}>{tx('Name', 'Name')}{sortMark('name')}</button>
+          <div className={`fm-head ${grid ? 'is-grid' : ''}`}>
+            <span className="fm-head-name">
+              <button
+                type="button"
+                className="fm-check"
+                role="checkbox"
+                aria-checked={allState}
+                disabled={!rows.length}
+                onClick={(event) => { if (allState === true) selectNone(); else selectAll(); if (event.detail) listRef.current?.focus({ preventScroll: true }); }}
+                aria-label={tx('Select all', 'Alle auswählen')}
+                title={allState === true ? tx('Clear selection', 'Auswahl aufheben') : tx('Select all (Ctrl A)', 'Alle auswählen (Strg A)')}
+              >
+                <CheckBox state={allState} />{grid ? <span>{tx('Select all', 'Alle auswählen')}</span> : null}
+              </button>
+              {!grid ? <button type="button" onClick={() => sortBy('name')}>{tx('Name', 'Name')}{sortMark('name')}</button> : null}
+            </span>
+            {!grid ? (
+              <>
               <button type="button" className="fm-col-size" onClick={() => sortBy('size')}>{tx('Size', 'Größe')}{sortMark('size')}</button>
               <button type="button" className="fm-col-date" onClick={() => sortBy('modified')}>{tx('Modified', 'Geändert')}{sortMark('modified')}</button>
               <button type="button" className="fm-col-mode" onClick={() => sortBy('mode')}>{tx('Permissions', 'Rechte')}{sortMark('mode')}</button>
-            </div>
-          ) : null}
+              </>
+            ) : null}
+          </div>
           <div
-            className={`fm-list ${grid ? 'is-grid' : ''} ${loading ? 'is-loading' : ''}`}
+            className={`fm-list ${grid ? 'is-grid' : ''} ${selectedRows.length ? 'has-selection' : ''} ${loading ? 'is-loading' : ''}`}
             ref={listRef}
             tabIndex={0}
             role="listbox"
@@ -797,8 +869,10 @@ export default function FileManager({ source, language = 'en', embedded = false,
             aria-label={tx('Files', 'Dateien')}
             aria-busy={loading}
             onKeyDown={onKeyDown}
+            onFocus={(event) => { if (event.target === event.currentTarget && rows.length && !rows.some((entry) => entry.key === cursor) && event.currentTarget.matches(':focus-visible')) setCursor(rows[0].key); }}
+            onPointerDown={(event) => { touch.current = event.pointerType === 'touch'; }}
             onScroll={(event) => setScroll({ top: event.currentTarget.scrollTop, height: event.currentTarget.clientHeight })}
-            onClick={(event) => { if (event.target === event.currentTarget || event.target.classList.contains('fm-space')) { setSelected(new Set()); setMenu(null); } }}
+            onClick={(event) => { if (event.target === event.currentTarget || event.target.classList.contains('fm-space') || event.target.classList.contains('fm-grid')) { selectNone(); setMenu(null); } }}
             onContextMenu={(event) => openMenu(event, null)}
           >
             {loading ? <div className="fm-loading-bar" aria-hidden="true" /> : null}
@@ -815,9 +889,10 @@ export default function FileManager({ source, language = 'en', embedded = false,
             ) : null}
             {rows.length ? (
               <div className="fm-space" style={{ height: lineCount * rowHeight }}>
-                <div className={grid ? 'fm-grid' : 'fm-rows'} style={{ transform: `translateY(${first * rowHeight}px)`, ...(grid ? { gridTemplateColumns: `repeat(${columns}, ${CELL_W}px)` } : {}) }}>
+                <div className={grid ? 'fm-grid' : 'fm-rows'} style={{ transform: `translateY(${first * rowHeight}px)`, ...(grid ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : {}) }}>
                   {visible.map((entry) => (grid ? (
                     <div {...rowProps(entry)}>
+                      {tickBox(entry)}
                       <TypeIcon entry={entry} size={36} badge />
                       {nameCell(entry)}
                       <small>{entry.type === 'dir' ? '' : formatSize(entry.size)}</small>
@@ -825,6 +900,7 @@ export default function FileManager({ source, language = 'en', embedded = false,
                   ) : (
                     <div {...rowProps(entry)}>
                       <span className="fm-name">
+                        {tickBox(entry)}
                         <TypeIcon entry={entry} />
                         {nameCell(entry)}
                         {entry.link ? <small className="fm-link-mark" title={entry.target || ''}>{entry.broken ? tx('broken link', 'defekter Link') : '↪'}</small> : null}

@@ -52,6 +52,14 @@ Get-Service QEMU-GA
 Set-Service QEMU-GA -StartupType Automatic; Start-Service QEMU-GA
 ```
 
+## A VM shows no IP address
+
+UPC reads the IP of a running VM from the QEMU guest agent (see the section above), otherwise from the cloud-init settings of the VM. Only the network cards of the VM count, not Docker or VPN interfaces.
+
+- **Without a guest agent:** with *Only for me*, open **IP addresses**, click **Add IP** and choose the VM. UPC then uses this address in the console, the server details and Public Access.
+- **Several addresses:** the one entered under *IP addresses* wins.
+- **Public Access with *Share with friends*:** an address that only the guest agent reports is shown but not used as a target, because it can be forged inside the VM. An administrator sets the service IP of the VM instead.
+
 ## Windows VMs on the Updates page
 
 UPC checks and installs the updates of Windows VMs (Windows Server and desktop Windows) through the **QEMU guest agent**, with PowerShell and the Windows Update interface inside the VM. No password and no remote access to Windows is needed; the agent runs as LocalSystem.

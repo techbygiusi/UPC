@@ -26,11 +26,14 @@ function normalizeIpEntries(entries = []) {
       return {
         interface: entry.interface || entry.name || '',
         ipv4: isUsableIpv4(ipv4) ? ipv4 : '',
-        ipv6
+        ipv6,
+        source: entry.source || '',
+        order: Number(entry.order || 0)
       };
     })
     .filter(Boolean)
     .sort((a, b) => {
+      if (a.order !== b.order) return a.order - b.order; // 1.5.124: network cards of a VM: net0 first
       const aEth = /^(eth0|net0)$/i.test(a.interface || '') ? 0 : 1;
       const bEth = /^(eth0|net0)$/i.test(b.interface || '') ? 0 : 1;
       if (aEth !== bEth) return aEth - bEth;
@@ -128,8 +131,11 @@ function normalizeResourceRow(row, liveResource = null, error = null, diskInfo =
   const ips = normalizeIpEntries(ipEntries);
   const manualIp = stripCidr(row.manual_ip || '');
   const provisionedIp = stripCidr(row.provisioned_ip || '');
-  const livePrimaryIp = ips.find(item => item.ipv4)?.ipv4 || '';
-  const detectedIp = provisionedIp || livePrimaryIp;
+  // 1.5.124: the address the user stored for this machine under "IP addresses" (only "Only for me").
+  // It picks the right one of several reported addresses and is used when nothing is reported.
+  const storedIp = isUsableIpv4(row.ipam_ip) ? stripCidr(row.ipam_ip) : '';
+  const liveEntry = ips.find(item => storedIp && item.ipv4 === storedIp) || ips.find(item => item.ipv4) || null;
+  const detectedIp = provisionedIp || liveEntry?.ipv4 || storedIp;
   const isSelfService = !!row.provisioned_id && String(row.provisioned_user_id || '') === String(row.user_id || '');
   const resourceType = String(liveResource?.type || row.resource_type || row.container_type || 'unknown').toLowerCase();
   // Manual service IPs are intentionally limited to administrator-assigned
@@ -138,6 +144,10 @@ function normalizeResourceRow(row, liveResource = null, error = null, diskInfo =
   const canConfigureManualIp = !row.provisioned_id && resourceType === 'qemu';
   const effectiveManualIp = canConfigureManualIp && isUsableIpv4(manualIp) ? manualIp : '';
   const primaryIp = effectiveManualIp || detectedIp;
+  const ipSource = effectiveManualIp ? 'manual' : provisionedIp ? 'provisioned' : liveEntry ? (liveEntry.source || 'live') : storedIp ? 'ipam' : '';
+  // The guest agent answer comes from inside the VM: whoever is root there can report any address. With other
+  // users on the portal it is only shown, never used as target for Public Access.
+  const publishIp = ipSource === 'agent' && Number(row.personal_owner) !== 1 ? '' : primaryIp;
   const sourceTemplate = String(row.provisioned_template || systemInfo?.sourceTemplate || '').trim();
   const reportedOperatingSystem = String(systemInfo?.operatingSystem || inferOperatingSystemFromTemplate(sourceTemplate) || '').trim();
   // 1.3.107/1.3.109: use the exact OS read from the guest when Proxmox only reports "Linux"/"Debian".
@@ -149,6 +159,7 @@ function normalizeResourceRow(row, liveResource = null, error = null, diskInfo =
   if (effectiveManualIp && !ips.some(item => item.ipv4 === effectiveManualIp)) {
     ips.unshift({ interface: 'manual', ipv4: effectiveManualIp, ipv6: '' });
   }
+  if (ipSource === 'ipam') ips.unshift({ interface: 'stored', ipv4: storedIp, ipv6: '' });
 
   return {
     id: row.id,
@@ -169,6 +180,8 @@ function normalizeResourceRow(row, liveResource = null, error = null, diskInfo =
     uptime: Number(liveResource?.uptime || 0),
     ips,
     primaryIp,
+    ipSource,
+    publishIp,
     detectedIp,
     manualIp: effectiveManualIp,
     canConfigureManualIp,
@@ -237,7 +250,7 @@ function cachedDetails(clusterUrl, apiToken, liveResource) {
   if (hit && hit.promise && !hit.value) return hit.promise;
   const promise = hit?.refreshing || Promise.allSettled([
     getResourceDiskDetails(clusterUrl, apiToken, liveResource),
-    getContainerIps(clusterUrl, apiToken, liveResource.node, liveResource.type, liveResource.vmid)
+    getContainerIps(clusterUrl, apiToken, liveResource.node, liveResource.type, liveResource.vmid, liveResource.status)
   ]).then((value) => {
     detailCache.set(key, { at: Date.now(), value });
     if (detailCache.size > 2000) detailCache.delete(detailCache.keys().next().value);
@@ -269,7 +282,19 @@ async function mapLimit(items, limit, worker) {
   return results;
 }
 
+// 1.5.124: "Only for me": addresses stored under "IP addresses", per machine. Only while the page is switched on.
+async function attachStoredIps(rows) {
+  const own = rows.filter((row) => Number(row.personal_owner) === 1);
+  if (!own.length || String(process.env.IPAM ?? '1').trim() === '0') return;
+  const entries = await all(`SELECT e.resource_id, e.ip FROM ipam_entries e
+    JOIN users u ON u.id = e.user_id AND u.role = 'admin' AND COALESCE(u.ipam_enabled, 0) = 1
+    WHERE e.resource_id IS NOT NULL AND COALESCE(e.ip, '') <> '' ORDER BY e.updated_at ASC, e.id ASC`).catch(() => []);
+  const byResource = new Map(entries.map((entry) => [String(entry.resource_id), entry.ip]));
+  own.forEach((row) => { row.ipam_ip = byResource.get(String(row.id)) || ''; });
+}
+
 async function enrichResources(rows) {
+  await attachStoredIps(rows);
   const grouped = rows.reduce((acc, row) => {
     const key = String(row.cluster_id);
     if (!acc[key]) {

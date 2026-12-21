@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.13 (2026-12-21)
+
+- **New:** IP addresses of VMs in the console, the server details and Public Access, from the QEMU guest agent, cloud-init or the entry under *IP addresses*. With *Share with friends*, an address that only the guest agent reports is not used as a target for Public Access. Off: `VM_GUEST_IPS=0`.
+- **New:** the file manager selects several entries with boxes and *Select all*, in the list and in the grid.
+- **Fixed:** Linux VMs with a non English system were shown as *Up to date* although packages were pending.
+- **Fixed:** containers no longer keep *The Tik of this node is offline* until the next daily check; they are checked again as soon as the Tik is back. Off: `PATCH_TIK_RECHECK=0`.
+- **Fixed:** removing the last SSH key of a server also removes the SSH endpoint created with it. Off: `SSH_KEY_REMOVE_ENDPOINT=0`. Keys of Windows administrators are removed from the right file.
+- **Improved:** *IP addresses* only lists entries with an IP and names the servers without one; one *1U Shelf* with the switch *Full depth* instead of a half and a full one (existing racks are converted); *Node updates* as page name in the admin area of *Share with friends*; fields with a fixed ending have one frame; only two background colours in the whole portal.
+
 ## 1.0.12 (2026-12-19)
 
 - **Maintenance:** no changes to the portal; the version moves on together with the internal build.

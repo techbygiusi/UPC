@@ -247,7 +247,8 @@ async function resumeReboots(clusterRows) {
 
 const VM_CHECK = [
   'if command -v apt-get >/dev/null 2>&1; then',
-  '  export DEBIAN_FRONTEND=noninteractive; echo PM_MANAGER=apt',
+  // 1.5.124: LC_ALL=C, because apt translates "upgradable from" (German: "aktualisierbar von") and the line below reads the English text
+  '  export DEBIAN_FRONTEND=noninteractive LC_ALL=C; echo PM_MANAGER=apt',
   '  apt-get update -qq >/dev/null 2>&1 || echo PM_WARN=update-failed',
   "  apt list --upgradable 2>/dev/null | sed -n 's#^\\([^/]*\\)/[^ ]* \\([^ ]*\\) [^ ]* \\[upgradable from: \\([^]]*\\)\\]#PM_PKG \\1 \\3 \\2#p'",
   // 1.5.100: source package of each pending package (vulnerability data is kept per source package)
@@ -281,6 +282,10 @@ function parseVmCheck(output) {
     return { name: String(name || '').replace(/\.(x86_64|noarch|aarch64|i686)$/, ''), from: from === '-' ? '' : String(from || ''), to: String(to || ''), title: '' };
   }).filter((item) => item.name);
   const sources = new Map(output.split('\n').filter((line) => line.startsWith('PM_SRC ')).map((line) => line.trim().split(/\s+/).slice(1, 3)));
+  // 1.5.124: PM_SRC does not depend on the language of the guest. A package that only appears there is
+  // still a pending update (containers on a Tik up to 1.8.0), just without version numbers.
+  const known = new Set(updates.map((item) => item.name));
+  sources.forEach((_, name) => { if (!known.has(name)) updates.push({ name, from: '', to: '', title: '' }); });
   updates.forEach((item) => { if (sources.get(item.name) && sources.get(item.name) !== item.name) item.src = sources.get(item.name); });
   const osLine = (output.match(/^PM_OS (\S+) (\S+)/m) || []);
   const os = osLine[1] ? { id: osLine[1].replace(/"/g, ''), version: osLine[2].replace(/"/g, '') } : null;
@@ -537,6 +542,75 @@ async function lxcTikReady(clusterId, node) {
   return { ok: false, message: LXC_TIK_MESSAGES[state] || LXC_TIK_MESSAGES.missing };
 }
 
+// 1.5.124: a stored Tik error is only the state at the time of the check. If the Tik was offline during the daily
+// check, its containers kept "offline" until the next day although it was connected again. Now the overview shows the
+// current state of the Tik, and the containers are checked again as soon as it is back (scheduler and Updates page).
+// PATCH_TIK_RECHECK=0 switches both off.
+const TIK_RECHECK_PAUSE_MS = 10 * 60 * 1000; // per container, so a Tik that comes and goes does not cause endless checks
+const tikRecheckedAt = new Map(); // target_key -> time
+const tikRecheckEnabled = () => process.env.PATCH_TIK_RECHECK !== '0';
+const tikStateError = (row) => row?.state === 'error' && Object.values(LXC_TIK_MESSAGES).includes(row.message);
+// The Tik went away between the check of its state and the command
+const tikCommandError = (row) => row?.state === 'error' && /^Tik (on .+ (is offline|did not pick up the command)|did not report a result|key was rotated)/.test(String(row.message || ''));
+
+function recheckAfterTik(cluster, lxcs, known) {
+  if (!tikRecheckEnabled() || process.env.PATCH_MANAGEMENT === '0' || checkAllRunning) return;
+  const byNode = new Map();
+  for (const guest of lxcs) {
+    const key = targetKey('lxc', cluster.id, guest.node, guest.vmid);
+    const row = known.get(key);
+    if (!tikStateError(row) && !tikCommandError(row)) continue;
+    if (running.has(key) || Date.now() - (tikRecheckedAt.get(key) || 0) < TIK_RECHECK_PAUSE_MS) continue;
+    if (nodeAgent.lxcPatchState(cluster.id, guest.node) !== 'ready') continue;
+    tikRecheckedAt.set(key, Date.now());
+    running.set(key, 'check');
+    byNode.set(guest.node, [...(byNode.get(guest.node) || []), { key, guest }]);
+  }
+  // one container at a time per node, the nodes side by side
+  for (const items of byNode.values()) {
+    (async () => {
+      for (const { key, guest } of items) {
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await checkLxc(cluster, guest);
+        } catch (error) {
+          console.warn(`[patches] check of container ${guest.vmid}:`, error.message);
+        } finally {
+          running.delete(key);
+        }
+      }
+    })();
+  }
+}
+
+// Every minute from the scheduler; asks Proxmox only when a container has a stored Tik error and its Tik is back.
+async function recheckTikErrors() {
+  if (!tikRecheckEnabled() || !lxcEnabled() || checkAllRunning) return;
+  await ensureSchema();
+  const rows = (await all("SELECT target_key, cluster_id, node, state, message FROM patch_targets WHERE kind = 'lxc' AND state = 'error'"))
+    .filter((row) => (tikStateError(row) || tikCommandError(row)) && !running.has(row.target_key)
+      && Date.now() - (tikRecheckedAt.get(row.target_key) || 0) >= TIK_RECHECK_PAUSE_MS
+      && nodeAgent.lxcPatchState(row.cluster_id, row.node) === 'ready');
+  if (!rows.length || await nodesOnly()) return;
+  const known = new Map(rows.map((row) => [row.target_key, row]));
+  for (const row of await clusters()) {
+    if (!rows.some((item) => Number(item.cluster_id) === Number(row.id))) continue;
+    const cluster = { ...row, token: decrypt(row.api_token) };
+    // eslint-disable-next-line no-await-in-loop
+    const guests = await proxmox.getClusterResources(cluster.url, cluster.token).catch(() => []);
+    recheckAfterTik(cluster, guests.filter((item) => item.type === 'lxc' && Number(item.template || 0) !== 1), known);
+  }
+  // containers that are gone or moved: do not ask Proxmox every minute for their old rows
+  rows.forEach((row) => { if (!running.has(row.target_key)) tikRecheckedAt.set(row.target_key, Date.now()); });
+}
+
+// The stored row with the current state of the Tik instead of the one at the time of the check.
+async function withCurrentTik(row, clusterId, node) {
+  if (!tikRecheckEnabled() || !tikStateError(row)) return row;
+  const ready = await lxcTikReady(clusterId, node);
+  return ready.ok ? { ...row, state: 'unknown', message: null, checked_at: null } : { ...row, message: ready.message };
+}
+
 async function checkLxc(cluster, guest) {
   const key = targetKey('lxc', cluster.id, guest.node, guest.vmid);
   const base = { kind: 'lxc', cluster_id: cluster.id, node: guest.node, vmid: Number(guest.vmid), name: guest.name, checked_at: new Date().toISOString() };
@@ -706,11 +780,13 @@ async function overview() {
       result.push(present(known.get(key), { key, kind: 'vm', clusterId: cluster.id, clusterName: cluster.name, node: guest.node, vmid: Number(guest.vmid), name: guest.name, online: guest.status === 'running', windows: windowsHint }));
       known.delete(key);
     });
-    lxcs.forEach((guest) => {
+    recheckAfterTik(cluster, lxcs, known);
+    for (const guest of lxcs) {
       const key = targetKey('lxc', cluster.id, guest.node, guest.vmid);
-      result.push(present(known.get(key), { key, kind: 'lxc', clusterId: cluster.id, clusterName: cluster.name, node: guest.node, vmid: Number(guest.vmid), name: guest.name, online: guest.status === 'running' }));
+      // eslint-disable-next-line no-await-in-loop
+      result.push(present(await withCurrentTik(known.get(key), cluster.id, guest.node), { key, kind: 'lxc', clusterId: cluster.id, clusterName: cluster.name, node: guest.node, vmid: Number(guest.vmid), name: guest.name, online: guest.status === 'running' }));
       known.delete(key);
-    });
+    }
   }
   const last = await get("SELECT value FROM settings WHERE key = 'patch_last_check'").catch(() => null);
   return {
@@ -1005,6 +1081,7 @@ function startPatchScheduler() {
     try {
       const last = await get("SELECT value FROM settings WHERE key = 'patch_last_check'").catch(() => null);
       if (checkDue(last?.value || null, new Date(), zone)) await startCheckAll();
+      else await recheckTikErrors();
     } catch (error) {
       console.warn('[patches] scheduler:', error.message);
     } finally {
@@ -1015,4 +1092,4 @@ function startPatchScheduler() {
   setInterval(tick, 60 * 1000).unref?.();
 }
 
-module.exports = { ensureSchema, overview, act, startCheckAll, startPatchScheduler, parseVmCheck, parseWindowsCheck, fixUtf8, notifyWindowsRestart, WIN_CHECK, WIN_INSTALL, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };
+module.exports = { ensureSchema, overview, recheckTikErrors, act, startCheckAll, startPatchScheduler, parseVmCheck, parseWindowsCheck, fixUtf8, notifyWindowsRestart, WIN_CHECK, WIN_INSTALL, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };

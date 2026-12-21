@@ -83,14 +83,14 @@
 .cdw-node-empty { align-self: center; justify-self: center; font-family: var(--font-mono, monospace); font-size: 11px; color: var(--text-soft, #8b9895); }
 
 /* kiosk page */
-.cd-kiosk { position: fixed; inset: 0; overflow: hidden; background: #030505; }
+.cd-kiosk { position: fixed; inset: 0; overflow: hidden; background: var(--bg, #070909); }
 .cd-kiosk-stage { position: absolute; left: 50%; top: 50%; transform-origin: center; }
-.cd-boot { position: fixed; inset: 0; display: grid; place-content: center; gap: 12px; justify-items: center; background: #030505; color: var(--heading, #f0f5ee); font-family: var(--font-display, sans-serif); text-transform: uppercase; letter-spacing: .08em; }
+.cd-boot { position: fixed; inset: 0; display: grid; place-content: center; gap: 12px; justify-items: center; background: var(--bg, #070909); color: var(--heading, #f0f5ee); font-family: var(--font-display, sans-serif); text-transform: uppercase; letter-spacing: .08em; }
 .cd-boot span { font-family: var(--font-mono, monospace); font-size: 12px; letter-spacing: .14em; color: var(--text-soft, #8b9895); text-transform: none; }
 .cd-boot i { width: 10px; height: 10px; background: var(--neon, #c5ff3a); animation: cd-blink 1s steps(1, end) infinite; }
 
 /* editor */
-.cd-editor-frame { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--line, #262a2b); background: #030505; touch-action: none; }
+.cd-editor-frame { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--line, #262a2b); background: var(--bg, #070909); touch-action: none; }
 .cd-editor-frame .cd-stage { position: absolute; left: 0; top: 0; transform-origin: top left; }
 .cd-editor-frame .cd-card { cursor: grab; outline: none; }
 .cd-editor-frame .cd-card.selected { border-color: var(--neon, #c5ff3a); box-shadow: 0 0 0 1px var(--neon, #c5ff3a), 0 0 18px rgba(197, 255, 58, .25); }
