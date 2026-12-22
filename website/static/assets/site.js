@@ -98,6 +98,8 @@
     if (target) $$('main a[data-mode], .seg a[data-mode]').forEach((a) => { a.href = `${a.dataset.mode}/${target}.html`; });
     let last = null; try { last = localStorage.getItem(MODE_KEY); } catch (_) { /* private mode */ }
     const card = last && $(`.choice[data-mode="${last}"]`); if (card) card.classList.add('last');
+    // pages that exist in both modes open in the mode used last
+    if (last === 'shared') $$('.side-group a, .docs-tabs a, a[data-any-mode]').forEach((a) => { const h = a.getAttribute('href'); if (/^personal\/(?!index)/.test(h)) a.setAttribute('href', h.replace('personal/', 'shared/')); });
   }
 
   // docs: bring the current page into view in the side menu
@@ -194,7 +196,7 @@
       dlg.showModal(); input.focus(); input.select();
       if (!index) {
         note.textContent = 'Loading';
-        try { const r = await fetch(`${sb.dataset.search}/search-${mode}.json`); if (!r.ok) throw new Error(r.status); index = await r.json(); } catch (_) { note.textContent = 'The search could not be loaded. Close it and try again.'; return; }
+        try { const r = await fetch(`${sb.dataset.search}/search-${mode}.json?v=${sb.dataset.searchV}`); if (!r.ok) throw new Error(r.status); index = await r.json(); } catch (_) { note.textContent = 'The search could not be loaded. Close it and try again.'; return; }
       }
       run();
     };
