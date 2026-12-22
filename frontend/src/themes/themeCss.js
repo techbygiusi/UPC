@@ -6,7 +6,8 @@ import { THEMES, NOISE, PAPER } from './themeData';
 export { THEMES };
 // Wins against selfhosted.css (html body …) without touching it.
 const R = 'html body.upc-th.upc-th:not(#x1):not(#x2)';
-const CARDS = ':is(.panel-card,.stat-card,.service-tile,.hero-card-clean,.coh-band,.ov-content > .section-card > .section-card-content,.patch-page > .section-card,.patch-summary > div,.app-store-card,.settings-v8-panel)';
+// 1.5.128: only boxes that are cards in Neon too (same structure in every theme).
+const CARDS = ':is(.panel-card,.stat-card,.service-tile,.coh-band,.patch-page:not(.bc-page) > .section-card:not(.has-header),.patch-summary > div,.app-store-card,.settings-v8-panel:not(:has(> .settings-v8-body > :only-child:is(.nx-choice, .settings-v8-avatar))))';
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(String(h).slice(i, i + 2), 16) || 0).join(',');
 const fill = (x) => String(x || '').split('__R__').join(R).split('__CARDS__').join(CARDS).split('nx-t').join('upc-th');
 
@@ -44,6 +45,14 @@ export const BAR_STYLES = [
 // Only fonts that ship with UPC (styles/theme-fonts.css and the kit fonts).
 export const FONTS = ['Chakra Petch', 'IBM Plex Sans', 'JetBrains Mono', 'Archivo', 'Barlow', 'Barlow Condensed', 'DM Mono', 'Figtree', 'Inter', 'Lexend', 'Newsreader', 'Roboto Condensed', 'Share Tech Mono', 'Source Sans 3', 'Space Mono'];
 export const COLOR_KEYS = ['bg', 'surface', 'line', 'text', 'accent', 'ok', 'warn', 'danger'];
+
+// 1.5.128: English names (German names stay for German).
+const NAMES_EN = { neon: 'Neon', klar: 'Clear', nordlicht: 'Northern Light', crimson: 'Crimson', blaupause: 'Blueprint', zeitung: 'Newsprint', studio: 'Studio', tiefsee: 'Deep Sea', phosphor: 'Phosphor' };
+export function themeLabel(id, language = 'en') {
+  const t = THEMES.find((item) => item.id === id);
+  if (!t) return 'Neon';
+  return language === 'de' ? t.name : (NAMES_EN[t.id] || t.name);
+}
 
 export function themeById(id) {
   return THEMES.find((t) => t.id === id) || null;
@@ -141,7 +150,7 @@ function backgroundCss(kind, t) {
   }[kind];
   if (kind === 'scanlines') return `html:root body.upc-th.upc-th::after{content:"";position:fixed;inset:0;z-index:9999;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.09) 0 1px,transparent 1px 4px)}`;
   if (!image) return '';
-  return `${body}{background-image:${image[0]}!important;background-size:${image[1]}!important;background-attachment:fixed!important} ${R} .portal-main-area{background:transparent!important}`;
+  return `${body}{background-image:${image[0]}!important;background-size:${image[1]}!important;background-attachment:fixed!important} ${R} .portal-main-area{background:transparent!important} ${R}{--page-pattern:${image[0]};--page-pattern-size:${image[1]}}`;
 }
 
 function barCss(kind) {
@@ -156,6 +165,58 @@ function barCss(kind) {
   }
 }
 
+
+/* ------------------------------------------------ shapes, all pages (1.5.128) */
+// Boxes that stand alone on the page (cards, rows, dialogs, menus): corners of the cards.
+const BOXES = ':is(.section-card-content,.audit-log-v2-row,.cd-card,.cd-cell,.cd-editor-frame,.cdw-node,.cd-palette-item,.hermes-permission-card,.hermes-endpoint-row,.app-admin-row,.app-store-settings-list,.app-store-deployment,.app-store-select-card,.admin-operation-card-v9,.admin-cluster-graph-card-v9,.admin-service-list-item,.task-row,.cluster-card,.settings-toggle-clean,.settings-toggle-card,.settings-section-card,.unified-settings-panel,.cluster-stat-card,.service-row-card,.admin-services-list-card,.public-access-list-card,.public-access-form-card,.maintenance-card-clean,.template-card-clean,.modal-card,.modal-clean,.auth-card-clean,.health-check-card,.pangolin-config-card,.pangolin-publications-card,.empty-state-clean,.page-state-clean,.settings-v8-card,.nx-card,.nx-choice-tile,.inline-notice,.backup-policy-note,.action-description-row,.settings-v8-message,.global-search-dialog,.portal-select-menu,.action-menu-panel,.account-menu-panel,.console-v2-window,.svd-emblem,.upc-help-item,.upc-help-figure,.upc-help-figure img,.upc-help-figure > a,.nav-style-option,.backup-schedule-choice,.login-form-card-v4,.mfa-qr,.pa-row,.ov-cell)';
+// Controls and small marks: corners of the buttons.
+const CONTROLS = ':is(button,textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),[role="button"],.portal-select-option,.action-menu-item,.global-search-input-row,.public-access-domain-input,.upc-help-search,.bc-seg,.pa-protocol,.svc-view-toggle,.nx-btn,.global-search-result-icon,.global-search-result-category,.pa-row-icon,.cluster-admin-icon,.hermes-permission-icon,.upc-help-entry-icon,.settings-v8-avatar,.nav-style-preview,.backup-number-suffix,.cd-live,.app-admin-approved,.public-access-count,.pg-tab-count,.nx-choice-mark,.nx-choice-tag,.ov-handle,.cd-palette-item > span,.admin-overview-hero-pills-v9 > span,.app-store-select-meta > span,.cluster-admin-features > span,.svd-power,.mac-pill,.tiks-version-pill,.patch-badge)';
+const NOT_SHAPED = ':not(.svd-nav button):not(.toggle-clean):not(.toggle-switch):not(.portal-nav-item):not(.upc-tt):not(.upc-te-option):not(.coh-seg i)';
+// Neon kit details: corner brackets painted as backgrounds, cut corners (clip-path), bracket pseudo elements.
+const BRACKET_BG = ':is(.panel-card,.section-card,.settings-section-card,.unified-settings-panel,.stat-card,.cluster-stat-card,.hero-card-clean,.service-tile,.service-row-card,.admin-services-list-card,.admin-cluster-graph-card-v9,.admin-operation-card-v9,.public-access-list-card,.public-access-form-card,.app-store-card,.maintenance-card-clean,.template-card-clean,.modal-card,.modal-clean,.auth-card-clean,.health-check-card,.pangolin-config-card,.pangolin-publications-card,.settings-toggle-card,.empty-state-clean,.page-state-clean,.user-dashboard-stats-v4 > *,.settings-v8-card,.nx-card,.cd-card,.login-form-card-v4,.nx-choice-tile,.cluster-card,.app-store-select-card,.app-store-deployment,.app-store-icon.is-monogram)';
+const CLIPPED = ':is(.svd-emblem,.btn-primary,.avatar,.portal-avatar,.nx-btn,.mfa-qr,.ov-resize)';
+const BRACKET_PSEUDO = ':is(.svd-emblem,.console-v2-window,.upc-help-figure a)';
+
+function shapeCss(t, plain) {
+  const r = t.r || 0;
+  const rb = t.rb || 0;
+  const small = Math.min(rb, 12);
+  const out = [];
+  if (plain) {
+    // no Neon brackets and cut corners in this theme
+    out.push(`${R} ${BRACKET_BG}{background-image:none!important}`);
+    out.push(`${R} ${CLIPPED}{clip-path:none!important}`);
+    out.push(`${R} ${BRACKET_PSEUDO}::before,${R} ${BRACKET_PSEUDO}::after{display:none!important}`);
+    out.push(`${R} .svd-emblem{background:var(--surface)!important} ${R} .svd-hero{background-image:none!important} ${R} .svd-hero::after{box-shadow:none!important}`);
+  }
+  if (r || rb) {
+    out.push(`${R} ${CONTROLS}${NOT_SHAPED}{border-radius:${small}px!important}`);
+    out.push(`${R} ${BOXES}:not(#x3){border-radius:${Math.min(r, 16)}px!important}`);
+    out.push(`${R} :is(.global-search-dialog,.portal-select-menu,.action-menu-panel,.account-menu-panel,.bc-seg,.svc-view-toggle,.console-v2-window){overflow:hidden}`);
+    out.push(`${R} :is(.toggle-switch,.toggle-knob){border-radius:99px!important}`);
+    out.push(`${R} :is(.hermes-chat-fab){border-radius:${Math.min(rb, 16)}px!important}`);
+    out.push(`${R} .svd-emblem{border-radius:${Math.min(r, 16)}px!important}`);
+    out.push(`${R} .svd-nav button{border-radius:0 ${small}px ${small}px 0!important}`);
+  }
+  if (!t.caps) {
+    // sentence case everywhere: the Neon kit sets capitals on many small labels
+    out.push(`${R} *:not(code):not(pre):not(kbd):not(.xterm *){text-transform:none!important}`);
+    out.push(`${R} :is(small,label,dt,th,span,p,strong,b,button,a,div,h1,h2,h3,h4,h5,h6,li,td):not(.brand-copy span){letter-spacing:normal!important}`);
+  }
+  // tags without a tone keep their frame, as in Neon
+  out.push(`${R} :is(.patch-badge:not([class*="tone-"]),.patch-badge.tone-neutral):not(#x3){border-color:var(--line-strong)!important}`);
+  // segmented tabs: only the active segment is filled, as in Neon
+  out.push(`${R} .bc-seg button:not(.is-active){background:transparent!important}`);
+  // dashed frames: whole pixels, so the dashes meet in the corners
+  out.push(`${R} .settings-v8-avatar{border:1px dashed var(--line-strong)!important;background:transparent!important} ${R} .settings-v8-avatar.is-dragging{border-color:var(--neon)!important;background:var(--neon-soft)!important} ${R} .settings-v8-avatar-preview{outline-color:var(--line)!important}`);
+  // the bar at the top keeps the page colour, so nothing shows through it while scrolling
+  const found = /body\.nx-t\.nx-t:not\(#x1\):not\(#x2\)\{background-image:(url\(.*?\))!important;background-size:([^!;]+)!important/.exec(t.x || '');
+  const pattern = found ? [found[1], found[2]] : null;
+  out.push(`${R} .portal-topbar{background-color:var(--main-bg,var(--bg))!important;background-image:var(--page-pattern,none)!important;background-size:var(--page-pattern-size,auto)!important;background-attachment:fixed!important}`);
+  if (pattern && t.main !== 'surface') out.push(`${R}{--page-pattern:${pattern[0]};--page-pattern-size:${pattern[1]}}`);
+  return out.join('\n');
+}
+
 /* ------------------------------------------------------------ base css */
 function baseCss(t) {
   if (t.id === 'neon') return '';
@@ -163,11 +224,10 @@ function baseCss(t) {
 const main={bg:'var(--bg)',surface:'var(--surface)',none:'transparent'}[t.main];
 return `
 :root:root,html:root body.upc-th.upc-th.upc-th{--bg:${c.bg};--surface:${c.surface};--surface-raised:${c.surface};--field:${c.bg};--track:${c.line};--line:${c.line};--line-strong:${c.strong};--heading:${c.heading};--text:${c.text};--text-soft:${c.soft};--muted:${c.soft};--panel:${c.surface};
---neon:${c.accent};--neon-soft:rgba(${a},.12);--neon-line:rgba(${a},.5);--on-neon:${c.on};--warn:${c.warn};--warn-soft:rgba(${w},.12);--danger:${c.danger};--danger-text:${c.danger};--danger-soft:rgba(${d},.12);--grid-line:${t.grid||'transparent'};--portal-primary-strong:${c.accent};--portal-accent-strong:${c.accent};--glow:none;
+--neon:${c.accent};--neon-soft:rgba(${a},.12);--neon-line:rgba(${a},.5);--on-neon:${c.on};--ok:${t.ok||c.accent};--warn:${c.warn};--warn-soft:rgba(${w},.12);--danger:${c.danger};--danger-text:${c.danger};--danger-soft:rgba(${d},.12);--grid-line:${t.grid||'transparent'};--portal-primary-strong:${c.accent};--portal-accent-strong:${c.accent};--glow:none;
 --font-display:"${t.d}",sans-serif;--font-sans:"${t.s}",sans-serif;--font-mono:"${t.m}",monospace;color-scheme:${t.light?'light':'dark'}}
 html:root{background:${c.bg}}
-${R} .portal-main-area{background:${main}!important;${t.main==='bg'&&t.id!=='kontrast'?'border-color:transparent!important;':''}}
-${R} .section-card{background:transparent!important;border-color:transparent!important}
+${R}{--main-bg:${main==='transparent'?'var(--bg)':main}} ${R} .portal-main-area{background:${main}!important;${t.main==='bg'&&t.id!=='kontrast'?'border-color:transparent!important;':''}}
 ${R} :is(.task-modal,.portal-confirm){background:var(--surface)!important;border:1px solid var(--line-strong)!important;border-radius:${t.r}px!important}
 ${R} .modal-overlay{background:${t.light?'rgba(40,42,50,.35)':'rgba(0,0,0,.72)'}!important}
 ${R} :is(.portal-select-trigger,.task-seg,.task-method,.task-weekdays button,.task-machine-chip,.patch-threshold,.app-store-icon,.task-next-run small){border-radius:${Math.min(t.rb,14)}px!important} ${R} :is(.task-seg,.patch-threshold){overflow:hidden} ${R} .task-seg button{border-radius:${Math.min(Math.max(t.rb-3,0),11)}px!important}
@@ -178,7 +238,7 @@ ${R} .portal-confirm{box-shadow:none!important}
 ${R} .toggle-clean{border-radius:${t.r?99:0}px!important} ${R} .toggle-clean>span{border-radius:${t.r?99:0}px!important;background:var(--text-soft)!important} ${R} .toggle-clean.active>span{background:${t.knob||'var(--on-neon)'}!important}
 ${R} .patch-badge.tone-info{color:var(--neon)!important}${t.ok?` ${R} .patch-badge.tone-success{color:${t.ok}!important;border-color:currentColor!important;background:transparent!important}`:''}
 ${t.caps?'':`${R} :is(.patch-summary span,label>span){text-transform:none!important;letter-spacing:0!important;font-size:13px!important}`}
-${R} .patch-page > .section-card{border-color:var(--line)!important}
+${R} .patch-page:not(.bc-page) > .section-card:not(.has-header){border-color:var(--line)!important}
 ${R} .portal-topbar{background:transparent!important} ${R} kbd{background:transparent!important}
 ${R} :is(.app-store-chip,.service-tile-icon,.svc-view-toggle,.app-store-search){border-radius:${Math.min(t.rb,14)}px!important} ${R} .svc-view-toggle{overflow:hidden} ${R} .service-tile span:not(.status-badge){border-radius:${Math.min(t.rb,8)}px!important}
 ${R} :is(h1,.portal-page-title){letter-spacing:${t.caps?'.03em':'-.01em'}!important}
@@ -197,6 +257,7 @@ ${t.caps?'':`${R} :is(.portal-nav-item,.btn-primary,.btn-secondary){font-size:15
 ${t.caps?'':`${R} :is(dt,.coh-eyebrow,.stat-card-label,.stat-card>span,.metric-label,.status-badge,.coh-badge,.coh-node-row.is-head,.coh-node-row.is-head *,.brand-copy span){text-transform:none!important;letter-spacing:0!important;font-size:13px!important}
 ${R} .brand-copy span{font-size:11px!important}`}
 ${t.big?`${R} :is(.portal-nav-item,.btn-primary,.btn-secondary){font-size:${Math.round(15*t.big)}px!important} ${R} :is(h2,h3,.stat-card strong){zoom:${t.big}}`:''}
+${shapeCss(t, t.id !== 'blaupause' && t.id !== 'phosphor')}
 ${fill(t.x)}`;
 }
 /** CSS for a fixed theme (by id) or a custom theme (object). Neon gives ''. */

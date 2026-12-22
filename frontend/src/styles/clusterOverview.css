@@ -1,7 +1,7 @@
 /* 1.5.97: cluster modules on the overview of "Only for me" (neon kit; portal colours as fallback) */
 .coh-seg { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; height: 10px; width: 100%; }
 .coh-seg i { background: var(--line, var(--portal-border)); }
-.coh-seg i.on { background: var(--neon, var(--portal-primary)); box-shadow: 0 0 6px rgba(197, 255, 58, .35); }
+.coh-seg i.on { background: var(--neon, var(--portal-primary)); box-shadow: 0 0 6px color-mix(in srgb, var(--neon) 35%, transparent); }
 .coh-seg.is-mid i.on { background: var(--warn, var(--portal-warning)); box-shadow: none; }
 .coh-seg.is-high i.on { background: var(--danger, var(--portal-danger)); box-shadow: none; }
 .coh-seg.is-small { height: 7px; gap: 2px; }
@@ -75,7 +75,7 @@ dd.is-danger { color: var(--danger, var(--portal-danger)) !important; }
 .coh-node-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .coh-node-name strong { color: var(--heading, var(--portal-heading)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .coh-node-name small { color: var(--muted, var(--portal-text-soft)); font-size: .72rem; }
-.coh-node-name i { flex: none; width: 8px; height: 8px; background: var(--neon, var(--portal-success)); box-shadow: 0 0 6px rgba(197, 255, 58, .5); }
+.coh-node-name i { flex: none; width: 8px; height: 8px; background: var(--neon, var(--portal-success)); box-shadow: 0 0 6px color-mix(in srgb, var(--neon) 50%, transparent); }
 .coh-node-name i.off { background: var(--danger, var(--portal-danger)); box-shadow: none; }
 .coh-node-meter { display: grid; gap: 4px; min-width: 0; }
 .coh-node-meter em { font-style: normal; font-size: .74rem; color: var(--text, var(--portal-text)); font-variant-numeric: tabular-nums; }

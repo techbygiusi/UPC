@@ -46,6 +46,15 @@ const COPY = {
  */
 const QR_DARK = '#060806';
 const QR_LIGHT = '#c5ff3a';
+// 1.5.128: light modules in the accent of the active theme when it is light enough to scan, else white.
+function qrLight() {
+  try {
+    const accent = getComputedStyle(document.body).getPropertyValue('--neon').trim();
+    if (!/^#[0-9a-f]{6}$/i.test(accent)) return QR_LIGHT;
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(accent.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? accent : '#ffffff';
+  } catch (_) { return QR_LIGHT; }
+}
 const QR_QUIET = 4;
 
 export function neonQrSvg(value) {
@@ -76,7 +85,7 @@ export function neonQrSvg(value) {
     return `<path d="${outer}${hole}" fill="${QR_DARK}" fill-rule="evenodd"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="${QR_DARK}"/>`;
   };
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code">`
-    + `<rect width="${size}" height="${size}" fill="${QR_LIGHT}"/>`
+    + `<rect width="${size}" height="${size}" fill="${qrLight()}"/>`
     + `<path d="${path}" fill="${QR_DARK}"/>`
     + finders.map(finder).join('')
     + '</svg>';

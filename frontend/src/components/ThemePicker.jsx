@@ -1,7 +1,7 @@
 // 1.5.127: theme menu. One tile per theme with a small view in its colours and shapes, plus the
 // tile "Custom" that opens the theme editor. Tiles take the corners of the active theme.
 import React from 'react';
-import { THEMES, EFFECTS, themeById } from '../themes/themeCss';
+import { THEMES, EFFECTS, themeById, themeLabel } from '../themes/themeCss';
 import { NOISE, PAPER } from '../themes/themeData';
 
 const TEXT = {
@@ -66,7 +66,7 @@ export default function ThemePicker({ value, custom, onSelect, onCustom, languag
       {THEMES.map((t) => (
         <button key={t.id} type="button" role="radio" aria-checked={value === t.id} disabled={disabled} className={`upc-tt${value === t.id ? ' active' : ''}`} onClick={() => onSelect(t.id)}>
           <ThemeMini theme={t.id} />
-          <span className="upc-tt-name">{t.name}{value === t.id ? <small>{text.active}</small> : null}</span>
+          <span className="upc-tt-name">{themeLabel(t.id, language)}{value === t.id ? <small>{text.active}</small> : null}</span>
         </button>
       ))}
       {custom ? (
