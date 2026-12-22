@@ -150,38 +150,39 @@
     upd: () => '<span class="lock">3 updates, 1 with <b>CVSS</b></span>'
   };
   const UNITS = [
-    { n: 'Cluster health', s: 'The whole cluster at a glance', u: 1, hw: 'bar', img: 'dashboard', t: 'Nodes, quorum, Ceph and storage on one screen, plus a shareable Custom Dashboard for a wall display.' },
-    { n: 'Public Access', s: 'Online without opening your router', u: 1, hw: 'ports', img: 'public-access', t: 'Publish websites and TCP or UDP ports through Pangolin under your own domains, without opening your router.' },
-    { n: 'Security', s: 'Know who signs in', u: 1, hw: 'lock', t: 'Two-factor, Pocket ID single sign-on, signed-in devices, audit log and a strict Content-Security-Policy.' },
-    { n: 'Servers', s: 'Containers and VMs, right in the browser', u: 2, hw: 'bays', a: 14, img: 'server-detail', t: 'Containers and VMs: create, start, stop, clone, resize. Terminal, VNC and RDP right in the browser, plus a file manager.' },
-    { n: 'App Store', s: 'Every app in its own container', u: 2, hw: 'tiles', img: 'appstore', t: 'Docker Compose apps installed into their own container, with credentials, public address and nightly updates.' },
-    { n: 'Orion', s: 'An assistant on your terms', u: 1, hw: 'wave', t: 'An assistant through Hermes Agent, OpenClaw or any OpenAI compatible model API, only with the permissions you switch on.' },
-    { n: 'Patch management', s: 'Knows what is outdated', u: 1, hw: 'upd', warn: 1, img: 'updates', t: 'Daily update check of nodes, containers and Linux VMs, vulnerability data from OSV with CVSS. Never restarts anything by itself.' },
-    { n: 'Backups', s: 'Back up, restore, roll back', u: 2, hw: 'bays', a: 10, img: 'backups', t: 'Proxmox Backup Server, backup jobs of the cluster, restore and protection. Snapshots right on the details page.' },
-    { n: 'Homelab tools', s: 'Everything else around the rack', u: 1, hw: 'vents', t: 'IP address management, racks, scheduled tasks and scripts, logs and outage mails.' }
+    { n: 'Cluster health', s: 'The whole cluster at a glance', u: 1, hw: 'bar', img: 'dashboard', t: 'Nodes, quorum, Ceph and storage on one screen, plus a shareable Custom Dashboard for a wall display.', log: ['nodes and quorum', 'Ceph and storage', 'Custom Dashboard'] },
+    { n: 'Public Access', s: 'Online without opening your router', u: 1, hw: 'ports', img: 'public-access', t: 'Publish websites and TCP or UDP ports through Pangolin under your own domains, without opening your router.', log: ['websites', 'TCP and UDP ports', 'your own domains'] },
+    { n: 'Security', s: 'Know who signs in', u: 1, hw: 'lock', t: 'Two-factor, Pocket ID single sign-on, signed-in devices, audit log and a strict Content-Security-Policy.', log: ['second factor', 'Pocket ID single sign-on', 'signed-in devices', 'audit log'] },
+    { n: 'Servers', s: 'Containers and VMs, right in the browser', u: 2, hw: 'bays', a: 14, img: 'server-detail', t: 'Containers and VMs: create, start, stop, clone, resize. Terminal, VNC and RDP right in the browser, plus a file manager.', log: ['create, start, stop, clone, resize', 'Terminal, VNC and RDP', 'file manager'] },
+    { n: 'App Store', s: 'Every app in its own container', u: 2, hw: 'tiles', img: 'appstore', t: 'Docker Compose apps installed into their own container, with credentials, public address and nightly updates.', log: ['own container', 'credentials', 'public address', 'nightly updates'] },
+    { n: 'Orion', s: 'An assistant on your terms', u: 1, hw: 'wave', t: 'An assistant through Hermes Agent, OpenClaw or any OpenAI compatible model API, only with the permissions you switch on.', log: ['connected to your model', 'only the permissions you switch on'] },
+    { n: 'Patch management', s: 'Knows what is outdated', u: 1, hw: 'upd', warn: 1, img: 'updates', t: 'Daily update check of nodes, containers and Linux VMs, vulnerability data from OSV with CVSS. Never restarts anything by itself.', log: ['daily check', 'vulnerabilities from OSV', 'no automatic restarts'] },
+    { n: 'Backups', s: 'Back up, restore, roll back', u: 2, hw: 'bays', a: 10, img: 'backups', t: 'Proxmox Backup Server, backup jobs of the cluster, restore and protection. Snapshots right on the details page.', log: ['Proxmox Backup Server', 'backup jobs', 'restore and protection', 'snapshots'] },
+    { n: 'Homelab tools', s: 'Everything else around the rack', u: 1, hw: 'vents', t: 'IP address management, racks, scheduled tasks and scripts, logs and outage mails.', log: ['IP addresses and racks', 'tasks and scripts', 'logs and outage mails'] }
   ];
   const rack = $('.rack'); const info = $('.info');
   let u = UNITS.reduce((s, x) => s + x.u, 0);
   UNITS.forEach((x, i) => {
-    const li = el('li'); const b = el('button', 'unit'); b.type = 'button'; b.style.setProperty('--u', x.u); b.setAttribute('aria-controls', 'unit-info');
+    const li = el('li'); const b = el('button', 'unit'); b.type = 'button'; b.style.setProperty('--u', x.u); b.setAttribute('aria-controls', 'unit-info'); b.setAttribute('aria-expanded', 'false');
     b.innerHTML = `<span class="ear">${u}</span><span class="face"><span class="led${x.warn ? ' warn' : ''}" style="--t:${T()}"></span><span class="name">${x.n}</span><span class="sub">${x.s}</span><span class="hw" aria-hidden="true">${HW[x.hw](x.a)}</span></span><span class="ear">${u}</span>`;
     u -= x.u; b.addEventListener('click', () => pick(i)); li.append(b); rack.append(li);
   });
-  // opens a device, a second click closes it again
-  function pick(i, quiet) {
+  // all devices start closed; a click opens one, a second click closes it again
+  function pick(i) {
     const btns = $$('.unit', rack); const x = UNITS[i]; const close = btns[i].getAttribute('aria-expanded') === 'true';
     const before = btns[i].getBoundingClientRect().top;
     btns.forEach((b, k) => b.setAttribute('aria-expanded', String(k === i && !close)));
     info.hidden = close;
     if (!close) {
-      info.replaceChildren(el('p', '', x.t));
-      if (x.img) { const m = el('button', 'more', 'Show it in the portal'); m.type = 'button'; m.addEventListener('click', () => { $(`[data-shot="${x.img}"]`).click(); go('screens'); }); info.append(m); }
-      rack.children[i].append(info);
+      const left = el('div'); left.append(el('p', '', x.t));
+      if (x.img) { const m = el('button', 'more', 'Show it in the portal'); m.type = 'button'; m.addEventListener('click', () => { $(`[data-shot="${x.img}"]`).click(); go('screens'); }); left.append(m); }
+      const pre = el('pre'); x.log.forEach((l) => pre.append('[  ', el('b', '', 'OK'), `  ] ${l}\n`));
+      info.replaceChildren(left, pre); rack.children[i].append(info);
     }
     // the clicked device stays where it is, even if another one above it closes
-    if (!quiet) { window.scrollBy({ top: btns[i].getBoundingClientRect().top - before, behavior: 'instant' }); if (!close) glitch($('.name', btns[i])); }
+    window.scrollBy({ top: btns[i].getBoundingClientRect().top - before, behavior: 'instant' });
+    if (!close) glitch($('.name', btns[i]));
   }
-  pick(3, true);
 
   /* ---------- 4. decrypting headings ---------- */
   const SIGNS = '01#$%&/<>[]{}=+*?ABCDEFX7';

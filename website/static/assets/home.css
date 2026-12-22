@@ -115,10 +115,12 @@ html.pre-boot .boot[hidden] { display: block; }
 .lock { font: 500 13px var(--mono); color: var(--soft); white-space: nowrap; } .lock b { color: var(--neon); font-weight: 500; }
 .unit .sub { font-size: 16px; color: var(--soft); }
 /* the open device: its explanation sits between the rails, like a pulled out server */
-.info { margin: 0 46px; padding: 24px 19px 30px 50px; display: flex; justify-content: space-between; align-items: center; gap: 16px 48px; }
+.info { margin: 0 46px; padding: 26px 50px 34px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(32px, 5vw, 96px); align-items: start; }
 .info[hidden] { display: none; }
-.info p { margin: 0; font-size: 18px; color: var(--heading); max-width: 44em; }
-.info .more { flex: none; background: none; border: 0; padding: 0; min-height: 32px; color: var(--neon); font: 600 16px var(--sans); cursor: pointer; }
+.info p { margin: 0 0 22px; font-size: 18px; color: var(--heading); max-width: 38em; }
+.info pre { margin: 0; white-space: pre-wrap; color: var(--text); font-size: 14px; line-height: 1.9; }
+.info pre b { color: var(--neon); font-weight: 500; }
+.info .more { background: none; border: 0; padding: 0; min-height: 32px; color: var(--neon); font: 600 16px var(--sans); cursor: pointer; }
 .info .more:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* official app repository */
@@ -143,7 +145,7 @@ html.pre-boot .boot[hidden] { display: block; }
 @media (max-width: 1000px) {
   .face { grid-template-columns: 12px minmax(0, 1fr) auto; }
   .unit .sub { display: none; }
-  .info { flex-direction: column; align-items: flex-start; padding: 20px 20px 24px; }
+  .info { grid-template-columns: minmax(0, 1fr); padding: 20px 20px 28px; }
 }
 @media (max-width: 600px) {
   .tty { height: 500px; font-size: 13px; }
