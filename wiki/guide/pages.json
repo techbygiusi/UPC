@@ -242,15 +242,6 @@
       "personalOnly": false
     },
     {
-      "group": "account",
-      "title": "Feedback",
-      "summary": "Report bugs, request features or apps.",
-      "file": "feedback.md",
-      "admin": false,
-      "sharedOnly": true,
-      "personalOnly": false
-    },
-    {
       "group": "admin",
       "title": "First setup",
       "summary": "What the setup assistant asks on the first start.",

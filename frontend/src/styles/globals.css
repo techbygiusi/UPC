@@ -21443,7 +21443,8 @@ body.theme-light .login-text-button-v4 { color: var(--portal-primary-text) !impo
 body.theme-light .btn-danger { color: var(--portal-danger-text) !important; }
 body.theme-light .btn-danger.is-solid,
 body.theme-light .portal-confirm .btn-danger { background: #b5334f; color: #fff !important; border-color: #b5334f; }
-body.theme-dark .portal-confirm .btn-danger { background: var(--portal-danger); color: #1a0d11 !important; border-color: var(--portal-danger); }
+/* 1.5.125: selfhosted.css keeps .btn-danger transparent, so the label has to be pink (it was dark on dark) */
+body.theme-dark .portal-confirm .btn-danger { color: var(--portal-danger) !important; border-color: var(--portal-danger); }
 body.theme-light .mac-app { --mac-soft: #5b6775; --mac-accent: var(--portal-primary-strong, #0b76a3); }
 body.theme-dark .metric-sparkline-axis { color: var(--portal-text-soft); opacity: 1; }
 /* An offline cluster stays dimmed, but its labels remain readable. */

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.14 (2026-12-22)
+
+- **New:** a rocket at the bottom left of the menu opens the UPC website in a new tab. With *Glitch effects* off or reduced motion it is a normal link.
+- **Improved:** racks look like the rack on the UPC website, with green as the only accent. Existing racks keep their layout.
+- **Improved:** *Install* and *Restart* on the Updates page ask in a centred dialog.
+- **Fixed:** the label of the pink button in dialogs is readable again; on phones and tablets the sidebar no longer shows behind the page.
+- **Removed:** the feedback function of *Share with friends* (button, admin page, *Request an app* in the App Store). Stored reports stay in the database.
+
 ## 1.0.13 (2026-12-21)
 
 - **New:** IP addresses of VMs in the console, the server details and Public Access, from the QEMU guest agent, cloud-init or the entry under *IP addresses*. With *Share with friends*, an address that only the guest agent reports is not used as a target for Public Access. Off: `VM_GUEST_IPS=0`.

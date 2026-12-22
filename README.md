@@ -68,7 +68,7 @@ feedback are always welcome!
 ```bash
 curl -fsSL https://get.docker.com | sh          # if Docker is not installed yet
 mkdir -p /opt/upc && cd /opt/upc
-curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.2.tar.gz | tar xz --strip-components=1
+curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.14.tar.gz | tar xz --strip-components=1
 docker compose up -d --build
 ```
 

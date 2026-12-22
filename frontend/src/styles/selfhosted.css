@@ -1296,12 +1296,6 @@ html body .app-store-editor-footer { justify-content: flex-end; }
 html body .add-server-modal .hint-text { margin: 0 0 12px; }
 
 /* 1.5.69: Racks */
-html body .user-racks { --rack-row: 28px; }
-html body .user-racks .cat-compute { --cat: var(--neon); --cat-soft: var(--neon-soft); }
-html body .user-racks .cat-network { --cat: var(--info); --cat-soft: var(--info-soft); }
-html body .user-racks .cat-power { --cat: var(--warn); --cat-soft: var(--warn-soft); }
-html body .user-racks .cat-management { --cat: var(--danger-text); --cat-soft: var(--danger-soft); }
-html body .user-racks .cat-filler { --cat: var(--line-strong); --cat-soft: rgba(139, 152, 149, .08); }
 html body .rack-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 html body .rack-toolbar-right { display: flex; align-items: stretch; gap: 8px; }
 html body .rack-side-toggle { height: 40px; }
@@ -1313,19 +1307,6 @@ html body .rack-meta { display: flex; flex-wrap: wrap; align-items: baseline; ga
 html body .rack-meta strong { font-family: var(--font-display); color: var(--heading); text-transform: uppercase; letter-spacing: .06em; }
 html body .rack-meta span { color: var(--text-soft); font-size: 13px; }
 html body .rack-meta .rack-saved { color: var(--neon); font-family: var(--font-mono); font-size: 12px; }
-html body .rack-frame { position: relative; width: 100%; max-width: 560px; padding: 10px 14px; border: 1px solid var(--line-strong); background: linear-gradient(90deg, #141819 0 14px, transparent 14px calc(100% - 14px), var(--surface-raised) calc(100% - 14px)); }
-html body .rack-rows { display: flex; flex-direction: column; }
-html body .rack-row { position: relative; height: var(--rack-row); margin: 0; padding: 0 0 0 34px; border: 0; border-bottom: 1px dashed var(--line); background: transparent; text-align: left; cursor: default; }
-html body .rack-row:first-child { border-top: 1px dashed var(--line); }
-html body .rack-u { position: absolute; left: 0; top: 0; bottom: 0; width: 28px; display: grid; place-items: center; font-family: var(--font-mono); font-size: 10px; color: var(--text-soft); border-right: 1px solid var(--line); }
-html body .rack-row.is-target { cursor: pointer; }
-html body .rack-row.is-target:hover, html body .rack-row.drag-over { background: var(--neon-soft); }
-html body .rack-items { position: absolute; left: 48px; right: 14px; top: 10px; height: calc(var(--rack-units) * var(--rack-row)); pointer-events: none; }
-html body .rack-item { position: absolute; left: 0; right: 0; top: calc(var(--top) * var(--rack-row) + 1px); height: calc(var(--size) * var(--rack-row) - 2px); display: flex; align-items: center; gap: 10px; padding: 0 10px 0 14px; border: 1px solid var(--cat); border-left-width: 4px; background: linear-gradient(90deg, var(--cat-soft), var(--surface) 70%); color: var(--heading); text-align: left; pointer-events: auto; cursor: pointer; overflow: hidden; }
-html body .rack-item:hover, html body .rack-item.active { box-shadow: 0 0 0 1px var(--cat), 0 0 14px var(--cat-soft); }
-html body .rack-item.moving { opacity: .45; }
-html body .rack-item-name { flex: none; max-width: 45%; font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html body .rack-item-devices { flex: 1; min-width: 0; color: var(--text-soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html body .rack-u-badge { flex: none; margin-left: auto; padding: 1px 6px; border: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: 11px; color: var(--text-soft); }
 html body .rack-side-panel { position: sticky; top: 16px; max-height: calc(100vh - 120px); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
 html body .rack-panel-title { margin: 0 0 12px; font-family: var(--font-display); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-soft); }
@@ -1333,7 +1314,7 @@ html body .rack-palette { display: flex; flex-direction: column; gap: 16px; }
 html body .rack-palette-group h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--cat); }
 html body .rack-palette-group h4 i { width: 8px; height: 8px; background: var(--cat); }
 html body .rack-palette-list { display: grid; grid-template-columns: 1fr; gap: 6px; }
-html body .rack-palette-item { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-left: 3px solid var(--cat); background: var(--surface); color: var(--heading); font-size: 13px; text-align: left; cursor: grab; }
+html body .rack-palette-item { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--heading); font-size: 13px; text-align: left; cursor: grab; }
 html body .rack-palette-item:hover { border-color: var(--cat); background: var(--cat-soft); }
 html body .rack-palette-item.active { border-color: var(--cat); background: var(--cat-soft); box-shadow: 0 0 0 1px var(--cat); }
 html body .rack-palette-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1351,110 +1332,29 @@ html body .rack-editor .svc-panel-actions { margin-top: 0; }
 }
 @media (max-width: 960px) {
   html body .rack-workspace { grid-template-columns: minmax(0, 1fr); }
-  html body .rack-frame { max-width: none; }
   html body .rack-side-panel { position: static; max-height: none; overflow: visible; }
   html body .rack-palette-list { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
 @media (max-width: 640px) {
-  html body .user-racks { --rack-row: 30px; }
-  html body .rack-frame { padding: 8px 8px; background: none; }
-  html body .rack-items { left: 42px; right: 8px; top: 8px; }
-  html body .rack-item-devices { display: none; }
-  html body .rack-palette-list { grid-template-columns: 1fr 1fr; }
+  html body .rack-palette-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-html body .rack-items.is-placing .rack-item { pointer-events: none; }
 html body .rack-toolbar-right .rack-create { height: 40px; }
-html body .rack-ghosts { pointer-events: none; }
-html body .rack-ghost { position: absolute; left: 0; right: 0; top: calc(var(--top) * var(--rack-row) + 1px); height: calc(var(--size) * var(--rack-row) - 2px); display: flex; align-items: center; justify-content: flex-end; padding: 0 12px; border: 1px dashed var(--cat); opacity: .28; font-family: var(--font-mono); font-size: 11px; color: var(--text-soft); }
 @media (max-width: 640px) { html body .rack-toolbar-right { width: 100%; } html body .rack-toolbar-right .rack-create { flex: 1; } }
 
-/* 1.5.70: Racks look like a real 19" rack; preview of the units a component would take */
-html body .user-racks { --rack-row: 32px; --rack-rail: 46px; }
 html body .rack-toolbar-right .action-menu-trigger { width: 40px; height: 40px; }
 html body .rack-stage { align-items: center; }
 html body .rack-meta { align-self: stretch; justify-content: center; }
-html body .rack-frame { width: min(100%, 900px); max-width: none; padding: 22px 0; border: 1px solid var(--line-strong); background: #0b0e0f; box-shadow: inset 0 0 0 4px #121718, 0 24px 60px rgba(0, 0, 0, .55); user-select: none; -webkit-user-select: none; }
-html body .rack-frame::before, html body .rack-frame::after { content: ""; position: absolute; left: 12px; right: 12px; height: 8px; background: repeating-linear-gradient(90deg, #1d2426 0 10px, transparent 10px 16px); opacity: .9; }
-html body .rack-frame::before { top: 7px; }
-html body .rack-frame::after { bottom: 7px; }
-html body .rack-row { padding: 0 var(--rack-rail); border: 0; border-bottom: 1px solid rgba(255, 255, 255, .035); background: #060808; }
-html body .rack-row:first-child { border-top: 1px solid rgba(255, 255, 255, .035); }
-html body .rack-row.is-target:hover, html body .rack-row.drag-over { background: #060808; }
-html body .rack-u { width: var(--rack-rail); border-right: 1px solid #263032; background: #141a1b; justify-items: start; padding-left: 8px; font-size: 10px; color: #6f7d7a; }
-html body .rack-u::after { content: ""; position: absolute; right: 7px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; background: #050606; box-shadow: inset 0 0 0 1px #2b3436; }
-html body .rack-u-right { left: auto; right: 0; border-right: 0; border-left: 1px solid #263032; justify-items: end; padding: 0 8px 0 0; }
-html body .rack-u-right::after { right: auto; left: 7px; }
-html body .rack-items { left: calc(var(--rack-rail) - 14px); right: calc(var(--rack-rail) - 14px); top: 22px; }
-html body .rack-item { padding: 0; gap: 12px; border: 1px solid #2c3638; border-left-width: 1px; background: linear-gradient(180deg, #1b2122 0%, #131819 55%, #0f1314 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), inset 0 3px 0 -1px var(--cat); }
-html body .rack-item:hover, html body .rack-item.active { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), inset 0 3px 0 -1px var(--cat), 0 0 0 1px var(--cat), 0 0 16px var(--cat-soft); }
-html body .rack-ear { flex: none; align-self: stretch; width: 14px; display: flex; flex-direction: column; align-items: center; justify-content: space-around; padding: 4px 0; background: #222a2c; }
-html body .rack-ear i { width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #8b9895, #3a4446 70%); }
-html body .rack-led { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--cat); box-shadow: 0 0 8px var(--cat); }
-html body .cat-filler .rack-led { display: none; }
-html body .rack-item-name { max-width: 40%; }
-html body .rack-vent { flex: 1 1 18%; max-width: 30%; min-width: 0; align-self: center; height: min(60%, 18px); background: repeating-linear-gradient(90deg, #070909 0 3px, transparent 3px 6px); opacity: .85; }
-html body .cat-filler .rack-vent { opacity: .35; }
-html body .rack-item .rack-u-badge { margin-left: 0; }
-html body .rack-ghost { left: 14px; right: 14px; }
-html body .rack-preview-layer { pointer-events: none; z-index: 3; }
-html body .rack-preview { position: absolute; left: 14px; right: 14px; top: calc(var(--top) * var(--rack-row) + 1px); height: calc(var(--size) * var(--rack-row) - 2px); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; border: 2px dashed var(--cat); background: var(--cat-soft); box-shadow: 0 0 18px var(--cat-soft); color: var(--heading); font-size: 13px; }
-html body .rack-preview em { font-style: normal; font-family: var(--font-mono); font-size: 12px; color: var(--cat); }
-html body .rack-preview.bad { border-color: var(--danger); background: var(--danger-soft); box-shadow: none; }
-html body .rack-preview.bad em { color: var(--danger-text); }
-@media (max-width: 960px) {
-  html body .rack-frame { width: 100%; }
-}
-@media (max-width: 640px) {
-  html body .user-racks { --rack-row: 30px; --rack-rail: 34px; }
-  html body .rack-frame { padding: 18px 0; background: #0b0e0f; }
-  html body .rack-items { left: calc(var(--rack-rail) - 8px); right: calc(var(--rack-rail) - 8px); top: 18px; }
-  html body .rack-ear { width: 8px; }
-  html body .rack-ear i { width: 4px; height: 4px; }
-  html body .rack-vent { display: none; }
-  html body .rack-u { padding-left: 4px; font-size: 9px; }
-  html body .rack-u-right { padding: 0 4px 0 0; }
-  html body .rack-u::after { display: none; }
-  html body .rack-item-name { max-width: none; flex: 1; }
-}
 
-/* 1.5.71: Racks: front and rear side by side, rail holes like the mounting ears, fixed header */
+/* 1.5.71: Racks: front and rear side by side, fixed header */
 html body .rack-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; width: 100%; max-width: 1640px; }
 html body .rack-pair-col { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
-html body .rack-pair .rack-frame { width: 100%; }
 html body .rack-side-label { font-family: var(--font-display); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--heading); }
 html body .rack-side-label span { margin-left: 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0; color: var(--text-soft); }
-html body .rack-u::before, html body .rack-u::after { content: ""; position: absolute; right: 8px; left: auto; top: 50%; width: 7px; height: 7px; margin-top: 0; border-radius: 2px; background: radial-gradient(circle at 35% 35%, #8b9895, #3a4446 70%); box-shadow: none; }
-html body .rack-u::before { margin-top: -9px; }
-html body .rack-u::after { margin-top: 2px; }
-html body .rack-u-right::before, html body .rack-u-right::after { right: auto; left: 8px; }
 @media (min-width: 961px) {
   html body .rack-workspace { height: var(--rack-avail, calc(100vh - 260px)); }
   html body .rack-stage { height: 100%; overflow-y: auto; overflow-x: hidden; padding: 0 6px 12px; scrollbar-width: thin; }
   html body .rack-side-panel { position: static; height: 100%; max-height: none; overflow-y: auto; }
   html body .rack-place-hint { position: static; }
-}
-@media (max-width: 640px) {
-  html body .rack-u::before, html body .rack-u::after { display: block; width: 5px; height: 5px; right: 4px; }
-  html body .rack-u::before { margin-top: -7px; }
-  html body .rack-u-right::before, html body .rack-u-right::after { left: 4px; }
-  html body .rack-u { padding-left: 3px; }
-}
-
-/* 1.5.72: rails like a real rack: 3 square holes per unit, screws top and bottom only where a component is mounted */
-html body .rack-u::before, html body .rack-u::after { display: none !important; content: none; }
-html body .rack-holes { position: absolute; right: 7px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: space-evenly; pointer-events: none; }
-html body .rack-u-right .rack-holes { right: auto; left: 7px; }
-html body .rack-holes i { display: block; width: 7px; height: 7px; background: #040505; box-shadow: inset 0 0 0 1px #2e3739, inset 1px 1px 0 1px #020303; }
-html body .rack-u.mounted .rack-holes i:first-child,
-html body .rack-u.mounted .rack-holes i:last-child { border-radius: 50%; background: radial-gradient(circle at 35% 35%, #b6c1be 0, #6c7876 45%, #2f3739 75%); box-shadow: 0 0 0 1px #0a0d0e; }
-html body .rack-items { left: var(--rack-rail); right: var(--rack-rail); }
-html body .rack-item { padding-left: 12px; padding-right: 10px; }
-html body .rack-ghost, html body .rack-preview { left: 0; right: 0; }
-@media (max-width: 640px) {
-  html body .rack-items { left: var(--rack-rail); right: var(--rack-rail); }
-  html body .rack-holes { right: 4px; }
-  html body .rack-u-right .rack-holes { left: 4px; }
-  html body .rack-holes i { width: 5px; height: 5px; }
 }
 
 /* 1.5.73: Racks on a phone: no outer box, title and Create rack in one row, rack chips and Front/Rear in one row */
@@ -1472,44 +1372,14 @@ html body .rack-ghost, html body .rack-preview { left: 0; right: 0; }
   html body .rack-toolbar .app-store-categories::-webkit-scrollbar { display: none; }
   html body .rack-toolbar .app-store-chip { flex: none; height: 40px; padding: 0 10px; white-space: nowrap; }
   html body .rack-toolbar-right { width: auto !important; flex: none; gap: 6px; }
-  html body .rack-side-toggle button { padding: 0 10px; font-size: 11px; }
+  html body .rack-side-toggle button { padding: 0 6px; font-size: 11px; letter-spacing: .02em; }
   html body .rack-meta { gap: 2px 10px; }
 }
 @media (max-width: 640px) {
   html body .rack-toolbar .app-store-categories { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); padding-right: 18px; }
 }
 
-/* 1.5.74: simple screws, one hinted front per kind of component, connections */
-html body .rack-holes i { background: transparent; box-shadow: inset 0 0 0 1px #3a4547; }
-html body .rack-u.mounted .rack-holes i:first-child,
-html body .rack-u.mounted .rack-holes i:last-child { border-radius: 0; background: #56676a; box-shadow: none; }
-html body .rack-item { background: linear-gradient(90deg, var(--cat-soft), transparent 55%), var(--surface); box-shadow: inset 3px 0 0 var(--cat); }
-html body .rack-item:hover, html body .rack-item.active { box-shadow: inset 3px 0 0 var(--cat), 0 0 0 1px var(--cat), 0 0 14px var(--cat-soft); }
-html body .rack-item.linked { box-shadow: inset 3px 0 0 var(--cat), 0 0 0 1px var(--info), 0 0 12px var(--info-soft); }
-html body .rack-vent { display: none; }
-html body .rack-face { flex: 0 1 34%; min-width: 0; align-self: center; height: calc(min(var(--size), 2) * 9px); display: flex; align-items: center; gap: 6px; opacity: .75; }
-html body .rack-face i { display: none; }
-/* server: drive bays */
-html body .face-server { background: repeating-linear-gradient(90deg, transparent 0 2px, var(--cat) 2px 3px, transparent 3px 14px); opacity: .45; }
-/* 2x / 3x PC: separate boxes with a power dot each */
-html body .face-pc2 i:nth-child(-n+2), html body .face-pc3 i { display: block; flex: 1; height: 100%; border: 1px solid var(--cat); opacity: .6; background: radial-gradient(circle at 8px 50%, var(--cat) 0 2px, transparent 2.5px); }
-/* router: a few ports and two antennas hinted */
-html body .face-router { background: repeating-linear-gradient(90deg, var(--cat) 0 8px, transparent 8px 14px) left center / 56px 7px no-repeat; }
-/* switch: rows of ports */
-html body .face-switch { background: repeating-linear-gradient(90deg, var(--cat) 0 6px, transparent 6px 9px); -webkit-mask: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 9px); mask: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 9px); opacity: .55; }
-/* patch panel: round jacks */
-html body .face-patch { background: radial-gradient(circle, var(--cat) 0 2px, transparent 2.5px) 0 50% / 9px 9px repeat-x; opacity: .6; }
-/* cable management: rings */
-html body .face-cable { background: radial-gradient(circle, transparent 0 3px, var(--cat) 3.5px 4.5px, transparent 5px) 0 50% / 22px 12px repeat-x; opacity: .5; }
-/* UPS: battery */
-html body .face-ups { flex-basis: 72px; max-width: 72px; height: 14px; border: 1px solid var(--cat); background: linear-gradient(90deg, var(--cat) 0 70%, transparent 70%) 3px 3px / calc(100% - 6px) calc(100% - 6px) no-repeat; position: relative; }
-html body .face-ups::after { content: ""; position: absolute; right: -5px; top: 3px; width: 3px; height: 6px; background: var(--cat); }
-/* PDU: outlets */
-html body .face-pdu { background: radial-gradient(circle, transparent 0 2px, var(--cat) 2.5px 4px, transparent 4.5px) 0 50% / 14px 12px repeat-x; opacity: .6; }
-/* KVM: small screen */
-html body .face-kvm { flex-basis: 44px; max-width: 44px; height: 14px; border: 1px solid var(--cat); background: var(--cat-soft); }
-html body .face-blank { display: none; }
-html body .rack-link-count { flex: none; padding: 1px 6px; border: 1px solid var(--info); color: var(--info); font-family: var(--font-mono); font-size: 11px; }
+/* 1.5.74: connections of a component */
 html body .rack-links { display: grid; gap: 10px; padding-top: 4px; }
 html body .rack-links-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--heading); }
 html body .rack-links-title em { font-style: normal; font-family: var(--font-mono); font-size: 11px; padding: 0 6px; border: 1px solid var(--line-strong); color: var(--text-soft); }
@@ -1521,18 +1391,6 @@ html body .rack-links small { color: var(--text-soft); }
 html body .rack-link-custom { display: flex; gap: 8px; }
 html body .rack-link-custom input { flex: 1; min-width: 0; }
 html body .rack-link-custom .btn-secondary { height: auto; flex: none; }
-@media (max-width: 640px) {
-  html body .rack-face { flex-basis: 22%; }
-}
-html body .rack-items .rack-item { border-left: 3px solid var(--cat); }
-html body .rack-items .rack-item.linked { outline: 2px solid var(--info); outline-offset: -2px; }
-html body .rack-items .rack-item.active { outline: 2px solid var(--cat); outline-offset: -2px; }
-
-/* 1.5.75: no holes or screws on the rails any more (they did not line up cleanly); a thin grey line on the rail
-   marks the units a component takes */
-html body .rack-holes { display: none !important; }
-html body .rack-u.mounted { box-shadow: inset -2px 0 0 var(--line-strong); }
-html body .rack-u-right.mounted { box-shadow: inset 2px 0 0 var(--line-strong); }
 
 /* 1.5.76: neon QR code for the 2FA setup (the quiet zone is part of the SVG) */
 html body .mfa-qr.mfa-qr-neon, html body .mfa-setup-steps .mfa-qr.mfa-qr-neon { width: 200px; height: 200px; padding: 0; border-radius: 0; background: #c5ff3a; box-shadow: 0 0 0 1px rgba(197, 255, 58, .45), 0 0 22px rgba(197, 255, 58, .22); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
@@ -1545,46 +1403,133 @@ html body .portal-content .section-card-content form.admin-editor-form > .form-a
 html body .admin-fm-settings .toggle-clean:not(.active) { background: var(--field) !important; }
 html body .admin-fm-settings .toggle-clean:not(.active) > span { background: var(--text-soft) !important; }
 
-/* ===== 1.5.78: racks: ghosts of the other side, full depth, shelves, 80s retro look ===== */
-html body .user-racks .cat-shelf { --cat: #b48cff; --cat-soft: rgba(180, 140, 255, .12); }
-html body .rack-ghost { opacity: 1; border: 1px dashed rgba(139, 152, 149, .35); background: repeating-linear-gradient(135deg, rgba(139, 152, 149, .07) 0 6px, transparent 6px 12px); color: rgba(139, 152, 149, .55); justify-content: flex-start; padding-left: 16px; }
-html body .rack-ghost.blocked { border-style: solid; border-color: rgba(139, 152, 149, .45); background: repeating-linear-gradient(135deg, rgba(139, 152, 149, .16) 0 4px, transparent 4px 9px); }
-html body .rack-ghost.blocked::after { content: attr(data-depth); margin-left: auto; font-size: 10px; letter-spacing: .12em; }
-html body .rack-item.full-depth .rack-u-badge { border-color: var(--cat); color: var(--cat); }
-html body .face-shelf { align-self: flex-end; height: 3px; flex-basis: 50%; background: var(--cat); opacity: .55; margin-bottom: 4px; }
+/* ===== 1.5.125: rack drawing like the rack on the start page of the website =====
+   Thin frame, rails with square holes and unit numbers, flat front plates with a square LED and
+   hardware on the right. No fills, gradients or category colours: green is the only accent, cyan
+   marks connected components. --rack-row and --rack-rail set the size, both sides use them. */
+html body .user-racks { --rack-row: 44px; --rack-rail: 50px; --rack-pad: 14px; --cat: var(--neon); --cat-soft: var(--neon-soft); }
+html body .rack-frame { position: relative; box-sizing: border-box; width: min(100%, 1100px); padding: var(--rack-pad) 0; border: 1px solid var(--line-strong); background: var(--surface); container: rack / inline-size; user-select: none; -webkit-user-select: none; }
+html body .rack-rows { display: flex; flex-direction: column; }
+html body .rack-row { position: relative; display: block; box-sizing: border-box; width: 100%; height: var(--rack-row); min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; cursor: default; }
+/* a free unit: only a quiet line between the rails */
+html body .rack-row::after { content: ""; position: absolute; left: var(--rack-rail); right: var(--rack-rail); bottom: 0; border-bottom: 1px solid var(--line); }
+html body .rack-row.mounted::after { display: none; }
+html body .rack-row.is-target { cursor: pointer; }
+html body .rack-ear { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; font: 400 12px var(--font-mono); color: var(--text-soft); white-space: nowrap; }
+html body .rack-ear::before, html body .rack-ear::after { content: ""; flex: none; width: 7px; height: 7px; box-sizing: border-box; border: 1px solid var(--line-strong); }
+html body .rack-row > .rack-ear { position: absolute; top: 0; bottom: 0; left: 0; width: var(--rack-rail); }
+html body .rack-row > .rack-ear + .rack-ear { left: auto; right: 0; }
+/* the component brings its own ears */
+html body .rack-row.mounted > .rack-ear { visibility: hidden; }
+html body .rack-items { position: absolute; left: 0; right: 0; top: var(--rack-pad); height: calc(var(--rack-units) * var(--rack-row)); pointer-events: none; }
+html body .rack-item, html body .rack-ghost, html body .rack-preview { position: absolute; box-sizing: border-box; top: calc(var(--top) * var(--rack-row)); height: calc(var(--size) * var(--rack-row)); }
+html body .rack-item { left: 0; right: 0; display: grid; grid-template-columns: var(--rack-rail) minmax(0, 1fr) var(--rack-rail); min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; color: var(--text); text-align: left; cursor: pointer; pointer-events: auto; }
+html body .rack-items.is-placing .rack-item { pointer-events: none; }
+html body .rack-item.moving { opacity: .45; }
+html body .rack-face { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 18px; min-width: 0; margin: 2px 0; padding: 0 18px; border: 1px solid var(--line-strong); background: var(--surface); overflow: hidden; }
+html body .rack-item:hover .rack-face { border-color: var(--text-soft); }
+html body .rack-item:focus-visible { outline: 0; box-shadow: none; }
+html body .rack-item:focus-visible .rack-face { outline: 2px solid var(--neon); outline-offset: 2px; }
+html body .rack-item.linked .rack-face { border-color: var(--info); }
+html body .rack-item.linked .rack-item-name { color: var(--info); }
+html body .rack-item.active .rack-face { border-color: var(--neon); }
+html body .rack-item.active .rack-item-name { color: var(--neon); }
+html body .rack-led { width: 8px; height: 8px; background: var(--neon); box-shadow: 0 0 8px rgba(197, 255, 58, .7); animation: rack-led var(--t, 2.4s) steps(1) infinite; }
+html body .rack-led.off { background: transparent; border: 1px solid var(--line-strong); box-shadow: none; animation: none; }
+html body .rack-text { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); align-items: center; gap: 0 20px; min-width: 0; }
+html body .rack-text > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .rack-item-name { font: 700 15px/1.25 var(--font-display); text-transform: uppercase; letter-spacing: .03em; color: var(--heading); }
+html body .rack-item-devices { font-size: 14px; line-height: 1.25; color: var(--text-soft); }
+html body .rack-side { display: flex; align-items: center; justify-content: flex-end; gap: 16px; height: 100%; }
+html body .rack-tag { font: 500 12px var(--font-mono); color: var(--text-soft); white-space: nowrap; }
+html body .rack-tag b { font-weight: 500; color: var(--info); }
+
+/* hardware on the front plate */
+html body .rack-hw { display: flex; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+html body .rack-hw span { box-sizing: border-box; }
+html body .hw-ports { display: grid; grid-template-columns: repeat(12, 13px); align-content: center; gap: 4px; }
+html body .hw-ports span { position: relative; height: 11px; border: 1px solid var(--line-strong); border-top-color: var(--text-soft); }
+html body .hw-ports .on::after { content: ""; position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: var(--neon); animation: rack-led var(--t) steps(1) infinite; }
+html body .hw-bays { display: grid; grid-auto-flow: column; grid-auto-columns: 20px; align-content: center; }
+html body .hw-bays span { position: relative; height: calc(var(--size) * var(--rack-row) - 20px); border: 1px solid var(--line-strong); }
+html body .hw-bays span::before { content: ""; position: absolute; left: 5px; right: 5px; top: 9px; bottom: 22px; border: solid var(--line-strong); border-width: 0 1px; }
+html body .hw-bays span::after { content: ""; position: absolute; left: 6px; bottom: 7px; width: 6px; height: 6px; background: var(--neon); animation: rack-led var(--t) steps(1) infinite; }
+html body .hw-bays.flat span::before { display: none; }
+html body .hw-bars { display: grid; grid-template-columns: repeat(18, 9px); gap: 3px; }
+html body .hw-bars span { height: 14px; background: var(--neon); }
+html body .hw-wave span { width: 4px; height: var(--h); background: var(--neon); animation: rack-wave var(--t) steps(4) infinite alternate; }
+html body .hw-vents span { width: 5px; height: 20px; border: 1px solid var(--line-strong); }
+html body .hw-outlets { display: grid; grid-template-columns: repeat(8, 20px); align-content: center; }
+html body .hw-outlets span { position: relative; height: 20px; border: 1px solid var(--line-strong); }
+html body .hw-outlets span::before, html body .hw-outlets span::after { content: ""; position: absolute; top: 6px; bottom: 6px; width: 2px; background: var(--text-soft); }
+html body .hw-outlets span::before { left: 5px; }
+html body .hw-outlets span::after { right: 5px; }
+html body .hw-screen { padding: 0 12px; height: 26px; border: 1px solid var(--line-strong); font: 500 13px var(--font-mono); color: var(--neon); }
+/* PCs and shelves: one tile per place, with the first letters of the device like the app tiles */
+html body .hw-tiles { gap: 6px; }
+html body .hw-tiles span { display: grid; place-items: center; width: 40px; height: 28px; border: 1px solid var(--line-strong); font: 700 13px var(--font-display); color: var(--neon); }
+html body .hw-tiles .on { border-color: var(--neon-line); }
+html body .hw-tiles.tall span { height: 40px; }
+
+/* the other side of the rack, and where a component would go */
+html body .rack-ghost { left: var(--rack-rail); right: var(--rack-rail); display: flex; align-items: center; gap: 12px; }
+html body .rack-ghost::before { content: ""; position: absolute; inset: 2px 0; border: 1px dashed var(--line-strong); background: var(--surface); }
+html body .rack-ghost > span { position: relative; min-width: 0; padding: 0 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px var(--font-mono); color: var(--text-soft); }
+html body .rack-ghost > span + span { flex: none; margin-left: auto; }
+html body .rack-ghost.blocked::before { border-style: solid; border-color: var(--line-strong); }
+html body .rack-ghost.active::before { border-color: var(--neon); }
+html body .rack-ghost.active > span { color: var(--neon); }
+html body .rack-preview-layer { z-index: 3; }
+html body .rack-preview { left: var(--rack-rail); right: var(--rack-rail); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; border: 2px dashed var(--neon); background: var(--surface); color: var(--heading); font-size: 14px; }
+html body .rack-preview em { font: 500 12px var(--font-mono); color: var(--neon); white-space: nowrap; }
+html body .rack-preview.bad { border-color: var(--danger); }
+html body .rack-preview.bad em { color: var(--danger-text); }
+
+@keyframes rack-led { 0%, 60%, 74% { opacity: 1; } 67%, 88% { opacity: .2; } }
+@keyframes rack-wave { to { transform: scaleY(.2); } }
+html[data-motion="soft"] body :is(.rack-led, .rack-hw span), html[data-motion="soft"] body .rack-hw span::after { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html body :is(.rack-led, .rack-hw span), html body .rack-hw span::after { animation: none; }
+}
+/* the width of the rack counts, not of the window: front and rear can stand side by side */
+@container rack (max-width: 860px) {
+  html body .rack-text { grid-template-columns: minmax(0, 1fr); }
+  html body .rack-item-devices { font-size: 13px; }
+}
+@container rack (max-width: 680px) {
+  html body .rack-face { gap: 12px; padding: 0 12px; }
+  html body .rack-side { gap: 10px; }
+  html body .hw-ports { grid-template-columns: repeat(7, 13px); }
+  html body .hw-ports span:nth-child(12n+8), html body .hw-ports span:nth-child(12n+9), html body .hw-ports span:nth-child(12n+10), html body .hw-ports span:nth-child(12n+11), html body .hw-ports span:nth-child(12n+12) { display: none; }
+  html body .hw-bays span:nth-child(n+6), html body .hw-wave span:nth-child(n+13), html body .hw-vents span:nth-child(n+13) { display: none; }
+  html body .hw-bars { grid-template-columns: repeat(10, 9px); }
+  html body .hw-bars span:nth-child(n+11) { display: none; }
+  html body .hw-outlets { grid-template-columns: repeat(4, 20px); }
+  html body .hw-outlets span:nth-child(8n+5), html body .hw-outlets span:nth-child(8n+6), html body .hw-outlets span:nth-child(8n+7), html body .hw-outlets span:nth-child(8n+8) { display: none; }
+  html body .hw-tiles span { width: 30px; font-size: 11px; }
+}
+@container rack (max-width: 480px) {
+  html body .rack-tag.depth { display: none; }
+  /* a phone: names first, less hardware */
+  html body .rack-face { gap: 10px; padding: 0 10px; }
+  html body .hw-ports { grid-template-columns: repeat(4, 13px); }
+  html body .hw-ports span:nth-child(12n+5), html body .hw-ports span:nth-child(12n+6), html body .hw-ports span:nth-child(12n+7) { display: none; }
+  html body .hw-bays span:nth-child(n+4), html body .hw-wave span:nth-child(n+9), html body .hw-vents span:nth-child(n+8) { display: none; }
+  html body .hw-bars { grid-template-columns: repeat(5, 9px); }
+  html body .hw-bars span:nth-child(n+6) { display: none; }
+  html body .hw-outlets { grid-template-columns: repeat(3, 20px); }
+  html body .hw-outlets span:nth-child(8n+4) { display: none; }
+}
+@media (max-width: 640px) {
+  html body .user-racks { --rack-rail: 34px; --rack-pad: 10px; }
+  html body .rack-ear { font-size: 11px; letter-spacing: -.04em; }
+}
+
+/* switch "Full depth" in the editor */
 html body .rack-depth-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 html body .rack-depth-row > span { display: grid; gap: 2px; }
 html body .rack-depth-row strong { font-size: 13px; color: var(--heading); font-weight: 600; }
 html body .rack-depth-row small { color: var(--text-soft); font-size: 12px; }
-
-/* --- Retro look (variant B, flat): no gradients or light edges, glowing stripe and LEDs only --- */
-html body .rack-look-b .rack-frame { background: #0a0c0d; border: 1px solid #2a3234; padding: 24px 0; box-shadow: inset 0 0 0 6px #101415, inset 0 0 0 7px rgba(197, 255, 58, .25); }
-html body .rack-look-b .rack-frame::before, html body .rack-look-b .rack-frame::after { left: 10px; right: 10px; height: 10px; background: #1a2023; box-shadow: none; opacity: 1; }
-html body .rack-look-b .rack-frame::before { top: 6px; }
-html body .rack-look-b .rack-frame::after { bottom: 6px; }
-html body .rack-look-b .rack-row { background: #060808; border-bottom: 1px solid #0d1112; }
-html body .rack-look-b .rack-u { background: #151b1d; border-right: 1px solid #000; box-shadow: none; color: #7c8a87; }
-html body .rack-look-b .rack-u-right { border-left: 1px solid #000; border-right: 0; }
-html body .rack-look-b .rack-u.mounted { color: var(--neon); }
-html body .rack-look-b .rack-u::after { box-shadow: inset 0 0 0 1px #2b3436; background: #050606; }
-html body .rack-look-b .rack-item { border: 0; background: #171d1f; box-shadow: none; }
-html body .rack-look-b .rack-item::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--cat); box-shadow: none; opacity: .85; }
-html body .rack-look-b .rack-item:hover, html body .rack-look-b .rack-item.active { box-shadow: 0 0 0 1px var(--cat), 0 0 18px color-mix(in srgb, var(--cat) 30%, transparent); }
-html body .rack-look-b .rack-item.linked { box-shadow: 0 0 0 1px var(--info), 0 0 12px var(--info-soft); }
-html body .rack-look-b .rack-led { border-radius: 0; width: 10px; height: 5px; background: var(--cat); box-shadow: 0 0 4px var(--cat), 0 0 12px var(--cat); }
-html body .rack-look-b .rack-item-name { font-family: var(--font-display); letter-spacing: .05em; text-transform: uppercase; color: #e8efe9; }
-html body .rack-look-b .rack-face { opacity: .9; }
-html body .rack-look-b .face-shelf { height: 2px; opacity: .6; }
-
-/* 1.5.79: components sit exactly on the height units: one value for the frame padding and the
-   item layer, items cover their rows completely (the row line below stays visible) */
-html body .user-racks { --rack-pad: 24px; }
-html body .rack-look-b .rack-frame { padding: var(--rack-pad) 0; }
-html body .user-racks .rack-items { top: var(--rack-pad); }
-html body .user-racks :is(.rack-item, .rack-ghost, .rack-preview) { top: calc(var(--top) * var(--rack-row)); height: calc(var(--size) * var(--rack-row) - 1px); }
-@media (max-width: 640px) {
-  html body .user-racks { --rack-pad: 18px; }
-}
 
 /* 1.5.80: switches in the rack editor stay dark when off (like everywhere else) */
 html body .rack-editor .toggle-clean:not(.active) { background: var(--field) !important; border-color: var(--line-strong) !important; }
@@ -1616,9 +1561,6 @@ html body .portal-content .service-metric-charts { column-gap: 22px !important; 
 
 /* 1.5.83: chart frame exactly like the card frame around it (1px var(--line)) */
 html body .portal-content .metric-sparkline svg { border: 1px solid var(--line); }
-
-/* 1.5.84: the selected component also lights up its shadow on the other side */
-html body .rack-ghost.active { border: 1px solid var(--cat); color: var(--cat); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--cat) 22%, transparent) 0 6px, transparent 6px 12px); }
 
 /* ---------- 1.5.88: App Store and My Apps in the kit ---------- */
 /* App icons. 1.5.90: tiles show a monogram in a neon frame; the real logo (app details, logo editors) is shown unchanged. */
@@ -1916,6 +1858,26 @@ html body .settings-v8 .session-row.is-current .session-row-text strong { color:
   html body.portal-shell-active .portal-main-area > .portal-topbar { position: sticky; top: -18px; z-index: 30; margin-top: -18px; padding-top: 18px; background: var(--surface); }
 }
 
+/* 1.5.125: rocket at the bottom left of the menu, opens the UPC website (WebsiteRocket.jsx). The footer
+   stays visible while a long menu scrolls; the negative margin covers the padding of the sidebar. */
+html body .portal-sidebar.desktop-only > .portal-sidebar-footer { position: sticky; bottom: -20px; z-index: 6; display: flex; align-items: center; gap: 8px; margin-bottom: -20px; padding: 10px 0 14px; background: var(--surface); }
+html body .portal-rocket { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--text-soft); }
+html body .portal-rocket:hover, html body .portal-rocket:focus-visible { color: var(--neon); }
+html body .portal-rocket:focus-visible { outline: 1px solid var(--neon); outline-offset: -1px; }
+html body .portal-rocket.is-flying svg { visibility: hidden; }
+@media (min-width: 901px) {
+  html body .portal-shell.is-rail .portal-sidebar.desktop-only > .portal-sidebar-footer { flex-direction: column; }
+}
+/* the rule that makes the sidebar a column also brought it back on phones and tablets */
+@media (max-width: 1180px) {
+  html body .portal-sidebar.desktop-only:has(> .portal-sidebar-footer) { display: none; }
+}
+.rocket-flight { position: fixed; left: 0; top: 0; z-index: 12000; width: 84px; height: 84px; color: var(--neon); pointer-events: none; }
+.rocket-flight svg { display: block; width: 100%; height: 100%; fill: var(--bg); stroke-width: 1.3; }
+.rocket-spark { position: fixed; z-index: 11999; width: 10px; height: 10px; margin: -5px; background: var(--neon); pointer-events: none; animation: rocket-spark .6s steps(5) both; }
+.rocket-spark.is-warn { background: var(--warn); }
+@keyframes rocket-spark { to { opacity: 0; transform: scale(.25); } }
+
 /* 1.5.120: mobile. The tiles/list switch is only as wide as its two buttons. */
 @media (max-width: 900px) {
   html body .section-card-action .svc-view-toggle, html body .svc-view-toggle { width: max-content !important; max-width: max-content !important; flex: none !important; align-self: flex-start !important; justify-self: start !important; }
@@ -1956,7 +1918,7 @@ html body .settings-v8 .session-row.is-current .session-row-text strong { color:
 }
 
 /* 1.5.124: no third background colour anywhere, only the page (--bg) and the card (--surface).
-   The one exception is the rack drawing (.rack-frame and everything in it). Areas inside a card are
+   1.5.125: this includes the rack drawing. Areas inside a card are
    separated by lines. Hover changes text and border, a selected entry stays neon. The tokens at the top
    do most of the work; this block catches rules that still painted a fixed or mixed colour. */
 html body .mac-app,

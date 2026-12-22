@@ -21,7 +21,3 @@ The App Store offers ready-made applications. The portal creates a container for
 3. Set CPU cores, RAM and disk with the sliders.
 4. Fill in the fields of the app, e.g. admin user or e-mail.
 5. Click "Install" at the bottom right. You follow the progress under Apps.
-
-## Missing an app?
-
-At the very bottom of the App Store "Request an app" opens Feedback with the kind "Request an app". Enter the name and the link to the project, the administrators are informed by e-mail.

@@ -273,7 +273,7 @@ function catalogSections(apps, language) {
 }
 
 // 1.3.128: view = 'mine' (Apps: installed apps) or 'store' (App Store catalog).
-export default function UserAppStore({ language = 'en', resources = [], onOpenService, onOpenPublicAccess, onChanged, view = 'mine', onOpenStore, onOpenApps, onInstallStarted, openDeploymentOnLoad = null, onDeploymentOpened, customAppsEnabled = false, onRequestApp = null }) {
+export default function UserAppStore({ language = 'en', resources = [], onOpenService, onOpenPublicAccess, onChanged, view = 'mine', onOpenStore, onOpenApps, onInstallStarted, openDeploymentOnLoad = null, onDeploymentOpened, customAppsEnabled = false }) {
   const t = TEXT[language] || TEXT.en;
   const [apps, setApps] = useState([]);
   const [deployments, setDeployments] = useState([]);
@@ -664,13 +664,6 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
             </div>
           </div>
         ))}
-        {/* 1.5.20: missing an app? request it (goes to the administrators as app request) */}
-        {onRequestApp ? (
-          <div className="app-store-request">
-            <span><strong>{language === 'de' ? 'Fehlt eine App?' : 'Missing an app?'}</strong>{language === 'de' ? 'Schick den Administratoren einen Wunsch mit dem Link zum Projekt.' : 'Send the administrators a request with the link to the project.'}</span>
-            <button type="button" className="btn-secondary" onClick={onRequestApp}>{language === 'de' ? 'App wünschen' : 'Request an app'}</button>
-          </div>
-        ) : null}
       </SectionCard>
       ) : null}
 

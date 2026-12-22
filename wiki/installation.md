@@ -28,13 +28,13 @@ Latest release (recommended):
 
 ```bash
 mkdir -p /opt/upc && cd /opt/upc
-curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.13.tar.gz | tar xz --strip-components=1
+curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.14.tar.gz | tar xz --strip-components=1
 ```
 
 Or with git:
 
 ```bash
-git clone --branch v1.0.13 https://github.com/techbygiusi/UPC.git /opt/upc
+git clone --branch v1.0.14 https://github.com/techbygiusi/UPC.git /opt/upc
 cd /opt/upc
 ```
 

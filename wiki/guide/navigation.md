@@ -20,9 +20,9 @@ Click your name at the top right to open the account menu:
 
 The portal has one dark design. Under Settings · Appearance, "Glitch effects" turns the short glitch effects when pages and menus open on or off. Off means soft fades.
 
-## Feedback
+## The rocket
 
-"Feedback" at the bottom of the sidebar reports a bug, asks for a feature or a new app (own chapter). With "Only for me" there is no feedback.
+The rocket at the bottom left takes off when you click it and opens the UPC website in a new tab. With "Glitch effects" off the website opens right away.
 
 ## On phone and tablet
 
