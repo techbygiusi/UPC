@@ -95,8 +95,118 @@
   $$('[data-mode]').forEach((a) => a.addEventListener('click', () => { try { localStorage.setItem(MODE_KEY, a.dataset.mode); } catch (_) { /* private mode */ } }));
   if (document.body.classList.contains('chooser')) {
     const target = location.hash.replace(/^#/, '').replace(/[^a-z0-9-]/g, '');
-    if (target) $$('a[data-mode]').forEach((a) => { a.href = `${a.dataset.mode}/${target}.html`; });
+    if (target) $$('main a[data-mode], .seg a[data-mode]').forEach((a) => { a.href = `${a.dataset.mode}/${target}.html`; });
     let last = null; try { last = localStorage.getItem(MODE_KEY); } catch (_) { /* private mode */ }
     const card = last && $(`.choice[data-mode="${last}"]`); if (card) card.classList.add('last');
+  }
+
+  // docs: bring the current page into view in the side menu
+  const side = $('.docs [data-side]');
+  const here = side && $('a[aria-current="page"]', side);
+  if (here) side.scrollTop = Math.max(0, here.offsetTop - side.clientHeight / 2);
+
+  // docs: mark the section being read in "On this page"
+  const toc = $('[data-toc]');
+  if (toc) {
+    const links = $$('a', toc);
+    const heads = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    let active = null; let queued = false;
+    const spy = () => {
+      queued = false;
+      const line = (top ? top.offsetHeight : 0) + 48;
+      let n = 0;
+      heads.forEach((h, k) => { if (h && h.getBoundingClientRect().top <= line) n = k; });
+      // the last sections may be too short to reach the line
+      if (window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) n = heads.length - 1;
+      if (links[n] === active) return;
+      if (active) active.removeAttribute('aria-current');
+      active = links[n]; active.setAttribute('aria-current', 'true');
+      if (active.offsetTop < toc.scrollTop || active.offsetTop + active.offsetHeight > toc.scrollTop + toc.clientHeight) toc.scrollTop = active.offsetTop - toc.clientHeight / 2;
+    };
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(spy); } };
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    spy();
+  }
+
+  // docs: search (button or Ctrl K), index per usage mode
+  const sb = $('[data-search]');
+  if (sb && window.HTMLDialogElement) {
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+    if (mac) $('kbd', sb).textContent = '⌘ K';
+    let mode = sb.dataset.searchMode;
+    if (!mode) { try { mode = localStorage.getItem(MODE_KEY); } catch (_) { /* private mode */ } }
+    if (mode !== 'shared') mode = 'personal';
+    const dlg = document.createElement('dialog'); dlg.className = 'search'; dlg.setAttribute('aria-label', 'Search the docs');
+    dlg.innerHTML = '<div class="search-head"><input type="text" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false" enterkeyhint="search"><button type="button">Close</button></div><p class="search-note" role="status"></p><div class="search-list"></div>';
+    document.body.append(dlg);
+    const input = $('input', dlg); const list = $('.search-list', dlg); const note = $('.search-note', dlg);
+    let index = null; let sel = 0;
+    const words = () => input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const mark = (el, text, ws) => {
+      const low = text.toLowerCase(); let pos = 0;
+      while (pos < text.length) {
+        let at = -1; let len = 0;
+        ws.forEach((w) => { const k = low.indexOf(w, pos); if (k >= 0 && (at < 0 || k < at || (k === at && w.length > len))) { at = k; len = w.length; } });
+        if (at < 0) break;
+        const m = document.createElement('mark'); m.textContent = text.slice(at, at + len);
+        el.append(text.slice(pos, at), m); pos = at + len;
+      }
+      el.append(text.slice(pos));
+      return el;
+    };
+    const make = (tag, text, ws) => mark(document.createElement(tag), text, ws);
+    const select = (n) => {
+      const all = $$('a', list); if (!all.length) return;
+      sel = (n + all.length) % all.length;
+      all.forEach((a, k) => a.classList.toggle('sel', k === sel));
+      all[sel].scrollIntoView({ block: 'nearest' });
+    };
+    const run = () => {
+      const ws = words(); list.replaceChildren();
+      if (!index) return;
+      if (!ws.length) { note.textContent = 'Type to find pages and sections.'; return; }
+      const hits = index.map((e) => {
+        const t = e.t.toLowerCase(); const h = e.h.toLowerCase(); const x = e.x.toLowerCase();
+        let score = e.h ? 0 : 1;
+        for (const w of ws) {
+          const s = (t.includes(w) ? (e.h ? 4 : 12) : 0) + (h.includes(w) ? 8 : 0) + (x.includes(w) ? 1 : 0);
+          if (!s) return null;
+          score += s;
+        }
+        return { e, score };
+      }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 20);
+      note.textContent = hits.length ? '' : 'Nothing found.';
+      hits.forEach(({ e }) => {
+        const a = document.createElement('a'); a.href = `${sb.dataset.search}/${e.u}`;
+        a.append(make('b', e.h || e.t, ws), make('small', e.h ? `${e.g} · ${e.t}` : e.g, []));
+        if (e.x) {
+          const found = ws.map((w) => e.x.toLowerCase().indexOf(w)).filter((k) => k >= 0);
+          const from = found.length ? Math.max(0, Math.min(...found) - 40) : 0;
+          a.append(make('span', (from ? '… ' : '') + e.x.slice(from, from + 150) + (e.x.length > from + 150 ? ' …' : ''), ws));
+        }
+        list.append(a);
+      });
+      list.scrollTop = 0; select(0);
+    };
+    const open = async () => {
+      if (dlg.open) return;
+      dlg.showModal(); input.focus(); input.select();
+      if (!index) {
+        note.textContent = 'Loading';
+        try { const r = await fetch(`${sb.dataset.search}/search-${mode}.json`); if (!r.ok) throw new Error(r.status); index = await r.json(); } catch (_) { note.textContent = 'The search could not be loaded. Close it and try again.'; return; }
+      }
+      run();
+    };
+    sb.addEventListener('click', open);
+    document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); } });
+    input.addEventListener('input', run);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); select(sel + 1); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); select(sel - 1); }
+      if (e.key === 'Enter') { const a = $$('a', list)[sel]; if (a) { e.preventDefault(); a.click(); } }
+    });
+    $('button', dlg).addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('a')) dlg.close(); });
   }
 })();

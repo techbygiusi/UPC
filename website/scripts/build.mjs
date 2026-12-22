@@ -73,9 +73,20 @@ function buildNav(mode) {
     ...gg.map((g, i) => ({ title: g.title, sub: i > 0 || mode === 'personal' ? true : true, items: g.items.map((p) => [`wiki/guide/${p.file}`, `${pre}/guide/${p.file.replace(/\.md$/, '.html')}`, p.title]) }))
   ];
 }
+// line icons for the cards on the overview (24 x 24, stroke only)
+const icon = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true">${d}</svg>`;
+const START_CARDS = [
+  ['installation.html', 'Installation', 'Requirements, install with Docker Compose and the first start.', '<path d="M12 4v10M8 10.5l4 4 4-4M4 16v4h16v-4"/>'],
+  ['first-setup.html', 'First setup', 'The setup assistant: usage mode, administrator, Proxmox and e-mail.', '<path d="M13 3 5 13.5h6L10 21l9-11h-6.5z"/>'],
+  ['guide/servers.html', 'Servers', 'Create, open and manage containers and VMs.', '<path d="M4 4h16v7H4zM4 13h16v7H4zM7.5 7.5h.01M7.5 16.5h.01"/>'],
+  ['guide/appstore.html', 'App Store', 'Find and install ready-made applications.', '<path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM16.75 13.5V20M13.5 16.75H20"/>'],
+  ['guide/backups.html', 'Backups and snapshots', 'Back up, restore and schedule regular backups.', '<path d="M4 4v5h5M4.6 9A8 8 0 1 1 4 13M12 8.5V13l3 2"/>'],
+  ['tiks.html', 'Tiks', 'The agents on your Proxmox nodes: when you need them and how to install them.', '<path d="m5 7 5 5-5 5M12.5 17H19"/>']
+];
 function modeIndexMd(mode) {
   const m = MODES[mode];
-  const lines = [`# ${m.name}`, '', m.text, '', '> [!IMPORTANT]', `> ${m.firewall}`, '', '## Run UPC', ''];
+  const cards = START_CARDS.map(([href, title, text, d]) => `<a class="card" href="${href}">${icon(d)}<b>${title}</b><span>${text}</span></a>`).join('');
+  const lines = [`# ${m.name}`, '', m.text, '', `<div class="cards">${cards}</div>`, '', '> [!IMPORTANT]', `> ${m.firewall}`, '', '## Run UPC', ''];
   for (const [src, slugName, title] of runPages) lines.push(`- [${title}](${slugName}.html)`);
   lines.push('');
   for (const g of guideGroups(mode)) {
@@ -139,16 +150,38 @@ function render(page) {
   return { html, toc };
 }
 
+/* ---------- search: one entry per page section, one index per usage mode ---------- */
+const plain = (h) => h.replace(/<a class="anchor"[\s\S]*?<\/a>/g, '').replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ')
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+function searchEntries(page, html) {
+  const base = { u: page.out.replace(/^docs\//, ''), t: page.title, g: page.group };
+  // the changelog and the overview would match nearly every word: find them by title only
+  if (page.src === 'CHANGELOG.md' || page.md) return [{ ...base, h: '', x: '' }];
+  return html.split(/(?=<h2 id=")/).map((part) => {
+    const m = part.match(/^<h2 id="([^"]*)">([\s\S]*?)<\/h2>/);
+    const rest = m ? part.slice(m[0].length) : part.replace(/<h1[\s\S]*?<\/h1>/, '');
+    return { ...base, ...(m ? { u: `${base.u}#${m[1]}`, h: plain(m[2]) } : { h: '' }), x: plain(rest) };
+  });
+}
+
 const layout = ({ title, body, page, toc, prev, next }) => {
   const base = posix.relative(posix.dirname(page.out), '.') || '.';
   const rel = (to) => posix.relative(posix.dirname(page.out), to) || basename(to);
   const href = (m) => rel(page.twins?.[m] || `docs/${m}/index.html`);
-  const modeHtml = page.nav.length ? `<div class="mode-switch" role="group" aria-label="Usage mode"><p class="side-title">Usage mode</p><div class="seg"><a href="${href('personal')}"${page.mode === 'personal' ? ' aria-current="true"' : ''} data-mode="personal">Only for me</a><a href="${href('shared')}"${page.mode === 'shared' ? ' aria-current="true"' : ''} data-mode="shared">Share with friends</a></div></div>` : '';
-  const navHtml = modeHtml + page.nav.map((g) => `<div class="side-group${g.sub ? ' sub' : ''}"><p class="side-title">${esc(g.title)}</p>${g.items.map(([, out, t]) => `<a href="${rel(out)}"${out === page.out ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('')}</div>`).join('');
-  const tocHtml = toc.length > 1 ? `<nav class="toc" aria-label="On this page"><p class="side-title">On this page</p>${toc.map((h) => `<a href="#${h.id}">${h.text}</a>`).join('')}</nav>` : '';
+  const current = page.nav.length ? page.mode : '';
+  const modeHtml = `<div class="seg" role="group" aria-label="Usage mode">${Object.keys(MODES).map((m) => `<a href="${href(m)}"${current === m ? ' aria-current="true"' : ''} data-mode="${m}">${MODES[m].name}</a>`).join('')}</div>`;
+  const isLog = page.src === 'CHANGELOG.md';
+  const tabs = [
+    [current ? `docs/${current}/index.html` : 'docs/index.html', 'Documentation', !isLog],
+    [current ? `docs/${current}/changelog.html` : 'docs/personal/changelog.html', 'Changelog', isLog],
+    ['index.html', 'Website', false]
+  ].map(([to, t, on]) => `<a href="${rel(to)}"${on ? ' aria-current="true"' : ''}>${t}</a>`).join('');
+  const github = `<a class="gh" href="${GH}" target="_blank" rel="noopener">GitHub</a>`;
+  const navHtml = `<div class="side-group side-links">${tabs}${github}</div>` + page.nav.map((g) => `<div class="side-group"><p class="side-title">${esc(g.title)}</p>${g.items.map(([, out, t]) => `<a href="${rel(out)}"${out === page.out ? ' aria-current="page"' : ''}>${esc(t)}</a>`).join('')}</div>`).join('');
+  const tocHtml = toc.length ? `<nav class="toc" aria-label="On this page" data-toc><p class="side-title">On this page</p>${toc.map((h) => `<a href="#${h.id}">${h.text}</a>`).join('')}</nav>` : '';
   const pager = `<nav class="pager">${prev ? `<a href="${rel(prev.out)}" class="prev"><span>Previous</span>${esc(prev.title)}</a>` : '<span></span>'}${next ? `<a href="${rel(next.out)}" class="next"><span>Next</span>${esc(next.title)}</a>` : ''}</nav>`;
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="docs-page">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -160,16 +193,14 @@ const layout = ({ title, body, page, toc, prev, next }) => {
 <script src="${base}/assets/site.js" defer></script>
 </head>
 <body class="docs">
-<header class="top">
-  <a class="brand" href="${base}/index.html" aria-label="UPC home"><span class="wordmark">UPC<i>.</i></span><span class="brand-sub">Docs</span></a>
-  <button class="menu-btn" aria-label="Open the menu" aria-expanded="false" data-menu><span></span><span></span></button>
-  <nav class="top-nav">
-    <a href="${base}/index.html#screens">Screens</a>
-    <a href="${base}/index.html#features">Features</a>
-    <a href="${rel(page.nav.length ? `docs/${page.mode}/installation.html` : 'docs/index.html#installation')}">Install</a>
-    <a href="${rel('docs/index.html')}" aria-current="page">Docs</a>
-    <a href="${GH}" target="_blank" rel="noopener">GitHub</a>
-  </nav>
+<header class="top docs-top">
+  <div class="docs-bar">
+    <a class="brand" href="${base}/index.html" aria-label="UPC home"><span class="wordmark">UPC<i>.</i></span><span class="brand-sub">Docs</span></a>
+    <button class="search-btn" type="button" data-search="${rel('docs')}" data-search-mode="${current}" aria-label="Search the docs"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+    <div class="docs-right">${modeHtml}${github}</div>
+    <button class="menu-btn" aria-label="Open the menu" aria-expanded="false" data-menu><span></span><span></span></button>
+  </div>
+  <nav class="docs-tabs" aria-label="Sections">${tabs}</nav>
 </header>
 <div class="docs-shell">
   <aside class="side" data-side>${navHtml}</aside>
@@ -178,10 +209,10 @@ const layout = ({ title, body, page, toc, prev, next }) => {
     <article class="prose">${body}</article>
     <p class="edit"><a href="${GH}/blob/main/${page.src}" target="_blank" rel="noopener">Edit this page on GitHub</a></p>
     ${pager}
+    <footer class="foot small"><span>UPC ${VERSION} · AGPL-3.0</span><span>Not affiliated with Proxmox Server Solutions GmbH.</span></footer>
   </main>
   ${tocHtml}
 </div>
-<footer class="foot small"><span>UPC ${VERSION} · AGPL-3.0</span><span>Not affiliated with Proxmox Server Solutions GmbH.</span></footer>
 </body>
 </html>
 `;
@@ -194,26 +225,29 @@ for (const mode of Object.keys(MODES)) {
   const bySrc = new Map(pages.map((p) => [p.src, p]));
   const otherMode = mode === 'personal' ? 'shared' : 'personal';
   const otherOuts = new Set(buildNav(otherMode).flatMap((g) => g.items.map(([, out]) => out)));
+  const search = [];
   pages.forEach((page, i) => {
     page.bySrc = bySrc;
     const twinOut = page.out.replace(`docs/${mode}/`, `docs/${otherMode}/`);
     page.twins = { [otherMode]: otherOuts.has(twinOut) ? twinOut : `docs/${otherMode}/index.html`, [mode]: page.out };
     if (page.src === '@index') { page.md = modeIndexMd(mode); page.src = 'wiki/README.md'; page.title = MODES[mode].name; }
     const { html, toc } = render(page);
+    search.push(...searchEntries(page, html));
     const out = join(dist, page.out);
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, layout({ title: page.title, body: html, page, toc, prev: pages[i - 1], next: pages[i + 1] }));
     pageCount++;
   });
+  writeFileSync(join(dist, `docs/search-${mode}.json`), JSON.stringify(search));
 }
 
 /* ---------- docs start: choose the usage mode first, like in the setup ---------- */
 {
   const card = (mode) => { const m = MODES[mode]; return `<a class="choice reveal" href="${mode}/index.html" data-mode="${mode}"><span class="tag">${m.tag}</span><b>${m.name}</b><p>${m.text}</p><ul>${m.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><span class="go">Open the docs</span></a>`; };
-  const body = `<h1>Documentation</h1><p class="lead-sm">UPC looks and works differently in its two usage modes: other menus, other pages, other options. Pick the mode you set up (or plan to) and you only get the articles that fit it. You can switch at any time in the sidebar.</p><div class="choices">${card('personal')}${card('shared')}</div><p class="note">Not sure? Start with <a href="personal/index.html" data-mode="personal">Only for me</a>. You can change the mode later under Admin · Settings, nothing is lost.</p>`;
+  const body = `<h1>Documentation</h1><p class="lead-sm">UPC looks and works differently in its two usage modes: other menus, other pages, other options. Pick the mode you set up (or plan to) and you only get the articles that fit it. You can switch at any time at the top.</p><div class="choices">${card('personal')}${card('shared')}</div><p class="note">Not sure? Start with <a href="personal/index.html" data-mode="personal">Only for me</a>. You can change the mode later under Admin · Settings, nothing is lost.</p>`;
   const page = { out: 'docs/index.html', src: 'wiki/README.md', group: 'Docs', mode: 'personal', nav: [], twins: {} };
   let html = layout({ title: 'Documentation', body, page, toc: [] });
-  html = html.replace('<aside class="side" data-side>', '<aside class="side" data-side hidden>').replace('<body class="docs">', '<body class="docs chooser">').replace(/<p class="edit">[\s\S]*?<\/p>/, '').replace(/<p class="crumb">[\s\S]*?<\/p>/, '<p class="crumb"><span>Start</span></p>');
+  html = html.replace('<body class="docs">', '<body class="docs chooser">').replace(/<p class="edit">[\s\S]*?<\/p>/, '').replace(/<p class="crumb">[\s\S]*?<\/p>/, '<p class="crumb"><span>Start</span></p>');
   writeFileSync(join(dist, 'docs/index.html'), html);
 }
 
