@@ -60,9 +60,11 @@
   const say = (text, cls = '') => add(el('p', cls, text));
   const row = (name, text, run) => {
     const r = el('div', 'tty-row'); let k;
-    if (run) { k = el('button', '', name); k.type = 'button'; k.addEventListener('click', () => exec(run)); } else k = el('b', '', name);
+    if (run) { k = el('button', '', name); k.type = 'button'; k.addEventListener('click', (e) => press(e, run)); } else k = el('b', '', name);
     r.append(k, el('span', '', text)); return add(r);
   };
+  // segment bar with 20 parts, drawn instead of typed so every system shows it alike
+  const meter = (on) => { const m = el('span', 'meter'); m.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 20; i++) m.append(el('i', i < on ? 'on' : '')); return m; };
   const go = (id) => { const t = document.getElementById(id); if (t) t.scrollIntoView({ behavior: fx() ? 'smooth' : 'auto' }); };
   const link = (text, href) => { const p = el('p'); const a = el('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; p.append(a); add(p); };
   const APPS = [['VA', 'Vaultwarden'], ['UK', 'Uptime Kuma'], ['GI', 'Gitea'], ['IM', 'Immich'], ['PN', 'Paperless-ngx'], ['NE', 'Nextcloud'], ['N8', 'n8n'], ['OW', 'Open WebUI'], ['BS', 'BookStack'], ['NA', 'Navidrome']]; // all of them are in the official app repository
@@ -88,7 +90,7 @@
       else { row('mode me', 'Only for me', 'mode me'); row('mode friends', 'Share with friends', 'mode friends'); return; }
       label.textContent = prompt(); glitch(label);
     } },
-    status: { d: 'State of a sample cluster', f: () => { say('Sample data', 'dim'); [['pve-01', 4], ['pve-02', 5], ['pve-03', 2]].forEach(([n, c]) => row(n, `online  cpu ${'■'.repeat(c)}${'□'.repeat(20 - c)} ${c * 5} %`)); row('quorum', 'OK'); row('tiks', '3 of 3 connected'); } },
+    status: { d: 'State of a sample cluster', f: () => { say('Sample data', 'dim'); [['pve-01', 4], ['pve-02', 5], ['pve-03', 2]].forEach(([n, c]) => row(n, 'online  cpu ').lastChild.append(meter(c), ` ${c * 5} %`)); row('quorum', 'OK'); row('tiks', '3 of 3 connected'); } },
     rack: { d: 'Look at the hardware', f: () => { say('Opening the rack.', 'ok'); go('features'); } },
     screens: { d: 'See the portal', f: () => { say('Opening the screenshots.', 'ok'); go('screens'); } },
     docs: { d: 'Read the wiki', f: () => link('Open the documentation', DOCS) },
@@ -125,13 +127,20 @@
     // long answers start at their first line
     if (p.isConnected && out.scrollHeight - p.offsetTop + out.offsetTop > out.clientHeight) out.scrollTop = p.offsetTop - 12;
   }
+  // buttons: a double click or a bouncing mouse button sends two clicks, the command runs once
+  let pressed = ''; let pressedAt = -1e9;
+  function press(e, cmd) {
+    const now = performance.now(); const twice = e.detail > 1 || (cmd === pressed && now - pressedAt < 600);
+    pressed = cmd; pressedAt = now;
+    if (!twice) exec(cmd);
+  }
   form.addEventListener('submit', (e) => { e.preventDefault(); const v = input.value; input.value = ''; exec(v); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); hpos = Math.max(0, Math.min(history.length, hpos + (e.key === 'ArrowUp' ? -1 : 1))); input.value = history[hpos] || ''; }
     if (e.key === 'Tab' && !e.shiftKey && input.value && !input.value.includes(' ')) { const hit = Object.keys(CMDS).filter((k) => k.startsWith(input.value.toLowerCase())); if (hit.length === 1 && hit[0] !== input.value) { e.preventDefault(); input.value = hit[0]; } }
     if (e.key.toLowerCase() === 'l' && e.ctrlKey) { e.preventDefault(); out.replaceChildren(); }
   });
-  $$('[data-run]').forEach((b) => b.addEventListener('click', () => exec(b.dataset.run)));
+  $$('[data-run]').forEach((b) => b.addEventListener('click', (e) => press(e, b.dataset.run)));
   label.textContent = prompt();
   say(`UPC ${VERSION} · Ultimate Private Cloud`, 'hi'); say('You are connected as guest. Just start typing.', 'dim'); say('');
   row('help', 'Show all commands', 'help'); row('install', 'Get UPC running', 'install'); row('rack', 'Look at the hardware', 'rack'); say('');
