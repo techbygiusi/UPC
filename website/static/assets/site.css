@@ -102,16 +102,6 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px);
 .hero h1 em { font-style: normal; color: var(--neon); text-shadow: 0 0 36px rgba(197,255,58,.35); }
 .lead { font-size: clamp(17px, 1.5vw, 19px); color: var(--text); max-width: 34em; margin: 24px 0 32px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.specs { display: grid; gap: 0; margin: 32px 0 0; border-top: 1px solid var(--line); }
-.specs div { display: grid; grid-template-columns: 110px 1fr; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.specs dt { font: 500 12px var(--mono); color: var(--soft); text-transform: uppercase; letter-spacing: .12em; padding-top: 3px; }
-.specs dd { margin: 0; color: var(--heading); }
-.hero-shot { margin: 0; }
-.hero-shot img { width: 100%; }
-.hero-shot .frame { box-shadow: 0 50px 140px rgba(0,0,0,.65), 0 0 80px rgba(197,255,58,.06); }
-.hero-shot figcaption { font: 500 12px var(--mono); color: var(--soft); text-transform: uppercase; letter-spacing: .2em; text-align: right; margin-top: 18px; }
-@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-
 
 /* ---------- blocks ---------- */
 .block { padding: clamp(56px, 10vh, 110px) 0 0; }
@@ -383,7 +373,6 @@ html, body { overflow-x: clip; }
   .features, .modes, .doc-links, .cards, .cards.three { grid-template-columns: minmax(0, 1fr); }
   .nav { display: none; }
   .thumbs { gap: 4px; }
-  .specs div { grid-template-columns: 90px 1fr; }
   .pager { grid-template-columns: 1fr; }
   .pager .next { grid-column: 1; }
 }

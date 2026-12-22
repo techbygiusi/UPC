@@ -15,17 +15,32 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/chakra-petch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script>document.documentElement.classList.add("js")</script>
+<script>
+(function (d) {
+  d.classList.add("js");
+  // boot sequence only on the first visit, not for deep links, reduced motion or switched off effects
+  try {
+    if (!location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches && localStorage.getItem("upc-effects") !== "off" && !localStorage.getItem("upc-boot-seen")) {
+      d.classList.add("pre-boot");
+      setTimeout(function () { d.classList.remove("pre-boot"); }, 4000);
+    }
+  } catch (e) { /* private mode: no boot sequence */ }
+})(document.documentElement);
+</script>
 <link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/home.css">
 <script src="assets/site.js" defer></script>
+<script src="assets/home.js" defer></script>
 </head>
-<body class="home">
+<body class="home" data-version="{{VERSION}}" data-gh="{{GH}}">
+<div class="boot" hidden><pre class="boot-log" aria-hidden="true"></pre><div class="boot-title" aria-hidden="true"><span class="m">UPC<i>.</i></span><span class="p">UPC<i>.</i></span><span class="c">UPC<i>.</i></span></div><div class="boot-foot"><div class="segs"></div><span>Press any key to skip</span></div></div>
 <header class="top">
   <a class="brand" href="#top" aria-label="UPC home"><span class="wordmark">UPC<i>.</i></span></a>
   <button class="menu-btn" aria-label="Open the menu" aria-expanded="false" data-menu><span></span><span></span></button>
   <nav class="top-nav">
     <a href="#screens">Screens</a>
     <a href="#features">Features</a>
+    <a href="#repository">Apps</a>
     <a href="#install">Install</a>
     <a href="docs/index.html">Docs</a>
     <a href="{{GH}}" target="_blank" rel="noopener">GitHub</a>
@@ -35,24 +50,20 @@
 
 <main id="top">
   <section class="hero">
-    <div class="hero-text reveal">
-      <p class="label"><span>00</span> // Self-hosted · Open source · AGPL-3.0</p>
+    <div class="hero-text">
       <h1>Ultimate<br>Private <em>Cloud</em></h1>
-      <p class="lead">Your own cloud on your own Proxmox. Servers, apps, console, backups and updates in one calm portal, for you alone or shared with friends.</p>
+      <p class="lead">Your own cloud on your own Proxmox. Servers, apps, console, backups and updates in one portal, for you alone or shared with friends.</p>
       <div class="actions">
         <a class="btn primary" href="#install">Install UPC</a>
         <a class="btn" href="docs/index.html">Read the docs</a>
       </div>
-      <dl class="specs">
-        <div><dt>Runs on</dt><dd>Docker Compose</dd></div>
-        <div><dt>Talks to</dt><dd>Proxmox VE 8 / 9 API</dd></div>
-        <div><dt>Modes</dt><dd>Only for me · Share with friends</dd></div>
-      </dl>
     </div>
-    <figure class="hero-shot reveal" style="--d:120ms">
-      <div class="frame"><img src="shots/dashboard.webp" alt="UPC dashboard with cluster health, Ceph, nodes and storage" width="1920" height="1080" fetchpriority="high"></div>
-      <figcaption>for Proxmox VE</figcaption>
-    </figure>
+    <div class="tty" role="region" aria-label="UPC terminal">
+      <div class="tty-bar"><span>/dev/tty1</span><span><i class="led"></i>connected</span></div>
+      <div class="tty-out" role="log" aria-live="polite" aria-label="Output" tabindex="0"></div>
+      <form class="tty-in"><label for="tty">guest@upc:~$</label><input id="tty" type="text" placeholder="type help" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></form>
+      <div class="tty-keys"><button type="button" data-run="help">help</button><button type="button" data-run="install">install</button><button type="button" data-run="apps">apps</button><button type="button" data-run="status">status</button><button type="button" data-run="mode friends">mode friends</button><button type="button" data-run="rocket">rocket</button></div>
+    </div>
   </section>
 
   <section id="screens" class="block">
@@ -97,7 +108,10 @@
   </section>
 
   <section id="features" class="block">
-    <header class="block-head reveal"><p class="label"><span>03</span> // Everything included</p><h2>What UPC does</h2></header>
+    <header class="block-head reveal"><p class="label"><span>03</span> // Everything included</p><h2>What is in the rack</h2></header>
+    <div class="rackwrap reveal"><ol class="rack" aria-label="Rack with the functions of UPC"></ol><div class="info" id="unit-info" aria-live="polite"></div></div>
+    <p class="note reveal rack-note">Click a device to open it.</p>
+    <noscript>
     <div class="features">
       <article class="reveal"><h3>Servers</h3><p>Containers and VMs: create, start, stop, clone, resize. Terminal, VNC and RDP right in the browser, plus a file manager.</p></article>
       <article class="reveal"><h3>App Store</h3><p>Docker Compose apps installed into their own container, with credentials, public address and nightly updates.</p></article>
@@ -109,10 +123,32 @@
       <article class="reveal"><h3>Security</h3><p>Two-factor, Pocket ID single sign-on, signed-in devices, audit log and a strict Content-Security-Policy.</p></article>
       <article class="reveal"><h3>Homelab tools</h3><p>IP address management, racks, scheduled tasks and scripts, logs and outage mails.</p></article>
     </div>
+    </noscript>
+  </section>
+
+  <section id="repository" class="block">
+    <header class="block-head reveal"><p class="label"><span>04</span> // Official app repository</p><h2>Apps ready to plug in</h2></header>
+    <div class="install reveal">
+      <div class="repo-text">
+        <p>The official UPC app repository is a public catalog of ready-made apps. Add it to your App Store once. UPC then loads new apps and changes by itself every few hours.</p>
+        <a class="btn primary" href="https://upc-apps.techbygiusi.com" target="_blank" rel="noopener">Open the app repository</a>
+      </div>
+      <div>
+        <div class="term">
+          <div class="term-bar"><span>Repository address</span><button class="copy" data-copy="#repo-url">Copy</button></div>
+<pre id="repo-url"><code>https://upc-apps.techbygiusi.com</code></pre>
+        </div>
+        <ol class="install-steps repo-steps">
+          <li><b>Open the App Store settings.</b> In UPC go to Admin · App Store and find App Store Servers.</li>
+          <li><b>Add the server.</b> Paste the address and click Add server. The apps load right away.</li>
+          <li><b>Enable what you want.</b> New apps arrive disabled. Switch on the ones that should show up in the App Store.</li>
+        </ol>
+      </div>
+    </div>
   </section>
 
   <section id="install" class="block">
-    <header class="block-head reveal"><p class="label"><span>04</span> // Install</p><h2>Running in five minutes</h2></header>
+    <header class="block-head reveal"><p class="label"><span>05</span> // Install</p><h2>Running in five minutes</h2></header>
     <div class="install reveal">
       <ol class="install-steps">
         <li><b>A Linux host with Docker.</b> A small VM or LXC next to your Proxmox is enough: 2 vCPU, 2 GB RAM.</li>
@@ -136,7 +172,7 @@ docker compose up -d --build</code></pre>
   </section>
 
   <section id="docs" class="block">
-    <header class="block-head reveal"><p class="label"><span>05</span> // Documentation</p><h2>Wiki</h2></header>
+    <header class="block-head reveal"><p class="label"><span>06</span> // Documentation</p><h2>Wiki</h2></header>
     <div class="doc-links">
       <a class="reveal" href="docs/index.html#installation"><b>Installation</b><span>Requirements, Docker Compose, first start</span></a>
       <a class="reveal" href="docs/index.html#first-setup"><b>First setup</b><span>Setup assistant and Proxmox API token</span></a>
@@ -150,7 +186,7 @@ docker compose up -d --build</code></pre>
   </section>
 
   <section id="faq" class="block">
-    <header class="block-head reveal"><p class="label"><span>06</span> // Questions</p><h2>Good to know</h2></header>
+    <header class="block-head reveal"><p class="label"><span>07</span> // Questions</p><h2>Good to know</h2></header>
     <div class="faq reveal">
       <details><summary>Does UPC run on the Proxmox node?</summary><p>No. Run it in a small VM or LXC, or on any machine with Docker that reaches the Proxmox API on port 8006. UPC only uses the API with a token.</p></details>
       <details><summary>Single node or cluster?</summary><p>Both. In a cluster the address of one node is enough; UPC finds the others. You can also connect several clusters.</p></details>

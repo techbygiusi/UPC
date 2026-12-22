@@ -76,9 +76,16 @@
     $$('.shot a.zoom').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); const im = $('img', lb); im.src = a.href; lb.hidden = false; }));
   }
 
+  // copying also works where the clipboard API is blocked
+  window.upcCopy = async (text) => {
+    try { await navigator.clipboard.writeText(text); return; } catch (_) { /* use the old way */ }
+    const a = document.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select();
+    const ok = document.execCommand('copy'); a.remove(); if (!ok) throw new Error('copy');
+  };
+
   // copy buttons
   const copy = async (btn, text) => {
-    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; btn.classList.add('done'); setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1600); } catch (_) { /* clipboard blocked */ }
+    try { await window.upcCopy(text); btn.textContent = 'Copied'; btn.classList.add('done'); setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1600); } catch (_) { /* clipboard blocked */ }
   };
   $$('[data-copy]').forEach((b) => b.addEventListener('click', () => copy(b, $(b.dataset.copy).innerText.split('\n').filter((l) => !l.trim().startsWith('#')).join('\n').trim())));
   // the button sits next to the code, not inside the scrolling block, so it stays put when the code scrolls sideways
