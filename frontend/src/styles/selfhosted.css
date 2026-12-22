@@ -313,6 +313,8 @@ html body .global-search-trigger {
 }
 html body .global-search-trigger:hover { border-color: var(--neon-line) !important; color: var(--neon); }
 html body kbd { font-family: var(--font-mono); border: 1px solid var(--line-strong); background: transparent; color: var(--text-soft); }
+/* The shortcut hint in the search field is plain text, not a key or a button */
+html body .global-search-trigger kbd { border: 0; background: none; padding: 0; }
 
 /* ---------- Switches: square, neon when on ---------- */
 html body .toggle-clean,
@@ -1200,7 +1202,11 @@ html body .console-v2-topbar .console-v2-crumb { flex: 1 1 auto; min-width: 0; }
 html body .console-v2-topbar .console-v2-crumb strong { flex: 0 1 auto; min-width: 0; }
 html body .fm-toolbar > .fm-seg { height: 36px; min-height: 36px; padding: 0; align-items: stretch; box-sizing: border-box; }
 html body .fm-toolbar > .fm-seg > button { height: 34px !important; min-height: 34px !important; max-height: 34px !important; }
-html body .files-v2 .console-v2-crumb strong { max-width: none !important; overflow: visible; text-overflow: clip; }
+/* The path may use the whole bar; only a name that does not fit is cut, never drawn over "Files" */
+html body .files-v2 .console-v2-topbar .console-v2-crumb { flex: 1 1 0; max-width: none; }
+html body .files-v2 .console-v2-topbar .console-v2-spacer { display: none; }
+html body .files-v2 .console-v2-crumb strong { max-width: none !important; overflow: hidden; text-overflow: ellipsis; }
+html body .files-v2 .console-v2-crumb > span { flex: none; }
 
 /* 1.5.62: the rule also covers rows where the search sits one level deeper (search form + tab chips side by side, e.g. Audit log) */
 html body :is(div, form, header, section):has(> :is(form, div) > :is(.app-store-search, label[class*="search"]:has(input))) > :is(.app-store-categories, [role="tablist"]) > :is(button, a),
@@ -1953,3 +1959,10 @@ html body :is(.action-menu-item, .portal-select-option):is(:hover, :focus-visibl
 html body .fm-image { background: repeating-conic-gradient(var(--bg) 0 25%, var(--surface) 0 50%) 0 0 / 18px 18px; }
 html body :is(.fm-menu, .console-pop, .hermes-chat-panel, .hermes-chat-compose, .app-boot-mark) { background: var(--surface); }
 html body .hermes-permission-card :is(.hermes-permission-icon, .hermes-permission-icon *) { background-color: transparent; }
+/* 1.5.127: tags (patch-badge) always stay side by side in one line. With little room (narrow window,
+   phone) the text of a tag is shortened with "…" instead of moving the next tag below it.
+   The first tag (the count) keeps its full text. */
+html body .patch-row-state { flex-wrap: nowrap; overflow: hidden; }
+html body .patch-row-state > .patch-badge { display: block; flex: 0 1 auto; min-width: 3.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; }
+html body .patch-row-state > .patch-badge:first-child { flex-shrink: 0; }
+html body .patch-row-state > .patch-badge > :is(svg, .patch-spinner) { display: inline-block; vertical-align: -1px; margin-right: 5px; }

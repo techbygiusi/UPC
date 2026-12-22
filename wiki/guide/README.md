@@ -9,7 +9,7 @@ UPC works differently in its two usage modes, so the chapters are listed per mod
 ### Getting started
 
 - [Welcome](welcome.md): What UPC is and how this help is organised.
-- [Navigation and account](navigation.md): Sidebar, account menu, admin mode, glitch effects.
+- [Navigation and account](navigation.md): Sidebar, account menu, admin mode, themes and effects.
 - [Search](search.md): Find servers, apps, pages and settings with Ctrl K.
 - [Dashboard](dashboard.md): All servers, apps and usage at a glance.
 - [Own overview](overview-custom.md): Choose modules and arrange them freely in a grid.
@@ -61,7 +61,7 @@ UPC works differently in its two usage modes, so the chapters are listed per mod
 ### Getting started
 
 - [Welcome](welcome.md): What UPC is and how this help is organised.
-- [Navigation and account](navigation.md): Sidebar, account menu, admin mode, glitch effects.
+- [Navigation and account](navigation.md): Sidebar, account menu, admin mode, themes and effects.
 - [Search](search.md): Find servers, apps, pages and settings with Ctrl K.
 - [Dashboard](dashboard.md): All servers, apps and usage at a glance.
 - [Own overview](overview-custom.md): Choose modules and arrange them freely in a grid.

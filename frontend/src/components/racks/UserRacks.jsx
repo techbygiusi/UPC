@@ -66,7 +66,9 @@ function RackHardware({ kind, size, names }) {
   if (type === 'router') {
     return <span className="rack-hw hw-wave" aria-hidden="true">{cells(20, (i) => <span key={i} style={{ '--h': `${6 + Math.round(Math.abs(Math.sin(i * 1.3)) * 20)}px`, '--t': `${(0.5 + (i % 5) * 0.17).toFixed(2)}s` }} />)}</span>;
   }
-  if (type === 'pc2' || type === 'pc3' || type === 'shelf') {
+  // 1.5.127: a shelf is a plain board: no lights and no ports, its devices stand in the text
+  if (type === 'shelf') return null;
+  if (type === 'pc2' || type === 'pc3') {
     return <span className={`rack-hw hw-tiles ${size > 1 ? 'tall' : ''}`} aria-hidden="true">{names.map((name, i) => <span key={i} className={name ? 'on' : ''}>{monogram(name)}</span>)}</span>;
   }
   if (type === 'ups') return plain('hw-bars', 18);
@@ -434,7 +436,7 @@ export default function UserRacks({ language = 'en' }) {
                     onClick={(event) => { if (placing) return; if (selectedItem !== item.id) glitch(event.currentTarget.querySelector('.rack-item-name'), 'text'); setSelectedItem(item.id); }}
                   >
                     <span className="rack-face">
-                      <span className={`rack-led ${component.slots ? '' : 'off'}`} style={{ '--t': blink(item.position) }} aria-hidden="true" />
+                      {/^shelf-/.test(item.kind) ? <span aria-hidden="true" /> : <span className={`rack-led ${component.slots ? '' : 'off'}`} style={{ '--t': blink(item.position) }} aria-hidden="true" />}
                       <span className="rack-text">
                         <span className="rack-item-name">{item.label || componentName(item.kind, de)}</span>
                         {component.slots ? <span className="rack-item-devices">{names.length ? names.join(' · ') : L('Kein Gerät', 'No device')}</span> : null}

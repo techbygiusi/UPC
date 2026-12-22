@@ -230,6 +230,8 @@ const server = http.createServer(app);
 attachConsoleProxy(server);
 
 server.listen(PORT, '0.0.0.0', () => {
+  // 1.5.127: theme for e-mails (portal theme) into memory
+  setTimeout(() => require('./services/themeService').getPortalTheme().catch(() => {}), 1500);
   console.log(`
 ╔═══════════════════════════════════════════════╗
 ║   🚀 UPC Backend started             ║

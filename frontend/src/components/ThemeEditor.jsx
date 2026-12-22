@@ -1,0 +1,220 @@
+// 1.5.127: editor for the own theme. Takes the whole content area like the App Store page and
+// has no preview box: the whole portal shows the draft live. Save keeps it, Cancel restores the
+// theme that was active before. Export and import use a .upc-theme.json file with values only.
+import React, { useEffect, useRef, useState } from 'react';
+import PortalSelect from './PortalSelect';
+import { THEMES, EFFECTS, BACKGROUNDS, BAR_STYLES, FONTS, COLOR_KEYS, customFromTheme, normalizeCustom } from '../themes/themeCss';
+import { NOISE, PAPER } from '../themes/themeData';
+import { applyTheme } from '../utils/theme';
+
+const TEXT = {
+  de: {
+    back: 'Einstellungen', title: 'Eigenes Theme', intro: 'Eigene Farben, Formen und Effekte. Speichern oder Abbrechen bringt dich zurück zu den Einstellungen.',
+    live: 'Live: Die ganze Seite zeigt deine Einstellungen sofort. Erst Speichern übernimmt sie, Abbrechen stellt das vorige Theme wieder her.',
+    nameTitle: 'Name und Basis', nameText: 'Startet als Kopie eines vorhandenen Themes.', name: 'Name', base: 'Ausgehend von',
+    colorsTitle: 'Farben', colorsText: 'Seite und Karte sind die einzigen Hintergründe.',
+    colors: { bg: 'Seite', surface: 'Karte', line: 'Linie', text: 'Text', accent: 'Akzent', ok: 'OK', warn: 'Warnung', danger: 'Fehler' },
+    fontsTitle: 'Schriften', fontsText: 'Nur lokal mitgelieferte Schriften.', heading: 'Überschriften', body: 'Text', numbers: 'Zahlen',
+    radiusTitle: 'Rundung', radiusText: '0 ist eckig wie Neon.', cards: 'Karten', buttons: 'Knöpfe',
+    barsTitle: 'Leisten', barsText: 'Form der Segmente in allen Balken.',
+    bgTitle: 'Hintergrund', bgText: 'Muster auf der Seitenfarbe, immer dezent.',
+    fxTitle: 'Effekt', fxText: 'Statt Glitch. Aus: sanfte Übergänge.',
+    file: 'Datei', import: 'Importieren', export: 'Exportieren', cancel: 'Abbrechen', save: 'Speichern', saving: 'Speichert…',
+    badFile: 'Die Datei ist kein UPC-Theme.'
+  },
+  en: {
+    back: 'Settings', title: 'Custom theme', intro: 'Your own colours, shapes and effects. Save or Cancel takes you back to the settings.',
+    live: 'Live: the whole page shows your settings at once. Only Save keeps them, Cancel restores the previous theme.',
+    nameTitle: 'Name and base', nameText: 'Starts as a copy of an existing theme.', name: 'Name', base: 'Based on',
+    colorsTitle: 'Colours', colorsText: 'Page and card are the only backgrounds.',
+    colors: { bg: 'Page', surface: 'Card', line: 'Line', text: 'Text', accent: 'Accent', ok: 'OK', warn: 'Warning', danger: 'Error' },
+    fontsTitle: 'Fonts', fontsText: 'Only fonts that ship with UPC.', heading: 'Headings', body: 'Text', numbers: 'Numbers',
+    radiusTitle: 'Corners', radiusText: '0 is square like Neon.', cards: 'Cards', buttons: 'Buttons',
+    barsTitle: 'Bars', barsText: 'Shape of the segments in every bar.',
+    bgTitle: 'Background', bgText: 'Pattern on the page colour, always subtle.',
+    fxTitle: 'Effect', fxText: 'Instead of glitch. Off: soft fades.',
+    file: 'File', import: 'Import', export: 'Export', cancel: 'Cancel', save: 'Save', saving: 'Saving…',
+    badFile: 'This file is not a UPC theme.'
+  }
+};
+
+const fileName = (name) => `${String(name || 'theme').toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-+|-+$/g, '') || 'theme'}.upc-theme.json`;
+
+function BarSample({ kind, color, line }) {
+  if (kind === 'solid') return <span className="upc-te-bar solid"><i style={{ background: color }} /></span>;
+  return (
+    <span className={`upc-te-bar ${kind}`}>
+      {Array.from({ length: 9 }, (_, index) => <i key={index} style={{ background: kind === 'center' || index < 6 ? color : line }} />)}
+    </span>
+  );
+}
+
+function backgroundSample(id, bg) {
+  const style = { backgroundColor: bg };
+  if (id === 'noise') Object.assign(style, { backgroundImage: NOISE, backgroundSize: '90px' });
+  if (id === 'paper') Object.assign(style, { backgroundImage: PAPER, backgroundSize: '120px' });
+  if (id === 'grid') Object.assign(style, { backgroundImage: 'linear-gradient(rgba(127,127,127,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(127,127,127,.35) 1px,transparent 1px)', backgroundSize: '12px 12px' });
+  if (id === 'scanlines') Object.assign(style, { backgroundImage: 'repeating-linear-gradient(0deg,rgba(255,255,255,.09) 0 1px,transparent 1px 3px)' });
+  if (id === 'dots') Object.assign(style, { backgroundImage: 'radial-gradient(rgba(127,127,127,.55) 1px,transparent 1.3px)', backgroundSize: '8px 8px' });
+  return style;
+}
+
+/**
+ * initial: custom theme to start with (or null: copy of `startFrom`).
+ * previous: { id, custom } that was active before (restored on cancel).
+ * onSave(custom) → Promise. onClose(): back to the settings.
+ */
+export default function ThemeEditor({ language = 'en', initial = null, startFrom = 'neon', previous, onSave, onClose }) {
+  const text = TEXT[language] || TEXT.en;
+  const de = language === 'de';
+  const [draft, setDraft] = useState(() => normalizeCustom(initial || customFromTheme(startFrom, de ? 'Mein Theme' : 'My theme')));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const fileRef = useRef(null);
+  const savedRef = useRef(false);
+
+  // Live view: the whole portal shows the draft, nothing is stored yet.
+  useEffect(() => { applyTheme({ id: 'custom', custom: draft }, { remember: false }); }, [draft]);
+  // Leaving without saving (other tab, browser back) restores the previous theme.
+  useEffect(() => () => { if (!savedRef.current) applyTheme(previous || { id: 'neon' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { window.scrollTo?.(0, 0); document.querySelector('.portal-main-area')?.scrollTo?.(0, 0); }, []);
+
+  const set = (patch) => setDraft((current) => normalizeCustom({ ...current, ...patch }));
+  const setColor = (key, value) => setDraft((current) => normalizeCustom({ ...current, colors: { ...current.colors, [key]: value } }));
+  const setFont = (key, value) => setDraft((current) => normalizeCustom({ ...current, fonts: { ...current.fonts, [key]: value } }));
+
+  const exportFile = () => {
+    const { name, base, colors, fonts, radius, buttonRadius, bars, background, effect } = draft;
+    const blob = new Blob([JSON.stringify({ upcTheme: 1, name, base, colors, fonts, radius, buttonRadius, bars, background, effect }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName(draft.name);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const importFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setError('');
+    try {
+      if (file.size > 20000) throw new Error('size');
+      const data = JSON.parse(await file.text());
+      if (!data || typeof data !== 'object' || !data.colors || typeof data.colors !== 'object') throw new Error('shape');
+      setDraft(normalizeCustom(data));
+    } catch (_) {
+      setError(text.badFile);
+    }
+  };
+
+  const cancel = () => {
+    applyTheme(previous || { id: 'neon' });
+    savedRef.current = true;
+    onClose();
+  };
+
+  const save = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      await onSave(draft);
+      savedRef.current = true;
+      onClose();
+    } catch (err) {
+      setError(err?.message || String(err));
+      setSaving(false);
+    }
+  };
+
+  const row = (title, description, children, className = '') => (
+    <div className="upc-te-row">
+      <div className="upc-te-label"><strong>{title}</strong><small>{description}</small></div>
+      <div className={`upc-te-control ${className}`.trim()}>{children}</div>
+    </div>
+  );
+  const effectName = (effect) => (de ? effect.de : effect.en);
+
+  return (
+    <div className="upc-te glitch-in">
+      <div className="upc-te-head">
+        <button type="button" className="upc-te-back" onClick={cancel}>‹ {text.back}</button>
+        <h1>{text.title}</h1>
+        <p>{text.intro}</p>
+      </div>
+      <div className="upc-te-live"><i aria-hidden="true" />{text.live}</div>
+
+      {row(text.nameTitle, text.nameText, (
+        <>
+          <label className="upc-te-field"><span>{text.name}</span><input value={draft.name} maxLength={40} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value.replace(/[<>]/g, '') }))} onBlur={() => set({})} /></label>
+          <label className="upc-te-field"><span>{text.base}</span>
+            <PortalSelect value={draft.base} onChange={(event) => setDraft(normalizeCustom({ ...customFromTheme(event.target.value, draft.name), effect: draft.effect }))}>
+              {THEMES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </PortalSelect>
+          </label>
+        </>
+      ), 'two')}
+
+      {row(text.colorsTitle, text.colorsText, COLOR_KEYS.map((key) => (
+        <label key={key} className="upc-te-color">
+          <span>{text.colors[key]}</span>
+          <span className="upc-te-color-field">
+            <input type="color" aria-label={text.colors[key]} value={draft.colors[key]} onChange={(event) => setColor(key, event.target.value)} />
+            <input type="text" spellCheck={false} maxLength={7} defaultValue={draft.colors[key].toUpperCase()} key={draft.colors[key]} onBlur={(event) => setColor(key, event.target.value.trim().startsWith('#') ? event.target.value.trim() : `#${event.target.value.trim()}`)} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
+          </span>
+        </label>
+      )), 'colors')}
+
+      {row(text.fontsTitle, text.fontsText, [['heading', text.heading], ['text', text.body], ['numbers', text.numbers]].map(([key, label]) => (
+        <label key={key} className="upc-te-field"><span>{label}</span>
+          <PortalSelect value={draft.fonts[key]} onChange={(event) => setFont(key, event.target.value)}>
+            {FONTS.map((font) => <option key={font} value={font}>{font}</option>)}
+          </PortalSelect>
+        </label>
+      )), 'three')}
+
+      {row(text.radiusTitle, text.radiusText, [['radius', text.cards], ['buttonRadius', text.buttons]].map(([key, label]) => (
+        <div key={key} className="upc-te-slider">
+          <span>{label}</span>
+          <input type="range" min="0" max="24" step="1" value={draft[key]} aria-label={label} style={{ '--pct': `${(draft[key] / 24) * 100}%` }} onChange={(event) => set({ [key]: Number(event.target.value) })} />
+          <output>{draft[key]} px</output>
+        </div>
+      )))}
+
+      {row(text.barsTitle, text.barsText, BAR_STYLES.map((bar) => (
+        <button key={bar.id} type="button" role="radio" aria-checked={draft.bars === bar.id} className={`upc-te-option${draft.bars === bar.id ? ' active' : ''}`} onClick={() => set({ bars: bar.id })}>
+          <BarSample kind={bar.id} color={draft.colors.accent} line={draft.colors.line} />
+          <span>{de ? bar.de : bar.en}</span>
+        </button>
+      )), 'options')}
+
+      {row(text.bgTitle, text.bgText, BACKGROUNDS.map((bg) => (
+        <button key={bg.id} type="button" role="radio" aria-checked={draft.background === bg.id} className={`upc-te-option${draft.background === bg.id ? ' active' : ''}`} onClick={() => set({ background: bg.id })}>
+          <span className="upc-te-bg" style={backgroundSample(bg.id, draft.colors.bg)} />
+          <span>{de ? bg.de : bg.en}</span>
+        </button>
+      )), 'options')}
+
+      {row(text.fxTitle, text.fxText, (
+        <div className="upc-te-seg" role="radiogroup" aria-label={text.fxTitle}>
+          {EFFECTS.map((effect) => (
+            <button key={effect.id} type="button" role="radio" aria-checked={draft.effect === effect.id} title={de ? effect.deText : effect.enText} className={draft.effect === effect.id ? 'active' : ''} onClick={() => set({ effect: effect.id })}>{effectName(effect)}</button>
+          ))}
+        </div>
+      ))}
+
+      {error ? <p className="upc-te-error" role="alert">{error}</p> : null}
+      <div className="upc-te-foot">
+        <span className="upc-te-hint">{text.file}: {fileName(draft.name)}</span>
+        <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={importFile} />
+        <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}>{text.import}</button>
+        <button type="button" className="btn-secondary" onClick={exportFile}>{text.export}</button>
+        <button type="button" className="btn-secondary" onClick={cancel} disabled={saving}>{text.cancel}</button>
+        <button type="button" className="btn-primary" onClick={save} disabled={saving}>{saving ? text.saving : text.save}</button>
+      </div>
+    </div>
+  );
+}

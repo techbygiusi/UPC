@@ -1,6 +1,6 @@
 # Navigation and account
 
-_Sidebar, account menu, admin mode, glitch effects._
+_Sidebar, account menu, admin mode, themes and effects._
 
 The sidebar on the left lists every area of the portal: Dashboard, Server, Apps, App Store, Public Access, Backups, Tasks, Logs and Settings. The number next to Server and Apps shows how many you have. The active area is highlighted.
 
@@ -16,13 +16,15 @@ Click your name at the top right to open the account menu:
 - Account settings opens the Settings page.
 - Log out ends the session on this device.
 
-## Glitch effects
+## Themes and effects
 
-The portal has one dark design. Under Settings · Appearance, "Glitch effects" turns the short glitch effects when pages and menus open on or off. Off means soft fades.
+Under Settings · Appearance & language you pick one of nine themes (Neon, Klar, Nordlicht, Crimson, Blaupause, Zeitung, Studio, Tiefsee, Phosphor) or create your own with "Own": colours, fonts, radius, bars, background and effect. The whole portal shows the change at once, and e-mails follow the theme too. Own themes can be exported and imported as .upc-theme.json. With "Share with friends" only the administrator sets one theme for everyone, in admin mode under Portal settings · Theme.
+
+Every theme has its own effect when pages and menus open. The switch "Effect" turns it on or off. Off means soft fades.
 
 ## The rocket
 
-The rocket at the bottom left takes off when you click it and opens the UPC website in a new tab. With "Glitch effects" off the website opens right away.
+The rocket at the bottom left takes off when you click it and opens the UPC website in a new tab. With the effect off the website opens right away.
 
 ## On phone and tablet
 

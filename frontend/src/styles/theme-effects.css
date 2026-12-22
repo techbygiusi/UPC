@@ -1,0 +1,116 @@
+/* 1.5.127: effect of each theme instead of "Glitch" (html[data-fx], set by utils/theme.js).
+   Same moments as the glitch effects: content building up (glitch-in, menus, dialogs), switches
+   (glitch-shake) and menu entries (glitch-text). The setting "Effect" off (data-motion="soft")
+   keeps the soft fades of selfhosted.css. Fill mode "backwards": no clip-path stays behind. */
+
+/* bloom */
+@keyframes fx-bloom-in { from { opacity: 0; transform: scale(.965); } to { opacity: 1; transform: none; } }
+@keyframes fx-bloom-shake { from { box-shadow: 0 0 0 0 var(--neon-line); } to { box-shadow: 0 0 0 7px transparent; } }
+@keyframes fx-bloom-text { 50% { color: var(--neon); } }
+html[data-fx="bloom"]:not([data-motion="soft"]) body .glitch-in,
+html[data-fx="bloom"]:not([data-motion="soft"]) body .portal-select-menu,
+html[data-fx="bloom"]:not([data-motion="soft"]) body .portal-time-menu,
+html[data-fx="bloom"]:not([data-motion="soft"]) body .account-menu-panel,
+html[data-fx="bloom"]:not([data-motion="soft"]) body .global-search-dialog { animation: fx-bloom-in 260ms cubic-bezier(.2,.8,.2,1) backwards; }
+html[data-fx="bloom"]:not([data-motion="soft"]) body .glitch-shake { animation: fx-bloom-shake 420ms ease-out !important; }
+html[data-fx="bloom"]:not([data-motion="soft"]) body .glitch-text { animation: fx-bloom-text 260ms ease; }
+
+/* aurora */
+@keyframes fx-aurora-in { from { opacity: 0; transform: translateY(8px); filter: brightness(1.35); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes fx-aurora-shake { 50% { filter: brightness(1.4); } }
+@keyframes fx-aurora-text { 50% { color: var(--neon); text-shadow: 0 0 8px var(--neon-line); } }
+html[data-fx="aurora"]:not([data-motion="soft"]) body .glitch-in,
+html[data-fx="aurora"]:not([data-motion="soft"]) body .portal-select-menu,
+html[data-fx="aurora"]:not([data-motion="soft"]) body .portal-time-menu,
+html[data-fx="aurora"]:not([data-motion="soft"]) body .account-menu-panel,
+html[data-fx="aurora"]:not([data-motion="soft"]) body .global-search-dialog { animation: fx-aurora-in 320ms ease-out backwards; }
+html[data-fx="aurora"]:not([data-motion="soft"]) body .glitch-shake { animation: fx-aurora-shake 300ms ease !important; }
+html[data-fx="aurora"]:not([data-motion="soft"]) body .glitch-text { animation: fx-aurora-text 300ms ease; }
+
+/* type */
+@keyframes fx-type-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes fx-type-shake { 0%, 100% { transform: none; } 30% { transform: translateY(1px); } }
+@keyframes fx-type-text { 0% { clip-path: inset(0 100% 0 0); } 100% { clip-path: inset(0 0 0 0); } }
+html[data-fx="type"]:not([data-motion="soft"]) body .glitch-in,
+html[data-fx="type"]:not([data-motion="soft"]) body .portal-select-menu,
+html[data-fx="type"]:not([data-motion="soft"]) body .portal-time-menu,
+html[data-fx="type"]:not([data-motion="soft"]) body .account-menu-panel,
+html[data-fx="type"]:not([data-motion="soft"]) body .global-search-dialog { animation: fx-type-in 300ms steps(12, end) backwards; }
+html[data-fx="type"]:not([data-motion="soft"]) body .glitch-shake { animation: fx-type-shake 160ms steps(2, end) !important; }
+html[data-fx="type"]:not([data-motion="soft"]) body .glitch-text { animation: fx-type-text 240ms steps(8, end); }
+
+/* draw */
+@keyframes fx-draw-in { 0% { opacity: 0; outline: 1px solid var(--neon); outline-offset: 6px; } 50% { opacity: .35; outline: 1px solid var(--neon); outline-offset: 0; } 100% { opacity: 1; outline: 1px solid transparent; outline-offset: 0; } }
+@keyframes fx-draw-shake { 0% { outline: 1px dashed var(--neon); outline-offset: 3px; } 100% { outline: 1px dashed transparent; outline-offset: 0; } }
+@keyframes fx-draw-text { 0% { text-decoration: underline; text-decoration-color: var(--neon); } 100% { text-decoration-color: transparent; } }
+html[data-fx="draw"]:not([data-motion="soft"]) body .glitch-in,
+html[data-fx="draw"]:not([data-motion="soft"]) body .portal-select-menu,
+html[data-fx="draw"]:not([data-motion="soft"]) body .portal-time-menu,
+html[data-fx="draw"]:not([data-motion="soft"]) body .account-menu-panel,
+html[data-fx="draw"]:not([data-motion="soft"]) body .global-search-dialog { animation: fx-draw-in 340ms ease-out backwards; }
+html[data-fx="draw"]:not([data-motion="soft"]) body .glitch-shake { animation: fx-draw-shake 300ms ease-out !important; }
+html[data-fx="draw"]:not([data-motion="soft"]) body .glitch-text { animation: fx-draw-text 300ms ease; }
+
+/* press */
+@keyframes fx-press-in { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes fx-press-shake { 0%, 100% { transform: none; } 40% { transform: translateY(2px); } }
+@keyframes fx-press-text { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+html[data-fx="press"]:not([data-motion="soft"]) body .glitch-in,
+html[data-fx="press"]:not([data-motion="soft"]) body .portal-select-menu,
+html[data-fx="press"]:not([data-motion="soft"]) body .portal-time-menu,
+html[data-fx="press"]:not([data-motion="soft"]) body .account-menu-panel,
+html[data-fx="press"]:not([data-motion="soft"]) body .global-search-dialog { animation: fx-press-in 300ms linear backwards; }
+html[data-fx="press"]:not([data-motion="soft"]) body .glitch-shake { animation: fx-press-shake 180ms ease !important; }
+html[data-fx="press"]:not([data-motion="soft"]) body .glitch-text { animation: fx-press-text 220ms linear; }
+
+/* level */
+@keyframes fx-level-in { 0% { opacity: 0; transform: scaleY(.6); } 50% { opacity: 1; transform: scaleY(1.03); } 75% { transform: scaleY(.99); } 100% { transform: none; } }
+@keyframes fx-level-shake { 0%, 100% { transform: none; } 35% { transform: translateY(3px); } 70% { transform: translateY(-1px); } }
+@keyframes fx-level-text { 50% { color: var(--neon); } }
+html[data-fx="level"]:not([data-motion="soft"]) body .glitch-in,
+html[data-fx="level"]:not([data-motion="soft"]) body .portal-select-menu,
+html[data-fx="level"]:not([data-motion="soft"]) body .portal-time-menu,
+html[data-fx="level"]:not([data-motion="soft"]) body .account-menu-panel,
+html[data-fx="level"]:not([data-motion="soft"]) body .global-search-dialog { animation: fx-level-in 280ms steps(6, end) backwards; }
+html[data-fx="level"]:not([data-motion="soft"]) body .glitch-shake { animation: fx-level-shake 220ms ease-out !important; }
+html[data-fx="level"]:not([data-motion="soft"]) body .glitch-text { animation: fx-level-text 220ms steps(2, end); }
+
+/* wave */
+@keyframes fx-wave-in { from { clip-path: circle(0% at 50% 115%); transform: translateY(10px); } to { clip-path: circle(150% at 50% 115%); transform: none; } }
+@keyframes fx-wave-shake { 0%, 100% { transform: none; } 50% { transform: translateY(-2px); } }
+@keyframes fx-wave-text { 50% { transform: translateY(-2px); color: var(--neon); } }
+html[data-fx="wave"]:not([data-motion="soft"]) body .glitch-in,
+html[data-fx="wave"]:not([data-motion="soft"]) body .portal-select-menu,
+html[data-fx="wave"]:not([data-motion="soft"]) body .portal-time-menu,
+html[data-fx="wave"]:not([data-motion="soft"]) body .account-menu-panel,
+html[data-fx="wave"]:not([data-motion="soft"]) body .global-search-dialog { animation: fx-wave-in 420ms cubic-bezier(.3,.7,.2,1) backwards; }
+html[data-fx="wave"]:not([data-motion="soft"]) body .glitch-shake { animation: fx-wave-shake 260ms ease-in-out !important; }
+html[data-fx="wave"]:not([data-motion="soft"]) body .glitch-text { animation: fx-wave-text 260ms ease-in-out; }
+
+/* tube */
+@keyframes fx-tube-in { 0% { opacity: 1; transform: scale(.3, .02); filter: brightness(2); } 35% { transform: scale(1, .04); filter: brightness(2); } 55% { transform: none; opacity: .5; } 62% { opacity: 1; filter: none; } 100% { transform: none; } }
+@keyframes fx-tube-shake { 0%, 100% { opacity: 1; } 30% { opacity: .5; } 60% { opacity: 1; } 80% { opacity: .7; } }
+@keyframes fx-tube-text { 0%, 100% { opacity: 1; } 40% { opacity: .35; } }
+html[data-fx="tube"]:not([data-motion="soft"]) body .glitch-in,
+html[data-fx="tube"]:not([data-motion="soft"]) body .portal-select-menu,
+html[data-fx="tube"]:not([data-motion="soft"]) body .portal-time-menu,
+html[data-fx="tube"]:not([data-motion="soft"]) body .account-menu-panel,
+html[data-fx="tube"]:not([data-motion="soft"]) body .global-search-dialog { animation: fx-tube-in 320ms ease-out backwards; }
+html[data-fx="tube"]:not([data-motion="soft"]) body .glitch-shake { animation: fx-tube-shake 200ms steps(4, end) !important; }
+html[data-fx="tube"]:not([data-motion="soft"]) body .glitch-text { animation: fx-tube-text 200ms steps(3, end); }
+
+/* fade */
+@keyframes fx-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fx-fade-shake { 50% { opacity: .7; } }
+@keyframes fx-fade-text { 50% { opacity: .6; } }
+html[data-fx="fade"]:not([data-motion="soft"]) body .glitch-in,
+html[data-fx="fade"]:not([data-motion="soft"]) body .portal-select-menu,
+html[data-fx="fade"]:not([data-motion="soft"]) body .portal-time-menu,
+html[data-fx="fade"]:not([data-motion="soft"]) body .account-menu-panel,
+html[data-fx="fade"]:not([data-motion="soft"]) body .global-search-dialog { animation: fx-fade-in 220ms ease-out backwards; }
+html[data-fx="fade"]:not([data-motion="soft"]) body .glitch-shake { animation: fx-fade-shake 200ms ease !important; }
+html[data-fx="fade"]:not([data-motion="soft"]) body .glitch-text { animation: fx-fade-text 200ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-fx] body :is(.glitch-in, .glitch-shake, .glitch-text, .portal-select-menu, .portal-time-menu, .account-menu-panel, .global-search-dialog) { animation: none !important; }
+}

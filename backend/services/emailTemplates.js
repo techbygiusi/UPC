@@ -47,6 +47,17 @@ const KIT = {
 };
 const THEMES = { light: KIT, dark: KIT };
 
+// 1.5.127: the theme param of the templates stays for compatibility; the look comes from the portal theme.
+function themedMail(html) {
+  try {
+    const { getMailTheme } = require('./themeService');
+    const { applyMailTheme } = require('./mailTheme');
+    return applyMailTheme(html, getMailTheme(), KIT, { sans: FONT_SANS, display: FONT_DISPLAY, mono: FONT_MONO });
+  } catch (_) {
+    return html;
+  }
+}
+
 function normalizeLanguage(language) {
   return String(language || '').toLowerCase() === 'de' ? 'de' : 'en';
 }
@@ -100,7 +111,8 @@ function baseLayout({ language = 'en', theme = 'light', preheader = '', title, e
   const kicker = status?.label || (showEyebrow ? eyebrow : '');
   const bracket = (color, side) => `<div style="width:12px;height:12px;font-size:0;line-height:0;border-${side}:2px solid ${color};border-left:${side === 'top' ? '2px solid ' + color : '0'};border-right:${side === 'bottom' ? '2px solid ' + color : '0'};${side === 'bottom' ? 'margin-left:auto;' : ''}">&nbsp;</div>`;
 
-  return `<!DOCTYPE html>
+  // 1.5.127: colours, fonts and corners of the portal theme (Neon: unchanged)
+  return themedMail(`<!DOCTYPE html>
 <html lang="${lang}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${escapeHtml(title)}</title></head>
 <body style="margin:0;padding:0;background:${p.body};font-family:${FONT_SANS};color:${p.text};-webkit-text-size-adjust:100%;">
@@ -130,7 +142,7 @@ function baseLayout({ language = 'en', theme = 'light', preheader = '', title, e
     <tr><td align="left" style="padding:18px 2px 0;font-family:${FONT_MONO};font-size:11px;line-height:1.8;letter-spacing:.04em;color:${p.muted};">${footer}${footerNote ? `<br>${escapeHtml(footerNote)}` : ''}</td></tr>
   </table>
 </td></tr></table>
-</body></html>`;
+</body></html>`);
 }
 
 function button(href, label, theme = 'light') {

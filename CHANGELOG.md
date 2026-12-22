@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.16 (2026-12-22)
+
+- **New:** themes. Nine fixed themes (Neon, Klar, Nordlicht, Crimson, Blaupause, Zeitung, Studio, Tiefsee, Phosphor) and your own with a live editor, import and export as `.upc-theme.json`. Each theme has its own effect; e-mails follow the theme. With *Share with friends* only the administrator sets the theme, for everyone.
+- **Fixed:** with *Only for me* the *Files* button appears on servers and apps the administrator created in UPC; the server name in the file manager no longer covers *Files*.
+- **Improved:** tags on Updates and Backups stay in one line; shelves in racks show neither a light nor boxes; *Ctrl K* in the search field is plain text.
+
 ## 1.0.15 (2026-12-22)
 
 - **Improved:** quieter racks with narrow rails, pale outlines for the other side and small port lights on switches. Existing racks keep their layout.

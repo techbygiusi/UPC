@@ -28,7 +28,7 @@
     {
       "group": "start",
       "title": "Navigation and account",
-      "summary": "Sidebar, account menu, admin mode, glitch effects.",
+      "summary": "Sidebar, account menu, admin mode, themes and effects.",
       "file": "navigation.md",
       "admin": false,
       "sharedOnly": false,
