@@ -1,15 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import PreferenceSlider from './PreferenceSlider';
 import { SunIcon } from './Icons';
-import { applyMotion, getMotion } from '../utils/motion';
+import { ThemeRows } from './ThemeSettings';
 import { SettingsSection, SettingsRow } from './SettingsLayout';
 
 const COPY = {
   en: {
     title: 'Appearance & language',
     intro: 'Adjust how the portal looks and which language it uses.',
-    glitch: 'Glitch effects',
-    glitchText: 'Short glitch effects when you open a page, a menu or flip a switch. Off: soft fades instead.',
     language: 'Language',
     languageText: 'Language of the portal interface.',
     light: 'Light',
@@ -21,8 +19,6 @@ const COPY = {
   de: {
     title: 'Darstellung & Sprache',
     intro: 'Lege fest, wie das Portal aussieht und in welcher Sprache es angezeigt wird.',
-    glitch: 'Glitch-Effekte',
-    glitchText: 'Kurze Glitch-Effekte beim Öffnen einer Seite, eines Menüs oder beim Umschalten. Aus: sanfte Übergänge.',
     language: 'Sprache',
     languageText: 'Sprache der Portal-Oberfläche.',
     light: 'Hell',
@@ -41,19 +37,11 @@ function NavStylePreview({ style }) {
 
 export default function AppearanceSettingsSection({ language = 'en', theme, setTheme, onLanguageChange, navStyle = null, onNavStyleChange = null }) {
   const text = COPY[language] || COPY.en;
-  const [motion, setMotion] = useState(getMotion);
-  useEffect(() => {
-    const handle = (event) => setMotion(event.detail?.style === 'soft' ? 'soft' : 'glitch');
-    window.addEventListener('portal-motion-change', handle);
-    return () => window.removeEventListener('portal-motion-change', handle);
-  }, []);
   return (
     <SettingsSection id="settings-appearance" icon={SunIcon} title={text.title} description={text.intro}>
       <div className="settings-v8-rows">
-        {/* 1.5.49: only the dark theme exists; instead the account chooses glitch effects or soft fades. */}
-        <SettingsRow title={text.glitch} description={text.glitchText}>
-          <button type="button" role="switch" aria-checked={motion === 'glitch'} aria-label={text.glitch} className={`toggle-clean ${motion === 'glitch' ? 'active' : ''}`} onClick={() => applyMotion(motion === 'glitch' ? 'soft' : 'glitch', { persist: true })}><span /></button>
-        </SettingsRow>
+        {/* 1.5.127: themes and the effect of the theme instead of "Glitch effects" (off: soft fades). */}
+        <ThemeRows language={language} />
         <SettingsRow title={text.language} description={text.languageText}>
           <PreferenceSlider
             value={language}

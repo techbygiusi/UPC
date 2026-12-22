@@ -4,6 +4,7 @@ import { homePathFor } from '../components/AdminModeSwitch';
 import { useAuth } from '../context/AuthContext';
 import { authApi, getErrorMessage } from '../services/api';
 import { storeLanguage } from '../components/LanguageSwitch';
+import { resetTheme } from '../utils/theme';
 import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, CloseIcon } from '../components/Icons';
 
 // 1.5.46: the first-time setup is a step-by-step assistant: administrator, Proxmox cluster,
@@ -222,6 +223,8 @@ function Field({ label, help, error, wide, code, children }) {
 }
 
 export default function Setup() {
+  // 1.5.127: no theme choice in the setup; every portal starts with Neon (Settings › Appearance later).
+  useEffect(() => { resetTheme(); }, []);
   const navigate = useNavigate();
   const { setup, setupStatus } = useAuth();
   useEffect(() => { storeLanguage('en', { persist: false }); }, []);

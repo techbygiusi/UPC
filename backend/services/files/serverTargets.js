@@ -18,6 +18,8 @@
  *                    manager on for the resource.
  *   Administrators:  admin-assigned resources only. Self-service servers are private to
  *                    their owner, as for credentials and SSH.
+ *   "Only for me":   the administrator is also the owner of the servers created in the portal
+ *                    and gets the owner's rights for them. Servers of other users stay private.
  *
  * FILE_MANAGER_SERVERS=0 switches the file manager for servers off; FILE_MANAGER_SFTP=0
  * switches the SFTP fallback off.
@@ -65,12 +67,14 @@ async function loadRow(resourceId, userId, admin) {
 /**
  * Is the file manager available for this row and user? Returns { allowed, reason }.
  * Also used for the flag `canUseFiles` of the server list.
+ * `personal`: the portal runs as "Only for me" and userId is its administrator.
  */
-function fileAccess(row, userId, { admin = false } = {}) {
+function fileAccess(row, userId, { admin = false, personal = false } = {}) {
   if (!serversEnabled()) return { allowed: false, reason: 'The file manager for servers is switched off' };
   const selfService = !!row.provisioned_id;
   const flag = row.file_manager_enabled === null || row.file_manager_enabled === undefined ? null : Number(row.file_manager_enabled);
-  if (admin) {
+  const ownServer = personal && selfService && String(row.provisioned_user_id ?? row.user_id ?? '') === String(userId);
+  if (admin && !ownServer) {
     if (selfService) return { allowed: false, reason: PRIVATE };
     return { allowed: true };
   }
@@ -119,9 +123,10 @@ async function osOf(row, live, apiToken) {
  */
 async function openServer(ref, userId) {
   // 1.5.53: in "Only for me" the user view of the administrator has the rights of the administration.
-  const admin = ref.admin === true || await require('../personalViewService').isPersonalAdminId(userId);
+  const personal = await require('../personalViewService').isPersonalAdminId(userId);
+  const admin = ref.admin === true || personal;
   const row = await loadRow(ref.server, userId, admin);
-  const access = fileAccess(row, userId, { admin });
+  const access = fileAccess(row, userId, { admin, personal });
   if (!access.allowed) throw bad(access.reason, HTTP_STATUS.FORBIDDEN);
 
   const apiToken = decrypt(row.api_token);

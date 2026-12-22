@@ -67,7 +67,7 @@ export const HELP_ARTICLES = [
   {
     key: 'navigation', group: 'start', icon: 'dashboard', color: '#6366f1',
     de: {
-      title: 'Navigation und Konto', summary: 'Seitenleiste, Kontomenü, Admin mode, Glitch-Effekte.',
+      title: 'Navigation und Konto', summary: 'Seitenleiste, Kontomenü, Admin mode, Themes und Effekte.',
       blocks: [
         { type: 'p', text: 'Links steht die Seitenleiste mit allen Bereichen des Portals: Dashboard, Server, Apps, App Store, Öffentlicher Zugriff, Backups, Aufgaben, Logs und Einstellungen. Die Zahl neben Server und Apps zeigt, wie viele du hast. Der aktive Bereich ist hervorgehoben.' },
         { type: 'img', src: 'classic/navigation', caption: 'Das Kontomenü oben rechts.' },
@@ -78,16 +78,17 @@ export const HELP_ARTICLES = [
           'Kontoeinstellungen öffnet die Seite Einstellungen.',
           'Abmelden beendet die Sitzung auf diesem Gerät.'
         ] },
-        { type: 'h', text: 'Glitch-Effekte' },
-        { type: 'p', text: 'Das Portal hat ein dunkles Design. Unter Einstellungen · Darstellung schaltet „Glitch-Effekte“ die kurzen Störeffekte beim Öffnen von Seiten und Menüs ein oder aus. Aus heißt: sanfte Übergänge.' },
+        { type: 'h', text: 'Themes und Effekte' },
+        { type: 'p', text: 'Unter Einstellungen · Darstellung & Sprache wählst du eines von neun Themes (Neon, Klar, Nordlicht, Crimson, Blaupause, Zeitung, Studio, Tiefsee, Phosphor) oder legst mit „Eigenes“ ein eigenes an: Farben, Schriften, Rundung, Leisten, Hintergrund und Effekt. Das ganze Portal zeigt die Änderung sofort, auch die E-Mails folgen dem Theme. Eigene Themes lassen sich als .upc-theme.json exportieren und importieren. Bei „Share with friends“ legt nur der Administrator im Admin mode unter Portal-Einstellungen · Theme ein Theme für alle fest.' },
+        { type: 'p', text: 'Jedes Theme hat einen eigenen Effekt beim Öffnen von Seiten und Menüs. Der Schalter „Effekt“ schaltet ihn ein oder aus. Aus heißt: sanfte Übergänge.' },
         { type: 'h', text: 'Die Rakete' },
-        { type: 'p', text: 'Die Rakete unten links startet beim Klick und öffnet die UPC Webseite in einem neuen Tab. Sind die „Glitch-Effekte“ aus, öffnet sich die Webseite sofort.' },
+        { type: 'p', text: 'Die Rakete unten links startet beim Klick und öffnet die UPC Webseite in einem neuen Tab. Ist der Effekt aus, öffnet sich die Webseite sofort.' },
         { type: 'h', text: 'Auf Handy und Tablet' },
         { type: 'p', text: 'Auf schmalen Bildschirmen klappt die Seitenleiste ein. Über das Menüsymbol oben links öffnest du sie, ein Tipp auf einen Bereich schließt sie wieder.' }
       ]
     },
     en: {
-      title: 'Navigation and account', summary: 'Sidebar, account menu, admin mode, glitch effects.',
+      title: 'Navigation and account', summary: 'Sidebar, account menu, admin mode, themes and effects.',
       blocks: [
         { type: 'p', text: 'The sidebar on the left lists every area of the portal: Dashboard, Server, Apps, App Store, Public Access, Backups, Tasks, Logs and Settings. The number next to Server and Apps shows how many you have. The active area is highlighted.' },
         { type: 'img', src: 'classic/navigation', caption: 'The account menu at the top right.' },
@@ -98,10 +99,11 @@ export const HELP_ARTICLES = [
           'Account settings opens the Settings page.',
           'Log out ends the session on this device.'
         ] },
-        { type: 'h', text: 'Glitch effects' },
-        { type: 'p', text: 'The portal has one dark design. Under Settings · Appearance, "Glitch effects" turns the short glitch effects when pages and menus open on or off. Off means soft fades.' },
+        { type: 'h', text: 'Themes and effects' },
+        { type: 'p', text: 'Under Settings · Appearance & language you pick one of nine themes (Neon, Klar, Nordlicht, Crimson, Blaupause, Zeitung, Studio, Tiefsee, Phosphor) or create your own with "Own": colours, fonts, radius, bars, background and effect. The whole portal shows the change at once, and e-mails follow the theme too. Own themes can be exported and imported as .upc-theme.json. With "Share with friends" only the administrator sets one theme for everyone, in admin mode under Portal settings · Theme.' },
+        { type: 'p', text: 'Every theme has its own effect when pages and menus open. The switch "Effect" turns it on or off. Off means soft fades.' },
         { type: 'h', text: 'The rocket' },
-        { type: 'p', text: 'The rocket at the bottom left takes off when you click it and opens the UPC website in a new tab. With "Glitch effects" off the website opens right away.' },
+        { type: 'p', text: 'The rocket at the bottom left takes off when you click it and opens the UPC website in a new tab. With the effect off the website opens right away.' },
         { type: 'h', text: 'On phone and tablet' },
         { type: 'p', text: 'On narrow screens the sidebar folds away. The menu icon at the top left opens it, tapping an area closes it again.' }
       ]
@@ -1084,12 +1086,12 @@ export const HELP_ARTICLES = [
         { type: 'list', items: [
           'Profil: Anzeigename. Mit „Profil speichern“ übernehmen.',
           'Profilbild: Bild in das Feld ziehen oder „Bild hochladen“ klicken (PNG, JPEG oder WebP).',
-          'Darstellung & Sprache: Glitch-Effekte an oder aus und Deutsch oder Englisch, gilt sofort.',
+          'Darstellung & Sprache: Theme, Effekt an oder aus und Deutsch oder Englisch, gilt sofort.',
           'E-Mail-Adresse: neue Adresse eintragen und „E-Mail ändern“ klicken.',
           'Passwort: aktuelles und neues Passwort eintragen, mindestens 8 Zeichen.',
           'Anmeldung mit Pocket ID: dein Konto mit Pocket ID verknüpfen, falls der Administrator das anbietet.'
         ] },
-        { type: 'p', text: 'Administratoren haben zwei Seiten: „Benutzereinstellungen“ für das eigene Konto (Darstellung, Profilbild, E-Mail, Passwort, Zwei-Faktor, Geräte, Pocket ID, Dienst-Benachrichtigungen) und „Portal-Einstellungen“ für das ganze Portal (Nutzungsmodus, Anmeldesicherheit, Administrator-Benachrichtigungen).' },
+        { type: 'p', text: 'Administratoren haben zwei Seiten: „Benutzereinstellungen“ für das eigene Konto (Darstellung, Profilbild, E-Mail, Passwort, Zwei-Faktor, Geräte, Pocket ID, Dienst-Benachrichtigungen) und „Portal-Einstellungen“ für das ganze Portal (Nutzungsmodus, Theme bei „Share with friends“, Anmeldesicherheit, Administrator-Benachrichtigungen).' },
         { type: 'tip', text: 'Zwei-Faktor, Geräte, Benachrichtigungen, Netzwerk und SSH-Keys haben eigene Kapitel.' }
       ]
     },
@@ -1101,12 +1103,12 @@ export const HELP_ARTICLES = [
         { type: 'list', items: [
           'Profile: display name. Apply with "Save profile".',
           'Profile picture: drop an image onto the field or click "Upload picture" (PNG, JPEG or WebP).',
-          'Appearance & language: glitch effects on or off and German or English, applies right away.',
+          'Appearance & language: theme, effect on or off and German or English, applies right away.',
           'E-mail address: enter the new address and click "Change e-mail".',
           'Password: enter the current and the new password, at least 8 characters.',
           'Sign in with Pocket ID: link your account to Pocket ID if the administrator offers it.'
         ] },
-        { type: 'p', text: 'Administrators have two pages: "User settings" for their own account (appearance, picture, e-mail, password, two-factor, devices, Pocket ID, service notifications) and "Portal settings" for the whole portal (usage mode, sign-in security, administrator notifications).' },
+        { type: 'p', text: 'Administrators have two pages: "User settings" for their own account (appearance, picture, e-mail, password, two-factor, devices, Pocket ID, service notifications) and "Portal settings" for the whole portal (usage mode, theme with "Share with friends", sign-in security, administrator notifications).' },
         { type: 'tip', text: 'Two-factor, devices, notifications, network and SSH keys have their own chapters.' }
       ]
     }

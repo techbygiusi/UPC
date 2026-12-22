@@ -307,7 +307,7 @@ router.post('/setup', async (req, res, next) => {
     res.status(HTTP_STATUS.CREATED).json({
       message: 'Setup completed successfully',
       setupComplete: true,
-      user: { ...adminUser, portalMode: await getPortalMode(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1' }
+      user: { ...adminUser, portalMode: await getPortalMode(), portalTheme: await require('../services/themeService').getPortalTheme(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1' }
     });
   } catch (err) {
     next(err);
@@ -353,6 +353,7 @@ function publicUser(user) {
     preferredTheme: user.preferred_theme || 'light',
     navStyle: normalizeNavStyle(user.nav_style),
     motionStyle: user.motion_style === 'soft' ? 'soft' : 'glitch',
+    ownTheme: require('../services/themeService').themeOfUser(user), // 1.5.127
     features: userFeatures(user),
     avatarUrl: buildAvatarUrl(user),
     avatarUpdatedAt: user.avatar_updated_at || null
@@ -399,7 +400,7 @@ async function completeLogin(req, res, user, { mfaUsed = false } = {}) {
   sendLoginAlertIfNew(user, req);
   // 1.5.17: account menu shows "open administration" right after the sign-in
   const adminModeAvailable = needsSetup ? false : (await adminMode.availability({ id: user.id, mfaSession: mfaUsed }).catch(() => ({ available: false }))).available;
-  return res.json({ user: { ...publicUser(user), portalMode: await getPortalMode(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1', mfaSetupRequired: needsSetup, adminMode: false, adminModeAvailable } });
+  return res.json({ user: { ...publicUser(user), portalMode: await getPortalMode(), portalTheme: await require('../services/themeService').getPortalTheme(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1', mfaSetupRequired: needsSetup, adminMode: false, adminModeAvailable } });
 }
 
 router.post('/login', async (req, res, next) => {
@@ -476,7 +477,7 @@ router.get('/verify', authMiddleware, async (req, res, next) => {
   try {
     const setupState = await getSetupState();
     if (req.user.role === ROLES.ADMIN) rememberPortalUrl(req);
-    const storedUser = await get('SELECT id, email, name, role, preferred_language, preferred_theme, nav_style, motion_style, ipam_enabled, racks_enabled, avatar_mime, avatar_data, avatar_updated_at FROM users WHERE id = ?', [req.user.id]);
+    const storedUser = await get('SELECT id, email, name, role, preferred_language, preferred_theme, custom_theme, nav_style, motion_style, ipam_enabled, racks_enabled, avatar_mime, avatar_data, avatar_updated_at FROM users WHERE id = ?', [req.user.id]);
     res.json({
       valid: true,
       user: storedUser ? {
@@ -488,8 +489,9 @@ router.get('/verify', authMiddleware, async (req, res, next) => {
         preferredTheme: storedUser.preferred_theme || 'light',
         navStyle: normalizeNavStyle(storedUser.nav_style),
         motionStyle: storedUser.motion_style === 'soft' ? 'soft' : 'glitch',
+        ownTheme: require('../services/themeService').themeOfUser(storedUser), // 1.5.127
         features: userFeatures(storedUser),
-        portalMode: await getPortalMode(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1',
+        portalMode: await getPortalMode(), portalTheme: await require('../services/themeService').getPortalTheme(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1',
         avatarUrl: buildAvatarUrl(storedUser),
         avatarUpdatedAt: storedUser.avatar_updated_at || null,
         mfaSetupRequired: !!req.user.restricted,

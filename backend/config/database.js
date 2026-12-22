@@ -160,6 +160,8 @@ function migrateUserAvatarColumns(database, callback) {
     if (!existing.has('nav_style')) statements.push("ALTER TABLE users ADD COLUMN nav_style TEXT DEFAULT 'list'");
     // 1.5.49: motion of the interface: 'glitch' (glitch effects, default) or 'soft' (soft fades).
     if (!existing.has('motion_style')) statements.push("ALTER TABLE users ADD COLUMN motion_style TEXT DEFAULT 'glitch'");
+    // 1.5.127: own theme of the account (JSON with colours, fonts and shapes; preferred_theme = 'custom')
+    if (!existing.has('custom_theme')) statements.push('ALTER TABLE users ADD COLUMN custom_theme TEXT');
     // 1.5.69: optional features per account (off until the account turns them on in its settings)
     const ipamColumnNew = !existing.has('ipam_enabled');
     if (ipamColumnNew) statements.push('ALTER TABLE users ADD COLUMN ipam_enabled INTEGER NOT NULL DEFAULT 0');

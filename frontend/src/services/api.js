@@ -291,7 +291,10 @@ const MESSAGE_TRANSLATIONS = {
   'App Store Server synchronised': 'App Store Server geladen.',
   'App Store Servers are switched off (APP_STORE_SOURCES=0)': 'App Store Server sind ausgeschaltet (APP_STORE_SOURCES=0).',
   'One of your own apps already uses this short name': 'Eine deiner eigenen Apps nutzt diesen Kurznamen schon.',
-  'Another App Store Server already provides an app with this short name': 'Ein anderer App Store Server liefert schon eine App mit diesem Kurznamen.'
+  'Another App Store Server already provides an app with this short name': 'Ein anderer App Store Server liefert schon eine App mit diesem Kurznamen.',
+  // 1.5.127: themes
+  'The theme is set by the administrator': 'Das Theme legt der Administrator fest.',
+  'Custom theme missing': 'Das eigene Theme fehlt.'
 };
 
 export function translateMessage(message) {
@@ -566,6 +569,8 @@ export const adminApi = {
   // 1.5.49: share with friends ('shared') or only for the owner ('personal')
   getPortalMode: () => apiClient.get('/admin/settings/portal-mode'),
   updatePortalMode: (portalMode) => apiClient.put('/admin/settings/portal-mode', { portalMode }),
+  getPortalTheme: () => apiClient.get('/admin/settings/portal-theme'), // 1.5.127
+  updatePortalTheme: (theme, custom) => apiClient.put('/admin/settings/portal-theme', custom === undefined ? { theme } : { theme, custom }),
   getPangolinSettings: (clusterId) => apiClient.get(`/admin/pangolin-settings${clusterId ? `?clusterId=${encodeURIComponent(clusterId)}` : ''}`),
   getPangolinPublications: (clusterId) => apiClient.get(`/admin/pangolin-publications${clusterId ? `?clusterId=${encodeURIComponent(clusterId)}` : ''}`),
   deletePangolinPublication: (publicationId) => apiClient.delete(`/admin/pangolin-publications/${publicationId}`),
@@ -705,7 +710,7 @@ export const userApi = {
   updateEmail: (email) => apiClient.put('/user/email', { email }),
   deleteAvatar: () => apiClient.delete('/user/avatar'),
   updateLanguage: (language) => apiClient.put('/user/language', { language }),
-  updateTheme: (theme) => apiClient.put('/user/theme', { theme }),
+  updateTheme: (theme, custom) => apiClient.put('/user/theme', custom === undefined ? { theme } : { theme, custom }), // 1.5.127
   updateNavStyle: (style) => apiClient.put('/user/preferences/nav-style', { style }),
   updateMotionStyle: (style) => apiClient.put('/user/preferences/motion', { style }),
   powerAction: (resourceId, action) => apiClient.post(`/user/resources/${resourceId}/power`, { action }),

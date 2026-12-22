@@ -310,7 +310,7 @@ function decorateResourceForUser(resource, row, userId, caps = {}, publishingCon
     canClone: selfService && access.isOwner && !row.app_store_deployment_id && String(resource.type || '').toLowerCase() === 'lxc' && !!caps.canProvision && !!caps.canClone && cloneServersEnabled(),
     // 1.5.4: file manager for the server (rights and admin switch; the way is chosen when it opens)
     // 1.5.66: containers need an online Tik (or the SSH bridge) on their node, otherwise the button is hidden
-    canUseFiles: serverFiles.fileAccess(row, userId, { admin: Number(row.personal_owner) === 1 }).allowed
+    canUseFiles: serverFiles.fileAccess(row, userId, { admin: Number(row.personal_owner) === 1, personal: Number(row.personal_owner) === 1 }).allowed
       && (String(resource.type || '').toLowerCase() !== 'lxc' || !!row.root_login || tikReachable(resource.clusterId, resource.node)),
     // 1.4.52: Windows VMs get the graphical console (and RDP), never SSH.
     consoleMode: resource.canConfigureManualIp && resource.manualIp && !isWindowsResource(resource) ? 'ssh' : 'proxmox',
@@ -842,19 +842,28 @@ router.put('/language', async (req, res, next) => {
 
 
 /* ----------------------------------------------------------- THEME ---- */
+// 1.5.127: theme of the account ("Only for me"). In "Share with friends" the administrator sets
+// one theme for everyone (PUT /admin/portal-theme), so the account cannot change it here.
 router.put('/theme', async (req, res, next) => {
   try {
-    const theme = String(req.body?.theme || '').trim().toLowerCase();
-    if (!['light', 'dark'].includes(theme)) {
-      throw new AppError('Unsupported theme', HTTP_STATUS.BAD_REQUEST);
+    const themes = require('../services/themeService');
+    if ((await getPortalMode()) !== 'personal') throw new AppError('The theme is set by the administrator', HTTP_STATUS.FORBIDDEN);
+    const id = themes.normalizeThemeId(req.body?.theme);
+    const custom = req.body?.custom === undefined ? undefined : themes.normalizeCustomTheme(req.body.custom);
+    if (id === 'custom' && !custom) {
+      const row = await get('SELECT custom_theme FROM users WHERE id = ?', [req.user.id]);
+      if (!themes.normalizeCustomTheme(row?.custom_theme)) throw new AppError('Custom theme missing', HTTP_STATUS.BAD_REQUEST);
     }
-
-    await run(
-      'UPDATE users SET preferred_theme = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
-      [theme, req.user.id]
-    );
-
-    res.json({ preferredTheme: theme });
+    if (custom !== undefined) {
+      await run('UPDATE users SET preferred_theme = ?, custom_theme = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [id, custom ? JSON.stringify(custom) : null, req.user.id]);
+    } else {
+      await run('UPDATE users SET preferred_theme = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [id, req.user.id]);
+    }
+    const row = await get('SELECT preferred_theme, custom_theme FROM users WHERE id = ?', [req.user.id]);
+    const theme = themes.themeOfUser(row);
+    // "Only for me": e-mails follow the owner's theme
+    await themes.setPortalTheme(theme);
+    res.json({ preferredTheme: theme.id, ownTheme: theme });
   } catch (err) {
     next(err);
   }

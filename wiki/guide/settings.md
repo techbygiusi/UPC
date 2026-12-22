@@ -10,12 +10,12 @@ The Settings page explains each section on the left and has the fields on the ri
 
 - Profile: display name. Apply with "Save profile".
 - Profile picture: drop an image onto the field or click "Upload picture" (PNG, JPEG or WebP).
-- Appearance & language: glitch effects on or off and German or English, applies right away.
+- Appearance & language: theme, effect on or off and German or English, applies right away.
 - E-mail address: enter the new address and click "Change e-mail".
 - Password: enter the current and the new password, at least 8 characters.
 - Sign in with Pocket ID: link your account to Pocket ID if the administrator offers it.
 
-Administrators have two pages: "User settings" for their own account (appearance, picture, e-mail, password, two-factor, devices, Pocket ID, service notifications) and "Portal settings" for the whole portal (usage mode, sign-in security, administrator notifications).
+Administrators have two pages: "User settings" for their own account (appearance, picture, e-mail, password, two-factor, devices, Pocket ID, service notifications) and "Portal settings" for the whole portal (usage mode, theme with "Share with friends", sign-in security, administrator notifications).
 
 > [!TIP]
 > Two-factor, devices, notifications, network and SSH keys have their own chapters.

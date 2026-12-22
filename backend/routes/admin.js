@@ -2658,6 +2658,28 @@ router.put('/settings/portal-mode', async (req, res, next) => {
   }
 });
 
+// 1.5.127: theme of the whole portal ("Share with friends"; in "Only for me" every account chooses).
+router.get('/settings/portal-theme', async (req, res, next) => {
+  try {
+    res.json({ theme: await require('../services/themeService').getPortalTheme() });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/settings/portal-theme', async (req, res, next) => {
+  try {
+    const themes = require('../services/themeService');
+    const current = await themes.getPortalTheme();
+    const custom = req.body?.custom === undefined ? current.custom : req.body.custom;
+    const saved = await themes.setPortalTheme({ id: req.body?.theme, custom });
+    await logAudit(req, 'admin.portal_theme', saved.id);
+    res.json({ theme: saved });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/settings/infrastructure-notifications', async (req, res, next) => {
   try {
     const row = await get(

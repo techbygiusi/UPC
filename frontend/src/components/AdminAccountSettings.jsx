@@ -8,6 +8,7 @@ import SecurityPolicyPanel from './SecurityPolicyPanel';
 import NotificationSettingsPanel, { SettingsToggleRow } from './NotificationSettingsPanel';
 import AppearanceSettingsSection from './AppearanceSettingsSection';
 import PortalModeSection from './PortalModeSection';
+import { PortalThemeSection } from './ThemeSettings';
 import { useTheme } from './ThemeButton';
 import { adminApi, getErrorMessage } from '../services/api';
 import { ServerIcon } from './Icons';
@@ -20,7 +21,7 @@ export const ADMIN_MODE_HIDDEN = ['email', 'password', 'mfa', 'security', 'sso']
 
 // 1.5.94: administrators get two pages in both modes: User settings (own account) and Portal settings
 // (usage mode, sign-in security, administrator notifications). scope: 'user', 'portal' or 'all'.
-export const PORTAL_SETTINGS_PARTS = ['usage', 'sysupdate', 'security', 'admin'];
+export const PORTAL_SETTINGS_PARTS = ['usage', 'portalTheme', 'sysupdate', 'security', 'admin'];
 
 export default function AdminAccountSettings({ language, onLanguageChange, only = '', scope = 'all' }) {
   const { theme, setTheme } = useTheme();
@@ -69,6 +70,7 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
   // 1.4.118: single sections for the desktop Settings app (only=<key>).
   const parts = {
     usage: <PortalModeSection language={language} />, // 1.5.49
+    portalTheme: <PortalThemeSection language={language} />, // 1.5.127
     sysupdate: <SystemUpdateSection language={language} />, // 1.5.113
     appearance: <AppearanceSettingsSection language={language} theme={theme} setTheme={setTheme} onLanguageChange={onLanguageChange} navStyle={navStyle} onNavStyleChange={changeNavStyle} />,
     avatar: <AvatarSettingsPanel language={language} />,
@@ -129,6 +131,7 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
     return (
       <SettingsPage className="admin-settings-v8">
         {parts.usage}
+        {parts.portalTheme}
         {parts.sysupdate}
         {parts.security}
         {parts.admin}

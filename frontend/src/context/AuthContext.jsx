@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authApi, userApi, getErrorMessage } from '../services/api';
 import { readStoredLanguage, storeLanguage } from '../components/LanguageSwitch';
-import { getSavedTheme, setDocumentTheme } from '../components/ThemeButton';
+import { setDocumentTheme } from '../components/ThemeButton';
 import { userStorageKey, isAdminContext, clearAdminContext } from '../services/portalContext';
 import { applyMotion, normalizeMotion } from '../utils/motion';
+import { applyTheme, effectiveTheme } from '../utils/theme';
 
 const AuthContext = createContext();
 
@@ -105,28 +106,11 @@ export function AuthProvider({ children }) {
   }, [token, user?.id]);
 
 
+  // 1.5.127: the light/dark choice of earlier versions is gone; themes are applied below.
   useEffect(() => {
-    const handleThemeChange = async (event) => {
-      if (event.detail?.persist === false) return; // 1.4.173: applied from the account, nothing to save
-      const theme = event.detail?.theme || getSavedTheme();
-      if (!['light', 'dark'].includes(theme)) return;
-      if (!user?.id) return;
-      try {
-        const response = await userApi.updateTheme(theme);
-        const preferredTheme = response.data?.preferredTheme || theme;
-        setUser(current => {
-          if (!current) return current;
-          const next = { ...current, preferredTheme };
-          localStorage.setItem(userStorageKey(), JSON.stringify(next));
-          return next;
-        });
-      } catch (_) {
-      }
-    };
-
-    window.addEventListener('portal-theme-change', handleThemeChange);
-    return () => window.removeEventListener('portal-theme-change', handleThemeChange);
-  }, [user?.id]);
+    if (!user) return;
+    applyTheme(effectiveTheme(user));
+  }, [user?.id, user?.portalMode, JSON.stringify(user?.ownTheme || null), JSON.stringify(user?.portalTheme || null)]);
 
 
   // 1.4.2: menu layout per account (list / rail / tabs) – applied at once,

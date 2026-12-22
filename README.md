@@ -48,7 +48,7 @@ UPC is a personal project driven by curiosity, learning and a love for self-host
 
 UPC is still growing, and there are a few things I want to improve:
 
-- [ ] **Themes**: Add more ways to personalize the look and feel of UPC.
+- [x] **Themes**: Add more ways to personalize the look and feel of UPC.
 - [ ] **Monitoring system**: Add better ways to monitor your infrastructure
       and services.
 - [ ] **Navigation**: Make it easier and more intuitive to find your way
@@ -68,7 +68,7 @@ feedback are always welcome!
 ```bash
 curl -fsSL https://get.docker.com | sh          # if Docker is not installed yet
 mkdir -p /opt/upc && cd /opt/upc
-curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.15.tar.gz | tar xz --strip-components=1
+curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.16.tar.gz | tar xz --strip-components=1
 docker compose up -d --build
 ```
 
