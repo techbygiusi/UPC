@@ -337,7 +337,7 @@ body.theme-dark .app-boot-mark {
 .setup-section textarea:focus,
 .search-clean:focus {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px rgba(197, 255, 58, 0.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 12%, transparent);
 }
 .auth-divider {
   text-align: center;
@@ -397,7 +397,7 @@ body.theme-dark .app-boot-mark {
 .btn-primary {
   background: linear-gradient(135deg, var(--portal-primary), var(--portal-primary-strong));
   color: #fff !important;
-  box-shadow: 0 10px 24px rgba(197, 255, 58, 0.23);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--neon) 23%, transparent);
 }
 .btn-primary:hover { transform: translateY(-1px); }
 .btn-secondary {
@@ -937,7 +937,7 @@ button:disabled { opacity: 0.65; cursor: not-allowed; transform: none !important
 .panel-card select:focus,
 .panel-card textarea:focus {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px rgba(197, 255, 58, 0.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 12%, transparent);
 }
 .form-row-2,
 .form-row-3,
@@ -1802,7 +1802,7 @@ html {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(197, 255, 58, .62) rgba(197, 255, 58, .08);
+  scrollbar-color: color-mix(in srgb, var(--neon) 62%, transparent) color-mix(in srgb, var(--neon) 8%, transparent);
 }
 }
 
@@ -1812,12 +1812,12 @@ html {
 }
 
 *::-webkit-scrollbar-track {
-  background: rgba(197, 255, 58, .07);
+  background: color-mix(in srgb, var(--neon) 7%, transparent);
   border-radius: 999px;
 }
 
 *::-webkit-scrollbar-thumb {
-  background: rgba(197, 255, 58, .48);
+  background: color-mix(in srgb, var(--neon) 48%, transparent);
   border: 2px solid transparent;
   background-clip: padding-box;
   border-radius: 999px;
@@ -1825,7 +1825,7 @@ html {
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: rgba(197, 255, 58, .82);
+  background: color-mix(in srgb, var(--neon) 82%, transparent);
   background-clip: padding-box;
 }
 
@@ -2177,7 +2177,7 @@ body.theme-dark *::-webkit-scrollbar-thumb:hover {
   display: block;
   height: 12px;
   border-radius: 999px;
-  background: linear-gradient(100deg, rgba(197, 255, 58, .08) 20%, rgba(197, 255, 58, .18) 40%, rgba(197, 255, 58, .08) 60%);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--neon) 8%, transparent) 20%, color-mix(in srgb, var(--neon) 18%, transparent) 40%, color-mix(in srgb, var(--neon) 8%, transparent) 60%);
   background-size: 220% 100%;
   animation: skeletonPulse 1.15s linear infinite;
 }
@@ -2534,7 +2534,7 @@ body.theme-dark *::-webkit-scrollbar-thumb:hover {
   justify-content: space-between;
   background:
     radial-gradient(circle at 15% 15%, rgba(86, 177, 205, .22), transparent 34%),
-    radial-gradient(circle at 90% 85%, rgba(197, 255, 58, .12), transparent 30%),
+    radial-gradient(circle at 90% 85%, color-mix(in srgb, var(--neon) 12%, transparent), transparent 30%),
     var(--portal-surface);
 }
 
@@ -3123,7 +3123,7 @@ body.theme-dark *::-webkit-scrollbar-thumb:hover {
   width: calc((100% - 8px) / var(--preference-count));
   border-radius: 999px;
   background: linear-gradient(135deg, var(--portal-primary), var(--portal-primary-strong));
-  box-shadow: 0 7px 18px rgba(197, 255, 58, .22);
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--neon) 22%, transparent);
   transform: translateX(calc(var(--preference-index) * 100%));
   transition: transform .22s cubic-bezier(.2,.75,.3,1), box-shadow .2s ease;
 }
@@ -3405,7 +3405,7 @@ select {
   gap: 22px;
   background:
     radial-gradient(circle at 84% 22%, rgba(86, 177, 205, 0.22), transparent 30%),
-    radial-gradient(circle at 58% 100%, rgba(197, 255, 58, 0.10), transparent 34%),
+    radial-gradient(circle at 58% 100%, color-mix(in srgb, var(--neon) 10%, transparent), transparent 34%),
     var(--portal-surface);
 }
 
@@ -3499,7 +3499,7 @@ select {
   height: 12px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(197, 255, 58, 0.10);
+  background: color-mix(in srgb, var(--neon) 10%, transparent);
   border: 1px solid var(--portal-border);
 }
 
@@ -4135,7 +4135,7 @@ select {
 .portal-logout:hover:not(:disabled),
 .account-menu-item:hover:not(:disabled) {
   border-color: var(--portal-primary);
-  background: rgba(197, 255, 58, .14);
+  background: color-mix(in srgb, var(--neon) 14%, transparent);
 }
 
 .btn-danger:hover:not(:disabled),
@@ -4161,7 +4161,7 @@ button:disabled,
 }
 
 .preference-slider:hover {
-  border-color: rgba(197, 255, 58, .36);
+  border-color: color-mix(in srgb, var(--neon) 36%, transparent);
 }
 
 .preference-slider-thumb {
@@ -4169,12 +4169,12 @@ button:disabled,
   bottom: 3px;
   left: 3px;
   width: calc((100% - 6px) / var(--preference-count));
-  box-shadow: 0 6px 16px rgba(197, 255, 58, .20);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--neon) 20%, transparent);
   transition: transform 220ms cubic-bezier(.2,.8,.25,1), box-shadow var(--control-transition);
 }
 
 .preference-slider:hover .preference-slider-thumb {
-  box-shadow: 0 8px 20px rgba(197, 255, 58, .27);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--neon) 27%, transparent);
 }
 
 .preference-slider-option {
@@ -4206,8 +4206,8 @@ button:disabled,
 
 .toggle-clean:hover,
 .toggle-switch:hover {
-  border-color: rgba(197, 255, 58, .45);
-  box-shadow: 0 4px 12px rgba(197, 255, 58, .10);
+  border-color: color-mix(in srgb, var(--neon) 45%, transparent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--neon) 10%, transparent);
 }
 
 .toggle-clean:active,
@@ -4243,7 +4243,7 @@ button:disabled,
 .toggle-switch.is-on .toggle-knob {
   transform: translateX(20px);
   background: var(--portal-primary);
-  box-shadow: 0 3px 8px rgba(197, 255, 58, .24);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--neon) 24%, transparent);
 }
 
 .toggle-switch input {
@@ -4257,8 +4257,8 @@ button:disabled,
 
 .theme-toggle:hover,
 .language-switch:hover {
-  border-color: rgba(197, 255, 58, .38);
-  box-shadow: 0 5px 14px rgba(197, 255, 58, .10);
+  border-color: color-mix(in srgb, var(--neon) 38%, transparent);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--neon) 10%, transparent);
 }
 
 .theme-toggle-thumb,
@@ -4277,7 +4277,7 @@ button:disabled,
 .toggle-row:hover,
 .cluster-toggle-card:hover,
 .pangolin-protocol-toggle:hover {
-  border-color: rgba(197, 255, 58, .34);
+  border-color: color-mix(in srgb, var(--neon) 34%, transparent);
   box-shadow: 0 6px 16px rgba(36, 40, 41, .06);
 }
 
@@ -4373,11 +4373,11 @@ button:disabled,
 
 .mobile-account-action:hover:not(:disabled),
 .segmented-clean button:hover:not(:disabled) {
-  border-color: rgba(197, 255, 58, .42);
+  border-color: color-mix(in srgb, var(--neon) 42%, transparent);
   color: var(--portal-primary);
   background: var(--portal-primary-soft);
   transform: translateY(-1px);
-  box-shadow: 0 5px 14px rgba(197, 255, 58, .10);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--neon) 10%, transparent);
 }
 
 .mobile-account-action:active:not(:disabled),
@@ -4429,13 +4429,13 @@ button:disabled,
   border-radius: 50%;
   border: 3px solid var(--portal-surface-strong);
   background: var(--portal-primary);
-  box-shadow: 0 3px 10px rgba(197, 255, 58, .28);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--neon) 28%, transparent);
   transition: transform var(--control-transition), box-shadow var(--control-transition);
 }
 
 .resource-range:hover::-webkit-slider-thumb {
   transform: scale(1.08);
-  box-shadow: 0 4px 13px rgba(197, 255, 58, .36);
+  box-shadow: 0 4px 13px color-mix(in srgb, var(--neon) 36%, transparent);
 }
 
 .resource-range::-moz-range-track {
@@ -4457,7 +4457,7 @@ button:disabled,
   border-radius: 50%;
   border: 3px solid var(--portal-surface-strong);
   background: var(--portal-primary);
-  box-shadow: 0 3px 10px rgba(197, 255, 58, .28);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--neon) 28%, transparent);
 }
 
 .resource-range:focus-visible {
@@ -4465,7 +4465,7 @@ button:disabled,
 }
 
 .resource-range:focus-visible::-webkit-slider-thumb {
-  box-shadow: var(--control-focus-ring), 0 3px 10px rgba(197, 255, 58, .28);
+  box-shadow: var(--control-focus-ring), 0 3px 10px color-mix(in srgb, var(--neon) 28%, transparent);
 }
 
 @media (max-width: 760px) {
@@ -5708,7 +5708,7 @@ button:disabled,
 .panel-card select:focus,
 .panel-card textarea:focus {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px rgba(197, 255, 58, 0.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 12%, transparent);
 }
 .form-row-2,
 .form-row-3,
@@ -6573,7 +6573,7 @@ html {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(197, 255, 58, .62) rgba(197, 255, 58, .08);
+  scrollbar-color: color-mix(in srgb, var(--neon) 62%, transparent) color-mix(in srgb, var(--neon) 8%, transparent);
 }
 }
 
@@ -6583,12 +6583,12 @@ html {
 }
 
 *::-webkit-scrollbar-track {
-  background: rgba(197, 255, 58, .07);
+  background: color-mix(in srgb, var(--neon) 7%, transparent);
   border-radius: 999px;
 }
 
 *::-webkit-scrollbar-thumb {
-  background: rgba(197, 255, 58, .48);
+  background: color-mix(in srgb, var(--neon) 48%, transparent);
   border: 2px solid transparent;
   background-clip: padding-box;
   border-radius: 999px;
@@ -6596,7 +6596,7 @@ html {
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: rgba(197, 255, 58, .82);
+  background: color-mix(in srgb, var(--neon) 82%, transparent);
   background-clip: padding-box;
 }
 
@@ -6948,7 +6948,7 @@ body.theme-dark *::-webkit-scrollbar-thumb:hover {
   display: block;
   height: 12px;
   border-radius: 999px;
-  background: linear-gradient(100deg, rgba(197, 255, 58, .08) 20%, rgba(197, 255, 58, .18) 40%, rgba(197, 255, 58, .08) 60%);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--neon) 8%, transparent) 20%, color-mix(in srgb, var(--neon) 18%, transparent) 40%, color-mix(in srgb, var(--neon) 8%, transparent) 60%);
   background-size: 220% 100%;
   animation: skeletonPulse 1.15s linear infinite;
 }
@@ -7305,7 +7305,7 @@ body.theme-dark *::-webkit-scrollbar-thumb:hover {
   justify-content: space-between;
   background:
     radial-gradient(circle at 15% 15%, rgba(86, 177, 205, .22), transparent 34%),
-    radial-gradient(circle at 90% 85%, rgba(197, 255, 58, .12), transparent 30%),
+    radial-gradient(circle at 90% 85%, color-mix(in srgb, var(--neon) 12%, transparent), transparent 30%),
     var(--portal-surface);
 }
 
@@ -7894,7 +7894,7 @@ body.theme-dark *::-webkit-scrollbar-thumb:hover {
   width: calc((100% - 8px) / var(--preference-count));
   border-radius: 999px;
   background: linear-gradient(135deg, var(--portal-primary), var(--portal-primary-strong));
-  box-shadow: 0 7px 18px rgba(197, 255, 58, .22);
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--neon) 22%, transparent);
   transform: translateX(calc(var(--preference-index) * 100%));
   transition: transform .22s cubic-bezier(.2,.75,.3,1), box-shadow .2s ease;
 }
@@ -8176,7 +8176,7 @@ select {
   gap: 22px;
   background:
     radial-gradient(circle at 84% 22%, rgba(86, 177, 205, 0.22), transparent 30%),
-    radial-gradient(circle at 58% 100%, rgba(197, 255, 58, 0.10), transparent 34%),
+    radial-gradient(circle at 58% 100%, color-mix(in srgb, var(--neon) 10%, transparent), transparent 34%),
     var(--portal-surface);
 }
 
@@ -8270,7 +8270,7 @@ select {
   height: 12px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(197, 255, 58, 0.10);
+  background: color-mix(in srgb, var(--neon) 10%, transparent);
   border: 1px solid var(--portal-border);
 }
 
@@ -8906,7 +8906,7 @@ select {
 .portal-logout:hover:not(:disabled),
 .account-menu-item:hover:not(:disabled) {
   border-color: var(--portal-primary);
-  background: rgba(197, 255, 58, .14);
+  background: color-mix(in srgb, var(--neon) 14%, transparent);
 }
 
 .btn-danger:hover:not(:disabled),
@@ -8932,7 +8932,7 @@ button:disabled,
 }
 
 .preference-slider:hover {
-  border-color: rgba(197, 255, 58, .36);
+  border-color: color-mix(in srgb, var(--neon) 36%, transparent);
 }
 
 .preference-slider-thumb {
@@ -8940,12 +8940,12 @@ button:disabled,
   bottom: 3px;
   left: 3px;
   width: calc((100% - 6px) / var(--preference-count));
-  box-shadow: 0 6px 16px rgba(197, 255, 58, .20);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--neon) 20%, transparent);
   transition: transform 220ms cubic-bezier(.2,.8,.25,1), box-shadow var(--control-transition);
 }
 
 .preference-slider:hover .preference-slider-thumb {
-  box-shadow: 0 8px 20px rgba(197, 255, 58, .27);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--neon) 27%, transparent);
 }
 
 .preference-slider-option {
@@ -8977,8 +8977,8 @@ button:disabled,
 
 .toggle-clean:hover,
 .toggle-switch:hover {
-  border-color: rgba(197, 255, 58, .45);
-  box-shadow: 0 4px 12px rgba(197, 255, 58, .10);
+  border-color: color-mix(in srgb, var(--neon) 45%, transparent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--neon) 10%, transparent);
 }
 
 .toggle-clean:active,
@@ -9014,7 +9014,7 @@ button:disabled,
 .toggle-switch.is-on .toggle-knob {
   transform: translateX(20px);
   background: var(--portal-primary);
-  box-shadow: 0 3px 8px rgba(197, 255, 58, .24);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--neon) 24%, transparent);
 }
 
 .toggle-switch input {
@@ -9028,8 +9028,8 @@ button:disabled,
 
 .theme-toggle:hover,
 .language-switch:hover {
-  border-color: rgba(197, 255, 58, .38);
-  box-shadow: 0 5px 14px rgba(197, 255, 58, .10);
+  border-color: color-mix(in srgb, var(--neon) 38%, transparent);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--neon) 10%, transparent);
 }
 
 .theme-toggle-thumb,
@@ -9048,7 +9048,7 @@ button:disabled,
 .toggle-row:hover,
 .cluster-toggle-card:hover,
 .pangolin-protocol-toggle:hover {
-  border-color: rgba(197, 255, 58, .34);
+  border-color: color-mix(in srgb, var(--neon) 34%, transparent);
   box-shadow: 0 6px 16px rgba(36, 40, 41, .06);
 }
 
@@ -9144,11 +9144,11 @@ button:disabled,
 
 .mobile-account-action:hover:not(:disabled),
 .segmented-clean button:hover:not(:disabled) {
-  border-color: rgba(197, 255, 58, .42);
+  border-color: color-mix(in srgb, var(--neon) 42%, transparent);
   color: var(--portal-primary);
   background: var(--portal-primary-soft);
   transform: translateY(-1px);
-  box-shadow: 0 5px 14px rgba(197, 255, 58, .10);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--neon) 10%, transparent);
 }
 
 .mobile-account-action:active:not(:disabled),
@@ -9200,13 +9200,13 @@ button:disabled,
   border-radius: 50%;
   border: 3px solid var(--portal-surface-strong);
   background: var(--portal-primary);
-  box-shadow: 0 3px 10px rgba(197, 255, 58, .28);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--neon) 28%, transparent);
   transition: transform var(--control-transition), box-shadow var(--control-transition);
 }
 
 .resource-range:hover::-webkit-slider-thumb {
   transform: scale(1.08);
-  box-shadow: 0 4px 13px rgba(197, 255, 58, .36);
+  box-shadow: 0 4px 13px color-mix(in srgb, var(--neon) 36%, transparent);
 }
 
 .resource-range::-moz-range-track {
@@ -9228,7 +9228,7 @@ button:disabled,
   border-radius: 50%;
   border: 3px solid var(--portal-surface-strong);
   background: var(--portal-primary);
-  box-shadow: 0 3px 10px rgba(197, 255, 58, .28);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--neon) 28%, transparent);
 }
 
 .resource-range:focus-visible {
@@ -9236,7 +9236,7 @@ button:disabled,
 }
 
 .resource-range:focus-visible::-webkit-slider-thumb {
-  box-shadow: var(--control-focus-ring), 0 3px 10px rgba(197, 255, 58, .28);
+  box-shadow: var(--control-focus-ring), 0 3px 10px color-mix(in srgb, var(--neon) 28%, transparent);
 }
 
 @media (max-width: 760px) {
@@ -10097,7 +10097,7 @@ button:disabled,
 .public-access-form select:focus,
 .public-access-domain-input:focus-within {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 3px rgba(197, 255, 58, .10);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--neon) 10%, transparent);
   outline: none;
 }
 
@@ -10216,7 +10216,7 @@ button:disabled,
 }
 
 .public-access-protocol-option.active {
-  border-color: rgba(197, 255, 58, .42);
+  border-color: color-mix(in srgb, var(--neon) 42%, transparent);
   background: var(--portal-primary-soft);
   box-shadow: none;
 }
@@ -10596,7 +10596,7 @@ button:disabled,
 .public-access-form input:focus,
 .public-access-form select:focus {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px rgba(197, 255, 58, 0.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 12%, transparent);
   outline: none;
 }
 
@@ -11236,7 +11236,7 @@ button:disabled,
 
 .resource-service-links-grid input:focus {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px rgba(197, 255, 58, 0.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 12%, transparent);
 }
 
 .resource-link-remove {
@@ -12970,7 +12970,7 @@ body.portal-shell-active .admin-side-editor {
 }
 .user-logs-service-picker > select.user-logs-service-select:focus {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px rgba(197, 255, 58, 0.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 12%, transparent);
 }
 
 /* v246: make the host timezone selector use the standard portal select styling. */
@@ -13000,7 +13000,7 @@ body.portal-shell-active .admin-side-editor {
 }
 .host-timezone-control select.host-timezone-select:focus {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px rgba(197, 255, 58, 0.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 12%, transparent);
 }
 
 
@@ -15192,9 +15192,9 @@ body.theme-dark .global-search-input-row {
   margin-top: 12px;
   margin-bottom: 10px;
   padding: 12px 14px;
-  border: 1px solid var(--border-color, rgba(197, 255, 58, 0.2));
+  border: 1px solid var(--border-color, color-mix(in srgb, var(--neon) 20%, transparent));
   border-radius: 10px;
-  background: var(--surface-soft, rgba(197, 255, 58, 0.06));
+  background: var(--surface-soft, color-mix(in srgb, var(--neon) 6%, transparent));
 }
 .system-update-drain-summary span { opacity: 0.78; text-align: right; }
 @media (max-width: 720px) {
@@ -15275,7 +15275,7 @@ body.theme-dark .global-search-input-row {
   gap: 24px;
   background:
     radial-gradient(circle at 84% 22%, rgba(86, 177, 205, 0.22), transparent 30%),
-    radial-gradient(circle at 58% 100%, rgba(197, 255, 58, 0.10), transparent 34%),
+    radial-gradient(circle at 58% 100%, color-mix(in srgb, var(--neon) 10%, transparent), transparent 34%),
     var(--portal-surface);
 }
 
@@ -16217,7 +16217,7 @@ body.theme-dark .settings-v8 .settings-v8-segmented .preference-slider-thumb {
 .login-brand-panel-v4 {
   background:
     radial-gradient(circle at 50% 40%, rgba(86, 177, 205, .20), transparent 38%),
-    radial-gradient(circle at 90% 90%, rgba(197, 255, 58, .10), transparent 30%),
+    radial-gradient(circle at 90% 90%, color-mix(in srgb, var(--neon) 10%, transparent), transparent 30%),
     var(--portal-surface);
 }
 .login-brand-panel-v4 > .brand-logo {
@@ -16533,7 +16533,7 @@ html body.ui-elevated-panels .portal-content.portal-content :is(.admin-operation
   align-items: center;
   text-align: center;
   background:
-    radial-gradient(circle at 50% 50%, rgba(197, 255, 58, .14), transparent 55%),
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--neon) 14%, transparent), transparent 55%),
     var(--portal-surface);
 }
 body.theme-dark .login-brand-panel-v4.login-brand-panel-textonly {
@@ -17148,8 +17148,8 @@ body:not(.theme-dark) {
 body:not(.theme-dark),
 body:not(.theme-dark).portal-shell-active {
   background:
-    radial-gradient(60% 50% at 0% 0%, rgba(197, 255, 58, 0.20), transparent 70%),
-    radial-gradient(55% 45% at 100% 100%, rgba(197, 255, 58, 0.16), transparent 70%),
+    radial-gradient(60% 50% at 0% 0%, color-mix(in srgb, var(--neon) 20%, transparent), transparent 70%),
+    radial-gradient(55% 45% at 100% 100%, color-mix(in srgb, var(--neon) 16%, transparent), transparent 70%),
     radial-gradient(40% 35% at 85% 10%, rgba(169, 245, 255, 0.35), transparent 70%),
     #e6f0f5 !important;
   background-attachment: fixed !important;
@@ -19426,7 +19426,7 @@ html body .settings-v8 .settings-v8-segmented .preference-slider-thumb {
   width: calc((100% - 6px) / var(--preference-count));
   border-radius: 999px;
   background: linear-gradient(135deg, var(--portal-primary), var(--portal-primary-strong));
-  box-shadow: 0 6px 16px rgba(197, 255, 58, .20);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--neon) 20%, transparent);
 }
 html body .settings-v8 .settings-v8-segmented .preference-slider-option {
   min-height: 30px;

@@ -1,7 +1,7 @@
 /* =====================================================================
    1.5.49: design kit "UPC" for the self-hosting edition.
    One dark theme: near black with a fine grid, square shapes with corner
-   brackets, neon green (#c5ff3a) as the only strong accent, display type
+   brackets, neon green (var(--neon)) as the only strong accent, display type
    in capitals, mono labels like a terminal. Fonts are local (SIL OFL 1.1,
    licence files next to the fonts in src/assets/fonts).
    This file sits on top of globals.css: it maps the portal variables to the
@@ -299,7 +299,7 @@ html body textarea:focus,
 html body .portal-select-trigger[aria-expanded="true"] {
   outline: none;
   border-color: var(--neon) !important;
-  box-shadow: 0 0 0 1px var(--neon), 0 0 14px rgba(197, 255, 58, .14) !important;
+  box-shadow: 0 0 0 1px var(--neon), 0 0 14px color-mix(in srgb, var(--neon) 14%, transparent) !important;
 }
 html body input::placeholder, html body textarea::placeholder { color: var(--text-soft); opacity: .8; }
 html body input.mono, html body .mono input, html body textarea.mono { font-family: var(--font-mono); font-size: 14px; }
@@ -583,7 +583,7 @@ html body .status-badge.ok,
 html body .pill.success {
   color: var(--neon) !important;
   border-color: var(--neon-line) !important;
-  text-shadow: 0 0 8px rgba(197, 255, 58, .45);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--neon) 45%, transparent);
 }
 html body .status-badge.stopped,
 html body .status-badge.offline,
@@ -593,7 +593,7 @@ html body .status-badge.error {
   border-color: var(--danger) !important;
 }
 html body .status-badge.warning,
-html body .status-badge.pending { color: var(--warn) !important; border-color: rgba(255, 229, 0, .6) !important; }
+html body .status-badge.pending { color: var(--warn) !important; border-color: color-mix(in srgb, var(--warn) 60%, transparent) !important; }
 
 /* Progress and usage bars: segmented feel, neon fill */
 html body .progress-bar,
@@ -601,7 +601,7 @@ html body .usage-bar,
 html body .resource-meter-track { background: var(--track) !important; }
 html body .progress-bar > span,
 html body .usage-bar > span,
-html body .resource-meter-fill { background: var(--neon) !important; box-shadow: 0 0 10px rgba(197, 255, 58, .35); }
+html body .resource-meter-fill { background: var(--neon) !important; box-shadow: 0 0 10px color-mix(in srgb, var(--neon) 35%, transparent); }
 
 /* Notices: short ones without X, persistent errors with X (unchanged behaviour) */
 html body .inline-notice,
@@ -613,7 +613,7 @@ html body .alert {
 }
 html body .inline-notice.danger, html body .alert-danger { border-color: var(--danger); background: var(--danger-soft); color: var(--danger-text); }
 html body .inline-notice.success { border-color: var(--neon-line); background: var(--neon-soft); }
-html body .inline-notice.warning { border-color: rgba(255, 229, 0, .6); background: var(--warn-soft); }
+html body .inline-notice.warning { border-color: color-mix(in srgb, var(--warn) 60%, transparent); background: var(--warn-soft); }
 html body .inline-notice.info { border-color: rgba(70, 224, 255, .4); background: var(--info-soft); }
 
 /* Tables */
@@ -776,7 +776,7 @@ html body .nx-setup-side {
   border-right: 1px solid var(--line);
 }
 html body .nx-setup-side h1 { margin: 0; font-size: 56px; line-height: 54px; letter-spacing: .01em; }
-html body .nx-setup-side h1 em { display: block; font-style: normal; color: var(--neon); text-shadow: 0 0 18px rgba(197, 255, 58, .25); }
+html body .nx-setup-side h1 em { display: block; font-style: normal; color: var(--neon); text-shadow: 0 0 18px color-mix(in srgb, var(--neon) 25%, transparent); }
 html body .nx-need { display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line); }
 html body .nx-need ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 html body .nx-need li { position: relative; padding-left: 20px; font-size: 14px; line-height: 21px; color: var(--text); }
@@ -995,7 +995,7 @@ html body :is(.app-store-search, .fm-search, .mac-search) {
 html body :is(.app-store-search, .fm-search, .mac-search):hover { border-color: var(--text-soft) !important; }
 html body :is(.app-store-search, .fm-search, .mac-search):focus-within {
   border-color: var(--neon) !important;
-  box-shadow: 0 0 0 1px var(--neon), 0 0 14px rgba(197, 255, 58, .14) !important;
+  box-shadow: 0 0 0 1px var(--neon), 0 0 14px color-mix(in srgb, var(--neon) 14%, transparent) !important;
   color: var(--neon);
 }
 html body :is(.app-store-search, .fm-search, .mac-search, .global-search-input-row) input:not(#nx-none),
@@ -1026,7 +1026,7 @@ html body :is(.public-access-domain-input, .backup-number-suffix):not(#nx-none) 
 html body :is(.public-access-domain-input, .backup-number-suffix):not(#nx-none):hover { border-color: var(--text-soft) !important; }
 html body :is(.public-access-domain-input, .backup-number-suffix):not(#nx-none):focus-within {
   border-color: var(--neon) !important;
-  box-shadow: 0 0 0 1px var(--neon), 0 0 14px rgba(197, 255, 58, .14) !important;
+  box-shadow: 0 0 0 1px var(--neon), 0 0 14px color-mix(in srgb, var(--neon) 14%, transparent) !important;
 }
 html body :is(.public-access-domain-input, .backup-number-suffix) > input:not(#nx-none),
 html body :is(.public-access-domain-input, .backup-number-suffix) > input:not(#nx-none):hover,
@@ -1399,7 +1399,7 @@ html body .rack-link-custom input { flex: 1; min-width: 0; }
 html body .rack-link-custom .btn-secondary { height: auto; flex: none; }
 
 /* 1.5.76: neon QR code for the 2FA setup (the quiet zone is part of the SVG) */
-html body .mfa-qr.mfa-qr-neon, html body .mfa-setup-steps .mfa-qr.mfa-qr-neon { width: 200px; height: 200px; padding: 0; border-radius: 0; background: #c5ff3a; box-shadow: 0 0 0 1px rgba(197, 255, 58, .45), 0 0 22px rgba(197, 255, 58, .22); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
+html body .mfa-qr.mfa-qr-neon, html body .mfa-setup-steps .mfa-qr.mfa-qr-neon { width: 200px; height: 200px; padding: 0; border-radius: 0; background: var(--neon); box-shadow: 0 0 0 1px color-mix(in srgb, var(--neon) 45%, transparent), 0 0 22px color-mix(in srgb, var(--neon) 22%, transparent); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
 html body .mfa-qr.mfa-qr-neon svg { width: 100%; height: 100%; display: block; }
 html body .mfa-setup-steps .mfa-setup-qr:has(.mfa-qr-neon), html body .mfa-setup-qr:has(.mfa-qr-neon) { padding: 0; border-radius: 0; background: transparent; box-shadow: none; }
 
@@ -1439,7 +1439,7 @@ html body .rack-item.linked .rack-face { border-color: var(--info); }
 html body .rack-item.linked .rack-item-name { color: var(--info); }
 html body .rack-item.active .rack-face { border-color: var(--neon); }
 html body .rack-item.active .rack-item-name { color: var(--neon); }
-html body .rack-led { width: 8px; height: 8px; background: var(--neon); box-shadow: 0 0 8px rgba(197, 255, 58, .7); animation: rack-led var(--t, 2.4s) steps(1) infinite; }
+html body .rack-led { width: 8px; height: 8px; background: var(--neon); box-shadow: 0 0 8px color-mix(in srgb, var(--neon) 70%, transparent); animation: rack-led var(--t, 2.4s) steps(1) infinite; }
 html body .rack-led.off { background: transparent; border: 1px solid var(--line-strong); box-shadow: none; animation: none; }
 html body .rack-text { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); align-items: center; gap: 0 20px; min-width: 0; }
 html body .rack-text > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

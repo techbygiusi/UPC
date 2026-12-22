@@ -1,4 +1,4 @@
 {
-  "version": "1.0.16",
-  "description": "Themes: nine fixed themes plus your own with live editor, import and export; Files for admin servers in Only for me; one-line tags; quieter shelves"
+  "version": "1.0.17",
+  "description": "Themes made consistent: same layout as Neon in every theme, rounded controls in round themes, opaque top bar, accent colour everywhere, terminal colours from the theme, English theme names"
 }

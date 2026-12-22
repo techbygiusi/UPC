@@ -12,7 +12,7 @@ import { useAuth } from '../context/AuthContext';
 import { adminApi, userApi, getErrorMessage } from '../services/api';
 import { applyMotion, getMotion } from '../utils/motion';
 import { applyTheme, effectiveTheme } from '../utils/theme';
-import { effectOf, themeById } from '../themes/themeCss';
+import { effectOf, themeById, themeLabel } from '../themes/themeCss';
 
 const TEXT = {
   de: {
@@ -60,9 +60,9 @@ function useMotion() {
   return motion;
 }
 
-function themeName(theme) {
+function themeName(theme, language) {
   if (theme?.id === 'custom' && theme.custom) return theme.custom.name;
-  return themeById(theme?.id)?.name || 'Neon';
+  return themeLabel(theme?.id, language);
 }
 
 /** Effect row: replaces "Glitch effects"; the switch keeps its meaning (off = soft fades). */
@@ -152,7 +152,7 @@ export function ThemeRows({ language = 'en' }) {
       {personal ? (
         <ThemeChooser language={language} theme={theme} save={save} description={text.themeText} />
       ) : (
-        <SettingsRow title={`${text.theme}: ${themeName(theme)}`} description={user?.role === 'admin' ? text.byAdminSelf : text.byAdmin}>
+        <SettingsRow title={`${text.theme}: ${themeName(theme, language)}`} description={user?.role === 'admin' ? text.byAdminSelf : text.byAdmin}>
           <span className="upc-theme-chip"><ThemeMini theme={theme?.id === 'custom' && theme.custom ? theme.custom : (theme?.id || 'neon')} /></span>
         </SettingsRow>
       )}

@@ -100,7 +100,7 @@ export const HELP_ARTICLES = [
           'Log out ends the session on this device.'
         ] },
         { type: 'h', text: 'Themes and effects' },
-        { type: 'p', text: 'Under Settings · Appearance & language you pick one of nine themes (Neon, Klar, Nordlicht, Crimson, Blaupause, Zeitung, Studio, Tiefsee, Phosphor) or create your own with "Own": colours, fonts, radius, bars, background and effect. The whole portal shows the change at once, and e-mails follow the theme too. Own themes can be exported and imported as .upc-theme.json. With "Share with friends" only the administrator sets one theme for everyone, in admin mode under Portal settings · Theme.' },
+        { type: 'p', text: 'Under Settings · Appearance & language you pick one of nine themes (Neon, Clear, Northern Light, Crimson, Blueprint, Newsprint, Studio, Deep Sea, Phosphor) or create your own with "Own": colours, fonts, radius, bars, background and effect. The whole portal shows the change at once, and e-mails follow the theme too. Own themes can be exported and imported as .upc-theme.json. With "Share with friends" only the administrator sets one theme for everyone, in admin mode under Portal settings · Theme.' },
         { type: 'p', text: 'Every theme has its own effect when pages and menus open. The switch "Effect" turns it on or off. Off means soft fades.' },
         { type: 'h', text: 'The rocket' },
         { type: 'p', text: 'The rocket at the bottom left takes off when you click it and opens the UPC website in a new tab. With the effect off the website opens right away.' },

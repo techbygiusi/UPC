@@ -1,3 +1,4 @@
+import { terminalTheme } from '../themes/terminalTheme';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Terminal } from '@xterm/xterm';
@@ -57,8 +58,9 @@ const MOBILE_KEYS = [
   { label: '~', send: '~' }
 ];
 
+// 1.5.128: colours follow the active theme (themes/terminalTheme.js); Neon keeps the kit palette.
 function getTerminalTheme() {
-  return { ...NORD_TERMINAL_BASE };
+  return terminalTheme(NORD_TERMINAL_BASE);
 }
 
 export default function TerminalView({ resourceId, resourceName, fullscreen = false, onRebootDetected, onConnectionClosed, toolbarTarget = null, onSessionCloserReady, onCaptureSourceReady }) {
@@ -123,6 +125,8 @@ export default function TerminalView({ resourceId, resourceName, fullscreen = fa
       scrollback: 5000,
       theme: getTerminalTheme()
     });
+    const onThemeApplied = () => { try { term.options.theme = getTerminalTheme(); } catch (_) { /* terminal gone */ } };
+    window.addEventListener('portal-theme-applied', onThemeApplied);
     const fit = new FitAddon();
     term.loadAddon(fit);
     const terminalHost = containerRef.current;
@@ -544,6 +548,7 @@ export default function TerminalView({ resourceId, resourceName, fullscreen = fa
       onSessionCloserReady?.(null);
       onCaptureSourceReady?.(null);
       try { ws?.close(1000, 'portal-console-unmounted'); } catch (_) { /* noop */ }
+      window.removeEventListener('portal-theme-applied', onThemeApplied);
       term.dispose();
     };
   }, [resourceId, reconnectKey, fullscreen, onRebootDetected, onConnectionClosed, onSessionCloserReady]);

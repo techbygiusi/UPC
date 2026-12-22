@@ -3,7 +3,7 @@
 // theme that was active before. Export and import use a .upc-theme.json file with values only.
 import React, { useEffect, useRef, useState } from 'react';
 import PortalSelect from './PortalSelect';
-import { THEMES, EFFECTS, BACKGROUNDS, BAR_STYLES, FONTS, COLOR_KEYS, customFromTheme, normalizeCustom } from '../themes/themeCss';
+import { THEMES, EFFECTS, BACKGROUNDS, BAR_STYLES, FONTS, COLOR_KEYS, customFromTheme, normalizeCustom, themeLabel } from '../themes/themeCss';
 import { NOISE, PAPER } from '../themes/themeData';
 import { applyTheme } from '../utils/theme';
 
@@ -152,7 +152,7 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
           <label className="upc-te-field"><span>{text.name}</span><input value={draft.name} maxLength={40} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value.replace(/[<>]/g, '') }))} onBlur={() => set({})} /></label>
           <label className="upc-te-field"><span>{text.base}</span>
             <PortalSelect value={draft.base} onChange={(event) => setDraft(normalizeCustom({ ...customFromTheme(event.target.value, draft.name), effect: draft.effect }))}>
-              {THEMES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              {THEMES.map((t) => <option key={t.id} value={t.id}>{themeLabel(t.id, language)}</option>)}
             </PortalSelect>
           </label>
         </>

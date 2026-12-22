@@ -12,12 +12,12 @@ html body .svd-hero {
     linear-gradient(90deg, var(--neon-soft), transparent 46%) bottom left / 100% 1px no-repeat;
 }
 html body .svd-hero::after { /* neon tick at the left end of the hero line */
-  content: ""; position: absolute; left: 0; bottom: -1px; width: 96px; height: 2px; background: var(--neon); box-shadow: 0 0 12px rgba(197, 255, 58, 0.45);
+  content: ""; position: absolute; left: 0; bottom: -1px; width: 96px; height: 2px; background: var(--neon); box-shadow: 0 0 12px color-mix(in srgb, var(--neon) 45%, transparent);
 }
 html body .svd-hero-id { display: flex; align-items: center; gap: 22px; min-width: 0; }
 html body .svd-emblem {
   position: relative; flex: 0 0 auto; width: 96px; height: 96px; display: grid; place-items: center;
-  background: repeating-linear-gradient(135deg, transparent 0 7px, rgba(197, 255, 58, 0.05) 7px 8px), var(--surface);
+  background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--neon) 5%, transparent) 7px 8px), var(--surface);
   border: 1px solid var(--line-strong);
   clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
 }
@@ -36,11 +36,11 @@ html body .svd-meta-item { font-family: var(--font-mono); font-size: 12px; lette
 
 /* status with a pulsing dot */
 html body .svd-state { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--neon); }
-html body .svd-state i { width: 8px; height: 8px; background: currentColor; box-shadow: 0 0 0 0 rgba(197, 255, 58, 0.55); animation: svd-pulse 2.2s ease-out infinite; }
+html body .svd-state i { width: 8px; height: 8px; background: currentColor; box-shadow: 0 0 0 0 color-mix(in srgb, var(--neon) 55%, transparent); animation: svd-pulse 2.2s ease-out infinite; }
 html body .svd-state.off { color: var(--danger-text); }
 html body .svd-state.off i { animation: none; }
 html body .svd-state em { font-style: normal; color: var(--text-soft); letter-spacing: 0.04em; text-transform: none; }
-@keyframes svd-pulse { 0% { box-shadow: 0 0 0 0 rgba(197, 255, 58, 0.55); } 70% { box-shadow: 0 0 0 8px rgba(197, 255, 58, 0); } 100% { box-shadow: 0 0 0 0 rgba(197, 255, 58, 0); } }
+@keyframes svd-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--neon) 55%, transparent); } 70% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--neon) 0%, transparent); } 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--neon) 0%, transparent); } }
 @media (prefers-reduced-motion: reduce) { html body .svd-state i { animation: none; } }
 
 html body .svd-ip {
@@ -95,7 +95,7 @@ html body .svd-readout strong { font-family: var(--font-display); font-size: 34p
 html body .svd-readout em { font-style: normal; font-family: var(--font-mono); font-size: 11px; color: var(--text-soft); letter-spacing: 0.06em; }
 html body .svd-segments { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; height: 10px; }
 html body .svd-segments i { background: var(--line); }
-html body .svd-segments i.on { background: var(--neon); box-shadow: 0 0 6px rgba(197, 255, 58, 0.35); }
+html body .svd-segments i.on { background: var(--neon); box-shadow: 0 0 6px color-mix(in srgb, var(--neon) 35%, transparent); }
 html body .svd-readout.is-mid .svd-segments i.on { background: var(--warn); box-shadow: none; }
 html body .svd-readout.is-high .svd-segments i.on { background: var(--danger); box-shadow: none; }
 
@@ -118,7 +118,7 @@ html body .svd-app-url > a:first-of-type, html body .svd-app-url > strong {
   display: inline-flex; align-items: center; gap: 14px; width: fit-content; max-width: 100%;
   font-family: var(--font-display); font-size: clamp(22px, 2.6vw, 34px); letter-spacing: 0.02em; color: var(--neon); text-decoration: none; overflow-wrap: anywhere;
 }
-html body .svd-app-url > a:first-of-type:hover { text-shadow: 0 0 14px rgba(197, 255, 58, 0.45); }
+html body .svd-app-url > a:first-of-type:hover { text-shadow: 0 0 14px color-mix(in srgb, var(--neon) 45%, transparent); }
 html body .svd-app-url-more { font-family: var(--font-mono); font-size: 13px; color: var(--text); }
 html body .svd-app-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html body .svd-app-cell { display: flex; flex-direction: column; gap: 10px; padding: 20px 24px 22px 0; border-bottom: 1px solid var(--line); min-width: 0; }

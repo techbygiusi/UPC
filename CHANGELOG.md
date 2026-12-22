@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.17 (2026-12-22)
+
+- **Improved:** every theme has the same layout as Neon; rounded themes round all buttons, fields, menus, tabs, dialogs and switches; no capitals on small labels in themes without capitals; the top bar is opaque; glows and borders follow the theme accent.
+- **Improved:** English theme names Neon, Clear, Northern Light, Crimson, Blueprint, Newsprint, Studio, Deep Sea, Phosphor.
+- **Fixed:** terminal colours come from the theme and stay readable in light themes; the dashed border of the profile picture has clean corners.
+
 ## 1.0.16 (2026-12-22)
 
 - **New:** themes. Nine fixed themes (Neon, Klar, Nordlicht, Crimson, Blaupause, Zeitung, Studio, Tiefsee, Phosphor) and your own with a live editor, import and export as `.upc-theme.json`. Each theme has its own effect; e-mails follow the theme. With *Share with friends* only the administrator sets the theme, for everyone.
