@@ -2,6 +2,7 @@
 // rendered to HTML under docs/. Run from anywhere: node website/scripts/build.mjs
 // Set SITE_REPO=owner/name to point links at another repository.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, dirname, relative, posix, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
@@ -23,6 +24,12 @@ for (const f of readdirSync(join(root, 'frontend/src/assets/fonts'))) cpSync(joi
 cpSync(join(root, 'frontend/public/favicon.svg'), join(dist, 'favicon.svg'));
 cpSync(join(root, 'frontend/public/favicon.ico'), join(dist, 'favicon.ico'));
 cpSync(join(root, 'frontend/public/apple-touch-icon.png'), join(dist, 'apple-touch-icon.png'));
+
+// Browsers keep assets for some minutes. The content hash in the address makes a new page always load its own files.
+const stamp = (data) => createHash('sha256').update(data).digest('hex').slice(0, 10);
+const CSS = `assets/site.css?v=${stamp(readFileSync(join(dist, 'assets/site.css')))}`;
+const JS = `assets/site.js?v=${stamp(readFileSync(join(dist, 'assets/site.js')))}`;
+const BUILD = Date.now().toString(36); // for the search index, it changes with the pages
 
 /* ---------- docs per usage mode: source file (repo relative) -> output (dist relative) ---------- */
 const guide = JSON.parse(readFileSync(join(root, 'wiki/guide/pages.json'), 'utf8'));
@@ -168,7 +175,7 @@ const layout = ({ title, body, page, toc, prev, next }) => {
   const base = posix.relative(posix.dirname(page.out), '.') || '.';
   const rel = (to) => posix.relative(posix.dirname(page.out), to) || basename(to);
   const href = (m) => rel(page.twins?.[m] || `docs/${m}/index.html`);
-  const current = page.nav.length ? page.mode : '';
+  const current = page.start ? '' : page.mode;
   const modeHtml = `<div class="seg" role="group" aria-label="Usage mode">${Object.keys(MODES).map((m) => `<a href="${href(m)}"${current === m ? ' aria-current="true"' : ''} data-mode="${m}">${MODES[m].name}</a>`).join('')}</div>`;
   const isLog = page.src === 'CHANGELOG.md';
   const tabs = [
@@ -189,14 +196,14 @@ const layout = ({ title, body, page, toc, prev, next }) => {
 <meta name="description" content="UPC documentation: ${esc(title)}">
 <meta name="theme-color" content="#070909">
 <link rel="icon" href="${base}/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="${base}/assets/site.css">
-<script src="${base}/assets/site.js" defer></script>
+<link rel="stylesheet" href="${base}/${CSS}">
+<script src="${base}/${JS}" defer></script>
 </head>
 <body class="docs">
 <header class="top docs-top">
   <div class="docs-bar">
     <a class="brand" href="${base}/index.html" aria-label="UPC home"><span class="wordmark">UPC<i>.</i></span><span class="brand-sub">Docs</span></a>
-    <button class="search-btn" type="button" data-search="${rel('docs')}" data-search-mode="${current}" aria-label="Search the docs"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+    <button class="search-btn" type="button" data-search="${rel('docs')}" data-search-mode="${current}" data-search-v="${BUILD}" aria-label="Search the docs"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
     <div class="docs-right">${modeHtml}${github}</div>
     <button class="menu-btn" aria-label="Open the menu" aria-expanded="false" data-menu><span></span><span></span></button>
   </div>
@@ -243,16 +250,30 @@ for (const mode of Object.keys(MODES)) {
 
 /* ---------- docs start: choose the usage mode first, like in the setup ---------- */
 {
-  const card = (mode) => { const m = MODES[mode]; return `<a class="choice reveal" href="${mode}/index.html" data-mode="${mode}"><span class="tag">${m.tag}</span><b>${m.name}</b><p>${m.text}</p><ul>${m.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><span class="go">Open the docs</span></a>`; };
-  const body = `<h1>Documentation</h1><p class="lead-sm">UPC looks and works differently in its two usage modes: other menus, other pages, other options. Pick the mode you set up (or plan to) and you only get the articles that fit it. You can switch at any time at the top.</p><div class="choices">${card('personal')}${card('shared')}</div><p class="note">Not sure? Start with <a href="personal/index.html" data-mode="personal">Only for me</a>. You can change the mode later under Admin · Settings, nothing is lost.</p>`;
-  const page = { out: 'docs/index.html', src: 'wiki/README.md', group: 'Docs', mode: 'personal', nav: [], twins: {} };
-  let html = layout({ title: 'Documentation', body, page, toc: [] });
-  html = html.replace('<body class="docs">', '<body class="docs chooser">').replace(/<p class="edit">[\s\S]*?<\/p>/, '').replace(/<p class="crumb">[\s\S]*?<\/p>/, '<p class="crumb"><span>Start</span></p>');
+  const MODE_ICONS = {
+    personal: '<path d="M8 4h8v7H8zM4 20v-5h16v5"/>',
+    shared: '<path d="M5.5 5h6v5.5h-6zM2.5 19v-4.5h12V19M15 5h4v5.5h-4M17.5 14.5h4V19"/>'
+  };
+  const card = (mode) => { const m = MODES[mode]; return `<a class="card choice" href="${mode}/index.html" data-mode="${mode}">${icon(MODE_ICONS[mode])}<b>${m.name}</b><span>${m.text}</span><ul>${m.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><span class="go">Open the docs</span></a>`; };
+  // these pages exist in both modes; site.js points them at the mode used last
+  const run = START_CARDS.filter(([href]) => !href.startsWith('guide/')).map(([href, title, text, d]) => `<a class="card" href="personal/${href}" data-any-mode>${icon(d)}<b>${title}</b><span>${text}</span></a>`).join('');
+  const body = `<h1>Documentation</h1><p>UPC looks and works differently in its two usage modes: other menus, other pages, other options. Pick yours and you only get the articles that fit it. You can switch at any time at the top.</p>
+<h2 id="usage-mode">Choose your usage mode</h2><div class="cards">${card('personal')}${card('shared')}</div><p>Not sure? Start with <a href="personal/index.html" data-mode="personal">Only for me</a>. You can change the mode later in the portal settings, nothing is lost.</p>
+<h2 id="run-upc">Run UPC</h2><div class="cards three">${run}</div>`;
+  const nav = [
+    { title: 'Documentation', items: [['', 'docs/index.html', 'Start']] },
+    { title: 'Usage mode', items: Object.keys(MODES).map((m) => ['', `docs/${m}/index.html`, MODES[m].name]) },
+    { title: 'Run UPC', items: runPages.map(([src, slugName, title]) => [src, `docs/personal/${slugName}.html`, title]) }
+  ];
+  const page = { out: 'docs/index.html', src: 'wiki/README.md', group: 'Start', mode: 'personal', start: true, nav, twins: {} };
+  const toc = [{ id: 'usage-mode', text: 'Choose your usage mode' }, { id: 'run-upc', text: 'Run UPC' }];
+  let html = layout({ title: 'Documentation', body, page, toc });
+  html = html.replace('<body class="docs">', '<body class="docs chooser">').replace(/<p class="edit">[\s\S]*?<\/p>/, '').replace(/<nav class="pager">[\s\S]*?<\/nav>/, '');
   writeFileSync(join(dist, 'docs/index.html'), html);
 }
 
 /* ---------- landing page placeholders ---------- */
 const indexPath = join(dist, 'index.html');
-writeFileSync(indexPath, readFileSync(indexPath, 'utf8').replaceAll('{{VERSION}}', VERSION).replaceAll('{{GH}}', GH).replaceAll('{{CHAPTERS}}', String(guide.pages.length)).replaceAll('{{SITE}}', SITE_URL));
+writeFileSync(indexPath, readFileSync(indexPath, 'utf8').replace('assets/site.css', CSS).replace('assets/site.js', JS).replaceAll('{{VERSION}}', VERSION).replaceAll('{{GH}}', GH).replaceAll('{{CHAPTERS}}', String(guide.pages.length)).replaceAll('{{SITE}}', SITE_URL));
 writeFileSync(join(dist, '.nojekyll'), '');
 console.log(`site: ${pageCount} docs pages, version ${VERSION}, written to ${relative(process.cwd(), dist) || '.'}`);
