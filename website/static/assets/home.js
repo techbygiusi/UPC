@@ -163,12 +163,12 @@
   const rack = $('.rack'); const info = $('.info');
   let u = UNITS.reduce((s, x) => s + x.u, 0);
   UNITS.forEach((x, i) => {
-    const li = el('li'); const b = el('button', 'unit'); b.type = 'button'; b.style.setProperty('--u', x.u); b.setAttribute('aria-controls', 'unit-info');
+    const li = el('li'); const b = el('button', 'unit'); b.type = 'button'; b.style.setProperty('--u', x.u); b.setAttribute('aria-controls', 'unit-info'); b.setAttribute('aria-expanded', 'false');
     b.innerHTML = `<span class="ear">${u}</span><span class="face"><span class="led${x.warn ? ' warn' : ''}" style="--t:${T()}"></span><span class="name">${x.n}</span><span class="sub">${x.s}</span><span class="hw" aria-hidden="true">${HW[x.hw](x.a)}</span></span><span class="ear">${u}</span>`;
     u -= x.u; b.addEventListener('click', () => pick(i)); li.append(b); rack.append(li);
   });
-  // opens a device, a second click closes it again
-  function pick(i, quiet) {
+  // all devices start closed; a click opens one, a second click closes it again
+  function pick(i) {
     const btns = $$('.unit', rack); const x = UNITS[i]; const close = btns[i].getAttribute('aria-expanded') === 'true';
     const before = btns[i].getBoundingClientRect().top;
     btns.forEach((b, k) => b.setAttribute('aria-expanded', String(k === i && !close)));
@@ -180,9 +180,9 @@
       info.replaceChildren(left, pre); rack.children[i].append(info);
     }
     // the clicked device stays where it is, even if another one above it closes
-    if (!quiet) { window.scrollBy({ top: btns[i].getBoundingClientRect().top - before, behavior: 'instant' }); if (!close) glitch($('.name', btns[i])); }
+    window.scrollBy({ top: btns[i].getBoundingClientRect().top - before, behavior: 'instant' });
+    if (!close) glitch($('.name', btns[i]));
   }
-  pick(3, true);
 
   /* ---------- 4. decrypting headings ---------- */
   const SIGNS = '01#$%&/<>[]{}=+*?ABCDEFX7';
