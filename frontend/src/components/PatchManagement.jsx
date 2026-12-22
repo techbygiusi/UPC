@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { adminApi, getErrorMessage, translateMessage } from '../services/api';
+import { portalConfirm } from '../services/confirm';
 import { ChevronDownIcon, ChevronRightIcon, RefreshIcon } from './Icons';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import PageSkeleton from './PageSkeleton';
@@ -61,7 +62,6 @@ function agentNote(target, de) {
 
 function PatchRow({ target, de, busy, rebootingNode, onAction }) {
   const [open, setOpen] = useState(false);
-  const [confirm, setConfirm] = useState('');
   const [showLog, setShowLog] = useState(false);
   const [agentHelp, setAgentHelp] = useState(false);
   const [pbsHelp, setPbsHelp] = useState(false); // 1.5.114: Backup Server rows show the install command
@@ -75,8 +75,7 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
   const otherNodeRebooting = target.kind === 'node' && rebootingNode && rebootingNode !== target.node;
   const canReboot = target.online && target.rebootRequired && !working && !otherNodeRebooting;
   const note = agentNote(target, de);
-  const run = (action) => { setConfirm(''); onAction(target, action); };
-  const confirmText = confirm === 'install'
+  const confirmText = (action) => (action === 'install'
     ? (target.kind === 'node'
       ? (de ? `${pkgCount(target.updates.length, de)} auf ${target.name} installieren. Laufende Server bleiben an; ein Neustart des Nodes ist danach eventuell nötig.` : `Install ${pkgCount(target.updates.length, de)} on ${target.name}. Running servers stay on; the node may need a restart afterwards.`)
       : target.kind === 'lxc'
@@ -88,7 +87,18 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
       ? (de ? `${target.name} startet neu. Server auf diesem Node sind solange nicht erreichbar, außer sie werden vorher migriert. Andere Nodes starten erst danach neu.` : `${target.name} restarts. Servers on this node are unreachable until it is back, unless you migrate them first. Other nodes can restart only afterwards.`)
       : isWin
         ? (de ? `${target.name} startet neu. Windows richtet dabei die Updates ein, das kann einige Minuten dauern. Angemeldete Benutzer werden abgemeldet.` : `${target.name} restarts. Windows sets up the updates meanwhile, which can take a few minutes. Signed in users are signed out.`)
-        : (de ? `${target.name} startet neu und ist für kurze Zeit nicht erreichbar.` : `${target.name} restarts and is unreachable for a short time.`));
+        : (de ? `${target.name} startet neu und ist für kurze Zeit nicht erreichbar.` : `${target.name} restarts and is unreachable for a short time.`)));
+  // 1.5.125: install and restart are confirmed in the centered portal dialog, not in a strip below the row
+  const askAndRun = async (action) => {
+    const reboot = action === 'reboot';
+    const confirmed = await portalConfirm(confirmText(action), {
+      title: reboot ? (de ? `${target.name} neu starten?` : `Restart ${target.name}?`) : (de ? `Updates auf ${target.name} installieren?` : `Install updates on ${target.name}?`),
+      confirmLabel: reboot ? (de ? 'Jetzt neu starten' : 'Restart now') : (de ? 'Jetzt installieren' : 'Install now'),
+      cancelLabel: de ? 'Abbrechen' : 'Cancel',
+      danger: reboot
+    });
+    if (confirmed) onAction(target, action);
+  };
 
   return (
     <div className={`patch-row ${open ? 'is-open' : ''}`}>
@@ -108,10 +118,10 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
         <span className="patch-row-checked">{de ? 'Geprüft' : 'Checked'} {formatWhen(target.checkedAt, de)}</span>
         <div className="patch-row-actions">
           {agentMissing ? <button type="button" className="btn-secondary" onClick={() => setAgentHelp((value) => !value)} aria-expanded={agentHelp}>{de ? 'Agent installieren' : 'Install agent'}</button> : null}
-          <button type="button" className="btn-secondary" disabled={busy || working || !target.online} onClick={() => run('check')}>{de ? 'Prüfen' : 'Check'}</button>
-          {target.rebootRequired ? <button type="button" className="btn-secondary" disabled={busy || !canReboot} title={otherNodeRebooting ? (de ? `${rebootingNode} startet gerade neu` : `${rebootingNode} is restarting`) : undefined} onClick={() => setConfirm('reboot')}>{de ? 'Neu starten' : 'Restart'}</button> : null}
+          <button type="button" className="btn-secondary" disabled={busy || working || !target.online} onClick={() => onAction(target, 'check')}>{de ? 'Prüfen' : 'Check'}</button>
+          {target.rebootRequired ? <button type="button" className="btn-secondary" disabled={busy || !canReboot} title={otherNodeRebooting ? (de ? `${rebootingNode} startet gerade neu` : `${rebootingNode} is restarting`) : undefined} onClick={() => askAndRun('reboot')}>{de ? 'Neu starten' : 'Restart'}</button> : null}
           {isPbs ? (target.state === 'updates' ? <button type="button" className="btn-primary" onClick={() => setPbsHelp((value) => !value)} aria-expanded={pbsHelp}>{de ? 'Installieren' : 'Install'}</button> : null)
-            : target.state === 'updates' || target.action === 'install' ? <button type="button" className="btn-primary" disabled={busy || !canInstall} onClick={() => setConfirm('install')}>{target.action === 'install' ? (de ? 'Installiert…' : 'Installing…') : (de ? 'Installieren' : 'Install')}</button> : null}
+            : target.state === 'updates' || target.action === 'install' ? <button type="button" className="btn-primary" disabled={busy || !canInstall} onClick={() => askAndRun('install')}>{target.action === 'install' ? (de ? 'Installiert…' : 'Installing…') : (de ? 'Installieren' : 'Install')}</button> : null}
         </div>
       </div>
       {note && target.state === 'updates' ? <p className="patch-row-note">{note}</p> : null}
@@ -165,15 +175,6 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
           <pre className="nx-code">apk add qemu-guest-agent &amp;&amp; rc-update add qemu-guest-agent default &amp;&amp; rc-service qemu-guest-agent start</pre>
           <p>{de ? <>Meldet die VM „A dependency job for qemu-guest-agent.service failed“, fehlt ihr die Schnittstelle zum Agent: Schritt 1 ist noch nicht erledigt. „QEMU Guest Agent“ in Proxmox einschalten, die VM in Proxmox herunterfahren und wieder starten. Danach startet der Agent von selbst.</> : <>If the VM says “A dependency job for qemu-guest-agent.service failed”, it has no interface to the agent yet: step 1 is not done. Switch on “QEMU Guest Agent” in Proxmox, shut the VM down in Proxmox and start it again. The agent then starts by itself.</>}</p>
           <p>{de ? 'Danach hier auf Prüfen klicken.' : 'Then click Check here.'}</p>
-        </div>
-      ) : null}
-      {confirm ? (
-        <div className={`patch-confirm ${confirm === 'reboot' ? 'is-danger' : ''}`} role="group">
-          <p>{confirmText}</p>
-          <div className="patch-confirm-actions">
-            <button type="button" className="btn-secondary" onClick={() => setConfirm('')}>{de ? 'Abbrechen' : 'Cancel'}</button>
-            <button type="button" className={confirm === 'reboot' ? 'btn-danger' : 'btn-primary'} onClick={() => run(confirm)}>{confirm === 'reboot' ? (de ? 'Jetzt neu starten' : 'Restart now') : (de ? 'Jetzt installieren' : 'Install now')}</button>
-          </div>
         </div>
       ) : null}
       {open ? (

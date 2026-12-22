@@ -48,10 +48,8 @@ import { useTheme } from '../components/ThemeButton';
 import { copyTextToClipboard } from '../utils/clipboard';
 import HermesChatBubble from '../components/HermesChatBubble';
 import HelpApp from '../components/help/HelpApp';
-import BugReportForm from '../components/BugReportForm';
 import Modal from '../components/Modal';
-import { BugIcon, CopyIcon } from '../components/Icons';
-import { bugReportApi } from '../services/api';
+import { CopyIcon } from '../components/Icons';
 import { openPortalTab } from '../services/portalContext';
 
 const USER_DASHBOARD_TABS = new Set([
@@ -1057,14 +1055,6 @@ export default function UserDashboard() {
   const requestedTab = USER_DASHBOARD_TABS.has(requestedTabParam) ? requestedTabParam : 'dashboard';
   const requestedServiceId = searchParams.get('service') || '';
   const [activeTab, setActiveTab] = useState(requestedTab);
-  // 1.5.9: "Report a problem" (bottom left in the menu)
-  const [bugEnabled, setBugEnabled] = useState(false);
-  const [bugOpen, setBugOpen] = useState(false);
-  useEffect(() => {
-    let active = true;
-    bugReportApi.config().then((response) => { if (active) setBugEnabled(!!response.data?.enabled); }).catch(() => { if (active) setBugEnabled(false); });
-    return () => { active = false; };
-  }, []);
   const navItemsRef = React.useRef([]);
   const [resources, setResources] = useState([]);
   const [metrics, setMetrics] = useState({});
@@ -1455,7 +1445,7 @@ export default function UserDashboard() {
     } else if (tab === 'apps' && appStoreEnabled) {
       return <UserAppStore key="apps-mine" view="mine" language={language} resources={resources} onOpenService={openServiceDetails} onOpenPublicAccess={openPublicAccess} onChanged={refreshResources} onOpenStore={appStoreCatalog ? () => selectTab('appstore') : null} customAppsEnabled={customAppsEnabled} openDeploymentOnLoad={startedInstall} onDeploymentOpened={clearStartedInstall} />;
     } else if (tab === 'appstore' && appStoreEnabled) {
-      return <UserAppStore key="apps-store" view="store" language={language} resources={resources} onRequestApp={bugEnabled && user?.portalMode !== 'personal' ? () => setBugOpen('app') : null} onOpenService={openServiceDetails} onOpenPublicAccess={openPublicAccess} onChanged={refreshResources} onOpenApps={() => selectTab('apps')} onInstallStarted={(deployment) => { setStartedInstall(deployment); selectTab('apps'); }} />;
+      return <UserAppStore key="apps-store" view="store" language={language} resources={resources} onOpenService={openServiceDetails} onOpenPublicAccess={openPublicAccess} onChanged={refreshResources} onOpenApps={() => selectTab('apps')} onInstallStarted={(deployment) => { setStartedInstall(deployment); selectTab('apps'); }} />;
     } else {
       return (
         <SettingsPage className="user-settings-v8">
@@ -1500,20 +1490,10 @@ export default function UserDashboard() {
         onLanguageChange={changeLanguage}
         searchItems={searchItems}
         searchPlaceholder={language === 'de' ? 'Server, Apps oder Seiten suchen…' : 'Search servers, apps or pages…'}
-        sidebarFooter={bugEnabled && user?.portalMode !== 'personal' ? ( // 1.5.53: no feedback to yourself
-          <button type="button" className="portal-bug-button" onClick={() => setBugOpen(true)} title="Feedback">
-            <BugIcon size={18} /><span>{language === 'de' ? 'Feedback' : 'Feedback'}</span>
-          </button>
-        ) : null}
       >
         {error && activeTab !== 'settings' ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
         {content}
       </PortalShell>
-      {bugOpen ? (
-        <Modal title={language === 'de' ? 'Feedback' : 'Feedback'} onClose={() => setBugOpen(false)} className="bug-report-modal" hideClose>
-          <BugReportForm language={language} variant="classic" initialKind={typeof bugOpen === 'string' ? bugOpen : 'bug'} onClose={() => setBugOpen(false)} />
-        </Modal>
-      ) : null}
       <HermesChatBubble language={language} mode="user" />
 
       {cloneSource ? (

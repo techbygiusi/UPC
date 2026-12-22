@@ -14,12 +14,12 @@ Under Administration › Settings › Usage you decide what the portal is for. S
 
 - Several users with their own accounts, groups and self-service.
 - Servers and apps can be shared with others and transferred.
-- Feedback, maintenance windows and user management are visible.
+- Maintenance windows and user management are visible.
 - Every container and VM the portal creates gets its own firewall rules: internet yes, home network, Proxmox hosts and other users' servers no. Under Settings › Network everyone decides which of their servers reach each other.
 
 ## Only for me
 
-- There is only your account. Users, groups, self-service, maintenance and feedback are hidden.
+- There is only your account. Users, groups, self-service and maintenance are hidden.
 - Every setting that concerns other users goes away, for example in Pangolin, the App Store and Orion.
 - You start in the user view and switch into the administration with Admin mode in the account menu (own chapter).
 - In the user view you have console, file manager and start/stop on all servers.

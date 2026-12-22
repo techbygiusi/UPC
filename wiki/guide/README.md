@@ -97,7 +97,6 @@ UPC works differently in its two usage modes, so the chapters are listed per mod
 - [Two-factor and devices](security.md): Protect your account with a code and sign out devices.
 - [Notifications and network](notifications.md): E-mails on outages and which servers reach each other.
 - [SSH keys](ssh-keys.md): Sign in to your servers via SSH without a password.
-- [Feedback](feedback.md): Report bugs, request features or apps.
 
 ### For administrators
 

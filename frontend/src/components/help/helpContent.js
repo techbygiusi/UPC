@@ -80,8 +80,8 @@ export const HELP_ARTICLES = [
         ] },
         { type: 'h', text: 'Glitch-Effekte' },
         { type: 'p', text: 'Das Portal hat ein dunkles Design. Unter Einstellungen · Darstellung schaltet „Glitch-Effekte“ die kurzen Störeffekte beim Öffnen von Seiten und Menüs ein oder aus. Aus heißt: sanfte Übergänge.' },
-        { type: 'h', text: 'Feedback' },
-        { type: 'p', text: '„Feedback“ unten in der Seitenleiste meldet einen Fehler, wünscht eine Funktion oder eine neue App (eigenes Kapitel). Bei „Nur für mich“ gibt es kein Feedback.' },
+        { type: 'h', text: 'Die Rakete' },
+        { type: 'p', text: 'Die Rakete unten links startet beim Klick und öffnet die UPC Webseite in einem neuen Tab. Sind die „Glitch-Effekte“ aus, öffnet sich die Webseite sofort.' },
         { type: 'h', text: 'Auf Handy und Tablet' },
         { type: 'p', text: 'Auf schmalen Bildschirmen klappt die Seitenleiste ein. Über das Menüsymbol oben links öffnest du sie, ein Tipp auf einen Bereich schließt sie wieder.' }
       ]
@@ -100,8 +100,8 @@ export const HELP_ARTICLES = [
         ] },
         { type: 'h', text: 'Glitch effects' },
         { type: 'p', text: 'The portal has one dark design. Under Settings · Appearance, "Glitch effects" turns the short glitch effects when pages and menus open on or off. Off means soft fades.' },
-        { type: 'h', text: 'Feedback' },
-        { type: 'p', text: '"Feedback" at the bottom of the sidebar reports a bug, asks for a feature or a new app (own chapter). With "Only for me" there is no feedback.' },
+        { type: 'h', text: 'The rocket' },
+        { type: 'p', text: 'The rocket at the bottom left takes off when you click it and opens the UPC website in a new tab. With "Glitch effects" off the website opens right away.' },
         { type: 'h', text: 'On phone and tablet' },
         { type: 'p', text: 'On narrow screens the sidebar folds away. The menu icon at the top left opens it, tapping an area closes it again.' }
       ]
@@ -662,8 +662,6 @@ export const HELP_ARTICLES = [
           'Die Felder der App ausfüllen, z. B. Admin-Benutzer oder E-Mail.',
           'Unten rechts „Installieren“ klicken. Den Fortschritt siehst du unter Apps.'
         ] },
-        { type: 'h', text: 'Fehlt eine App?' },
-        { type: 'p', text: 'Ganz unten im App Store öffnet „App wünschen“ das Feedback mit der Art „App wünschen“. Trage den Namen und den Link zum Projekt ein, die Administratoren werden per E-Mail informiert.' },
       ]
     },
     en: {
@@ -686,8 +684,6 @@ export const HELP_ARTICLES = [
           'Fill in the fields of the app, e.g. admin user or e-mail.',
           'Click "Install" at the bottom right. You follow the progress under Apps.'
         ] },
-        { type: 'h', text: 'Missing an app?' },
-        { type: 'p', text: 'At the very bottom of the App Store "Request an app" opens Feedback with the kind "Request an app". Enter the name and the link to the project, the administrators are informed by e-mail.' },
       ]
     }
   },
@@ -1248,37 +1244,6 @@ export const HELP_ARTICLES = [
       ]
     }
   },
-  {
-    key: 'feedback', sharedOnly: true, group: 'account', icon: 'book', color: '#a855f7',
-    de: {
-      title: 'Feedback', summary: 'Fehler melden, Funktionen oder Apps wünschen.',
-      blocks: [
-        { type: 'p', text: '„Feedback“ unten in der Seitenleiste öffnet das Formular. Die Administratoren werden per E-Mail informiert.' },
-        { type: 'list', items: [
-          'Fehler melden: beschreibe, was du gemacht hast und was passiert ist. Bei „Betrifft“ wählst du, wo der Fehler auftritt.',
-          'Funktion wünschen: beschreibe, was dir fehlt.',
-          'App wünschen: Name der App und Link zum Projekt, z. B. die Webseite oder das GitHub Repository.',
-          'Bilder fügst du per Klick, Ziehen oder Ctrl V ein.',
-          'Unter „Deine letzten Meldungen“ siehst du, ob eine Meldung offen oder erledigt ist.'
-        ] },
-        { type: 'tip', text: 'Mitgesendet werden die aktuelle Seite, dein Browser und die Fenstergröße.' }
-      ]
-    },
-    en: {
-      title: 'Feedback', summary: 'Report bugs, request features or apps.',
-      blocks: [
-        { type: 'p', text: '"Feedback" at the bottom of the sidebar opens the form. The administrators are informed by e-mail.' },
-        { type: 'list', items: [
-          'Report a problem: describe what you did and what happened. Under "Concerns" choose where it happens.',
-          'Request a feature: describe what you are missing.',
-          'Request an app: name of the app and link to the project, e.g. its website or GitHub repository.',
-          'Add images with a click, by dragging or with Ctrl V.',
-          '"Your recent reports" shows whether a report is open or done.'
-        ] },
-        { type: 'tip', text: 'The current page, your browser and the window size are sent along.' }
-      ]
-    }
-  },
 
   /* ------------------------------------------------------------ admin (1.5.58) */
   {
@@ -1365,7 +1330,7 @@ export const HELP_ARTICLES = [
           "items": [
             "Mehrere Benutzer mit eigenen Konten, Gruppen und Self-Service.",
             "Server und Apps lassen sich mit anderen teilen und übertragen.",
-            "Feedback, Wartungsfenster und die Benutzerverwaltung sind sichtbar.",
+            "Wartungsfenster und die Benutzerverwaltung sind sichtbar.",
             "Jeder Container und jede VM, die das Portal erstellt, bekommt eigene Firewallregeln: Internet ja, Heimnetz, Proxmox-Hosts und Server anderer Benutzer nein. Unter Einstellungen › Netzwerk legt jeder fest, welche seiner Server sich erreichen."
           ]
         },
@@ -1376,7 +1341,7 @@ export const HELP_ARTICLES = [
         {
           "type": "list",
           "items": [
-            "Es gibt nur dein Konto. Benutzer, Gruppen, Self-Service, Wartung und Feedback sind ausgeblendet.",
+            "Es gibt nur dein Konto. Benutzer, Gruppen, Self-Service und Wartung sind ausgeblendet.",
             "Alle Einstellungen, die andere Benutzer betreffen, fallen weg, zum Beispiel bei Pangolin, im App Store und bei Orion.",
             "Du startest in der Benutzersicht und wechselst mit dem Admin mode im Kontomenü in die Verwaltung (eigenes Kapitel).",
             "In der Benutzersicht hast du auf alle Server Konsole, Dateibrowser und Start/Stopp.",
@@ -1425,7 +1390,7 @@ export const HELP_ARTICLES = [
           "items": [
             "Several users with their own accounts, groups and self-service.",
             "Servers and apps can be shared with others and transferred.",
-            "Feedback, maintenance windows and user management are visible.",
+            "Maintenance windows and user management are visible.",
             "Every container and VM the portal creates gets its own firewall rules: internet yes, home network, Proxmox hosts and other users' servers no. Under Settings › Network everyone decides which of their servers reach each other."
           ]
         },
@@ -1436,7 +1401,7 @@ export const HELP_ARTICLES = [
         {
           "type": "list",
           "items": [
-            "There is only your account. Users, groups, self-service, maintenance and feedback are hidden.",
+            "There is only your account. Users, groups, self-service and maintenance are hidden.",
             "Every setting that concerns other users goes away, for example in Pangolin, the App Store and Orion.",
             "You start in the user view and switch into the administration with Admin mode in the account menu (own chapter).",
             "In the user view you have console, file manager and start/stop on all servers.",

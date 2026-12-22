@@ -24,13 +24,11 @@ import {
   RocketIcon,
   SearchIcon
 } from '../components/Icons';
-import AdminBugReports from '../components/AdminBugReports';
-import { BugIcon, BookIcon, OpenExternalIcon, PatchIcon } from '../components/Icons';
+import { BookIcon, OpenExternalIcon, PatchIcon } from '../components/Icons';
 import PatchManagement from '../components/PatchManagement';
 import BackupCenter from '../components/BackupCenter'; // 1.5.102
 import PbsServers from '../components/PbsServers';
 import HelpApp from '../components/help/HelpApp';
-import { adminBugReportApi } from '../services/api';
 import PangolinApp from '../components/PangolinApp';
 import { settingsSearchItems } from '../utils/settingsSearch';
 import OverviewBoard from '../components/OverviewBoard';
@@ -718,12 +716,6 @@ export default function AdminDashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab') || 'overview';
   const [activeTab, setActiveTab] = useState(requestedTab);
-  // 1.5.9: open bug reports (menu badge) and the report from the e-mail link (?tab=bugreports&report=ID)
-  const [bugOpenCount, setBugOpenCount] = useState(0);
-  const requestedReport = searchParams.get('report');
-  useEffect(() => {
-    adminBugReportApi.list('open').then((response) => setBugOpenCount(response.data?.counts?.open || 0)).catch(() => {});
-  }, []);
   useEffect(() => {
     // Raised dark-mode panels (same look as the Settings page) on all admin pages except Settings and the Health Display editor.
     document.body.classList.toggle('ui-elevated-panels', activeTab !== 'settings' && activeTab !== 'portalsettings');
@@ -1073,7 +1065,7 @@ export default function AdminDashboard() {
   // 1.5.49: personal use (Admin · Settings · Usage) hides users, groups and self-service.
   const personalMode = user?.portalMode === 'personal';
   // 1.5.50: maintenance windows only matter when friends use the portal.
-  const PERSONAL_HIDDEN = ['users', 'groups', 'selfservice', 'maintenance', 'bugreports', 'updates'];  // 1.5.99: in "Only for me" updates live in the user view only // 1.5.55: no feedback to yourself
+  const PERSONAL_HIDDEN = ['users', 'groups', 'selfservice', 'maintenance', 'updates'];  // 1.5.99: in "Only for me" updates live in the user view only
   const navItems = [
     { key: 'overview', label: 'Overview', icon: HomeIcon, section: 'Workspace' },
     { key: 'services', label: 'Server', icon: ServerIcon, section: 'Workspace', count: resources.filter((entry) => !isAppResource(entry)).length },
@@ -1090,7 +1082,6 @@ export default function AdminDashboard() {
     { key: 'appstore', label: 'App Store', icon: AppStoreIcon, section: 'Platform' },
     { key: 'maintenance', label: 'Maintenance', icon: ClockIcon, section: 'Platform' },
     { key: 'audit', label: 'Audit Log', icon: LockIcon, section: 'Platform' },
-    { key: 'bugreports', label: 'Feedback', icon: BugIcon, section: 'Platform', ...(bugOpenCount ? { count: bugOpenCount } : {}) },
     { key: 'email', label: 'Email', icon: MailIcon, section: 'Integrations' },
     { key: 'pangolin', label: 'Pangolin', icon: PangolinIcon, section: 'Integrations' },
     { key: 'hermes', label: 'Orion', icon: BotIcon, section: 'Integrations' },
@@ -1718,8 +1709,6 @@ export default function AdminDashboard() {
     content = <HermesAgentSettings language={language} />;
   } else if (tab === 'audit') {
     content = <AuditLog language={language} />;
-  } else if (tab === 'bugreports') {
-    content = <AdminBugReports language={language} initialReport={requestedReport} onCountChange={setBugOpenCount} />;
   } else if (tab === 'settings') {
     content = <AdminAccountSettings language={language} onLanguageChange={changeLanguage} scope="user" />;
   } else if (tab === 'portalsettings') {

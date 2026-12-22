@@ -4,6 +4,7 @@ import AccountMenu from './AccountMenu';
 import Avatar from './Avatar';
 import GlobalSearch from './GlobalSearch';
 import MaintenanceBanner from './MaintenanceBanner';
+import WebsiteRocket from './WebsiteRocket';
 import { glitch } from '../utils/motion';
 import { MenuIcon, CloseIcon, LogoutIcon, SettingsIcon, HomeIcon, ChevronDownIcon, SidebarIcon } from './Icons';
 
@@ -28,9 +29,7 @@ export default function PortalShell({
   searchPlaceholder = 'Search services, users, clusters or pages…',
   // 1.3.161: until the page data is loaded, the menu shows placeholders and
   // then appears complete at once (no entries popping in one after another).
-  navLoading = false,
-  // 1.5.9: content at the bottom of the sidebar (e.g. "Report a problem"); also in the mobile menu.
-  sidebarFooter = null
+  navLoading = false
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   // 1.5.40: the sidebar can be collapsed to an icon rail; the choice is kept in the browser.
@@ -253,7 +252,8 @@ export default function PortalShell({
           </div>
           {renderNavigation(false)}
         </div>
-        {sidebarFooter ? <div className="portal-sidebar-footer">{sidebarFooter}</div> : null}
+        {/* 1.5.125: the rocket opens the UPC website */}
+        <div className="portal-sidebar-footer"><WebsiteRocket language={language} /></div>
       </aside>
 
       <div className="portal-main-area">
@@ -314,7 +314,6 @@ export default function PortalShell({
           {renderNavigation(true)}
 
           <div className="mobile-drawer-footer">
-            {sidebarFooter ? <div className="portal-sidebar-footer" onClickCapture={() => setMobileOpen(false)}>{sidebarFooter}</div> : null}
             {onOpenSettings ? (
               <button type="button" className="mobile-account-action" onClick={() => { setMobileOpen(false); openSettings(); }}>
                 <SettingsIcon size={18} /><span>{settingsLabel}</span>
@@ -323,6 +322,7 @@ export default function PortalShell({
             <button type="button" className="mobile-account-action danger" onClick={onLogout}>
               <LogoutIcon size={18} /><span>{logoutLabel}</span>
             </button>
+            <WebsiteRocket language={language} />
           </div>
         </div>
       </div>
