@@ -28,7 +28,7 @@ With git:
 ```bash
 cd /opt/upc
 git fetch --tags
-git checkout v1.0.14   # the new version
+git checkout v1.0.15   # the new version
 docker compose up -d --build
 ```
 
@@ -36,7 +36,7 @@ With the release archive:
 
 ```bash
 cd /opt/upc
-curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.14.tar.gz | tar xz --strip-components=1
+curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.15.tar.gz | tar xz --strip-components=1
 docker compose up -d --build
 ```
 
@@ -56,7 +56,7 @@ Restore the backup and check out the previous tag:
 cd /opt/upc
 docker compose down
 rm -rf backend/data && tar xzf /root/upc-data-YYYY-MM-DD.tar.gz
-git checkout v1.0.13   # the previous version
+git checkout v1.0.14   # the previous version
 docker compose up -d --build
 ```
 

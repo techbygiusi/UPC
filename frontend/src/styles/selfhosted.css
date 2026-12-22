@@ -1405,9 +1405,10 @@ html body .admin-fm-settings .toggle-clean:not(.active) > span { background: var
 
 /* ===== 1.5.125: rack drawing like the rack on the start page of the website =====
    Thin frame, rails with square holes and unit numbers, flat front plates with a square LED and
-   hardware on the right. No fills, gradients or category colours: green is the only accent, cyan
+   hardware on the right. 1.5.126: narrow rails with every unit number, the other side of the rack
+   only as a faint outline. No fills, gradients or category colours: green is the only accent, cyan
    marks connected components. --rack-row and --rack-rail set the size, both sides use them. */
-html body .user-racks { --rack-row: 44px; --rack-rail: 50px; --rack-pad: 14px; --cat: var(--neon); --cat-soft: var(--neon-soft); }
+html body .user-racks { --rack-row: 44px; --rack-rail: 30px; --rack-pad: 8px; --cat: var(--neon); --cat-soft: var(--neon-soft); }
 html body .rack-frame { position: relative; box-sizing: border-box; width: min(100%, 1100px); padding: var(--rack-pad) 0; border: 1px solid var(--line-strong); background: var(--surface); container: rack / inline-size; user-select: none; -webkit-user-select: none; }
 html body .rack-rows { display: flex; flex-direction: column; }
 html body .rack-row { position: relative; display: block; box-sizing: border-box; width: 100%; height: var(--rack-row); min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; cursor: default; }
@@ -1415,15 +1416,13 @@ html body .rack-row { position: relative; display: block; box-sizing: border-box
 html body .rack-row::after { content: ""; position: absolute; left: var(--rack-rail); right: var(--rack-rail); bottom: 0; border-bottom: 1px solid var(--line); }
 html body .rack-row.mounted::after { display: none; }
 html body .rack-row.is-target { cursor: pointer; }
-html body .rack-ear { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; font: 400 12px var(--font-mono); color: var(--text-soft); white-space: nowrap; }
-html body .rack-ear::before, html body .rack-ear::after { content: ""; flex: none; width: 7px; height: 7px; box-sizing: border-box; border: 1px solid var(--line-strong); }
+html body .rack-ear { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; font: 400 11px var(--font-mono); color: var(--text-soft); white-space: nowrap; }
+html body .rack-ear::before, html body .rack-ear::after { content: ""; flex: none; width: 5px; height: 5px; box-sizing: border-box; border: 1px solid var(--line); }
 html body .rack-row > .rack-ear { position: absolute; top: 0; bottom: 0; left: 0; width: var(--rack-rail); }
 html body .rack-row > .rack-ear + .rack-ear { left: auto; right: 0; }
-/* the component brings its own ears */
-html body .rack-row.mounted > .rack-ear { visibility: hidden; }
 html body .rack-items { position: absolute; left: 0; right: 0; top: var(--rack-pad); height: calc(var(--rack-units) * var(--rack-row)); pointer-events: none; }
 html body .rack-item, html body .rack-ghost, html body .rack-preview { position: absolute; box-sizing: border-box; top: calc(var(--top) * var(--rack-row)); height: calc(var(--size) * var(--rack-row)); }
-html body .rack-item { left: 0; right: 0; display: grid; grid-template-columns: var(--rack-rail) minmax(0, 1fr) var(--rack-rail); min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; color: var(--text); text-align: left; cursor: pointer; pointer-events: auto; }
+html body .rack-item { left: var(--rack-rail); right: var(--rack-rail); display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; color: var(--text); text-align: left; cursor: pointer; pointer-events: auto; }
 html body .rack-items.is-placing .rack-item { pointer-events: none; }
 html body .rack-item.moving { opacity: .45; }
 html body .rack-face { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 18px; min-width: 0; margin: 2px 0; padding: 0 18px; border: 1px solid var(--line-strong); background: var(--surface); overflow: hidden; }
@@ -1445,11 +1444,15 @@ html body .rack-tag { font: 500 12px var(--font-mono); color: var(--text-soft); 
 html body .rack-tag b { font-weight: 500; color: var(--info); }
 
 /* hardware on the front plate */
-html body .rack-hw { display: flex; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+/* 1.5.126: quieter than the name of the component */
+html body .rack-hw { display: flex; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; opacity: .7; }
 html body .rack-hw span { box-sizing: border-box; }
-html body .hw-ports { display: grid; grid-template-columns: repeat(12, 13px); align-content: center; gap: 4px; }
-html body .hw-ports span { position: relative; height: 11px; border: 1px solid var(--line-strong); border-top-color: var(--text-soft); }
-html body .hw-ports .on::after { content: ""; position: absolute; left: 3px; right: 3px; bottom: 2px; height: 3px; background: var(--neon); animation: rack-led var(--t) steps(1) infinite; }
+/* switch: small port lights, patch panel: the same grid with empty jacks */
+html body .hw-ports { display: grid; grid-template-columns: repeat(12, 6px); align-content: center; gap: 6px 5px; }
+html body .hw-ports span { height: 6px; background: var(--line-strong); }
+html body .hw-ports.empty span { background: transparent; border: 1px solid var(--line-strong); }
+html body .hw-ports .on { background: var(--neon); }
+html body .hw-ports .busy { animation: rack-led var(--t) steps(1) infinite; }
 html body .hw-bays { display: grid; grid-auto-flow: column; grid-auto-columns: 20px; align-content: center; }
 html body .hw-bays span { position: relative; height: calc(var(--size) * var(--rack-row) - 20px); border: 1px solid var(--line-strong); }
 html body .hw-bays span::before { content: ""; position: absolute; left: 5px; right: 5px; top: 9px; bottom: 22px; border: solid var(--line-strong); border-width: 0 1px; }
@@ -1473,12 +1476,11 @@ html body .hw-tiles.tall span { height: 40px; }
 
 /* the other side of the rack, and where a component would go */
 html body .rack-ghost { left: var(--rack-rail); right: var(--rack-rail); display: flex; align-items: center; gap: 12px; }
-html body .rack-ghost::before { content: ""; position: absolute; inset: 2px 0; border: 1px dashed var(--line-strong); background: var(--surface); }
-html body .rack-ghost > span { position: relative; min-width: 0; padding: 0 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px var(--font-mono); color: var(--text-soft); }
+html body .rack-ghost::before { content: ""; position: absolute; inset: 2px 0; border: 1px solid var(--line); background: var(--surface); }
+html body .rack-ghost > span { position: relative; min-width: 0; padding: 0 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px var(--font-mono); color: var(--text-soft); opacity: .6; }
 html body .rack-ghost > span + span { flex: none; margin-left: auto; }
-html body .rack-ghost.blocked::before { border-style: solid; border-color: var(--line-strong); }
-html body .rack-ghost.active::before { border-color: var(--neon); }
-html body .rack-ghost.active > span { color: var(--neon); }
+html body .rack-ghost.active::before { border-color: var(--neon-line); }
+html body .rack-ghost.active > span { color: var(--neon); opacity: 1; }
 html body .rack-preview-layer { z-index: 3; }
 html body .rack-preview { left: var(--rack-rail); right: var(--rack-rail); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; border: 2px dashed var(--neon); background: var(--surface); color: var(--heading); font-size: 14px; }
 html body .rack-preview em { font: 500 12px var(--font-mono); color: var(--neon); white-space: nowrap; }
@@ -1499,8 +1501,6 @@ html[data-motion="soft"] body :is(.rack-led, .rack-hw span), html[data-motion="s
 @container rack (max-width: 680px) {
   html body .rack-face { gap: 12px; padding: 0 12px; }
   html body .rack-side { gap: 10px; }
-  html body .hw-ports { grid-template-columns: repeat(7, 13px); }
-  html body .hw-ports span:nth-child(12n+8), html body .hw-ports span:nth-child(12n+9), html body .hw-ports span:nth-child(12n+10), html body .hw-ports span:nth-child(12n+11), html body .hw-ports span:nth-child(12n+12) { display: none; }
   html body .hw-bays span:nth-child(n+6), html body .hw-wave span:nth-child(n+13), html body .hw-vents span:nth-child(n+13) { display: none; }
   html body .hw-bars { grid-template-columns: repeat(10, 9px); }
   html body .hw-bars span:nth-child(n+11) { display: none; }
@@ -1512,8 +1512,8 @@ html[data-motion="soft"] body :is(.rack-led, .rack-hw span), html[data-motion="s
   html body .rack-tag.depth { display: none; }
   /* a phone: names first, less hardware */
   html body .rack-face { gap: 10px; padding: 0 10px; }
-  html body .hw-ports { grid-template-columns: repeat(4, 13px); }
-  html body .hw-ports span:nth-child(12n+5), html body .hw-ports span:nth-child(12n+6), html body .hw-ports span:nth-child(12n+7) { display: none; }
+  html body .hw-ports { grid-template-columns: repeat(6, 6px); }
+  html body .hw-ports span:nth-child(12n+7), html body .hw-ports span:nth-child(12n+8), html body .hw-ports span:nth-child(12n+9), html body .hw-ports span:nth-child(12n+10), html body .hw-ports span:nth-child(12n+11), html body .hw-ports span:nth-child(12n+12) { display: none; }
   html body .hw-bays span:nth-child(n+4), html body .hw-wave span:nth-child(n+9), html body .hw-vents span:nth-child(n+8) { display: none; }
   html body .hw-bars { grid-template-columns: repeat(5, 9px); }
   html body .hw-bars span:nth-child(n+6) { display: none; }
@@ -1521,8 +1521,8 @@ html[data-motion="soft"] body :is(.rack-led, .rack-hw span), html[data-motion="s
   html body .hw-outlets span:nth-child(8n+4) { display: none; }
 }
 @media (max-width: 640px) {
-  html body .user-racks { --rack-rail: 34px; --rack-pad: 10px; }
-  html body .rack-ear { font-size: 11px; letter-spacing: -.04em; }
+  html body .user-racks { --rack-rail: 24px; --rack-pad: 6px; }
+  html body .rack-ear { font-size: 10px; }
 }
 
 /* switch "Full depth" in the editor */
@@ -1682,10 +1682,8 @@ html body .sysupd-facts span, html body .sysupd-label { font-family: var(--font-
 html body .sysupd-facts strong { font-size: 1.1rem; color: var(--portal-heading); overflow-wrap: anywhere; }
 html body .sysupd-facts strong.is-new { color: var(--portal-success); }
 html body .sysupd-progress { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--portal-border); border-bottom: 1px solid var(--portal-border); }
-html body .sysupd-progress > div, html body .sysupd-confirm > div:first-child { display: flex; flex-direction: column; gap: 3px; }
-html body .sysupd-progress small, html body .sysupd-confirm small, html body .sysupd-version small, html body .sysupd-notes > small { color: var(--portal-text-soft); font-size: .84rem; line-height: 1.45; }
-html body .sysupd-confirm { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--portal-border); border-bottom: 1px solid var(--portal-border); flex-wrap: wrap; }
-html body .sysupd-confirm-actions { display: flex; gap: 8px; margin-left: auto; align-items: stretch; }
+html body .sysupd-progress > div { display: flex; flex-direction: column; gap: 3px; }
+html body .sysupd-progress small, html body .sysupd-version small, html body .sysupd-notes > small { color: var(--portal-text-soft); font-size: .84rem; line-height: 1.45; }
 html body .sysupd-notes { display: flex; flex-direction: column; gap: 6px; }
 html body .sysupd-notes-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 html body .sysupd-notes-head strong { color: var(--portal-heading); }
@@ -1860,7 +1858,7 @@ html body .settings-v8 .session-row.is-current .session-row-text strong { color:
 
 /* 1.5.125: rocket at the bottom left of the menu, opens the UPC website (WebsiteRocket.jsx). The footer
    stays visible while a long menu scrolls; the negative margin covers the padding of the sidebar. */
-html body .portal-sidebar.desktop-only > .portal-sidebar-footer { position: sticky; bottom: -20px; z-index: 6; display: flex; align-items: center; gap: 8px; margin-bottom: -20px; padding: 10px 0 14px; background: var(--surface); }
+html body .portal-sidebar.desktop-only > .portal-sidebar-footer { position: sticky; bottom: -20px; z-index: 6; display: flex; align-items: center; gap: 8px; margin-bottom: -20px; padding: 10px 0 14px; border-top: 0; background: var(--surface); }
 html body .portal-rocket { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--text-soft); }
 html body .portal-rocket:hover, html body .portal-rocket:focus-visible { color: var(--neon); }
 html body .portal-rocket:focus-visible { outline: 1px solid var(--neon); outline-offset: -1px; }

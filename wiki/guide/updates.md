@@ -13,7 +13,7 @@ Under "Updates" you see which packages on your Proxmox nodes and Linux VMs are o
 ## Install
 
 1. Open the row with the arrow in front and look at the packages (installed and new version).
-2. Click "Install" and confirm with "Install now" in the row.
+2. Click "Install" and confirm with "Install now" in the dialog in the middle.
 3. While it runs the row shows "Installing". Afterwards "Log of the last installation" shows the output.
 
 - Nodes: updates are installed through the Tik on the node (version 1.5.0 or later). If it is missing or older, the row says so.
@@ -21,7 +21,7 @@ Under "Updates" you see which packages on your Proxmox nodes and Linux VMs are o
 
 ## Restart
 
-If a system needs a restart after the update (for example a new kernel), "Restart required" and a "Restart" button appear. You confirm it right in the row as well.
+If a system needs a restart after the update (for example a new kernel), "Restart required" and a "Restart" button appear. You confirm it in the dialog in the middle as well.
 
 - Per cluster only one node restarts at a time. Until it is back, "Restart" stays locked for the other nodes.
 - A node restarts only while all other nodes of the cluster are online.
