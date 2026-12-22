@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.15 (2026-12-22)
+
+- **Improved:** quieter racks with narrow rails, pale outlines for the other side and small port lights on switches. Existing racks keep their layout.
+- **Improved:** *Install* and *Return to this version* under *System update* ask in a centred dialog; no line above the rocket in the sidebar.
+- **Improved:** new screenshots in the help and the wiki.
+- **Fixed:** the action in the logs starts on the same left edge as the server name below it; the name of a rack placeholder is no longer cut.
+
 ## 1.0.14 (2026-12-22)
 
 - **New:** a rocket at the bottom left of the menu opens the UPC website in a new tab. With *Glitch effects* off or reduced motion it is a normal link.

@@ -877,7 +877,7 @@ export const HELP_ARTICLES = [
         { type: 'h', text: 'Installieren' },
         { type: 'steps', items: [
           'Mit dem Pfeil vorne die Zeile aufklappen und die Pakete ansehen (installierte und neue Version).',
-          '„Installieren“ klicken und in der Zeile mit „Jetzt installieren“ bestätigen.',
+          '„Installieren“ klicken und im Fenster in der Mitte mit „Jetzt installieren“ bestätigen.',
           'Während der Installation steht „Wird installiert“ an der Zeile. Danach zeigt „Log der letzten Installation“ die Ausgabe.'
         ] },
         { type: 'list', items: [
@@ -885,7 +885,7 @@ export const HELP_ARTICLES = [
           'Linux VMs: geprüft und installiert über den QEMU Guest Agent mit apt oder dnf. Windows VMs: über den Guest Agent mit Windows Update (nur Software-Updates, keine Treiber); Windows startet nie automatisch neu, stattdessen gibt es eine Warnung und eine Mail. Bei „Share with friends“ gehören die VMs den Benutzern: dort heißt die Seite im Adminbereich „Node Updates“ und der Administrator patcht nur die Nodes.'
         ] },
         { type: 'h', text: 'Neustart' },
-        { type: 'p', text: 'Braucht ein System nach dem Update einen Neustart (z. B. neuer Kernel), erscheint „Neustart nötig“ und der Knopf „Neu starten“. Auch den bestätigst du direkt in der Zeile.' },
+        { type: 'p', text: 'Braucht ein System nach dem Update einen Neustart (z. B. neuer Kernel), erscheint „Neustart nötig“ und der Knopf „Neu starten“. Auch den bestätigst du im Fenster in der Mitte.' },
         { type: 'list', items: [
           'Pro Cluster startet immer nur ein Node neu. Solange er nicht zurück ist, bleibt „Neu starten“ bei den anderen Nodes gesperrt.',
           'Ein Node startet nur neu, wenn alle anderen Nodes des Clusters online sind.',
@@ -902,7 +902,7 @@ export const HELP_ARTICLES = [
         { type: 'h', text: 'Install' },
         { type: 'steps', items: [
           'Open the row with the arrow in front and look at the packages (installed and new version).',
-          'Click "Install" and confirm with "Install now" in the row.',
+          'Click "Install" and confirm with "Install now" in the dialog in the middle.',
           'While it runs the row shows "Installing". Afterwards "Log of the last installation" shows the output.'
         ] },
         { type: 'list', items: [
@@ -910,7 +910,7 @@ export const HELP_ARTICLES = [
           'Linux VMs: checked and installed through the QEMU guest agent with apt or dnf. Windows VMs: through the guest agent with Windows Update (software updates only, no drivers); Windows never restarts automatically, there is a warning and a mail instead. In "Share with friends" the VMs belong to the users: there the page in the admin area is called "Node updates" and the administrator patches only the nodes.'
         ] },
         { type: 'h', text: 'Restart' },
-        { type: 'p', text: 'If a system needs a restart after the update (for example a new kernel), "Restart required" and a "Restart" button appear. You confirm it right in the row as well.' },
+        { type: 'p', text: 'If a system needs a restart after the update (for example a new kernel), "Restart required" and a "Restart" button appear. You confirm it in the dialog in the middle as well.' },
         { type: 'list', items: [
           'Per cluster only one node restarts at a time. Until it is back, "Restart" stays locked for the other nodes.',
           'A node restarts only while all other nodes of the cluster are online.',

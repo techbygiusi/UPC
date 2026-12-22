@@ -1,4 +1,4 @@
 {
-  "version": "1.0.14",
-  "description": "Racks drawn like the rack on the website, updates and restarts confirmed in a centred dialog, rocket in the sidebar opens the UPC website, feedback removed"
+  "version": "1.0.15",
+  "description": "Quieter racks with narrow rails, system update confirmed in a centred dialog, log entries aligned, new help screenshots"
 }

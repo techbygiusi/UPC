@@ -17366,8 +17366,9 @@ html body.ui-elevated-panels .portal-content.portal-content .audit-entries-secti
 .audit-log-v2-action {
   display: inline-flex;
   max-width: 100%;
-  padding: 3px 9px;
-  border-radius: 999px;
+  /* 1.5.126: plain text since the badge background is gone, so no side padding: same left edge as the line below */
+  padding: 3px 0;
+  border-radius: 0;
   font-size: .74rem;
   font-weight: 700;
   white-space: nowrap;

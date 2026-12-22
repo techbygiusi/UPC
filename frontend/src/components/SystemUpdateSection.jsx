@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { adminApi, getErrorMessage } from '../services/api';
+import { portalConfirm } from '../services/confirm';
 import { SettingsSection, SettingsMessage } from './SettingsLayout';
 import { CloseIcon, DownloadIcon, OpenExternalIcon, RefreshIcon } from './Icons';
 
@@ -21,7 +22,6 @@ export default function SystemUpdateSection({ language = 'en' }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
-  const [confirm, setConfirm] = useState(null); // { action: 'update' | 'rollback', version }
   const [restarting, setRestarting] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [hiddenFailure, setHiddenFailure] = useState('');
@@ -76,18 +76,26 @@ export default function SystemUpdateSection({ language = 'en' }) {
 
   if (data && data.enabled === false) return null;
 
-  const run = async () => {
-    if (!confirm) return;
-    setBusy(confirm.action);
+  // 1.5.126: update and return are confirmed in the centered portal dialog, not in a strip at the top of the card
+  const askAndRun = async (action, version) => {
+    const update = action === 'update';
+    const confirmed = await portalConfirm(de
+      ? 'UPC ist dabei einige Minuten nicht erreichbar. Laufende Server und Apps auf Proxmox laufen weiter. Startet die neue Version nicht, kehrt UPC von selbst zurück.'
+      : 'UPC is unreachable for a few minutes. Servers and apps on Proxmox keep running. If the new version does not start, UPC returns by itself.', {
+      title: update ? (de ? `UPC auf ${version} aktualisieren?` : `Update UPC to ${version}?`) : (de ? `Zu ${version} zurückkehren?` : `Return to ${version}?`),
+      confirmLabel: update ? (de ? 'Jetzt aktualisieren' : 'Update now') : (de ? 'Zurückkehren' : 'Return'),
+      cancelLabel: de ? 'Abbrechen' : 'Cancel'
+    });
+    if (!confirmed) return;
+    setBusy(action);
     setError('');
     try {
-      const response = confirm.action === 'update'
-        ? await adminApi.startSystemUpdate(confirm.version)
-        : await adminApi.startSystemRollback(confirm.version);
+      const response = update
+        ? await adminApi.startSystemUpdate(version)
+        : await adminApi.startSystemRollback(version);
       watch.current = { from: data?.current || '', since: Date.now(), down: false };
       setWatching(true);
       setData(response.data?.overview || data);
-      setConfirm(null);
       window.setTimeout(() => load(false), 1500);
     } catch (err) {
       setError(getErrorMessage(err, de ? 'Das Update konnte nicht gestartet werden.' : 'The update could not be started.'));
@@ -111,8 +119,8 @@ export default function SystemUpdateSection({ language = 'en' }) {
         <RefreshIcon size={15} /> {busy === 'check' ? (de ? 'Prüft…' : 'Checking…') : (de ? 'Jetzt prüfen' : 'Check now')}
       </button>
       {data?.updateAvailable && updater.present ? (
-        <button type="button" className="btn-primary" onClick={() => setConfirm({ action: 'update', version: data.latest })} disabled={!!busy || working || !!confirm}>
-          <DownloadIcon size={15} /> {de ? `${data.latest} installieren` : `Install ${data.latest}`}
+        <button type="button" className="btn-primary" onClick={() => askAndRun('update', data.latest)} disabled={!!busy || working}>
+          <DownloadIcon size={15} /> {busy === 'update' ? (de ? 'Startet…' : 'Starting…') : de ? `${data.latest} installieren` : `Install ${data.latest}`}
         </button>
       ) : null}
     </>
@@ -167,23 +175,6 @@ export default function SystemUpdateSection({ language = 'en' }) {
           </div>
         ) : null}
 
-        {confirm ? (
-          <div className="sysupd-confirm" role="group">
-            <div>
-              <strong>{confirm.action === 'update' ? (de ? `UPC auf ${confirm.version} aktualisieren?` : `Update UPC to ${confirm.version}?`) : (de ? `Zu ${confirm.version} zurückkehren?` : `Return to ${confirm.version}?`)}</strong>
-              <small>{de
-                ? 'UPC ist dabei einige Minuten nicht erreichbar. Laufende Server und Apps auf Proxmox laufen weiter. Startet die neue Version nicht, kehrt UPC von selbst zurück.'
-                : 'UPC is unreachable for a few minutes. Servers and apps on Proxmox keep running. If the new version does not start, UPC returns by itself.'}</small>
-            </div>
-            <div className="sysupd-confirm-actions">
-              <button type="button" className="btn-secondary" onClick={() => setConfirm(null)} disabled={!!busy}>{de ? 'Abbrechen' : 'Cancel'}</button>
-              <button type="button" className="btn-primary" onClick={run} disabled={!!busy}>
-                {busy ? (de ? 'Startet…' : 'Starting…') : confirm.action === 'update' ? (de ? 'Jetzt aktualisieren' : 'Update now') : (de ? 'Zurückkehren' : 'Return')}
-              </button>
-            </div>
-          </div>
-        ) : null}
-
         {newest && data?.updateAvailable ? (
           <div className="sysupd-notes">
             <div className="sysupd-notes-head">
@@ -201,7 +192,7 @@ export default function SystemUpdateSection({ language = 'en' }) {
             {versions.map((item) => (
               <div className="sysupd-version" key={item.version}>
                 <div><strong>{item.version}</strong><small>{de ? `Gesichert ${when(item.savedAt, de)}` : `Saved ${when(item.savedAt, de)}`}</small></div>
-                <button type="button" className="btn-secondary btn-small" onClick={() => setConfirm({ action: 'rollback', version: item.version })} disabled={!!busy || working || !updater.present || !!confirm}>
+                <button type="button" className="btn-secondary btn-small" onClick={() => askAndRun('rollback', item.version)} disabled={!!busy || working || !updater.present}>
                   {de ? 'Zu dieser Version zurückkehren' : 'Return to this version'}
                 </button>
               </div>

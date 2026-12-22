@@ -60,7 +60,8 @@ function RackHardware({ kind, size, names }) {
     return <span className={`rack-hw hw-bays ${size === 1 ? 'flat' : ''}`} aria-hidden="true">{cells(size === 1 ? 8 : 10, (i) => <span key={i} style={{ '--t': blink(i) }} />)}</span>;
   }
   if (type === 'switch' || type === 'patch') {
-    return <span className="rack-hw hw-ports" aria-hidden="true">{cells(24 * size, (i) => <span key={i} className={type === 'switch' && i % 7 !== 3 ? 'on' : ''} style={{ '--t': blink(i) }} />)}</span>;
+    const lit = (i) => type === 'switch' && (i * 5) % 17 < 6; // a third of the ports, spread out
+    return <span className={`rack-hw hw-ports ${type === 'patch' ? 'empty' : ''}`} aria-hidden="true">{cells(24 * size, (i) => <span key={i} className={lit(i) ? `on ${i % 2 ? 'busy' : ''}` : ''} style={{ '--t': blink(i) }} />)}</span>;
   }
   if (type === 'router') {
     return <span className="rack-hw hw-wave" aria-hidden="true">{cells(20, (i) => <span key={i} style={{ '--h': `${6 + Math.round(Math.abs(Math.sin(i * 1.3)) * 20)}px`, '--t': `${(0.5 + (i % 5) * 0.17).toFixed(2)}s` }} />)}</span>;
@@ -347,7 +348,7 @@ export default function UserRacks({ language = 'en' }) {
 
   const previewFor = (frameSide) => (placing && hoverUnit && hoverUnit.side === frameSide ? targetFor(hoverUnit.unit, placing, frameSide) : null);
   const usedOn = (frameSide) => items.filter((item) => item.side === frameSide).reduce((sum, item) => sum + (byKind.get(item.kind)?.size || 1), 0);
-  // units with a component: the component brings its own ears with the unit numbers
+  // units taken by a component on this side
   const mountedUnits = (frameSide) => {
     const set = new Set();
     items.filter((item) => item.side === frameSide).forEach((item) => {
@@ -356,14 +357,14 @@ export default function UserRacks({ language = 'en' }) {
     });
     return set;
   };
-  const renderFrame = (frameSide, mounted = mountedUnits(frameSide)) => (
+  const renderFrame = (frameSide, mounted = mountedUnits(frameSide), behind = mountedUnits(frameSide === 'front' ? 'rear' : 'front')) => (
           <div className="rack-frame" style={{ '--rack-units': rack.heightU }} data-side={frameSide}>
             <div className="rack-rows" onMouseLeave={() => setHoverUnit(null)}>
               {rowUnits.map((unit) => (
                 <button
                   key={unit}
                   type="button"
-                  className={`rack-row ${placing ? 'is-target' : ''} ${mounted.has(unit) ? 'mounted' : ''}`}
+                  className={`rack-row ${placing ? 'is-target' : ''} ${mounted.has(unit) || behind.has(unit) ? 'mounted' : ''}`}
                   onClick={() => (placing ? placeAt(unit, placing, frameSide) : null)}
                   onMouseEnter={() => (placing ? setHoverUnit({ unit, side: frameSide }) : null)}
                   onFocus={() => (placing ? setHoverUnit({ unit, side: frameSide }) : null)}
@@ -397,12 +398,21 @@ export default function UserRacks({ language = 'en' }) {
                 const component = byKind.get(item.kind);
                 if (!component) return null;
                 const blocked = item.fullDepth && canFullDepth(item.kind);
-                return (
-                  <span key={item.id} className={`rack-ghost ${blocked ? 'blocked' : ''} ${selectedItem === item.id ? 'active' : ''}`} title={blocked ? L('Volle Tiefe: hier ist kein Platz', 'Full depth: no space here') : undefined} style={{ '--top': rack.heightU - (item.position + component.size - 1), '--size': component.size }}>
+                // 1.5.126: only the units that are free on this side, so a component in front never cuts
+                // through the name
+                const parts = [];
+                for (let u = item.position; u < item.position + component.size; u += 1) {
+                  const last = parts[parts.length - 1];
+                  if (mounted.has(u)) continue;
+                  if (last && last.from + last.size === u) last.size += 1;
+                  else parts.push({ from: u, size: 1 });
+                }
+                return parts.map((part) => (
+                  <span key={`${item.id}-${part.from}`} className={`rack-ghost ${selectedItem === item.id ? 'active' : ''}`} title={blocked ? L('Volle Tiefe: hier ist kein Platz', 'Full depth: no space here') : undefined} style={{ '--top': rack.heightU - (part.from + part.size - 1), '--size': part.size }}>
                     <span>{item.label || componentName(item.kind, de)}</span>
                     {blocked ? <span>{L('volle Tiefe', 'full depth')}</span> : null}
                   </span>
-                );
+                ));
               })}
             </div>)}
             <div className={`rack-items ${placing ? "is-placing" : ""}`}>
@@ -412,7 +422,6 @@ export default function UserRacks({ language = 'en' }) {
                 const top = rack.heightU - (item.position + component.size - 1);
                 const slotNames = Array.from({ length: component.slots }, (_, slot) => deviceLabel(item.devices?.[slot]));
                 const names = slotNames.filter(Boolean);
-                const units = component.size > 1 ? `${item.position}–${item.position + component.size - 1}` : item.position;
                 return (
                   <button
                     key={item.id}
@@ -424,7 +433,6 @@ export default function UserRacks({ language = 'en' }) {
                     style={{ '--top': top, '--size': component.size }}
                     onClick={(event) => { if (placing) return; if (selectedItem !== item.id) glitch(event.currentTarget.querySelector('.rack-item-name'), 'text'); setSelectedItem(item.id); }}
                   >
-                    <span className="rack-ear">{units}</span>
                     <span className="rack-face">
                       <span className={`rack-led ${component.slots ? '' : 'off'}`} style={{ '--t': blink(item.position) }} aria-hidden="true" />
                       <span className="rack-text">
@@ -437,7 +445,6 @@ export default function UserRacks({ language = 'en' }) {
                         <RackHardware kind={item.kind} size={component.size} names={slotNames} />
                       </span>
                     </span>
-                    <span className="rack-ear" aria-hidden="true">{units}</span>
                   </button>
                 );
               })}
