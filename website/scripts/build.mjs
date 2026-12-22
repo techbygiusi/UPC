@@ -29,6 +29,8 @@ cpSync(join(root, 'frontend/public/apple-touch-icon.png'), join(dist, 'apple-tou
 const stamp = (data) => createHash('sha256').update(data).digest('hex').slice(0, 10);
 const CSS = `assets/site.css?v=${stamp(readFileSync(join(dist, 'assets/site.css')))}`;
 const JS = `assets/site.js?v=${stamp(readFileSync(join(dist, 'assets/site.js')))}`;
+const HOME_CSS = `assets/home.css?v=${stamp(readFileSync(join(dist, 'assets/home.css')))}`;
+const HOME_JS = `assets/home.js?v=${stamp(readFileSync(join(dist, 'assets/home.js')))}`;
 const BUILD = Date.now().toString(36); // for the search index, it changes with the pages
 
 /* ---------- docs per usage mode: source file (repo relative) -> output (dist relative) ---------- */
@@ -274,6 +276,6 @@ for (const mode of Object.keys(MODES)) {
 
 /* ---------- landing page placeholders ---------- */
 const indexPath = join(dist, 'index.html');
-writeFileSync(indexPath, readFileSync(indexPath, 'utf8').replace('assets/site.css', CSS).replace('assets/site.js', JS).replaceAll('{{VERSION}}', VERSION).replaceAll('{{GH}}', GH).replaceAll('{{CHAPTERS}}', String(guide.pages.length)).replaceAll('{{SITE}}', SITE_URL));
+writeFileSync(indexPath, readFileSync(indexPath, 'utf8').replace('assets/site.css', CSS).replace('assets/site.js', JS).replace('assets/home.css', HOME_CSS).replace('assets/home.js', HOME_JS).replaceAll('{{VERSION}}', VERSION).replaceAll('{{GH}}', GH).replaceAll('{{CHAPTERS}}', String(guide.pages.length)).replaceAll('{{SITE}}', SITE_URL));
 writeFileSync(join(dist, '.nojekyll'), '');
 console.log(`site: ${pageCount} docs pages, version ${VERSION}, written to ${relative(process.cwd(), dist) || '.'}`);
