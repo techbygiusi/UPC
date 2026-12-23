@@ -127,6 +127,15 @@ function ThemeChooser({ language, theme, save, description }) {
                 throw new Error(getErrorMessage(err, text.failed));
               }
             }}
+            onDelete={theme?.custom ? async () => {
+              // 1.5.134: the tile and the values are cleared; an active custom theme falls back to Neon.
+              try {
+                const saved = await save({ id: theme?.id === 'custom' ? 'neon' : (theme?.id || 'neon'), custom: null });
+                applyTheme(saved);
+              } catch (err) {
+                throw new Error(getErrorMessage(err, text.failed));
+              }
+            } : undefined}
             onClose={() => setEditing(false)}
           />
         </EditorHost>

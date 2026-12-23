@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.23 (2026-12-23)
+
+- **Fixed:** the background pattern of a theme (Blueprint grid, Newsprint paper, Studio noise, Phosphor scanlines, custom themes) covers the whole page, not only the top bar.
+- **New:** a saved custom theme can be deleted in the theme editor.
+
 ## 1.0.22 (2026-12-23)
 
 - **Improved:** the setup explains the Proxmox API token format (`root@pam!upc=<secret>`) and checks it before testing; the cluster editor shows the same format as placeholder and hint.

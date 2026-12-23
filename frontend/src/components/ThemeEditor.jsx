@@ -20,7 +20,10 @@ const TEXT = {
     bgTitle: 'Hintergrund', bgText: 'Muster auf der Seitenfarbe, immer dezent.',
     fxTitle: 'Effekt', fxText: 'Statt Glitch. Aus: sanfte Übergänge.',
     file: 'Datei', import: 'Importieren', export: 'Exportieren', cancel: 'Abbrechen', save: 'Speichern', saving: 'Speichert…',
-    badFile: 'Die Datei ist kein UPC-Theme.'
+    badFile: 'Die Datei ist kein UPC-Theme.',
+    remove: 'Theme löschen', removeAsk: (name) => `„${name}“ löschen? Kachel und Werte werden geleert, Neon wird aktiv.`,
+    removeAskInactive: (name) => `„${name}“ löschen? Kachel und Werte werden geleert, das aktive Theme bleibt.`,
+    removeYes: 'Löschen', removing: 'Löscht…'
   },
   en: {
     back: 'Settings', title: 'Custom theme', intro: 'Your own colours, shapes and effects. Save or Cancel takes you back to the settings.',
@@ -34,7 +37,10 @@ const TEXT = {
     bgTitle: 'Background', bgText: 'Pattern on the page colour, always subtle.',
     fxTitle: 'Effect', fxText: 'Instead of glitch. Off: soft fades.',
     file: 'File', import: 'Import', export: 'Export', cancel: 'Cancel', save: 'Save', saving: 'Saving…',
-    badFile: 'This file is not a UPC theme.'
+    badFile: 'This file is not a UPC theme.',
+    remove: 'Delete theme', removeAsk: (name) => `Delete "${name}"? The tile and its values are cleared and Neon becomes active.`,
+    removeAskInactive: (name) => `Delete "${name}"? The tile and its values are cleared, the active theme stays.`,
+    removeYes: 'Delete', removing: 'Deleting…'
   }
 };
 
@@ -63,13 +69,16 @@ function backgroundSample(id, bg) {
  * initial: custom theme to start with (or null: copy of `startFrom`).
  * previous: { id, custom } that was active before (restored on cancel).
  * onSave(custom) → Promise. onClose(): back to the settings.
+ * 1.5.134: onDelete() → Promise (only when a custom theme is stored): clears the custom theme;
+ * the footer asks inline before it deletes.
  */
-export default function ThemeEditor({ language = 'en', initial = null, startFrom = 'neon', previous, onSave, onClose }) {
+export default function ThemeEditor({ language = 'en', initial = null, startFrom = 'neon', previous, onSave, onDelete, onClose }) {
   const text = TEXT[language] || TEXT.en;
   const de = language === 'de';
   const [draft, setDraft] = useState(() => normalizeCustom(initial || customFromTheme(startFrom, de ? 'Mein Theme' : 'My theme')));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [asking, setAsking] = useState(false);
   const fileRef = useRef(null);
   const savedRef = useRef(false);
 
@@ -129,6 +138,23 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
       setSaving(false);
     }
   };
+
+  // 1.5.134: delete the stored custom theme. The parent stores the fallback and applies it,
+  // so the unmount must not bring back the previous (custom) theme.
+  const remove = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      await onDelete();
+      savedRef.current = true;
+      onClose();
+    } catch (err) {
+      setError(err?.message || String(err));
+      setSaving(false);
+    }
+  };
+  const storedName = initial?.name || draft.name;
+  const askText = previous?.id === 'custom' ? text.removeAsk(storedName) : text.removeAskInactive(storedName);
 
   const row = (title, description, children, className = '') => (
     <div className="upc-te-row">
@@ -207,14 +233,23 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
       ))}
 
       {error ? <p className="upc-te-error" role="alert">{error}</p> : null}
-      <div className="upc-te-foot">
-        <span className="upc-te-hint">{text.file}: {fileName(draft.name)}</span>
-        <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={importFile} />
-        <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}>{text.import}</button>
-        <button type="button" className="btn-secondary" onClick={exportFile}>{text.export}</button>
-        <button type="button" className="btn-secondary" onClick={cancel} disabled={saving}>{text.cancel}</button>
-        <button type="button" className="btn-primary" onClick={save} disabled={saving}>{saving ? text.saving : text.save}</button>
-      </div>
+      {asking ? (
+        <div className="upc-te-foot upc-te-ask" role="group" onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); setAsking(false); } }}>
+          <span className="upc-te-ask-text">{askText}</span>
+          <button type="button" className="btn-secondary" onClick={() => setAsking(false)} disabled={saving}>{text.cancel}</button>
+          <button type="button" className="btn-danger" onClick={remove} disabled={saving} autoFocus>{saving ? text.removing : text.removeYes}</button>
+        </div>
+      ) : (
+        <div className="upc-te-foot">
+          <span className="upc-te-hint">{text.file}: {fileName(draft.name)}</span>
+          <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={importFile} />
+          {initial && onDelete ? <button type="button" className="btn-danger" onClick={() => { setError(''); setAsking(true); }} disabled={saving}>{text.remove}</button> : null}
+          <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}>{text.import}</button>
+          <button type="button" className="btn-secondary" onClick={exportFile}>{text.export}</button>
+          <button type="button" className="btn-secondary" onClick={cancel} disabled={saving}>{text.cancel}</button>
+          <button type="button" className="btn-primary" onClick={save} disabled={saving}>{saving ? text.saving : text.save}</button>
+        </div>
+      )}
     </div>
   );
 }

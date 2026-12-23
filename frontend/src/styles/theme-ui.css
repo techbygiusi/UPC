@@ -114,3 +114,8 @@ html body .upc-te-hint { margin-right: auto; font-family: var(--font-mono, "JetB
   html body .upc-te-control.three, html body .upc-te-control.two { grid-template-columns: minmax(0, 1fr); }
   html body .upc-te-hint { flex-basis: 100%; }
 }
+/* 1.5.134: inline question before the custom theme is deleted (takes the place of the footer). */
+html body .upc-te-ask-text { margin-right: auto; min-width: 0; color: var(--heading); font-size: .86rem; line-height: 1.4; }
+@media (max-width: 900px) { html body .upc-te-ask-text { flex-basis: 100%; } }
+/* Buttons next to each other are equally tall (the danger button was 2px taller). */
+html body .upc-te-foot > button { min-height: 40px; height: 40px; box-sizing: border-box; }
