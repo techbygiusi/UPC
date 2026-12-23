@@ -516,7 +516,7 @@ html body .portal-topbar {
   background-image: var(--topbar-pattern);
   background-size: var(--page-pattern-size);
   background-attachment: fixed;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 0; /* 1.5.131: no line under the search bar, the page stays clean */
   padding-bottom: 14px;
 }
 

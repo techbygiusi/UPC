@@ -174,7 +174,7 @@ export const THEMES = [
   "caps": 0,
   "seg": 3,
   "weight": 700,
-  "fx": "focus",
+  "fx": "pulse",
   "v": {
    "--bw-card": "2px",
    "--bw-control": "2px",

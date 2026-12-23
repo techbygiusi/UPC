@@ -143,7 +143,7 @@ export const THEMES = [
   "seg": 3,
   "weight": 700,
   "x": "__R__ __CARDS__,__R__ .btn-secondary,__R__ .btn-primary,__R__ .portal-sidebar,__R__ .global-search-trigger,__R__ .portal-nav-item,__R__ .app-store-chip,__R__ .app-store-search,__R__ .svc-view-toggle{border-width:2px!important}\n __R__ :is(.portal-nav-item,.btn-primary,.btn-secondary){font-size:14px!important;letter-spacing:-.02em!important} __R__ :is(h2,h3){letter-spacing:-.03em!important} __R__ .btn-small{font-size:13px!important}\n __R__ .portal-nav-item.active{background:var(--neon)!important;border-color:var(--neon)!important;color:var(--on-neon)!important} __R__ .portal-nav-item.active *{color:var(--on-neon)!important}\n __R__ :is(.stat-card strong,.coh-band-facts dd,.coh-facts dd){font-family:var(--font-display)!important;letter-spacing:-.04em!important}",
-  "fx": "focus"
+  "fx": "pulse"
  },
  {
   "id": "blaupause",
