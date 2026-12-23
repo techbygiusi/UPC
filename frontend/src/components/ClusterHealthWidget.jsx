@@ -1,4 +1,5 @@
 import React from 'react';
+import SegmentBar from './SegmentBar';
 import { ServerIcon, DashboardIcon, ClockIcon, LinkIcon, GlobeIcon, BotIcon } from './Icons';
 import '../styles/customDashboard.css';
 
@@ -35,7 +36,8 @@ function meterTone(value) {
 
 function Meter({ value }) {
   const width = clamp(value);
-  return <div className={`cdw-meter ${meterTone(width)}`}><span style={{ width: `${width}%` }} /></div>;
+  const tone = meterTone(width);
+  return <SegmentBar value={width} size="small" tone={tone === 'danger' ? 'high' : tone === 'warning' ? 'mid' : ''} className="cdw-meter" />;
 }
 
 function MetricWidget({ label, value, detail, percent, icon: Icon = null }) {

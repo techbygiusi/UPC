@@ -1,4 +1,4 @@
-import { terminalTheme } from '../themes/terminalTheme';
+import { terminalTheme, terminalFont } from '../themes/terminalTheme';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Terminal } from '@xterm/xterm';
@@ -16,30 +16,31 @@ function terminalText(value) {
   return translatePortalText(value, readStoredLanguage());
 }
 
-// 1.5.61: terminal colours from the neon design kit (was Nord)
+// 1.5.61: terminal colours from the neon design kit (was Nord).
+// 1.5.130: only used when the tokens cannot be read; the colours come from --term-* (themes/terminalTheme.js).
 const NORD_TERMINAL_BASE = Object.freeze({
-  background: '#070909',
-  foreground: '#c3cdc9',
-  black: '#222a2c',
-  red: '#ff6bb5',
-  green: '#c5ff3a',
-  yellow: '#ffe500',
-  blue: '#46e0ff',
-  magenta: '#d08bff',
-  cyan: '#46e0ff',
-  white: '#c3cdc9',
-  brightBlack: '#56676a',
-  brightRed: '#ff8cc6',
-  brightGreen: '#d8ff7a',
-  brightYellow: '#fff16b',
-  brightBlue: '#8beeff',
-  brightMagenta: '#e2b3ff',
-  brightCyan: '#8beeff',
-  brightWhite: '#f0f5ee',
-  cursor: '#c5ff3a',
-  cursorAccent: '#070909',
-  selectionBackground: 'rgba(197, 255, 58, 0.28)',
-  selectionInactiveBackground: 'rgba(197, 255, 58, 0.14)'
+  background: '#070909', // theme-fest: Ersatz, falls die Tokens fehlen
+  foreground: '#c3cdc9', // theme-fest: Ersatz, falls die Tokens fehlen
+  black: '#222a2c', // theme-fest: Ersatz, falls die Tokens fehlen
+  red: '#ff6bb5', // theme-fest: Ersatz, falls die Tokens fehlen
+  green: '#c5ff3a', // theme-fest: Ersatz, falls die Tokens fehlen
+  yellow: '#ffe500', // theme-fest: Ersatz, falls die Tokens fehlen
+  blue: '#46e0ff', // theme-fest: Ersatz, falls die Tokens fehlen
+  magenta: '#d08bff', // theme-fest: Ersatz, falls die Tokens fehlen
+  cyan: '#46e0ff', // theme-fest: Ersatz, falls die Tokens fehlen
+  white: '#c3cdc9', // theme-fest: Ersatz, falls die Tokens fehlen
+  brightBlack: '#56676a', // theme-fest: Ersatz, falls die Tokens fehlen
+  brightRed: '#ff8cc6', // theme-fest: Ersatz, falls die Tokens fehlen
+  brightGreen: '#d8ff7a', // theme-fest: Ersatz, falls die Tokens fehlen
+  brightYellow: '#fff16b', // theme-fest: Ersatz, falls die Tokens fehlen
+  brightBlue: '#8beeff', // theme-fest: Ersatz, falls die Tokens fehlen
+  brightMagenta: '#e2b3ff', // theme-fest: Ersatz, falls die Tokens fehlen
+  brightCyan: '#8beeff', // theme-fest: Ersatz, falls die Tokens fehlen
+  brightWhite: '#f0f5ee', // theme-fest: Ersatz, falls die Tokens fehlen
+  cursor: '#c5ff3a', // theme-fest: Ersatz, falls die Tokens fehlen
+  cursorAccent: '#070909', // theme-fest: Ersatz, falls die Tokens fehlen
+  selectionBackground: 'rgba(197, 255, 58, 0.28)', // theme-fest: Ersatz, falls die Tokens fehlen
+  selectionInactiveBackground: 'rgba(197, 255, 58, 0.14)' // theme-fest: Ersatz, falls die Tokens fehlen
 });
 
 // Keys that phone keyboards do not offer; shown below the terminal on small/touch screens.
@@ -120,13 +121,13 @@ export default function TerminalView({ resourceId, resourceName, fullscreen = fa
     const term = new Terminal({
       cursorBlink: true,
       fontSize: getResponsiveFontSize(),
-      fontFamily: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+      fontFamily: terminalFont('"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'),
       lineHeight: fullscreen ? 1.16 : 1,
       scrollback: 5000,
       theme: getTerminalTheme()
     });
-    const onThemeApplied = () => { try { term.options.theme = getTerminalTheme(); } catch (_) { /* terminal gone */ } };
-    window.addEventListener('portal-theme-applied', onThemeApplied);
+    const onThemeApplied = () => { try { term.options.theme = getTerminalTheme(); term.options.fontFamily = terminalFont(term.options.fontFamily); } catch (_) { /* terminal gone */ } };
+    window.addEventListener('upc-theme-change', onThemeApplied);
     const fit = new FitAddon();
     term.loadAddon(fit);
     const terminalHost = containerRef.current;
@@ -548,7 +549,7 @@ export default function TerminalView({ resourceId, resourceName, fullscreen = fa
       onSessionCloserReady?.(null);
       onCaptureSourceReady?.(null);
       try { ws?.close(1000, 'portal-console-unmounted'); } catch (_) { /* noop */ }
-      window.removeEventListener('portal-theme-applied', onThemeApplied);
+      window.removeEventListener('upc-theme-change', onThemeApplied);
       term.dispose();
     };
   }, [resourceId, reconnectKey, fullscreen, onRebootDetected, onConnectionClosed, onSessionCloserReady]);

@@ -39,11 +39,11 @@ export default function SsoIcon({ size = 18, className = '' }) {
 export function SsoLogoTile({ className = 'mac-form-icon' }) {
   const [stage, setStage] = useState(0);
   if (stage >= 2) {
-    return <span className={className} style={{ background: 'linear-gradient(160deg, var(--app-a, #7c3aed), var(--app-b, #5b21b6))' }}><KeyIcon size={22} /></span>;
+    return <span className={className} style={{ background: 'var(--fill)', color: 'var(--on-fill)' }}><KeyIcon size={22} /></span>;
   }
   if (stage === 1) {
     return (
-      <span className={className} style={{ background: 'linear-gradient(160deg, #2a2b2f, #141518)' }}>
+      <span className={className} style={{ background: 'var(--term-bg)' }}>
         <img src={FALLBACK_LOGO} alt="" aria-hidden="true" width={22} height={22} className="brand-app-icon" style={{ objectFit: 'contain' }} draggable={false} onError={() => setStage(2)} />
       </span>
     );

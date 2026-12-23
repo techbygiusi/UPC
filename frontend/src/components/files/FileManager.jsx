@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import SegmentBar from '../SegmentBar';
 import '../../styles/file-manager.css';
 import { getErrorMessage } from '../../services/api';
 import { formatSpeed } from '../../services/fileTransfer';
@@ -988,7 +989,7 @@ export default function FileManager({ source, language = 'en', embedded = false,
                   <span className="fm-transfer-name" title={item.name}>{item.name}</span>
                   <span className="fm-transfer-size mono">{item.size ? formatSize(item.size) : ''}</span>
                   <span className="fm-transfer-state" title={state}>{state}</span>
-                  <span className="fm-transfer-bar" aria-hidden="true"><i style={{ width: `${percent}%` }} /></span>
+                  <SegmentBar value={percent} size="thin" tone={item.state === 'failed' ? 'high' : ''} className="fm-transfer-bar" />
                   {['queued', 'running'].includes(item.state)
                     ? <button type="button" className="fm-icon-btn" onClick={() => transfers.cancel(item.id)} aria-label={tx(`Cancel ${item.name}`, `${item.name} abbrechen`)} title={tx('Cancel', 'Abbrechen')}><CloseIcon size={13} /></button>
                     : ['failed', 'cancelled'].includes(item.state)

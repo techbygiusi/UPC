@@ -3,14 +3,22 @@
    can forbid inline scripts altogether.
    1.5.49: data-motion="soft" turns the effects into soft fades (user setting).
    1.5.127: themes. The last applied theme (CSS built by the app, see utils/theme.js) comes
-   from localStorage; the setup always shows Neon. */
+   from localStorage; the setup always shows Neon.
+   1.5.130: also the style attributes (data-deco, data-shape, data-cards, data-bars, data-bg),
+   so neither the Neon corners nor its grid flash up while the app loads. */
 (function () {
+  var root = document.documentElement;
+  var neon = { deco: 'neon', shape: 'square', cards: 'box', bars: 'squares', bg: 'grid', labels: 'caps' };
+  var names = ['deco', 'shape', 'cards', 'bars', 'bg', 'labels'];
+  var setAttrs = function (attrs) {
+    for (var i = 0; i < names.length; i += 1) root.setAttribute('data-' + names[i], String((attrs && attrs[names[i]]) || neon[names[i]]));
+  };
   document.body.classList.add('theme-dark');
   var bg = '#070909';
   try {
-    document.documentElement.setAttribute('data-motion', localStorage.getItem('portal-motion') === 'soft' ? 'soft' : 'glitch');
+    root.setAttribute('data-motion', localStorage.getItem('portal-motion') === 'soft' ? 'soft' : 'glitch');
   } catch (_) {
-    document.documentElement.setAttribute('data-motion', 'glitch');
+    root.setAttribute('data-motion', 'glitch');
   }
   try {
     var saved = JSON.parse(localStorage.getItem('portal-theme-v1') || 'null');
@@ -20,14 +28,16 @@
       style.textContent = String(saved.css);
       document.head.appendChild(style);
       document.body.classList.add('upc-th');
-      document.documentElement.setAttribute('data-theme', String(saved.id || 'neon'));
-      document.documentElement.setAttribute('data-fx', String(saved.fx || 'glitch'));
+      root.setAttribute('data-theme', String(saved.id || 'neon'));
+      root.setAttribute('data-fx', String(saved.fx || 'glitch'));
+      setAttrs(saved.attrs);
       if (/^#[0-9a-f]{6}$/i.test(saved.bg || '')) bg = saved.bg;
     } else {
-      document.documentElement.setAttribute('data-theme', 'neon');
-      document.documentElement.setAttribute('data-fx', 'glitch');
+      root.setAttribute('data-theme', 'neon');
+      root.setAttribute('data-fx', 'glitch');
+      setAttrs(neon);
     }
-  } catch (_) { /* storage unavailable: Neon */ }
+  } catch (_) { setAttrs(neon); /* storage unavailable: Neon */ }
   try {
     document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
   } catch (_) { /* no meta tag */ }

@@ -63,6 +63,9 @@ services:
       VM_GUEST_IPS: ${VM_GUEST_IPS:-1}
       # 1.5.124 SSH_KEY_REMOVE_ENDPOINT=0: the SSH endpoint in Public Access stays when the last SSH key is removed from a server.
       SSH_KEY_REMOVE_ENDPOINT: ${SSH_KEY_REMOVE_ENDPOINT:-1}
+      # 1.5.130 UPC_APP_LINK_GUARD=false: no check of app links against the live guests (as before). Default true: when the
+      # container ID of a deleted app was reused by another guest, UPC removes the app link and warns on the admin overview.
+      UPC_APP_LINK_GUARD: ${UPC_APP_LINK_GUARD:-true}
       # 1.5.69 RACKS=0: no "Racks" page and no switch for it in the settings (API answers 404).
       # IP addresses and Racks are off per account until it turns them on under Settings > Features.
       RACKS: ${RACKS:-1}
@@ -100,6 +103,8 @@ services:
       # 1.5.113 PERSONAL_FIREWALL=1: keep creating firewall rules with "Only for me" (as before). Default 0: "Only for me"
       # creates no firewall rules, switching to it deletes the rules UPC created, switching to "Share with friends" creates them again.
       PERSONAL_FIREWALL: ${PERSONAL_FIREWALL:-0}
+      # 1.5.130 UPC_THEMES_LEGACY_CSS=true: themes use the old CSS layer of 1.5.129 (way back if the new token layer looks wrong). Default false.
+      UPC_THEMES_LEGACY_CSS: ${UPC_THEMES_LEGACY_CSS:-false}
       # 1.5.112 TIKS_NEED_SELF_SERVICE=1: Tiks only on clusters with Self-service again (as before 1.5.112).
       TIKS_NEED_SELF_SERVICE: ${TIKS_NEED_SELF_SERVICE:-0}
       # 1.5.112 PATCH_WINDOWS_BY_OSTYPE=0: Windows VMs are only recognised through the guest agent again (stopped ones then show under Linux VMs).

@@ -54,7 +54,7 @@ html body .upc-te-head h1 { color: var(--heading); font-size: clamp(28px, 3.4vw,
 html body .upc-te-head p { color: var(--text-soft); margin: 0; font-size: .95rem; }
 html body .upc-te-back { appearance: none; background: transparent; border: 0; padding: 3px 0; cursor: pointer; color: var(--neon); font: inherit; font-size: .84rem; white-space: nowrap; }
 html body .upc-te-live { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: .86rem; color: var(--text-soft); }
-html body .upc-te-live i { width: 8px; height: 8px; flex: none; background: var(--neon); box-shadow: 0 0 8px var(--neon); }
+html body .upc-te-live i { width: 8px; height: 8px; flex: none; background: var(--neon); box-shadow: var(--status-light-glow); }
 html:root body:not(#upc-a):not(#upc-b) .upc-te-live i { border-radius: 50% !important; }
 html body .upc-te-row { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
 html body .upc-te-label strong { display: block; color: var(--heading); font-size: .86rem; }
@@ -80,7 +80,7 @@ html body .upc-te-slider { display: grid; grid-template-columns: 70px minmax(0, 
 html body .upc-te-slider:last-child { margin-bottom: 0; }
 html body .upc-te-slider output { border-radius: var(--r-control); height: 30px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line-strong); background: var(--field, var(--bg)); font-family: var(--font-mono, "JetBrains Mono"), monospace; font-size: .76rem; }
 html body .upc-te-slider input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; cursor: pointer; }
-html body .upc-te-slider input[type="range"]::-webkit-slider-runnable-track { border-radius: var(--r-pill); height: 6px; background: linear-gradient(90deg, var(--neon) 0 var(--pct), var(--line) var(--pct) 100%); }
+html body .upc-te-slider input[type="range"]::-webkit-slider-runnable-track { border-radius: var(--r-pill); height: 6px; background: linear-gradient(90deg, var(--neon) 0 var(--pct), var(--line) var(--pct) 100%); } /* theme-fest: Füllstand des Reglers */
 html body .upc-te-slider input[type="range"]::-moz-range-track { height: 6px; background: var(--line); }
 html body .upc-te-slider input[type="range"]::-moz-range-progress { height: 6px; background: var(--neon); }
 html body .upc-te-slider input[type="range"]::-webkit-slider-thumb { border-radius: var(--r-pill); -webkit-appearance: none; width: 14px; height: 14px; margin-top: -4px; background: var(--neon); border: 0; }

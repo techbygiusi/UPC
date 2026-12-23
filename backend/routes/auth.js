@@ -307,7 +307,7 @@ router.post('/setup', async (req, res, next) => {
     res.status(HTTP_STATUS.CREATED).json({
       message: 'Setup completed successfully',
       setupComplete: true,
-      user: { ...adminUser, portalMode: await getPortalMode(), portalTheme: await require('../services/themeService').getPortalTheme(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1' }
+      user: { ...adminUser, portalMode: await getPortalMode(), portalTheme: await require('../services/themeService').getPortalTheme(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1', themesLegacyCss: String(process.env.UPC_THEMES_LEGACY_CSS || '').trim().toLowerCase() === 'true' }
     });
   } catch (err) {
     next(err);
@@ -400,7 +400,7 @@ async function completeLogin(req, res, user, { mfaUsed = false } = {}) {
   sendLoginAlertIfNew(user, req);
   // 1.5.17: account menu shows "open administration" right after the sign-in
   const adminModeAvailable = needsSetup ? false : (await adminMode.availability({ id: user.id, mfaSession: mfaUsed }).catch(() => ({ available: false }))).available;
-  return res.json({ user: { ...publicUser(user), portalMode: await getPortalMode(), portalTheme: await require('../services/themeService').getPortalTheme(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1', mfaSetupRequired: needsSetup, adminMode: false, adminModeAvailable } });
+  return res.json({ user: { ...publicUser(user), portalMode: await getPortalMode(), portalTheme: await require('../services/themeService').getPortalTheme(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1', themesLegacyCss: String(process.env.UPC_THEMES_LEGACY_CSS || '').trim().toLowerCase() === 'true', mfaSetupRequired: needsSetup, adminMode: false, adminModeAvailable } });
 }
 
 router.post('/login', async (req, res, next) => {
@@ -491,7 +491,7 @@ router.get('/verify', authMiddleware, async (req, res, next) => {
         motionStyle: storedUser.motion_style === 'soft' ? 'soft' : 'glitch',
         ownTheme: require('../services/themeService').themeOfUser(storedUser), // 1.5.127
         features: userFeatures(storedUser),
-        portalMode: await getPortalMode(), portalTheme: await require('../services/themeService').getPortalTheme(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1',
+        portalMode: await getPortalMode(), portalTheme: await require('../services/themeService').getPortalTheme(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1', themesLegacyCss: String(process.env.UPC_THEMES_LEGACY_CSS || '').trim().toLowerCase() === 'true',
         avatarUrl: buildAvatarUrl(storedUser),
         avatarUpdatedAt: storedUser.avatar_updated_at || null,
         mfaSetupRequired: !!req.user.restricted,
@@ -774,6 +774,19 @@ const oidc = require('../services/oidcService');
 const { signPurposeToken, verifyPurposeToken, isSecureRequest, readCookie } = require('../middleware/auth');
 const OIDC_COOKIE = 'hp_oidc';
 const oidcCookieOptions = (req) => ({ httpOnly: true, secure: isSecureRequest(req), sameSite: 'lax', path: '/api/auth/oidc', maxAge: 10 * 60 * 1000 });
+
+// 1.5.130: theme of the sign-in pages (login, set and reset password) before anyone is signed in, also on a new
+// device. "Share with friends": the portal theme; "Only for me": the theme the owner chose last (PUT /user/theme
+// keeps the portal theme in step). Only theme values, nothing about accounts.
+router.get('/theme', async (req, res, next) => {
+  try {
+    const theme = await require('../services/themeService').getPortalTheme();
+    res.set('Cache-Control', 'no-store');
+    res.json({ theme, themesLegacyCss: String(process.env.UPC_THEMES_LEGACY_CSS || '').trim().toLowerCase() === 'true' });
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.get('/oidc/info', async (req, res, next) => {
   try {

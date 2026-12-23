@@ -1,15 +1,14 @@
-/* 1.5.127: themes. Builds the CSS of the active theme (9 fixed themes plus "Custom") in the
-   browser. Only one theme is active at a time; utils/theme.js puts its CSS into one <style>
-   element and marks <body> with the class upc-th. Neon is the original look: no extra rules. */
+/* 1.5.127: themes (9 fixed themes plus "Custom").
+   1.5.130: a theme is only a set of tokens (CSS variables) plus a few attributes on <html>.
+   buildThemeCss() returns one block of variables; the kit (styles/selfhosted.css) reads them everywhere.
+   No rules for single classes, no exception lists: a new part of the UI follows every theme as soon as
+   it uses the tokens. themeAttrs() gives data-deco, data-shape, data-cards, data-bars, data-bg and data-labels.
+   Neon is the kit itself: no variables, only its attributes. */
 import { THEMES, NOISE, PAPER } from './themeData';
 
 export { THEMES };
-// Wins against selfhosted.css (html body …) without touching it.
-const R = 'html body.upc-th.upc-th:not(#x1):not(#x2)';
-// 1.5.128: only boxes that are cards in Neon too (same structure in every theme).
-const CARDS = ':is(.panel-card,.stat-card,.service-tile,.coh-band,.patch-page:not(.bc-page) > .section-card:not(.has-header),.patch-summary > div,.app-store-card,.settings-v8-panel:not(:has(> .settings-v8-body > :only-child:is(.nx-choice, .settings-v8-avatar))))';
-const rgb = (h) => [1, 3, 5].map((i) => parseInt(String(h).slice(i, i + 2), 16) || 0).join(',');
-const fill = (x) => String(x || '').split('__R__').join(R).split('__CARDS__').join(CARDS).split('nx-t').join('upc-th');
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(String(h).slice(i, i + 2), 16) || 0).join(', ');
+const rgba = (h, a) => `rgba(${rgb(h)}, ${a})`;
 
 /* Effects replace "Glitch" (styles/theme-effects.css); every theme has its own, a custom theme picks one. */
 export const EFFECTS = [
@@ -121,159 +120,159 @@ export function normalizeCustom(input) {
   };
 }
 
-/** Turns a custom theme into a theme definition for baseCss. */
+/** Turns a custom theme into a theme definition (same fields as a fixed theme in themeData.js). */
 function customToDefinition(custom) {
-  const k = normalizeCustom(custom).colors;
+  const n = normalizeCustom(custom);
+  const k = n.colors;
   const light = luminance(k.bg) > 0.45;
   const toward = light ? '#000000' : '#ffffff';
-  const onAccent = luminance(k.accent) > 0.35 ? mix(k.accent, '#000000', 0.82) : '#ffffff';
-  const n = normalizeCustom(custom);
+  const onAccent = contrast(k.accent, '#ffffff') >= 4.5 ? '#ffffff' : mix(k.accent, '#000000', 0.82);
+  // the accent as text stays readable on the card; buttons, bars and the active entry keep the chosen colour (--fill)
+  const accentText = readable(k.accent, k.surface, mix(k.text, toward, 0.45), 4.5);
+  const onAccentText = contrast(accentText, '#ffffff') >= 4.5 ? '#ffffff' : mix(accentText, '#000000', 0.82);
   return {
     id: 'custom', name: n.name, light: light ? 1 : 0, main: 'bg', r: n.radius, rb: n.buttonRadius, caps: 0, weight: 600,
-    seg: n.bars === 'dots' ? 9 : 0, d: n.fonts.heading, s: n.fonts.text, m: n.fonts.numbers, ok: k.ok, fx: n.effect,
+    seg: 0, d: n.fonts.heading, s: n.fonts.text, m: n.fonts.numbers, ok: k.ok, fx: n.effect,
+    deco: 'none', cards: 'box', pattern: n.background, bars: n.bars,
     c: {
-      bg: k.bg, surface: k.surface, line: k.line, strong: mix(k.line, k.text, 0.3), heading: mix(k.text, toward, 0.45),
-      text: k.text, soft: mix(k.text, k.bg, 0.38), accent: k.accent, on: onAccent, warn: k.warn, danger: k.danger
+      bg: k.bg, surface: k.surface, line: k.line, strong: readable(mix(k.line, k.text, 0.3), k.bg, k.text, 3), heading: mix(k.text, toward, 0.45),
+      text: k.text, soft: readable(mix(k.text, k.bg, 0.38), k.bg, k.text, 4.6), accent: accentText, on: onAccentText, warn: k.warn, danger: k.danger
     },
-    x: `__R__ .portal-nav-item.active,__R__ .btn-primary,__R__ .preference-slider-thumb,__R__ :is(.task-seg button.active,.task-weekdays button.active){background:var(--neon)!important;border-color:var(--neon)!important;color:var(--on-neon)!important} __R__ .portal-nav-item.active *{color:var(--on-neon)!important}`
+    v: { '--fill': k.accent, '--on-fill': onAccent, '--fill-soft': rgba(k.accent, 0.16), '--seg-on': 'var(--fill)', '--selection-bg': k.accent, '--selection-text': onAccent,
+      '--nav-active-bg': 'var(--fill)', '--nav-active-fg': 'var(--on-fill)', '--nav-active-line': 'var(--fill)', '--nav-active-icon': 'var(--on-fill)' }
   };
 }
 
-/* ------------------------------------------------------- shared extras */
-function backgroundCss(kind, t) {
-  const body = 'html:root body.upc-th.upc-th:not(#x1):not(#x2)';
-  const line = t.c.line;
-  const image = {
-    noise: [NOISE, '180px 180px'],
-    paper: [PAPER, '240px 240px'],
-    grid: [`linear-gradient(${line} 1px,transparent 1px),linear-gradient(90deg,${line} 1px,transparent 1px)`, '28px 28px'],
-    dots: [`radial-gradient(${line} 1.2px,transparent 1.6px)`, '14px 14px']
-  }[kind];
-  if (kind === 'scanlines') return `html:root body.upc-th.upc-th::after{content:"";position:fixed;inset:0;z-index:9999;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.09) 0 1px,transparent 1px 4px)}`;
-  if (!image) return '';
-  return `${body}{background-image:${image[0]}!important;background-size:${image[1]}!important;background-attachment:fixed!important} ${R} .portal-main-area{background:transparent!important} ${R}{--page-pattern:${image[0]};--page-pattern-size:${image[1]}}`;
+/* ------------------------------------------------------------- tokens */
+export function contrast(a, b) {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+/** Pushes a colour toward `fg` until it reaches the contrast `min` on `bg`. */
+export function readable(color, bg, fg, min = 4.5) {
+  let out = color;
+  for (let step = 0; step < 14 && contrast(out, bg) < min; step += 1) out = mix(out, fg, 0.15);
+  return out;
+}
+const MONO_FONTS = ['JetBrains Mono', 'DM Mono', 'Share Tech Mono', 'Space Mono'];
+const svgRocket = (stroke) => `url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23${stroke.slice(1)}%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22square%22%3E%3Cg%20transform%3D%22rotate%28-45%2012%2012%29%22%3E%3Cpath%20d%3D%22M12.5%2015.5%208.5%2011.5c1.6-4.4%204.8-7.2%2010-7.9.3%200%20.5.2.5.5-.7%205.2-3.5%208.4-7.9%2010z%22%2F%3E%3Cpath%20d%3D%22M8.5%2011.5H5.2l2.4-3.1c.4-.5%201-.8%201.6-.8h2.2%22%2F%3E%3Cpath%20d%3D%22M12.5%2015.5v3.3l3.1-2.4c.5-.4.8-1%20.8-1.6v-2.2%22%2F%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%229%22%20r%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M6.5%2015.5c-1.3.4-2%201.7-2%203.9%202.2%200%203.5-.7%203.9-2%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")`; // same rocket as selfhosted.css
+const PATTERNS = {
+  noise: (t) => [NOISE, '180px 180px'],
+  paper: (t) => [PAPER, '240px 240px'],
+  grid: (t) => [`linear-gradient(${t.gridLine} 1px, transparent 1px), linear-gradient(90deg, ${t.gridLine} 1px, transparent 1px)`, t.gridSize || '28px 28px'],
+  dots: (t) => [`radial-gradient(${t.c.line} 1.2px, transparent 1.6px)`, '14px 14px'],
+  scanlines: (t) => [`repeating-linear-gradient(0deg, ${t.light ? 'rgba(0, 0, 0, 0.06)' : 'rgba(0, 0, 0, 0.32)'} 0 1px, transparent 1px 4px)`, 'auto']
+};
+
+/** Terminal colours: background and text of the page, cursor and selection in the accent, the 16 colours
+    from the theme colours, pushed toward the text colour until they stay readable (light themes too). */
+function terminalTokens(c, ok, light) {
+  const bg = c.bg; const fg = c.text; const heading = c.heading; const accent = c.accent;
+  const blue = mix(accent, light ? '#1d4ed8' : '#7cc4ff', 0.35);
+  const normal = { red: c.danger, green: ok, yellow: c.warn, blue, magenta: mix(c.danger, accent, 0.5), cyan: mix(ok, blue, 0.5) };
+  const out = {
+    '--term-bg': bg, '--term-fg': fg, '--term-cursor': readable(accent, bg, heading, 3), '--term-cursor-accent': bg,
+    '--term-selection': rgba(accent, light ? 0.22 : 0.3),
+    '--term-black': readable(light ? heading : c.line, bg, heading, light ? 4.5 : 1), '--term-white': light ? readable(c.soft, bg, heading) : fg,
+    '--term-bright-black': readable(c.soft, bg, heading, 3.2), '--term-bright-white': heading
+  };
+  Object.entries(normal).forEach(([name, color]) => {
+    out[`--term-${name}`] = readable(color, bg, heading, 3.2);
+    out[`--term-bright-${name}`] = readable(mix(color, light ? '#000000' : '#ffffff', 0.25), bg, heading, 3.2);
+  });
+  return out;
 }
 
-function barCss(kind) {
-  const bar = `${R} .coh-seg`;
-  switch (kind) {
-    case 'dots': return `${bar} i{border-radius:50%!important;aspect-ratio:1/1;height:100%;width:auto;justify-self:center}`;
-    case 'lines': return `${bar} i{width:38%;justify-self:center;border-radius:0!important}`;
-    case 'diamonds': return `${bar} i{height:70%;width:auto;aspect-ratio:1/1;align-self:center;justify-self:center;transform:rotate(45deg);border-radius:0!important}`;
-    case 'center': return `${bar} i{border-radius:0!important} ${bar} i:not(.on){height:34%;align-self:center}`;
-    case 'solid': return `${bar}{gap:0!important} ${bar} i{border-radius:0!important}`;
-    default: return `${bar} i{border-radius:0!important}`;
-  }
-}
-
-
-/* ------------------------------------------------ shapes, all pages (1.5.128) */
-// Boxes that stand alone on the page (cards, rows, dialogs, menus): corners of the cards.
-const BOXES = ':is(.section-card-content,.audit-log-v2-row,.cd-card,.cd-cell,.cd-editor-frame,.cdw-node,.cd-palette-item,.hermes-permission-card,.hermes-endpoint-row,.app-admin-row,.app-store-settings-list,.app-store-deployment,.app-store-select-card,.admin-operation-card-v9,.admin-cluster-graph-card-v9,.admin-service-list-item,.task-row,.cluster-card,.settings-toggle-clean,.settings-toggle-card,.settings-section-card,.unified-settings-panel,.cluster-stat-card,.service-row-card,.admin-services-list-card,.public-access-list-card,.public-access-form-card,.maintenance-card-clean,.template-card-clean,.modal-card,.modal-clean,.auth-card-clean,.health-check-card,.pangolin-config-card,.pangolin-publications-card,.empty-state-clean,.page-state-clean,.settings-v8-card,.nx-card,.nx-choice-tile,.inline-notice,.backup-policy-note,.action-description-row,.settings-v8-message,.global-search-dialog,.portal-select-menu,.action-menu-panel,.account-menu-panel,.console-v2-window,.svd-emblem,.upc-help-item,.upc-help-figure,.upc-help-figure img,.upc-help-figure > a,.nav-style-option,.backup-schedule-choice,.login-form-card-v4,.mfa-qr,.pa-row,.ov-cell)';
-// Controls and small marks: corners of the buttons.
-const CONTROLS = ':is(button,textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),[role="button"],.portal-select-option,.action-menu-item,.global-search-input-row,.public-access-domain-input,.upc-help-search,.bc-seg,.pa-protocol,.svc-view-toggle,.nx-btn,.global-search-result-icon,.global-search-result-category,.pa-row-icon,.cluster-admin-icon,.hermes-permission-icon,.upc-help-entry-icon,.settings-v8-avatar,.nav-style-preview,.backup-number-suffix,.cd-live,.app-admin-approved,.public-access-count,.pg-tab-count,.nx-choice-mark,.nx-choice-tag,.ov-handle,.cd-palette-item > span,.admin-overview-hero-pills-v9 > span,.app-store-select-meta > span,.cluster-admin-features > span,.svd-power,.mac-pill,.tiks-version-pill,.patch-badge)';
-const NOT_SHAPED = ':not(.svd-nav button):not(.toggle-clean):not(.toggle-switch):not(.portal-nav-item):not(.upc-tt):not(.coh-seg i)';
-// Neon kit details: corner brackets painted as backgrounds, cut corners (clip-path), bracket pseudo elements.
-const BRACKET_BG = ':is(.panel-card,.section-card,.settings-section-card,.unified-settings-panel,.stat-card,.cluster-stat-card,.hero-card-clean,.service-tile,.service-row-card,.admin-services-list-card,.admin-cluster-graph-card-v9,.admin-operation-card-v9,.public-access-list-card,.public-access-form-card,.app-store-card,.maintenance-card-clean,.template-card-clean,.modal-card,.modal-clean,.auth-card-clean,.health-check-card,.pangolin-config-card,.pangolin-publications-card,.settings-toggle-card,.empty-state-clean,.page-state-clean,.user-dashboard-stats-v4 > *,.settings-v8-card,.nx-card,.cd-card,.login-form-card-v4,.nx-choice-tile,.cluster-card,.app-store-select-card,.app-store-deployment,.app-store-icon.is-monogram)';
-const CLIPPED = ':is(.svd-emblem,.btn-primary,.avatar,.portal-avatar,.nx-btn,.mfa-qr,.ov-resize)';
-const BRACKET_PSEUDO = ':is(.svd-emblem,.console-v2-window,.upc-help-figure a)';
-
-function shapeCss(t, plain) {
+/** Every token of a theme definition. A theme that leaves one out gets the derived value, never Neon's. */
+export function themeTokens(t) {
+  const c = t.c;
+  const light = !!t.light;
+  // status colours stay readable as text on their own soft background (12 % over the card), WCAG 4.5:1
+  const onSoft = (col) => readable(col, mix(c.surface, col, 0.12), c.heading, 4.5);
+  const ok = onSoft(t.ok || c.accent);
+  const info = onSoft(c.info || c.accent);
+  const warn = onSoft(c.warn);
+  const danger = onSoft(c.danger);
+  const big = t.big || 1;
+  const caps = !!t.caps;
   const r = t.r || 0;
-  const rb = t.rb || 0;
-  const out = [];
-  if (plain) {
-    // no Neon brackets and cut corners in this theme
-    out.push(`${R} ${BRACKET_BG}{background-image:none!important}`);
-    out.push(`${R} ${CLIPPED}{clip-path:none!important}`);
-    out.push(`${R} ${BRACKET_PSEUDO}::before,${R} ${BRACKET_PSEUDO}::after{display:none!important}`);
-    out.push(`${R} .svd-emblem{background:var(--surface)!important} ${R} .svd-hero{background-image:none!important} ${R} .svd-hero::after{box-shadow:none!important}`);
-  }
-  if (r || rb) {
-    out.push(`${R} ${CONTROLS}${NOT_SHAPED}{border-radius:var(--r-control)!important}`);
-    out.push(`${R} ${BOXES}:not(#x3){border-radius:var(--r-card)!important}`);
-    out.push(`${R} :is(.global-search-dialog,.portal-select-menu,.action-menu-panel,.account-menu-panel,.bc-seg,.svc-view-toggle,.console-v2-window){overflow:hidden}`);
-    out.push(`${R} :is(.toggle-switch,.toggle-knob){border-radius:var(--r-pill)!important}`);
-    // small status lights are round in round themes
-    out.push(`${R} :is(.svd-state i,.cd-live i,.cdw-dot,.app-store-update-dot,.status-dot,.coh-node-name i,.nx-status::before){border-radius:50%!important}`);
-    out.push(`${R} :is(.hermes-chat-fab){border-radius:var(--r-button)!important}`);
-    out.push(`${R} .svd-emblem{border-radius:var(--r-card)!important}`);
-    out.push(`${R} .svd-nav button{border-radius:0 var(--r-control) var(--r-control) 0!important}`);
-  }
-  if (!t.caps) {
-    // sentence case everywhere: the Neon kit sets capitals on many small labels
-    out.push(`${R} *:not(code):not(pre):not(kbd):not(.xterm *){text-transform:none!important}`);
-    out.push(`${R} :is(small,label,dt,th,span,p,strong,b,button,a,div,h1,h2,h3,h4,h5,h6,li,td):not(.brand-copy span){letter-spacing:normal!important}`);
-  }
-  // tags without a tone keep their frame, as in Neon
-  out.push(`${R} :is(.patch-badge:not([class*="tone-"]),.patch-badge.tone-neutral):not(#x3){border-color:var(--line-strong)!important}`);
-  // segmented tabs: only the active segment is filled, as in Neon
-  out.push(`${R} .bc-seg button:not(.is-active){background:transparent!important}`);
-  // dashed frames: whole pixels, so the dashes meet in the corners
-  out.push(`${R} .settings-v8-avatar{border:1px dashed var(--line-strong)!important;background:transparent!important} ${R} .settings-v8-avatar.is-dragging{border-color:var(--neon)!important;background:var(--neon-soft)!important} ${R} .settings-v8-avatar-preview{outline-color:var(--line)!important}`);
-  // the bar at the top keeps the page colour, so nothing shows through it while scrolling
-  const found = /body\.nx-t\.nx-t:not\(#x1\):not\(#x2\)\{background-image:(url\(.*?\))!important;background-size:([^!;]+)!important/.exec(t.x || '');
-  const pattern = found ? [found[1], found[2]] : null;
-  out.push(`${R} .portal-topbar{background-color:var(--main-bg,var(--bg))!important;background-image:var(--page-pattern,none)!important;background-size:var(--page-pattern-size,auto)!important;background-attachment:fixed!important}`);
-  if (pattern && t.main !== 'surface') out.push(`${R}{--page-pattern:${pattern[0]};--page-pattern-size:${pattern[1]}}`);
-  return out.join('\n');
+  // a button is never rounder than the card it sits in (tiles and emblems fill their card corner)
+  const rb = r ? Math.min(t.rb || 0, r) : (t.rb || 0);
+  const pattern = t.pattern && t.pattern !== 'plain' ? (PATTERNS[t.pattern] || (() => null))({ ...t, gridLine: t.grid || rgba(c.line, 0.6) }) : null;
+  const mainBg = { bg: 'var(--bg)', surface: 'var(--surface)', none: 'transparent' }[t.main || 'bg'];
+  const onDanger = contrast(c.danger, '#ffffff') >= 4.5 ? '#ffffff' : mix(c.danger, '#000000', 0.85);
+  // the accent is also text (links, active tabs, counts) on the card and on its own soft fill: keep it readable, 4.5:1
+  // on the card and on the page (chips and counts sit on both)
+  const accent = readable(readable(c.accent, mix(c.surface, c.accent, 0.16), c.heading, 4.5), mix(c.bg, c.accent, 0.16), c.heading, 4.5);
+  const onAccent = accent === c.accent ? c.on : (contrast(accent, '#ffffff') >= 4.5 ? '#ffffff' : mix(accent, '#000000', 0.85));
+  const tok = {
+    '--bg': c.bg, '--surface': c.surface, '--surface-raised': 'var(--surface)', '--panel': 'var(--surface)', '--field': 'var(--bg)', '--track': 'var(--line)',
+    '--line': c.line, '--line-strong': readable(readable(c.strong, c.surface, c.heading, 3), c.bg, c.heading, 3), '--text-faint': readable(readable(c.strong, c.surface, c.heading, 4.5), c.bg, c.heading, 4.5), '--heading': c.heading, '--text': c.text, '--text-soft': readable(c.soft, mix(c.surface, c.accent, 0.12), c.heading, 4.5), '--muted': 'var(--text-soft)',
+    '--neon': accent, '--neon-soft': rgba(accent, 0.12), '--neon-line': rgba(accent, 0.5), '--on-neon': onAccent,
+    '--fill': 'var(--neon)', '--on-fill': 'var(--on-neon)', '--fill-soft': 'var(--neon-soft)',
+    '--ok': ok, '--ok-soft': rgba(ok, 0.12), '--warn': warn, '--warn-soft': rgba(warn, 0.12),
+    '--danger': danger, '--danger-text': danger, '--danger-soft': rgba(danger, 0.12), '--on-danger': onDanger,
+    '--info': info, '--info-soft': rgba(info, 0.12), '--info-line': rgba(info, 0.4),
+    '--grid-line': t.grid || 'transparent', '--overlay': light ? 'rgba(40, 42, 50, 0.35)' : 'rgba(0, 0, 0, 0.72)',
+    '--selection-bg': c.accent, '--selection-text': c.on, '--caret': c.heading,
+    '--scrollbar-thumb': c.soft, '--scrollbar-thumb-hover': c.accent, '--scrollbar-track': 'transparent',
+    '--scrollbar-image': svgRocket(c.soft), '--scrollbar-image-hover': svgRocket(c.accent),
+    '--glow': 'none', '--glow-focus': '0 0 0 0 transparent', '--lift': 'none', '--status-light-glow': 'none',
+    '--focus-ring': '0 0 0 2px var(--bg), 0 0 0 4px var(--neon)', '--portal-primary-strong': 'var(--neon)', '--portal-accent-strong': 'var(--neon)',
+    '--sw-off': 'var(--field)', '--sw-knob': 'var(--text-soft)', '--sw-knob-on': t.knob || 'var(--on-fill)',
+    '--nav-active-bg': 'var(--neon-soft)', '--nav-active-fg': 'var(--neon)', '--nav-active-line': 'color-mix(in srgb, var(--neon) 28%, var(--line))', '--nav-active-icon': 'var(--nav-active-fg)',
+    '--nav-active-decoration': 'none', '--subnav-active-bg': 'var(--fill-soft)', '--subnav-active-fg': 'var(--heading)', '--nav-marker': 'none', '--nav-font': 'var(--font-display)',
+    '--nav-size': `${Math.round((caps ? 14 : 15) * big)}px`, '--btn-size': `${Math.round((caps ? 14 : 15) * big)}px`,
+    '--heading-spacing': caps ? '.04em' : '-.005em', '--title-spacing': caps ? '.03em' : '-.01em', '--type-zoom': String(big),
+    '--label-transform': caps ? 'uppercase' : 'none', '--label-spacing': caps ? '1' : '0', '--label-size': caps ? '11px' : '13px', '--brand-sub-size': caps ? '9px' : '11px',
+    '--seg-on': 'var(--neon)', '--seg-on-2': 'var(--seg-on)', '--seg-on-3': 'var(--seg-on)', '--seg-on-4': 'var(--seg-on)', '--seg-off': 'var(--line)', '--seg-off-line': 'transparent',
+    '--status-light': 'var(--ok)', '--warn-mark': 'var(--warn)', '--danger-mark': 'var(--danger)', '--badge-fill': '0%',
+    '--icon-accent': 'var(--neon)', '--icon-tile-bg': r ? 'var(--neon-soft)' : 'transparent', '--chip-active-bg': 'var(--neon-soft)', '--chip-active-line': 'var(--neon)',
+    '--field-ring-color': 'var(--neon)', '--field-ring-width': '1px',
+    '--bw-card': '1px', '--bw-control': '1px', '--card-line-top': 'var(--line)',
+    '--main-area-bg': mainBg, '--main-area-line': t.main === 'bg' || t.main === 'none' ? 'transparent' : 'var(--line)',
+    '--sidebar-bg': 'var(--surface)', '--sidebar-line': 'var(--line)',
+    '--topbar-bg': mainBg === 'transparent' ? 'var(--bg)' : mainBg, '--topbar-sticky-bg': mainBg === 'transparent' ? 'var(--bg)' : mainBg, '--topbar-pattern': pattern && t.main !== 'surface' ? 'var(--page-pattern)' : 'none',
+    '--page-pattern': pattern ? pattern[0] : 'none', '--page-pattern-size': pattern ? pattern[1] : 'auto',
+    '--bk-a': 'var(--neon)', '--bk-b': 'var(--line-strong)', '--bk-size': '12px', '--bk-w': '2px',
+    '--r-card': `${r}px`, '--r-control': `${rb}px`, '--r-button': 'var(--r-control)', '--r-small': `${Math.min(rb, 10)}px`,
+    '--r-pill': r || rb ? '999px' : '0px', '--r-inner': `${Math.max(r - 4, 0)}px`, '--r-seg': `${t.seg || 0}px`,
+    '--font-display': `"${t.d}", sans-serif`, '--font-sans': `"${t.s}", sans-serif`, '--font-mono': `"${t.m}", monospace`, '--font-numbers': 'var(--font-display)',
+    '--term-font': `"${MONO_FONTS.includes(t.m) ? t.m : 'JetBrains Mono'}", ui-monospace, monospace`,
+    '--chart-1': 'var(--neon)', '--chart-2': 'var(--info)', '--chart-3': 'var(--warn)', '--chart-4': 'var(--ok)', '--chart-5': 'var(--danger)', '--chart-6': 'var(--text-soft)', '--chart-grid': 'var(--line)',
+    ...terminalTokens(c, ok, light),
+    'color-scheme': light ? 'light' : 'dark'
+  };
+  return { ...tok, ...(t.v || {}) };
 }
 
-/* ------------------------------------------------------------ base css */
-function baseCss(t) {
-  if (t.id === 'neon') return '';
-  const c=t.c,a=rgb(c.accent),d=rgb(c.danger),w=rgb(c.warn); const caps=t.caps?'uppercase':'none';
-const main={bg:'var(--bg)',surface:'var(--surface)',none:'transparent'}[t.main];
-return `
-:root:root,html:root body.upc-th.upc-th.upc-th{--bg:${c.bg};--surface:${c.surface};--surface-raised:${c.surface};--field:${c.bg};--track:${c.line};--line:${c.line};--line-strong:${c.strong};--heading:${c.heading};--text:${c.text};--text-soft:${c.soft};--muted:${c.soft};--panel:${c.surface};
---neon:${c.accent};--neon-soft:rgba(${a},.12);--neon-line:rgba(${a},.5);--on-neon:${c.on};--ok:${t.ok||c.accent};--sw-off:var(--field);--sw-knob:var(--text-soft);--sw-knob-on:var(--on-neon);--warn:${c.warn};--warn-soft:rgba(${w},.12);--danger:${c.danger};--danger-text:${c.danger};--danger-soft:rgba(${d},.12);--grid-line:${t.grid||'transparent'};--portal-primary-strong:${c.accent};--portal-accent-strong:${c.accent};--glow:none;
---label-transform:${t.caps?'uppercase':'none'};--r-card:${t.r||0}px;--r-button:${t.rb||0}px;--r-control:${Math.min(t.rb||0,12)}px;--r-small:${Math.min(t.rb||0,10)}px;--r-pill:${(t.r||t.rb)?'999px':'0px'};--r-inner:${Math.max((t.r||0)-4,0)}px;
---font-display:"${t.d}",sans-serif;--font-sans:"${t.s}",sans-serif;--font-mono:"${t.m}",monospace;color-scheme:${t.light?'light':'dark'}}
-html:root{background:${c.bg}}
-${R}{--main-bg:${main==='transparent'?'var(--bg)':main}} ${R} .portal-main-area{background:${main}!important;${t.main==='bg'&&t.id!=='kontrast'?'border-color:transparent!important;':''}}
-${R} :is(.task-modal,.portal-confirm){background:var(--surface)!important;border:1px solid var(--line-strong)!important;border-radius:var(--r-card)!important}
-${R} .modal-overlay{background:${t.light?'rgba(40,42,50,.35)':'rgba(0,0,0,.72)'}!important}
-${R} :is(.portal-select-trigger,.task-seg,.task-method,.task-weekdays button,.task-machine-chip,.patch-threshold,.app-store-icon,.task-next-run small){border-radius:var(--r-control)!important} ${R} :is(.task-seg,.patch-threshold){overflow:hidden} ${R} .task-seg button{border-radius:max(calc(var(--r-control) - 3px),0px)!important}
-${t.r?`${R} .app-store-icon{background:var(--neon-soft)!important} ${R} .app-store-icon::before,${R} .app-store-icon::after{display:none!important}`:''}
-${R} .settings-v8-icon{border-radius:var(--r-control)!important} ${R} :is(.preference-slider,.preference-slider-thumb){border-radius:var(--r-control)!important}
-${R} :is(.patch-badge,.app-store-unavailable-tip){border-radius:var(--r-small)!important}
-${R} .portal-confirm{box-shadow:none!important}
-${R} .toggle-clean{border-radius:var(--r-pill)!important} ${R} .toggle-clean>span{border-radius:var(--r-pill)!important;background:var(--text-soft)!important} ${R} .toggle-clean.active>span{background:${t.knob||'var(--on-neon)'}!important}
-${R} .patch-badge.tone-info{color:var(--neon)!important}${t.ok?` ${R} .patch-badge.tone-success{color:${t.ok}!important;border-color:currentColor!important;background:transparent!important}`:''}
-${t.caps?'':`${R} :is(.patch-summary span,label>span){text-transform:none!important;letter-spacing:0!important;font-size:13px!important}`}
-${R} .patch-page:not(.bc-page) > .section-card:not(.has-header){border-color:var(--line)!important}
-${R} .portal-topbar{background:transparent!important} ${R} kbd{background:transparent!important}
-${R} :is(.app-store-chip,.service-tile-icon,.svc-view-toggle,.app-store-search){border-radius:var(--r-control)!important} ${R} .svc-view-toggle{overflow:hidden} ${R} .service-tile span:not(.status-badge){border-radius:var(--r-small)!important}
-${R} :is(h1,.portal-page-title){letter-spacing:${t.caps?'.03em':'-.01em'}!important}
-${t.ok?`${R} :is(dd.is-ok,.status-badge.success){color:${t.ok}!important} ${R} .status-badge.success{border-color:${t.ok}!important} ${R} .coh-node-name i:not(.off){background:${t.ok}!important}`:''}
-${t.r?`${R} .portal-sidebar{border-radius:calc(var(--r-card) + 4px)!important}`:''}
-${R} ${CARDS}{background:var(--surface)!important;border-radius:var(--r-card)!important}
-${R} :is(.btn-primary,.btn-secondary,.btn-danger,.portal-nav-item,.global-search-trigger,input,.topbar-user-chip,.account-menu-trigger,.avatar,.portal-avatar,.avatar-fallback,.pill,.chip,.services-filter button){border-radius:var(--r-button)!important}
-${R} :is(.status-badge,.coh-badge,kbd){border-radius:var(--r-small)!important}
-${R} .coh-seg i{border-radius:${t.seg}px!important} ${R} .coh-seg i,${R} .coh-node-name i{box-shadow:none!important} ${R} .coh-node-name i{border-radius:${t.r>6?9:0}px!important}
-${R} :is(.btn-primary,.avatar,.portal-avatar){clip-path:none!important} ${R} .btn-primary{padding-right:16px!important}
-${R} .status-badge{text-shadow:none!important}
-${R} .portal-nav-item.active::before{display:none!important}
-${R} .coh-band{border-left:1px solid var(--line)!important}
-${R} :is(h1,h2,h3,h4,.portal-nav-item,.btn-primary,.btn-secondary,.btn-danger,.portal-page-title){text-transform:${caps}!important;${t.caps?'':'letter-spacing:-.005em!important;'}${t.weight?`font-weight:${t.weight}!important;`:''}}
-${t.caps?'':`${R} :is(.portal-nav-item,.btn-primary,.btn-secondary){font-size:15px!important}`}
-${t.caps?'':`${R} :is(dt,.coh-eyebrow,.stat-card-label,.stat-card>span,.metric-label,.status-badge,.coh-badge,.coh-node-row.is-head,.coh-node-row.is-head *,.brand-copy span){text-transform:none!important;letter-spacing:0!important;font-size:13px!important}
-${R} .brand-copy span{font-size:11px!important}`}
-${t.big?`${R} :is(.portal-nav-item,.btn-primary,.btn-secondary){font-size:${Math.round(15*t.big)}px!important} ${R} :is(h2,h3,.stat-card strong){zoom:${t.big}}`:''}
-${(t.r||t.rb)?'':`html body.upc-th *:not(#nx-none):not([class*="spinner"]):not([class*="loader"]):not([class*="pulse"]):not([class*="ring"]),html body.upc-th *:not(#nx-none):not([class*="spinner"]):not([class*="loader"]):not([class*="pulse"]):not([class*="ring"])::before,html body.upc-th *:not(#nx-none):not([class*="spinner"]):not([class*="loader"]):not([class*="pulse"]):not([class*="ring"])::after{border-radius:0!important}`}
-${shapeCss(t, t.id !== 'blaupause' && t.id !== 'phosphor')}
-${fill(t.x)}`;
+/** Attributes on <html> for the style variants of a theme. */
+export function themeAttrs(selection) {
+  const t = definitionOf(selection);
+  if (!t || t.id === 'neon') return { deco: 'neon', shape: 'square', cards: 'box', bars: 'squares', bg: 'grid', labels: 'caps' };
+  return {
+    deco: t.deco || 'none',
+    shape: (t.r || t.rb) ? 'round' : 'square',
+    cards: t.cards || 'box',
+    bars: t.bars || 'squares',
+    bg: t.pattern || 'plain',
+    // labels in capitals (Neon, Blueprint, Phosphor) or plain text at a readable size
+    labels: t.caps ? 'caps' : 'plain'
+  };
 }
+
+function definitionOf(selection) {
+  if (selection && typeof selection === 'object') return customToDefinition(normalizeCustom(selection));
+  return themeById(selection);
+}
+
 /** CSS for a fixed theme (by id) or a custom theme (object). Neon gives ''. */
 export function buildThemeCss(selection) {
-  if (selection && typeof selection === 'object') {
-    const n = normalizeCustom(selection);
-    const t = customToDefinition(n);
-    return `${baseCss(t)}\n${backgroundCss(n.background, t)}\n${barCss(n.bars)}`;
-  }
-  const t = themeById(selection);
+  const t = definitionOf(selection);
   if (!t || t.id === 'neon') return '';
-  return baseCss(t);
+  const body = Object.entries(themeTokens(t)).map(([name, value]) => `${name}:${value}`).join(';');
+  // :root for the page itself, body for the kit (it repeats its tokens on html body)
+  return `:root:root,html:root body.upc-th.upc-th{${body}}`;
 }
 
 /** Effect of a selection: fixed theme or custom theme. */

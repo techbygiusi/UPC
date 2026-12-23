@@ -44,20 +44,27 @@ const COPY = {
  * every authenticator app reads it), finder patterns with the kit's cut corner, quiet zone of
  * 4 modules. Error correction Q keeps it readable with the styled corners.
  */
-const QR_DARK = '#060806';
-const QR_LIGHT = '#c5ff3a';
-// 1.5.128: light modules in the accent of the active theme when it is light enough to scan, else white.
-function qrLight() {
+// 1.5.130: colours from the theme tokens. Light modules: the accent when it is light enough, else white;
+// dark modules: the page background when the contrast to the light modules is at least 7:1, else black.
+const QR_FALLBACK = ['#060806', '#c5ff3a']; // theme-fest: Ersatz, falls die Tokens fehlen
+const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+function qrColors() {
   try {
-    const accent = getComputedStyle(document.body).getPropertyValue('--neon').trim();
-    if (!/^#[0-9a-f]{6}$/i.test(accent)) return QR_LIGHT;
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(accent.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? accent : '#ffffff';
-  } catch (_) { return QR_LIGHT; }
+    const css = getComputedStyle(document.body);
+    const accent = css.getPropertyValue('--neon').trim();
+    const bg = css.getPropertyValue('--bg').trim();
+    const hex = /^#[0-9a-f]{6}$/i;
+    if (!hex.test(accent) || !hex.test(bg)) return QR_FALLBACK;
+    const light = lum(accent) > 0.45 ? accent : '#ffffff'; // theme-fest: QR braucht hellen Grund
+    const dark = ratio(light, bg) >= 7 ? bg : '#000000'; // theme-fest: QR braucht dunkle Module
+    return [dark, light];
+  } catch (_) { return QR_FALLBACK; }
 }
 const QR_QUIET = 4;
 
 export function neonQrSvg(value) {
+  const [QR_DARK, QR_LIGHT] = qrColors();
   const qr = qrcode(0, 'Q');
   qr.addData(value);
   qr.make();
@@ -85,7 +92,7 @@ export function neonQrSvg(value) {
     return `<path d="${outer}${hole}" fill="${QR_DARK}" fill-rule="evenodd"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="${QR_DARK}"/>`;
   };
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code">`
-    + `<rect width="${size}" height="${size}" fill="${qrLight()}"/>`
+    + `<rect width="${size}" height="${size}" fill="${QR_LIGHT}"/>`
     + `<path d="${path}" fill="${QR_DARK}"/>`
     + finders.map(finder).join('')
     + '</svg>';

@@ -173,10 +173,31 @@ adminRouter.post('/deployments/:id/retry', async (req, res, next) => {
 // 1.5.30: link an installation to its container again / restore its deleted catalog entry.
 adminRouter.post('/deployments/:id/relink', async (req, res, next) => {
   try {
-    const result = await appStore.relinkDeployment(Number(req.params.id), { vmid: req.body?.vmid || null, republish: !!req.body?.republish, actor: req.user?.email || 'admin' });
+    const result = await appStore.relinkDeployment(Number(req.params.id), { vmid: req.body?.vmid || null, republish: !!req.body?.republish, force: req.body?.force === true, actor: req.user?.email || 'admin' });
     await logAudit(req, 'appstore.deploy.relink', `appdeployment:${req.params.id}`, `resource=${result.resourceId} created=${result.created}`);
     res.json({ ...result, deployment: await appStore.getDeployment(Number(req.params.id), { includeTechnical: true }) });
   } catch (err) { next(err); }
+});
+
+// 1.5.130: stale app links after a reused container ID (appLinkGuardService).
+adminRouter.get('/link-warnings', async (req, res, next) => {
+  try {
+    const guard = require('../services/appLinkGuardService');
+    if (req.query.check === '1') await guard.checkAppLinks({ trigger: 'admin' });
+    res.json({ enabled: guard.guardEnabled(), warnings: await guard.listWarnings() });
+  } catch (err) { next(err); }
+});
+
+adminRouter.post('/link-warnings/:id/resolve', async (req, res, next) => {
+  try {
+    const action = String(req.body?.action || '');
+    const result = await require('../services/appLinkGuardService').resolveAction(Number(req.params.id), action, { actor: req.user?.email || 'admin' });
+    await logAudit(req, `appstore.linkwarning.${action}`, `applinkwarning:${req.params.id}`, result.state);
+    res.json(result);
+  } catch (err) {
+    if (err.status && !(err instanceof AppError)) return next(new AppError(err.message, err.status));
+    next(err);
+  }
 });
 
 adminRouter.post('/deployments/:id/restore-app', async (req, res, next) => {

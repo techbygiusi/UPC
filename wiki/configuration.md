@@ -70,6 +70,8 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `HIDE_TIK_FEATURES` | `1` | `0` always shows features that need a Tik, even without one online. |
 | `ORION_MAX_STEPS` | `12` | Tool calls per answer when Orion uses a model API directly (1 to 40). |
 | `OIDC_PROVIDER_ICON` | `1` | `0` shows a key symbol instead of the icon of the Pocket ID instance. |
+| `UPC_APP_LINK_GUARD` | `true` | `false` stops checking app installations against the real Proxmox guests (no warnings, relink as before). See [Troubleshooting](troubleshooting.md#an-app-shows-a-server-that-is-not-an-app). |
+| `UPC_THEMES_LEGACY_CSS` | `false` | `true` builds the themes from the older theme style sheet instead of the theme tokens. Neon looks the same either way. |
 
 ## File manager and console
 

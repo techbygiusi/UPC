@@ -1,4 +1,4 @@
 {
-  "version": "1.0.18",
-  "description": "Themes without gaps: rounded corners everywhere in round themes, framed log output in theme colours, no line above dialog buttons, effect picker like the other fields, new Focus effect for Crimson"
+  "version": "1.0.19",
+  "description": "Themes built from tokens only, sign-in pages and mails in the portal theme, scrolling select lists, one rule for button groups and bars, app links no longer follow a reused VMID"
 }

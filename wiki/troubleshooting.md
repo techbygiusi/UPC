@@ -71,6 +71,16 @@ UPC checks and installs the updates of Windows VMs (Windows Server and desktop W
 - An installation may take hours. It runs at most `PATCH_WINDOWS_TIMEOUT_MIN` minutes (default 240); if that time runs out, Windows Update keeps working inside the VM and the next check shows the real state.
 - `PATCH_WINDOWS=0` in `.env` hides Windows VMs on the Updates page, `PATCH_WINDOWS_MAIL=0` only switches the mail off. See [Configuration](configuration.md).
 
+## An app shows a server that is not an app
+
+When an app container is deleted outside UPC, Proxmox can give its VMID to a new guest. UPC never takes a VMID alone as proof: an app stays linked only while its guest is a container (LXC) with the tag `app-store` or the hostname of the installation. Every 5 minutes, and when servers are imported or created, UPC compares each app with the real guest.
+
+- **Different guest:** the link is dropped at once. With *Only for me* the entry becomes a normal server named after the guest. With *Share with friends* the entry is hidden from its former owner until an administrator decides.
+- **Guest missing:** after two checks in a row UPC only shows a warning and changes nothing.
+- The **admin overview** then shows the card **App links to check** with the resource (VMID, guest name, IP, cluster), the installation, the owner and how it was created. Actions: *Dismiss*, *Undo*, *Keep as server*, *Remove link and entry*. The Proxmox guest itself is never touched.
+- *Relink* (also through Orion) refuses a guest that does not match the app.
+- `UPC_APP_LINK_GUARD=false` turns the check off, see [Configuration](configuration.md).
+
 ## A Backup Server shows "No permission" on the Updates page
 
 UPC reads the pending updates of a Proxmox Backup Server through its API. PBS checks the privilege `Sys.Audit` on `/` for this. In the shell of the Backup Server, for the user and for the token (replace `upc@pbs` with your user):

@@ -1784,6 +1784,8 @@ router.post('/resources', async (req, res, next) => {
 
     await syncResourceAccessGrants(result.lastID, { reset: true });
     await logAudit(req, 'resource.create', `resource:${result.lastID}`, resourceName);
+    // 1.5.130: an older app entry of this VMID must not keep showing the guest to its former owner.
+    await require('../services/appLinkGuardService').checkVmid(clusterId, containerId, { newResourceId: result.lastID, trigger: 'assign' }).catch(() => 0);
 
     const rows = await getResourceRows(result.lastID);
     const resources = await enrichResources(rows);
@@ -2302,8 +2304,6 @@ router.delete('/resources/:id', async (req, res, next) => {
     const selfService = !!resource.provisioned_id
       && String(resource.provisioned_user_id || '') === String(resource.user_id || '');
 
-    // 1.5.51: "Only for me" adds unknown Proxmox guests to the user view; a guest removed here stays removed.
-    await require('../services/personalViewService').rememberRemoved(resource.cluster_id, resource.container_id).catch(() => {});
 
     let selfServiceApiToken = '';
     if (selfService) {
@@ -2362,6 +2362,10 @@ router.delete('/resources/:id', async (req, res, next) => {
     }
 
     await run('DELETE FROM resources WHERE id = ?', [resourceId]);
+    // 1.5.51: "Only for me" adds unknown Proxmox guests to the user view; a guest removed here stays removed.
+    // 1.5.130: only when the guest itself stays. A destroyed self-service machine (above) is not remembered,
+    // otherwise a later guest that gets the same VMID would never show up.
+    await require('../services/personalViewService').rememberRemoved(resource.cluster_id, resource.container_id).catch(() => {});
     await logAudit(req, 'resource.delete', `resource:${resourceId}`, resource.name || String(resource.container_id));
     res.json({ message: 'Resource deleted successfully' });
   } catch (err) {

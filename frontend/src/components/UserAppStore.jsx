@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import SegmentBar from './SegmentBar';
 import IpamAutoToggle, { readIpamAuto } from './ipam/IpamAutoToggle';
 import { portalConfirm } from '../services/confirm';
 import Modal from './Modal';
@@ -76,7 +77,7 @@ function DeploymentProgress({ deployment, language, t, onRetry, onCancel, onOpen
   return (
     <div className="provisioning-live-view app-store-progress">
       <div className="provisioning-progress-head"><strong>{deployment.appName} · {deployment.hostname}</strong><span>{deployment.progress || 0}%</span></div>
-      <div className="progress-bar provisioning-progress"><span style={{ width: `${deployment.progress || 0}%` }} /></div>
+      <SegmentBar value={deployment.progress || 0} label="Progress" className="progress-bar provisioning-progress" />
       <div className="provisioning-summary-chips">
         <span>{deployment.clusterName}</span>
         <span className={`status-badge ${deploymentTone(deployment.status)}`}>{deploymentStatusLabel(deployment.status, language)}</span>
@@ -545,7 +546,7 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
                     return <small className="app-readiness-line" data-no-i18n="true" title={readiness.message}>{readiness.message}</small>;
                   })()}
                   {deployment.setupPending && deployment.setupUrl && deployment.readiness === 'ready' ? <small className="app-readiness-line">{language === 'de' ? 'Zuerst die Einrichtung abschließen. „Öffnen“ funktioniert erst danach.' : 'Finish the setup first. "Open" works after that.'}</small> : null}
-                  {ACTIVE.includes(deployment.status) ? <div className="progress-bar"><span style={{ width: `${deployment.progress || 0}%` }} /></div> : null}
+                  {ACTIVE.includes(deployment.status) ? <SegmentBar value={deployment.progress || 0} size="small" label="Progress" className="progress-bar" /> : null}
                   {deployment.status === 'failed' && deployment.error ? <small className="app-store-error-line">{translateMessage(deployment.error)}</small> : null}
                 </div>
                 <div className="app-store-deployment-actions">

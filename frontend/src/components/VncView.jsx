@@ -85,7 +85,7 @@ export default function VncView({ resourceId, toolbarTarget = null, prefs = {}, 
         rfbRef.current = rfb;
         rfb.scaleViewport = true;
         rfb.resizeSession = false;
-        rfb.background = '#000000'; // 1.4.18: pure black beside the VM picture (light and dark mode)
+        rfb.background = getComputedStyle(document.body).getPropertyValue('--term-bg').trim() || 'black'; // 1.5.130: terminal background of the theme beside the VM picture
         rfb.focusOnClick = true;
         // 1.4.1: smoother mouse. A local dot cursor gives instant feedback when
         // the guest draws its own cursor (std VGA, Windows).

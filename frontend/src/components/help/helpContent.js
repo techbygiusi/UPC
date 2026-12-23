@@ -16,7 +16,7 @@ export const HELP_GROUPS = {
 export const HELP_ARTICLES = [
   /* ------------------------------------------------------------ start */
   {
-    key: 'welcome', group: 'start', icon: 'book', color: '#3b82f6', app: 'dashboard',
+    key: 'welcome', group: 'start', icon: 'book', app: 'dashboard',
     de: {
       title: 'Willkommen', summary: 'Was die UPC ist und wie diese Hilfe aufgebaut ist.',
       blocks: [
@@ -65,7 +65,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'navigation', group: 'start', icon: 'dashboard', color: '#6366f1',
+    key: 'navigation', group: 'start', icon: 'dashboard',
     de: {
       title: 'Navigation und Konto', summary: 'Seitenleiste, Kontomenü, Admin mode, Themes und Effekte.',
       blocks: [
@@ -110,7 +110,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'search', group: 'start', icon: 'search', color: '#0ea5e9',
+    key: 'search', group: 'start', icon: 'search',
     de: {
       title: 'Suche', summary: 'Server, Apps, Seiten und Einstellungen mit Ctrl K finden.',
       blocks: [
@@ -139,7 +139,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'dashboard', group: 'start', icon: 'dashboard', color: '#14b8a6', app: 'dashboard',
+    key: 'dashboard', group: 'start', icon: 'dashboard', app: 'dashboard',
     de: {
       title: 'Dashboard', summary: 'Alle Server, Apps und die Auslastung auf einen Blick.',
       blocks: [
@@ -193,7 +193,6 @@ export const HELP_ARTICLES = [
     "key": "overview-custom",
     "group": "start",
     "icon": "dashboard",
-    "color": "#c5ff3a",
     "app": "dashboard",
     "de": {
       "title": "Eigene Übersicht",
@@ -267,7 +266,7 @@ export const HELP_ARTICLES = [
 
   /* ---------------------------------------------------------- servers */
   {
-    key: 'servers', group: 'servers', icon: 'server', color: '#0d9488', app: 'services',
+    key: 'servers', group: 'servers', icon: 'server', app: 'services',
     de: {
       title: 'Serverliste', summary: 'Alle Server als Kacheln oder Tabelle, suchen und filtern.',
       blocks: [
@@ -314,7 +313,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'server-create', group: 'servers', icon: 'server', color: '#0f766e', app: 'services',
+    key: 'server-create', group: 'servers', icon: 'server', app: 'services',
     de: {
       title: 'Neuen Server erstellen', summary: 'Container aus einer Vorlage oder VM von einem ISO-Image.',
       blocks: [
@@ -373,7 +372,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'server-clone', group: 'servers', icon: 'copy', color: '#14b8a6', app: 'services',
+    key: 'server-clone', group: 'servers', icon: 'copy', app: 'services',
     de: {
       title: 'Server klonen', summary: 'Aus einem Container schnell eine Kopie mit gleicher Größe und gleichen SSH-Keys machen.',
       blocks: [
@@ -422,7 +421,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'server-detail', group: 'servers', icon: 'server', color: '#0891b2', app: 'services',
+    key: 'server-detail', group: 'servers', icon: 'server', app: 'services',
     de: {
       title: 'Server Details', summary: 'Starten, stoppen, Konsole, Dateien und die Bereiche eines Servers.',
       blocks: [
@@ -477,7 +476,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'server-access', group: 'servers', icon: 'link', color: '#3b82f6', app: 'services',
+    key: 'server-access', group: 'servers', icon: 'link', app: 'services',
     de: {
       title: 'Zugriff & SSH', summary: 'IP, SSH, Links und gespeicherte Zugangsdaten.',
       blocks: [
@@ -524,7 +523,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'server-resources', group: 'servers', icon: 'server', color: '#6366f1', app: 'services',
+    key: 'server-resources', group: 'servers', icon: 'server', app: 'services',
     de: {
       title: 'Ressourcen & Start', summary: 'Autostart und CPU, RAM und Speicher erweitern.',
       blocks: [
@@ -555,7 +554,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'server-sharing', sharedOnly: true, group: 'servers', icon: 'link', color: '#a855f7', app: 'services',
+    key: 'server-sharing', sharedOnly: true, group: 'servers', icon: 'link', app: 'services',
     de: {
       title: 'Freigabe und Gefahrenzone', summary: 'Andere Benutzer einladen, Eigentum abgeben, Server löschen.',
       blocks: [
@@ -608,7 +607,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'console', group: 'servers', icon: 'terminal', color: '#475569', app: 'services',
+    key: 'console', group: 'servers', icon: 'terminal', app: 'services',
     de: {
       title: 'Konsole und Dateien', summary: 'Terminal, grafische Konsole, Remote Desktop und Dateimanager.',
       blocks: [
@@ -643,7 +642,7 @@ export const HELP_ARTICLES = [
 
   /* ------------------------------------------------------------- apps */
   {
-    key: 'appstore', group: 'apps', icon: 'store', color: '#f97316', app: 'appstore',
+    key: 'appstore', group: 'apps', icon: 'store', app: 'appstore',
     de: {
       title: 'App Store', summary: 'Fertige Anwendungen finden, installieren oder wünschen.',
       blocks: [
@@ -690,7 +689,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'apps', group: 'apps', icon: 'store', color: '#8b5cf6', app: 'apps',
+    key: 'apps', group: 'apps', icon: 'store', app: 'apps',
     de: {
       title: 'Apps verwalten', summary: 'Installierte Apps öffnen, aktualisieren, einstellen und löschen.',
       blocks: [
@@ -751,7 +750,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'public-access', group: 'apps', icon: 'globe', color: '#22c55e', app: 'public-access',
+    key: 'public-access', group: 'apps', icon: 'globe', app: 'public-access',
     de: {
       title: 'Öffentlicher Zugriff', summary: 'Server und Apps unter einer eigenen Adresse aus dem Internet erreichbar machen.',
       blocks: [
@@ -808,7 +807,7 @@ export const HELP_ARTICLES = [
 
   /* -------------------------------------------------------------- ops */
   {
-    key: 'backups', group: 'ops', icon: 'backup', color: '#0ea5e9', app: 'backups',
+    key: 'backups', group: 'ops', icon: 'backup', app: 'backups',
     de: {
       title: 'Backups und Snapshots', summary: 'Sichern, wiederherstellen und regelmäßig sichern lassen.',
       blocks: [
@@ -870,7 +869,7 @@ export const HELP_ARTICLES = [
   },
   // 1.5.96: patch management
   {
-    key: 'updates', group: 'ops', icon: 'verified', color: '#c5ff3a', admin: true, adminTab: 'updates',
+    key: 'updates', group: 'ops', icon: 'verified', admin: true, adminTab: 'updates',
     de: {
       title: 'Updates (Patchmanagement)', summary: 'Offene Updates der Proxmox Nodes und Linux VMs installieren und neu starten.',
       blocks: [
@@ -924,7 +923,7 @@ export const HELP_ARTICLES = [
   },
   // 1.5.100
   {
-    key: 'vulnerabilities', group: 'ops', icon: 'verified', color: '#ff2d95', admin: true, adminTab: 'updates',
+    key: 'vulnerabilities', group: 'ops', icon: 'verified', admin: true, adminTab: 'updates',
     de: {
       title: 'Schwachstellen', summary: 'Welche Sicherheitslücken die offenen Updates schließen, mit CVSS, Warnung und Mail.',
       blocks: [
@@ -987,7 +986,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'tasks', group: 'ops', icon: 'clock', color: '#f59e0b', app: 'tasks',
+    key: 'tasks', group: 'ops', icon: 'clock', app: 'tasks',
     de: {
       title: 'Aufgaben', summary: 'Updates, Neustarts und eigene Skripte zeitgesteuert ausführen.',
       blocks: [
@@ -1044,7 +1043,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'logs', group: 'ops', icon: 'logs', color: '#64748b', app: 'logs',
+    key: 'logs', group: 'ops', icon: 'logs', app: 'logs',
     de: {
       title: 'Logs', summary: 'Vorgänge und Konsolensitzungen deiner Server nachlesen.',
       blocks: [
@@ -1077,7 +1076,7 @@ export const HELP_ARTICLES = [
 
   /* ---------------------------------------------------------- account */
   {
-    key: 'settings', group: 'account', icon: 'settings', color: '#64748b', app: 'settings',
+    key: 'settings', group: 'account', icon: 'settings', app: 'settings',
     de: {
       title: 'Einstellungen', summary: 'Profil, Profilbild, Darstellung, E-Mail und Passwort.',
       blocks: [
@@ -1114,7 +1113,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'security', group: 'account', icon: 'verified', color: '#22c55e', app: 'settings',
+    key: 'security', group: 'account', icon: 'verified', app: 'settings',
     de: {
       title: 'Zwei-Faktor und Geräte', summary: 'Konto mit einem Code schützen und angemeldete Geräte abmelden.',
       blocks: [
@@ -1163,7 +1162,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'notifications', group: 'account', icon: 'settings', color: '#f97316', app: 'settings',
+    key: 'notifications', group: 'account', icon: 'settings', app: 'settings',
     de: {
       title: 'Benachrichtigungen und Netzwerk', summary: 'E-Mails bei Ausfällen und welche Server sich erreichen.',
       blocks: [
@@ -1210,7 +1209,7 @@ export const HELP_ARTICLES = [
     }
   },
   {
-    key: 'ssh-keys', group: 'account', icon: 'terminal', color: '#0ea5e9', app: 'settings',
+    key: 'ssh-keys', group: 'account', icon: 'terminal', app: 'settings',
     de: {
       title: 'SSH-Keys', summary: 'Ohne Passwort per SSH an deinen Servern anmelden.',
       blocks: [
@@ -1252,7 +1251,6 @@ export const HELP_ARTICLES = [
     "key": "setup",
     "group": "admin",
     "icon": "settings",
-    "color": "#c5ff3a",
     "admin": true,
     "de": {
       "title": "Ersteinrichtung",
@@ -1308,7 +1306,6 @@ export const HELP_ARTICLES = [
     "adminTab": "settings",
     "group": "admin",
     "icon": "settings",
-    "color": "#ff2d95",
     "admin": true,
     "de": {
       "title": "Nutzungsmodus",
@@ -1435,7 +1432,6 @@ export const HELP_ARTICLES = [
     "key": "admin-mode",
     "group": "admin",
     "icon": "verified",
-    "color": "#c5ff3a",
     "admin": true,
     "personalOnly": true,
     "de": {
@@ -1498,7 +1494,6 @@ export const HELP_ARTICLES = [
     "adminTab": "overview",
     "group": "admin",
     "icon": "dashboard",
-    "color": "#14b8a6",
     "admin": true,
     "de": {
       "title": "Übersicht der Verwaltung",
@@ -1544,7 +1539,6 @@ export const HELP_ARTICLES = [
     "adminTab": "clusters",
     "group": "admin",
     "icon": "server",
-    "color": "#0ea5e9",
     "admin": true,
     "de": {
       "title": "Cluster und Tiks",
@@ -1650,7 +1644,6 @@ export const HELP_ARTICLES = [
     "adminTab": "hermes",
     "group": "admin",
     "icon": "verified",
-    "color": "#c5ff3a",
     "admin": true,
     "de": {
       "title": "Orion",
@@ -1740,7 +1733,6 @@ export const HELP_ARTICLES = [
     "adminTab": "healthdisplay",
     "group": "admin",
     "icon": "dashboard",
-    "color": "#ff2d95",
     "admin": true,
     "de": {
       "title": "Custom Dashboard (Cluster-Anzeige)",
@@ -1802,7 +1794,6 @@ export const HELP_ARTICLES = [
     "adminTab": "pangolin",
     "group": "admin",
     "icon": "globe",
-    "color": "#f97316",
     "admin": true,
     "de": {
       "title": "Pangolin",

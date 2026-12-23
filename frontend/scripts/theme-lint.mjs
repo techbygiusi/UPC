@@ -1,25 +1,28 @@
 #!/usr/bin/env node
-/* theme-lint (1.5.129): static check that the styles read theme tokens instead of fixed values.
-   Usage: npm run theme-lint            (fails when a rule is broken)
-          npm run theme-lint -- --list  (also lists every old fixed colour)
-   Rules:
-   1. border-radius / borderRadius with a fixed value. Allowed: 0, 50% (real circles), inherit,
-      tokens (var(--r-…)) and lines marked with "theme-fest:".
-   2. text-transform: uppercase. Use var(--label-transform); the Neon kit sets it to uppercase.
-   3. Inline styles in JSX with a fixed colour or rounding (outside the theme previews).
-   4. Fixed colours (#hex, rgb(), hsl()) in CSS outside token definitions and var() fallbacks.
-      Older rules from before the themes still hold fixed colours; they are counted against
-      scripts/theme-lint-baseline.json and may only go down. Whether one is visible in a theme is
-      checked in the browser (theme audit). New code must use tokens. */
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+/* theme-lint (1.5.129, 1.5.130 strict): static check that the styles read theme tokens instead of fixed values.
+   Usage: npm run theme-lint            (fails on every finding, there is no baseline any more)
+   Rules (a line marked with "theme-fest:" and a reason is allowed; token definitions --x: … hold the values):
+   1. border-radius with a fixed value. Allowed: 0, 50% (real circles), inherit, var(--r-…), calc().
+   2. text-transform: uppercase. Use var(--label-transform).
+   3. Fixed colours (#hex, rgb(), hsl()) in CSS outside token definitions and var() fallbacks.
+   4. Fixed font names in font / font-family. Use var(--font-display|--font-sans|--font-mono|--font-numbers|--term-font).
+   5. clip-path (cut corners) outside rules for html[data-deco="neon"|"brackets"].
+   6. Blurred box-shadow / text-shadow / drop-shadow (glow, depth) outside rules for html[data-deco="neon"].
+   7. Gradients outside rules for html[data-deco=…] (patterns are tokens: --page-pattern).
+      Keyframes of the effects (switchable, html[data-fx]) may glow; their colours are tokens too.
+   8. JS/JSX: fixed colours in code and inline styles with fixed colours or rounding
+      (outside src/themes/, utils/theme.js and the theme previews ThemePicker/ThemeEditor).
+   9. Every theme (themeData.js) yields every kit token that has a literal value in selfhosted.css,
+      so no theme falls back to a Neon value; custom themes too.
+  10. backend/services/mailTokens.json is current (npm run theme-mail-tokens). */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { register } from 'node:module';
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const src = join(root, 'src');
-const baselineFile = join(root, 'scripts', 'theme-lint-baseline.json');
-const list = process.argv.includes('--list');
-const update = process.argv.includes('--update-baseline');
+const errors = [];
 
 const files = [];
 (function walk(dir) {
@@ -30,64 +33,132 @@ const files = [];
   }
 })(src);
 
-// token definitions and theme data hold the values themselves
 const TOKEN_FILES = /(^|\/)(themes\/|utils\/theme\.js$|styles\/theme-fonts\.css$)/;
 const PREVIEW_FILES = /(ThemePicker|ThemeEditor)\.jsx$/;
-const errors = [];
-const colours = {};
+const COLOUR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
+const GENERIC_FONTS = /^(inherit|initial|unset|sans-serif|serif|monospace|ui-monospace|system-ui|VAR|normal|italic|bold|bolder|lighter|small-caps|\d+|\d*\.?\d+(px|rem|em|%)?(\/[\d.]+(px|rem|em|%)?)?|\/|[\d.]+)$/i;
 
-const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
 const dropFallbacks = (value) => {
   let prev;
   let out = value;
-  do { prev = out; out = out.replace(/var\(--[\w-]+\s*,\s*(?:[^()]|\([^()]*\))*\)/g, 'VAR'); } while (out !== prev);
+  do { prev = out; out = out.replace(/var\(--[\w-]+\s*(?:,\s*(?:[^()]|\([^()]*\))*)?\)/g, 'VAR'); } while (out !== prev);
   return out;
 };
+const keepNewlines = (m) => m.replace(/[^\n]/g, ' ');
+
+/** Declarations of a CSS file with the selector of their rule and their line. */
+function declarations(text) {
+  const clean = text.replace(/\/\*[\s\S]*?\*\//g, keepNewlines);
+  const out = [];
+  const stack = [];
+  let buf = '';
+  let line = 1;
+  let startLine = 1;
+  let quote = '';
+  let paren = 0;
+  const flush = () => {
+    const decl = buf.trim();
+    if (decl && stack.length) {
+      const m = /^([-\w]+)\s*:\s*([\s\S]*)$/.exec(decl);
+      if (m) out.push({ prop: m[1].toLowerCase(), value: m[2].trim(), selector: stack.filter((s) => !s.startsWith('@')).pop() || '', at: stack.join(' '), line: startLine, end: line });
+    }
+    buf = '';
+  };
+  for (const ch of clean) {
+    if (ch === '\n') line += 1;
+    if (quote) { buf += ch; if (ch === quote) quote = ''; continue; }
+    if (ch === '"' || ch === "'") { quote = ch; buf += ch; continue; }
+    if (ch === '(') paren += 1;
+    if (ch === ')') paren = Math.max(0, paren - 1);
+    if (paren) { buf += ch; continue; }
+    if (ch === '{') { stack.push(buf.trim().replace(/\s+/g, ' ')); buf = ''; startLine = line; continue; }
+    if (ch === '}') { flush(); stack.pop(); startLine = line; continue; }
+    if (ch === ';') { flush(); startLine = line; continue; }
+    if (!buf.trim() && /\S/.test(ch)) startLine = line;
+    buf += ch;
+  }
+  return out;
+}
+
+const NEON_DECO = /\[data-deco="neon"\]/;
+const ANY_DECO = /\[data-deco=/;
 
 for (const file of files) {
   const rel = relative(src, file);
   if (TOKEN_FILES.test(rel)) continue;
   const raw = readFileSync(file, 'utf8');
   const lines = raw.split('\n');
-  const isCss = file.endsWith('.css');
-  const text = isCss ? stripComments(raw).split('\n') : lines;
-  text.forEach((line, index) => {
-    if (/theme-fest:/.test(lines[index])) return;
-    const at = `${rel}:${index + 1}`;
-    if (isCss) {
-      for (const m of line.matchAll(/border(?:-(?:top|bottom)-(?:left|right))?-radius\s*:\s*([^;}]+)/g)) {
-        const value = dropFallbacks(m[1]).replace(/calc\([^)]*\)/g, 'CALC').replace(/!important/, '').trim();
-        const fixed = value.split(/\s+/).filter((part) => !/^(0|0px|50%|inherit|VAR|CALC|var\(--[\w-]+\))$/.test(part));
-        if (fixed.length) errors.push(`${at}  fixed rounding "${m[1].trim()}" (use var(--r-card|--r-control|--r-button|--r-small|--r-pill))`);
+  if (file.endsWith('.css')) {
+    for (const d of declarations(raw)) {
+      if (d.prop.startsWith('--') || lines.slice(d.line - 1, d.end).some((l) => /theme-fest:/.test(l))) continue;
+      if (/@font-face/.test(d.at)) continue;
+      const at = `${rel}:${d.line}`;
+      const value = dropFallbacks(d.value).replace(/!important/g, '').trim();
+      const inKeyframes = /@keyframes/.test(d.at);
+      if (/^border(-(top|bottom)-(left|right))?-radius$/.test(d.prop)) {
+        const fixed = value.replace(/(max|min|clamp)\(.*VAR.*\)/g, 'CALC').replace(/calc\([^)]*\)/g, 'CALC').split(/\s+|\//).filter((part) => part && !/^(0|0px|50%|inherit|VAR|CALC)$/.test(part));
+        if (fixed.length) errors.push(`${at}  fixed rounding "${d.value.replace(/\s+/g, ' ')}" (use var(--r-card|--r-control|--r-small|--r-pill|--r-inner|--r-seg))`);
       }
-      if (/text-transform\s*:\s*uppercase/.test(line)) errors.push(`${at}  text-transform: uppercase (use var(--label-transform))`);
-      for (const m of line.matchAll(/(?:^|[;{\s])([a-z-]+)\s*:\s*([^;{}]+)/g)) {
-        if (m[1].startsWith('--')) continue;
-        const found = dropFallbacks(m[2]).match(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/g);
-        if (found) {
-          colours[rel] = (colours[rel] || 0) + found.length;
-          if (list) console.log(`${at}  fixed colour in ${m[1]}`);
-        }
+      if (d.prop === 'text-transform' && /uppercase/.test(value)) errors.push(`${at}  text-transform: uppercase (use var(--label-transform))`);
+      if (COLOUR.test(value)) errors.push(`${at}  fixed colour in ${d.prop}: ${d.value.replace(/\s+/g, ' ').slice(0, 90)}`);
+      if (d.prop === 'font-family' || d.prop === 'font') {
+        const names = value.split(',').map((part) => part.trim()).flatMap((part) => (d.prop === 'font' ? part.split(/\s+/) : [part]));
+        const fixed = names.filter((name) => name && !GENERIC_FONTS.test(name.replace(/^["']|["']$/g, '')));
+        if (fixed.length && /["']|^[A-Z]/.test(fixed.join(' '))) errors.push(`${at}  fixed font "${fixed.join(', ')}" (use var(--font-…))`);
       }
-    } else if (!PREVIEW_FILES.test(rel)) {
-      for (const m of line.matchAll(/style=\{\{([^}]*)\}\}/g)) {
-        if (/(color|background|border|borderRadius)\s*:\s*['"`](#|rgb|hsl|\d+px)/.test(m[1])) errors.push(`${at}  inline style with a fixed colour or rounding`);
+      if (d.prop === 'clip-path' && !/^(none|inherit|VAR)$/.test(value) && !ANY_DECO.test(d.selector) && !inKeyframes) errors.push(`${at}  clip-path outside html[data-deco] rules`);
+      if (/^(box-shadow|text-shadow)$/.test(d.prop) || (d.prop === 'filter' && /drop-shadow/.test(value))) {
+        const blurred = value.split(/,(?![^(]*\))/).some((part) => {
+          const nums = part.replace(/VAR|CALC|inset/g, '').match(/-?[\d.]+(px|rem|em)?/g) || [];
+          return nums.length >= 3 && parseFloat(nums[2]) > 0;
+        });
+        if (blurred && !NEON_DECO.test(d.selector) && !inKeyframes) errors.push(`${at}  blurred ${d.prop} (glow or depth) outside html[data-deco="neon"] rules`);
       }
+      if (/gradient\(/.test(value) && !ANY_DECO.test(d.selector) && !inKeyframes) errors.push(`${at}  gradient outside html[data-deco] rules (patterns: var(--page-pattern))`);
     }
-  });
+  } else if (!PREVIEW_FILES.test(rel)) {
+    lines.forEach((line, index) => {
+      if (/theme-fest:/.test(line) || /^\s*(\/\/|\*|\/\*)/.test(line)) return;
+      const at = `${rel}:${index + 1}`;
+      for (const m of line.matchAll(/style=\{\{([^}]*)\}\}/g)) {
+        if (/(color|background|border|borderRadius|boxShadow)\s*:\s*['"`](#|rgb|hsl|linear|radial|\d+px)/.test(m[1])) errors.push(`${at}  inline style with a fixed colour, gradient or rounding`);
+      }
+      const code = line.replace(/\/\/.*$/, '');
+      if (/['"`][^'"`]*(#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])|rgba?\(\d)/.test(code) && !/href=|to=|#\/|['"`]#[a-z]/.test(code)) errors.push(`${at}  fixed colour in code (read a token, e.g. getComputedStyle(document.body).getPropertyValue('--neon'))`);
+    });
+  }
 }
 
-const total = Object.values(colours).reduce((a, b) => a + b, 0);
-let baseline = {};
-try { baseline = JSON.parse(readFileSync(baselineFile, 'utf8')); } catch (_) { baseline = {}; }
-if (update) {
-  writeFileSync(baselineFile, `${JSON.stringify(colours, null, 2)}\n`);
-  console.log(`baseline written: ${total} old fixed colours`);
+// 9. tokens of every theme
+register(`data:text/javascript,${encodeURIComponent(`
+export async function resolve(spec, ctx, next) {
+  try { return await next(spec, ctx); } catch (e) { if (/^\\.\\.?\\//.test(spec) && !/\\.m?js$/.test(spec)) return next(spec + '.js', ctx); throw e; }
+}`)}`, pathToFileURL('./'));
+// the same in every theme: layout and timing, not look
+const STRUCTURE = ['--cut-sm', '--cut-md', '--dur-fast', '--dur-slow', '--portal-sidebar', '--control-height', '--control-height-small'];
+const kit = readFileSync(join(src, 'styles', 'selfhosted.css'), 'utf8');
+const blockStart = kit.indexOf(':root,\nhtml body,');
+const block = kit.slice(blockStart, kit.indexOf('\n}', blockStart)).replace(/\/\*[\s\S]*?\*\//g, '');
+const literal = [...block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)]
+  .filter(([, , value]) => /[#\d"']|url\(|gradient|rgba?\(/.test(dropFallbacks(value).replace(/VAR/g, '')))
+  .map(([, name]) => name)
+  .filter((name) => !STRUCTURE.includes(name));
+const { THEMES, themeTokens, buildThemeCss, customFromTheme } = await import(pathToFileURL(join(src, 'themes', 'themeCss.js')).href);
+for (const t of THEMES.filter((x) => x.id !== 'neon')) {
+  const tok = themeTokens(t);
+  const missing = literal.filter((name) => !(name in tok));
+  if (missing.length) errors.push(`themes/themeData.js  theme "${t.id}" leaves ${missing.length} kit tokens at the Neon value: ${missing.join(', ')}`);
 }
-for (const [file, count] of Object.entries(colours)) {
-  if (!update && count > (baseline[file] || 0)) errors.push(`${file}  ${count} fixed colours, baseline ${baseline[file] || 0}: new colours must use tokens (var(--bg), var(--surface), var(--neon), …)`);
-}
+const customCss = buildThemeCss(customFromTheme('klar', 'Lint'));
+const missingCustom = literal.filter((name) => !customCss.includes(`${name}:`));
+if (missingCustom.length) errors.push(`themes/themeCss.js  custom themes leave kit tokens at the Neon value: ${missingCustom.join(', ')}`);
+
+// 10. mail tokens
+const { mailTokens } = await import(pathToFileURL(join(root, 'scripts', 'theme-mail-tokens.mjs')).href);
+let mailNow = '';
+try { mailNow = readFileSync(join(root, '..', 'backend', 'services', 'mailTokens.json'), 'utf8'); } catch (_) { /* missing */ }
+if (mailNow && mailNow !== await mailTokens()) errors.push('backend/services/mailTokens.json is out of date (npm run theme-mail-tokens)');
 
 for (const line of errors) console.log(line);
-console.log(`theme-lint: ${errors.length} findings; old fixed colours in CSS: ${total} (baseline ${Object.values(baseline).reduce((a, b) => a + b, 0)})`);
+console.log(`theme-lint: ${errors.length} findings, ${literal.length} kit tokens checked per theme`);
 process.exit(errors.length ? 1 : 0);

@@ -23,6 +23,8 @@ const FONT_SANS = "'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',R
 const FONT_DISPLAY = "'Chakra Petch','Arial Narrow','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const FONT_MONO = "'JetBrains Mono',Consolas,'SFMono-Regular',Menlo,monospace";
 
+// theme-fest: the Neon kit of the mails (same values as the tokens in selfhosted.css). Other themes swap
+// every value for the portal theme's own (mailTheme.js, mailTokens.json).
 const KIT = {
   body: '#070909',
   shell: '#141819',
@@ -39,7 +41,7 @@ const KIT = {
   accentSoft: 'rgba(197,255,58,0.10)',
   accentStrong: ACCENT,
   buttonText: '#060806',
-  success: ACCENT,
+  success: 'rgb(197,255,58)', // 1.5.130: the Neon green written differently, so other themes can give OK its own colour
   warning: '#ffe500',
   danger: '#ff2d95',
   info: '#46e0ff',
@@ -567,7 +569,7 @@ function bugReportTemplate({ name, report, imageCount = 0, skippedImages = 0, li
         infoRow(de ? 'Bildschirm' : 'Screen', [ctx.viewport, ctx.look, ctx.theme, ctx.version ? `v${ctx.version}` : ''].filter(Boolean).join(', ') || '–', theme),
         infoRow(de ? 'Bilder' : 'Images', images, theme)
       ], theme)}
-      <div style="margin:16px 0 8px;padding:14px 16px;border:1px solid #222a2c;background:${palette.shell};font-size:14px;line-height:1.6;color:${palette.text};text-align:left;word-break:break-word;"><div style="color:${palette.muted};font-size:12px;margin:0 0 6px;">${de ? 'Beschreibung' : 'Description'}</div>${description}</div>
+      <div style="margin:16px 0 8px;padding:14px 16px;border:1px solid ${palette.line};background:${palette.shell};font-size:14px;line-height:1.6;color:${palette.text};text-align:left;word-break:break-word;"><div style="color:${palette.muted};font-size:12px;margin:0 0 6px;">${de ? 'Beschreibung' : 'Description'}</div>${description}</div>
       ${link ? button(link, de ? 'Im Portal öffnen' : 'Open in the portal', theme) : ''}`
   });
   const text = [

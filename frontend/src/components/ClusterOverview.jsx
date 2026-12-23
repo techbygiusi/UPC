@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import SegmentBar from './SegmentBar';
 import { adminApi } from '../services/api';
 import { SectionCard } from './UiBits';
 import '../styles/clusterOverview.css';
@@ -59,12 +60,8 @@ function formatUptime(seconds, de) {
 // 1.5.114: also used for the datastores of the Backup Servers (BackupCenter)
 export function Segments({ value, small = false, neutral = false }) {
   const safe = clamp(value);
-  const lit = safe > 0 ? Math.max(1, Math.round(safe / 5)) : 0;
-  return (
-    <span className={`coh-seg ${small ? 'is-small' : ''} ${neutral ? '' : safe >= 90 ? 'is-high' : safe >= 75 ? 'is-mid' : ''}`} aria-hidden="true">
-      {Array.from({ length: 20 }, (_, i) => <i key={i} className={i < lit ? 'on' : ''} />)}
-    </span>
-  );
+  // 1.5.130: the common segment bar (look from the theme)
+  return <SegmentBar value={safe} size={small ? 'small' : 'normal'} tone={neutral ? '' : safe >= 90 ? 'high' : safe >= 75 ? 'mid' : ''} className={`coh-seg ${small ? 'is-small' : ''}`} />;
 }
 
 /** Totals over all clusters (most people have one). */

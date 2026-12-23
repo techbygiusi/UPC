@@ -392,6 +392,8 @@ async function executeJob(jobId) {
   const resourceResult = await run(`INSERT INTO resources (name, container_id, cluster_id, user_id, web_url, public_url, admin_url, resource_type)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [job.hostname, String(vmid), job.cluster_id, job.user_id, '', '', '', 'lxc']);
   await syncResourceAccessGrants(resourceResult.lastID, { reset: true, assignedAt: job.started_at || job.created_at || null });
+  // 1.5.130: UPC just created this guest, so an older app link on the same VMID is stale.
+  require('./appLinkGuardService').checkVmid(job.cluster_id, vmid, { newResourceId: resourceResult.lastID, justCreated: true, trigger: 'provisioning' }).catch(() => {});
   if (sshPublicKeys) await require('./sshKeyService').rememberAutoKeys(job.user_id, resourceResult.lastID);
   await run(`INSERT INTO resource_credentials
     (resource_id, label, username, secret_encrypted, url, notes, created_by, created_by_role, purpose)
@@ -511,6 +513,7 @@ async function executeCloneJob(jobId, job) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [job.hostname, String(vmid), job.cluster_id, job.user_id, '', '', '', 'lxc']);
   const newId = resourceResult.lastID;
   await syncResourceAccessGrants(newId, { reset: true, assignedAt: job.started_at || job.created_at || null });
+  require('./appLinkGuardService').checkVmid(job.cluster_id, vmid, { newResourceId: newId, justCreated: true, trigger: 'clone' }).catch(() => {}); // 1.5.130
   // Same SSH keys (they are on the copied disk) and the owner's credentials of the original.
   await require('./sshKeyService').copyResourceKeys(source.id, newId).catch(() => {});
   const credentialFilter = password ? `AND NOT (LOWER(COALESCE(username, '')) = 'root' AND COALESCE(purpose, 'general') = 'general')` : '';
@@ -633,6 +636,7 @@ async function executeVmJob(jobId, job) {
   const resourceResult = await run(`INSERT INTO resources (name, container_id, cluster_id, user_id, web_url, public_url, admin_url, resource_type)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [job.hostname, String(vmid), job.cluster_id, job.user_id, '', '', '', 'qemu']);
   await syncResourceAccessGrants(resourceResult.lastID, { reset: true, assignedAt: job.started_at || job.created_at || null });
+  require('./appLinkGuardService').checkVmid(job.cluster_id, vmid, { newResourceId: resourceResult.lastID, justCreated: true, trigger: 'provisioning' }).catch(() => {}); // 1.5.130
   const prefix = job.ip_prefix || 24;
   const networkNotes = [
     `IP: ${ip}/${prefix}`,
