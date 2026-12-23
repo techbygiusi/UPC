@@ -37,13 +37,15 @@ E-mails from UPC and the sign-in page use the same theme as the portal.
 
 Every theme has its own effect: the short motion when windows, menus and switches react. Neon glitches, Crimson pulses like a heartbeat, Phosphor switches on like an old screen.
 
+![The twelve effects in the theme editor](../website/static/design/editor-effect.webp)
+
 Do you prefer calm? Switch off Effect under Settings · Appearance & language. UPC then uses soft fades only. If your system asks for reduced motion, UPC follows it.
 
 ## Build your own theme
 
 Click the tile **Custom theme** in the theme picker. The editor opens over the whole page, and the whole portal shows your theme while you change it.
 
-![The theme editor with the custom theme Ember](../website/static/design/editor.webp)
+![The theme editor with the custom theme My Crimson](../website/static/design/editor.webp)
 
 | Part | What you set |
 | --- | --- |
@@ -64,25 +66,25 @@ A theme travels as a small file named `<name>.upc-theme.json`.
 - **Export:** in the editor click Export. Your browser downloads the file.
 - **Import:** open Custom theme, click Import and pick a file. The editor shows the theme at once; Save keeps it.
 
-![Effect choice, Import and Export in the theme editor](../website/static/design/editor-effect.webp)
+![Import, Export, Cancel and Save in the theme editor](../website/static/design/editor-file.webp)
 
 A theme file holds only values, no code and no pictures. UPC checks every value on import: unknown fonts, bars, backgrounds, effects and colours that are not `#rrggbb` fall back to the values of Neon, and files over 20 KB are refused.
 
 ```json
 {
   "upcTheme": 1,
-  "name": "Ember",
+  "name": "My Crimson",
   "base": "crimson",
   "colors": {
-    "bg": "#15110e", "surface": "#1e1814", "line": "#3a2f27", "text": "#e3d6cb",
-    "accent": "#ffa24c", "ok": "#8fd694", "warn": "#ffd166", "danger": "#ff6b6b"
+    "bg": "#121214", "surface": "#1a1a1c", "line": "#3a3a3f", "text": "#cfcccd",
+    "accent": "#e08088", "ok": "#7cc7ac", "warn": "#e9c27a", "danger": "#ff5468"
   },
-  "fonts": { "heading": "Barlow Condensed", "text": "Barlow", "numbers": "DM Mono" },
-  "radius": 10,
-  "buttonRadius": 8,
-  "bars": "dots",
-  "background": "noise",
-  "effect": "wave"
+  "fonts": { "heading": "Space Mono", "text": "Inter", "numbers": "Inter" },
+  "radius": 14,
+  "buttonRadius": 12,
+  "bars": "squares",
+  "background": "plain",
+  "effect": "pulse"
 }
 ```
 
@@ -97,4 +99,4 @@ A theme file holds only values, no code and no pictures. UPC checks every value 
 | `background` | `plain`, `noise`, `paper`, `grid`, `scanlines` or `dots`. |
 | `effect` | `glitch`, `bloom`, `aurora`, `type`, `draw`, `press`, `level`, `wave`, `tube`, `focus`, `pulse` or `fade`. |
 
-Try it with the sample theme [Ember](../website/static/themes/ember.upc-theme.json).
+Try it with the sample file [My Crimson](../website/static/themes/my-crimson.upc-theme.json): Crimson as a theme file, ready to change.

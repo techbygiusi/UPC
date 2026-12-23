@@ -72,10 +72,15 @@
     paint(play);
     if (play) history.replaceState(null, '', `#${t.id}`);
   }
+  // another page of the same theme: a short cross fade, the effect belongs to the theme change only
   $$('[data-view]', root).forEach((b) => b.addEventListener('click', () => {
+    if (view === b.dataset.view) return;
     view = b.dataset.view;
     $$('[data-view]', root).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    paint(true);
+    const next = src(current, view); const pre = new Image();
+    const swap = () => { img.src = next; img.alt = `UPC ${views[view].toLowerCase()} in the theme ${current.name}`; requestAnimationFrame(() => img.classList.remove('out')); };
+    img.className = still() ? '' : 'out';
+    pre.onload = pre.onerror = () => setTimeout(swap, still() ? 0 : 180); pre.src = next;
   }));
   img.addEventListener('click', () => zoom(img.src, img.alt));
   img.addEventListener('animationend', () => { img.className = ''; });

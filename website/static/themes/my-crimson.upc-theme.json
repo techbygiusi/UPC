@@ -1,0 +1,25 @@
+{
+  "upcTheme": 1,
+  "name": "My Crimson",
+  "base": "crimson",
+  "colors": {
+    "bg": "#121214",
+    "surface": "#1a1a1c",
+    "line": "#3a3a3f",
+    "text": "#cfcccd",
+    "accent": "#e08088",
+    "ok": "#7cc7ac",
+    "warn": "#e9c27a",
+    "danger": "#ff5468"
+  },
+  "fonts": {
+    "heading": "Space Mono",
+    "text": "Inter",
+    "numbers": "Inter"
+  },
+  "radius": 14,
+  "buttonRadius": 12,
+  "bars": "squares",
+  "background": "plain",
+  "effect": "pulse"
+}

@@ -87,31 +87,31 @@
         <li><b>Change, look, save.</b> Every change shows at once in the whole portal.</li>
       </ol>
     </div>
-    <figure class="frame reveal"><a href="design/editor.webp" class="zoom"><img src="design/editor.webp" alt="The theme editor with the custom theme Ember: name, colours, fonts, corners, bars, background and effect" width="1920" height="1080" loading="lazy"></a></figure>
+    <figure class="frame reveal"><a href="design/editor.webp" class="zoom"><img src="design/editor.webp" alt="The theme editor with the custom theme My Crimson: name, colours, fonts, corners, bars, background and effect" width="1920" height="1080" loading="lazy"></a></figure>
     <div class="parts">
       <article class="part reveal">
         <p class="tag">8 colours</p>
         <h3>Colours</h3>
         <p>Page, card, line and text, then accent, OK, warning and error. UPC keeps text readable and derives every other shade from these eight.</p>
-        <a href="design/editor-colours.webp" class="zoom"><img src="design/editor-colours.webp" alt="Colour fields of the theme editor" loading="lazy" width="928" height="151"></a>
+        <div class="shots"><a href="design/editor-colours.webp" class="zoom"><img src="design/editor-colours.webp" alt="Colour fields of the theme editor" loading="lazy" width="924" height="147"></a></div>
       </article>
       <article class="part reveal">
         <p class="tag">15 fonts</p>
         <h3>Fonts and corners</h3>
         <p>One font for headings, one for text, one for numbers, all shipped with UPC and loaded from your own server. Corners from square to round, cards and buttons apart.</p>
-        <a href="design/editor-fonts.webp" class="zoom"><img src="design/editor-fonts.webp" alt="Font selection and corner sliders of the theme editor" loading="lazy" width="928" height="205"></a>
+        <div class="shots"><a href="design/editor-fonts.webp" class="zoom"><img src="design/editor-fonts.webp" alt="Font selection of the theme editor" loading="lazy" width="924" height="92"></a><a href="design/editor-corners.webp" class="zoom"><img src="design/editor-corners.webp" alt="Corner sliders of the theme editor" loading="lazy" width="924" height="94"></a></div>
       </article>
       <article class="part reveal">
         <p class="tag">6 + 6</p>
         <h3>Bars and background</h3>
         <p>Every bar in UPC is a segment bar: squares, dots, lines, diamonds, centre line or solid. The page gets a subtle pattern: plain, noise, paper, grid, scanlines or dots.</p>
-        <a href="design/editor-shapes.webp" class="zoom"><img src="design/editor-shapes.webp" alt="Bar shapes and background patterns of the theme editor" loading="lazy" width="928" height="196"></a>
+        <div class="shots"><a href="design/editor-bars.webp" class="zoom"><img src="design/editor-bars.webp" alt="Bar shapes of the theme editor" loading="lazy" width="924" height="78"></a><a href="design/editor-background.webp" class="zoom"><img src="design/editor-background.webp" alt="Background patterns of the theme editor" loading="lazy" width="924" height="100"></a></div>
       </article>
       <article class="part reveal">
         <p class="tag">12 effects</p>
         <h3>Effect</h3>
         <p>The motion when windows, menus and switches react: from Glitch to Fade. Anyone who prefers calm switches it off in the settings and gets soft fades.</p>
-        <a href="design/editor-effect.webp" class="zoom"><img src="design/editor-effect.webp" alt="Effect choice, Import and Export of the theme editor" loading="lazy" width="1330" height="139"></a>
+        <div class="shots"><a href="design/editor-effect.webp" class="zoom"><img src="design/editor-effect.webp" alt="Effect choice of the theme editor" loading="lazy" width="924" height="112"></a></div>
       </article>
     </div>
   </section>
@@ -126,39 +126,40 @@
           <li><b>Share.</b> Send it to a friend or keep it for your next UPC.</li>
           <li><b>Import.</b> Open Custom theme, click Import and pick the file. Save keeps it.</li>
         </ol>
+        <div class="file-buttons"><a href="design/editor-file.webp" class="zoom"><img src="design/editor-file.webp" alt="Import, Export, Cancel and Save in the theme editor" loading="lazy" width="383" height="62"></a></div>
         <div class="theme-files" data-files>
-          <a class="file" href="themes/ember.upc-theme.json" download data-file="ember">
-            <span class="file-sw" style="--a:#ffa24c;--b:#15110e;--c:#1e1814;--d:#8fd694" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span class="file-text"><b>Ember</b><small>Warm charcoal, amber accent, Barlow, dots, effect Wave</small></span>
+          <a class="file" href="themes/my-crimson.upc-theme.json" download data-file="my-crimson">
+            <span class="file-sw" style="--a:#e08088;--b:#121214;--c:#1a1a1c;--d:#7cc7ac" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="file-text"><b>My Crimson</b><small>Crimson as a theme file: dark grey, pastel red, Space Mono, effect Pulse</small></span>
             <span class="file-go">Download</span>
           </a>
         </div>
       </div>
       <div>
         <div class="term">
-          <div class="term-bar"><span>ember.upc-theme.json</span><button class="copy" data-copy="#theme-json">Copy</button></div>
+          <div class="term-bar"><span>my-crimson.upc-theme.json</span><button class="copy" data-copy="#theme-json">Copy</button></div>
 <pre id="theme-json"><code>{
   "upcTheme": 1,
-  "name": "Ember",
+  "name": "My Crimson",
   "base": "crimson",
   "colors": {
-    "bg": "#15110e", "surface": "#1e1814",
-    "line": "#3a2f27", "text": "#e3d6cb",
-    "accent": "#ffa24c", "ok": "#8fd694",
-    "warn": "#ffd166", "danger": "#ff6b6b"
+    "bg": "#121214", "surface": "#1a1a1c",
+    "line": "#3a3a3f", "text": "#cfcccd",
+    "accent": "#e08088", "ok": "#7cc7ac",
+    "warn": "#e9c27a", "danger": "#ff5468"
   },
   "fonts": {
-    "heading": "Barlow Condensed",
-    "text": "Barlow", "numbers": "DM Mono"
+    "heading": "Space Mono",
+    "text": "Inter", "numbers": "Inter"
   },
-  "radius": 10,
-  "buttonRadius": 8,
-  "bars": "dots",
-  "background": "noise",
-  "effect": "wave"
+  "radius": 14,
+  "buttonRadius": 12,
+  "bars": "squares",
+  "background": "plain",
+  "effect": "pulse"
 }</code></pre>
         </div>
-        <figure class="frame ember"><a href="design/ember-dashboard.webp" class="zoom"><img src="design/ember-dashboard.webp" alt="UPC dashboard with the imported theme Ember" width="1920" height="1080" loading="lazy"></a><figcaption>Imported: Ember on the dashboard</figcaption></figure>
+        <figure class="frame imported"><a href="design/my-crimson-dashboard.webp" class="zoom"><img src="design/my-crimson-dashboard.webp" alt="UPC dashboard with the imported theme My Crimson" width="1920" height="1080" loading="lazy"></a></figure><p class="note">Imported: My Crimson on the dashboard.</p>
       </div>
     </div>
   </section>
