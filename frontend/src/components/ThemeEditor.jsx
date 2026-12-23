@@ -59,7 +59,7 @@ function backgroundSample(id, bg) {
   const style = { backgroundColor: bg };
   if (id === 'noise') Object.assign(style, { backgroundImage: NOISE, backgroundSize: '90px' });
   if (id === 'paper') Object.assign(style, { backgroundImage: PAPER, backgroundSize: '120px' });
-  if (id === 'grid') Object.assign(style, { backgroundImage: 'linear-gradient(rgba(127,127,127,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(127,127,127,.35) 1px,transparent 1px)', backgroundSize: '12px 12px' });
+  if (id === 'grid') Object.assign(style, { backgroundImage: 'linear-gradient(rgba(127,127,127,.4) 1px,transparent 1px),linear-gradient(90deg,rgba(127,127,127,.4) 1px,transparent 1px),linear-gradient(rgba(127,127,127,.25) 1px,transparent 1px),linear-gradient(90deg,rgba(127,127,127,.25) 1px,transparent 1px)', backgroundSize: '30px 30px,30px 30px,6px 6px,6px 6px' });
   if (id === 'scanlines') Object.assign(style, { backgroundImage: 'repeating-linear-gradient(0deg,rgba(255,255,255,.09) 0 1px,transparent 1px 3px)' });
   if (id === 'dots') Object.assign(style, { backgroundImage: 'radial-gradient(rgba(127,127,127,.55) 1px,transparent 1.3px)', backgroundSize: '8px 8px' });
   return style;

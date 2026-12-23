@@ -214,7 +214,10 @@ export const THEMES = [
   "caps": 1,
   "seg": 0,
   "big": 1.12,
-  "grid": "rgba(255,255,255,.075)",
+  "grid": "rgba(255,255,255,.06)",
+  "gridMajor": "rgba(255,255,255,.095)",
+  "gridSize": 24,
+  "gridEvery": 5,
   "fx": "draw",
   "v": {
    "--bk-a": "#ffffff",

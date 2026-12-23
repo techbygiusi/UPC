@@ -14,9 +14,11 @@
   overflow: hidden;
   color: var(--text, #c3cdc9);
   font-family: var(--font-sans, system-ui, sans-serif);
-  background:
-    var(--page-pattern) 0 0 / var(--page-pattern-size),
-    var(--bg);
+  /* 1.5.135: longhands, the grid has several layers with one size each */
+  background-color: var(--bg);
+  background-image: var(--page-pattern);
+  background-size: var(--page-pattern-size);
+  background-position: 0 0;
 }
 .cd-stage-head { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; min-height: 44px; }
 .cd-stage-head > div { display: grid; gap: 2px; min-width: 0; }
