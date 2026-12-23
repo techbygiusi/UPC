@@ -274,6 +274,15 @@ html body {
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
+/* 1.5.134: the page pattern (grid, paper, noise, scanlines, dots) runs over the whole page. The legacy
+   "body.theme-dark { background: var(--portal-bg) !important }" in globals.css reset the image to none,
+   so the pattern only showed in the top bar. One id wins over it. Only themes (body.upc-th): Neon stays plain. */
+html body.upc-th:not(#upc-r1) {
+  background-color: var(--bg) !important;
+  background-image: var(--page-pattern) !important;
+  background-size: var(--page-pattern-size) !important;
+  background-attachment: fixed !important;
+}
 html body ::selection { background: var(--selection-bg); color: var(--selection-text); }
 html body :is(input, textarea, [contenteditable="true"]) { caret-color: var(--caret); }
 html body { accent-color: var(--neon); }

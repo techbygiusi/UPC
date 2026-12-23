@@ -59,6 +59,8 @@ Click the tile **Custom theme** in the theme picker. The editor opens over the w
 
 **Save** keeps the theme and takes you back to the settings. **Cancel** brings the previous theme back. There is one custom theme per account; with "Share with friends" the administrator has one for the whole portal.
 
+**Delete theme** at the bottom right of the editor removes a saved custom theme. UPC asks once in the same place (Cancel or Delete). If the custom theme was active, Neon takes over; an active built-in theme stays. The tile then shows **+ New** again. Export the theme first if you may want it back.
+
 ## Export and import
 
 A theme travels as a small file named `<name>.upc-theme.json`.

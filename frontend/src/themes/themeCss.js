@@ -200,7 +200,8 @@ export function themeTokens(t) {
   // a button is never rounder than the card it sits in (tiles and emblems fill their card corner)
   const rb = r ? Math.min(t.rb || 0, r) : (t.rb || 0);
   const pattern = t.pattern && t.pattern !== 'plain' ? (PATTERNS[t.pattern] || (() => null))({ ...t, gridLine: t.grid || rgba(c.line, 0.6) }) : null;
-  const mainBg = { bg: 'var(--bg)', surface: 'var(--surface)', none: 'transparent' }[t.main || 'bg'];
+  // 1.5.134: with a page pattern the main area stays see-through, so the pattern on the body runs behind the cards
+  const mainBg = pattern && (t.main || 'bg') === 'bg' ? 'transparent' : { bg: 'var(--bg)', surface: 'var(--surface)', none: 'transparent' }[t.main || 'bg'];
   const onDanger = contrast(c.danger, '#ffffff') >= 4.5 ? '#ffffff' : mix(c.danger, '#000000', 0.85);
   // the accent is also text (links, active tabs, counts) on the card and on its own soft fill: keep it readable, 4.5:1
   // on the card and on the page (chips and counts sit on both)
