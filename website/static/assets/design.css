@@ -70,9 +70,8 @@ html[data-fx="off"] .themer-cmd .caret { animation: none; }
 .part h3 { font-size: 22px; margin-bottom: 10px; }
 .part p { margin: 0 0 20px; font-size: 15px; }
 .part .shots { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: grid; gap: 12px; }
-.part .shots a, .file-buttons a { display: block; }
-.part img, .file-buttons img { width: 100%; cursor: zoom-in; }
-.file-buttons { max-width: 383px; margin: 0 0 24px 52px; }
+.part .shots a { display: block; }
+.part img { width: 100%; cursor: zoom-in; }
 
 /* ---------- theme files ---------- */
 #files .install p:first-child { margin-top: 0; }
@@ -98,7 +97,6 @@ html[data-fx="off"] .themer-cmd .caret { animation: none; }
 @media (max-width: 900px) {
   .part { grid-template-columns: minmax(0, 1fr); }
   .part .shots { grid-column: 1; grid-row: auto; margin-top: 4px; }
-  .file-buttons { margin-left: 0; }
   .design-hero .hero-text { grid-template-columns: minmax(0, 1fr); }
   .editor-intro { grid-template-columns: minmax(0, 1fr); }
 }

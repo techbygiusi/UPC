@@ -66,8 +66,6 @@ A theme travels as a small file named `<name>.upc-theme.json`.
 - **Export:** in the editor click Export. Your browser downloads the file.
 - **Import:** open Custom theme, click Import and pick a file. The editor shows the theme at once; Save keeps it.
 
-![Import, Export, Cancel and Save in the theme editor](../website/static/design/editor-file.webp)
-
 A theme file holds only values, no code and no pictures. UPC checks every value on import: unknown fonts, bars, backgrounds, effects and colours that are not `#rrggbb` fall back to the values of Neon, and files over 20 KB are refused.
 
 ```json
