@@ -174,3 +174,14 @@ html.pre-boot .boot[hidden] { display: block; }
 @media (max-width: 600px) { .bays span:nth-child(n+5), .wave span:nth-child(n+12) { display: none; } }
 /* without scripts the plain list of functions is shown instead of the rack */
 html:not(.js) .tty, html:not(.js) .rackwrap, html:not(.js) .rack-note { display: none; }
+
+/* make it yours: text and terminal left, nine theme tiles right */
+.make { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+.make-text > p { margin: 0 0 24px; }
+.make-term { margin-bottom: 28px; }
+.make-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.make-grid a { display: block; position: relative; border: 1px solid var(--line-strong); transition: border-color .2s; }
+.make-grid a:hover { border-color: var(--neon); text-decoration: none; }
+.make-grid img { width: 100%; }
+.make-grid span { position: absolute; left: 0; bottom: 0; padding: 3px 8px; background: rgba(7,9,9,.85); font: 600 11px var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--heading); }
+@media (max-width: 900px) { .make { grid-template-columns: minmax(0, 1fr); } }

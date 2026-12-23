@@ -91,6 +91,20 @@
       label.textContent = prompt(); glitch(label);
     } },
     status: { d: 'State of a sample cluster', f: () => { say('Sample data', 'dim'); [['pve-01', 4], ['pve-02', 5], ['pve-03', 2]].forEach(([n, c]) => row(n, 'online  cpu ').lastChild.append(meter(c), ` ${c * 5} %`)); row('quorum', 'OK'); row('tiks', '3 of 3 connected'); } },
+    theme: { d: 'Recolour this terminal: theme set crimson', f: (a) => {
+      const T = window.UPC_THEMES || [];
+      const name = a[0] === 'set' ? a.slice(1).join('-') : a.join('-');
+      const t = T.find((x) => x.id === name || x.name.toLowerCase().replace(/\s+/g, '-') === name);
+      if (!name || !t) {
+        if (name) say(`theme: ${name}: no such theme`, 'bad');
+        T.forEach((x) => row(x.id, x.mood, `theme set ${x.id}`));
+        say('Or build your own in the editor.', 'dim'); row('design', 'Open the Design page', 'design'); return;
+      }
+      paintTty(t); say(`Theme ${t.name}. Effect: ${t.fxName}.`, 'ok'); say(t.mood);
+      const p = el('p'); const l = el('a', '', `See the whole portal in ${t.name}`); l.href = `design.html#${t.id}`; p.append(l); add(p);
+      if (t.id !== 'neon') row('theme set neon', 'Back to Neon', 'theme set neon');
+    } },
+    design: { f: () => { say('Opening the Design page.', 'ok'); location.href = 'design.html'; } },
     rack: { d: 'Look at the hardware', f: () => { say('Opening the rack.', 'ok'); go('features'); } },
     screens: { d: 'See the portal', f: () => { say('Opening the screenshots.', 'ok'); go('screens'); } },
     docs: { d: 'Read the wiki', f: () => link('Open the documentation', DOCS) },
@@ -116,6 +130,14 @@
     hack: { f: () => { $$('.hero h1, .tty, .top').forEach(glitch); say('Access granted. It was open source all along.', 'ok'); } },
     exit: { f: () => say('There is no way out. Try install.', 'dim') }
   };
+  // `theme set <name>`: the terminal takes the colours of a UPC theme, the rest of the page stays Neon
+  const TTY_VARS = ['--bg', '--surface', '--line', '--line-strong', '--heading', '--text', '--soft', '--neon', '--neon-line'];
+  function paintTty(t) {
+    const tty = $('.tty'); const c = t.c;
+    if (t.id === 'neon') TTY_VARS.forEach((v) => tty.style.removeProperty(v));
+    else Object.entries({ '--bg': c.bg, '--surface': c.surface, '--line': c.line, '--line-strong': c.line, '--heading': c.heading, '--text': c.text, '--soft': c.soft, '--neon': c.accent, '--neon-line': c.accent }).forEach(([k, v]) => tty.style.setProperty(k, v));
+    glitch(tty);
+  }
   const near = (w) => Object.keys(CMDS).find((k) => k.startsWith(w.slice(0, 2)));
   function exec(line) {
     const text = line.trim(); const p = el('p', 'in'); p.append(el('b', '', prompt()), ' ' + text); add(p);
@@ -253,4 +275,12 @@
   setFx(fxOn);
   reduced.addEventListener('change', () => setFx(!reduced.matches && store.get('upc-effects') !== 'off'));
   if (root.classList.contains('pre-boot')) { store.set('upc-boot-seen', '1'); startBoot(); }
+  /* ---------- make it yours: one tile per theme, the button runs the command in the terminal above ---------- */
+  const make = $('[data-make]');
+  if (make) (window.UPC_THEMES || []).forEach((t) => {
+    const li = el('li'); const a = el('a'); a.href = `design.html#${t.id}`;
+    const im = el('img'); im.src = `design/${t.id}-thumb.webp`; im.alt = `UPC in the theme ${t.name}`; im.width = 640; im.height = 360; im.loading = 'lazy';
+    a.append(im, el('span', '', t.name)); li.append(a); make.append(li);
+  });
+  $$('[data-run-top]').forEach((b) => b.addEventListener('click', () => { go('top'); exec(b.dataset.runTop); }));
 })();

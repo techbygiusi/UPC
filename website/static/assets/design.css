@@ -1,0 +1,113 @@
+/* UPC website, Design page: theme switcher with the effect of each theme, editor parts, theme files.
+   Uses the tokens and blocks of site.css. The page itself stays Neon, only the pictures change. */
+.design-hero { padding-bottom: 0; }
+.design-hero .hero-text { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.design-hero h1 { font-size: clamp(40px, 6.2vw, 84px); }
+
+/* ---------- theme switcher ---------- */
+.themer-cmd { font: 400 14px/1.7 var(--mono); color: var(--heading); margin: 0 0 14px; }
+.themer-cmd b { color: var(--neon); font-weight: 500; margin-right: 6px; }
+.themer-cmd .caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 3px; vertical-align: -3px; background: var(--neon); animation: caret 1s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.theme-bar { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; margin: 0 0 22px; }
+.theme-chip { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 8px; min-width: 0; cursor: pointer; border: 1px solid var(--line-strong); color: var(--text); transition: border-color .2s, color .2s; }
+.theme-chip:hover { border-color: var(--soft); color: var(--heading); }
+.theme-chip:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+.theme-chip[aria-checked="true"] { border-color: var(--neon); color: var(--heading); }
+.theme-chip .sw { display: grid; grid-template-columns: 3fr 2fr; grid-template-rows: 1fr 1fr; height: 38px; background: var(--b); border: 1px solid var(--l); }
+.theme-chip .sw i { display: block; }
+.theme-chip .sw i:nth-child(1) { grid-row: 1 / span 2; margin: 7px 0 7px 7px; background: var(--s); border: 1px solid var(--l); position: relative; }
+.theme-chip .sw i:nth-child(1)::after { content: ""; position: absolute; left: 5px; right: 30%; bottom: 5px; height: 4px; background: var(--a); }
+.theme-chip .sw i:nth-child(2) { margin: 7px 7px 2px 6px; background: var(--a); }
+.theme-chip .sw b { display: flex; margin: 2px 7px 7px 6px; }
+.theme-chip .sw b em { flex: 1; }
+.theme-chip > span:last-child { font: 600 11px var(--display); text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.themer-frame { overflow: hidden; }
+.themer-frame img { width: 100%; cursor: zoom-in; transition: opacity .18s ease; }
+.themer-frame img.out { opacity: 0; }
+.themer-info { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px 36px; align-items: center; margin: 22px 0 0; }
+.themer-text h3 { font-size: clamp(22px, 2.4vw, 30px); margin: 0 0 6px; }
+.themer-text p { margin: 0; color: var(--text); }
+.themer-facts { display: flex; gap: 28px; margin: 0; }
+.themer-facts div { min-width: 0; }
+.themer-facts dt { font: 500 11px var(--mono); color: var(--soft); text-transform: uppercase; letter-spacing: .14em; }
+.themer-facts dd { margin: 2px 0 0; color: var(--heading); font-size: 14px; }
+.view-seg { display: flex; border: 1px solid var(--line-strong); }
+.view-seg button { all: unset; cursor: pointer; padding: 0 16px; height: 40px; display: grid; place-items: center; font: 600 12px var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--text); }
+.view-seg button + button { border-left: 1px solid var(--line-strong); }
+.view-seg button[aria-pressed="true"] { background: var(--neon); color: var(--on-neon); }
+.view-seg button:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+
+/* the effect of each theme, played once on the new picture (same idea as in the portal) */
+@keyframes d-glitch { 0% { clip-path: inset(0 0 62% 0); transform: translateX(-14px); } 25% { clip-path: inset(40% 0 22% 0); transform: translateX(16px); } 50% { clip-path: inset(70% 0 0 0); transform: translateX(-6px); } 75% { clip-path: none; transform: translateX(4px); } 100% { transform: none; } }
+@keyframes d-bloom { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes d-aurora { from { opacity: 0; transform: translateY(26px); filter: brightness(1.5); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes d-pulse { 0% { opacity: 0; transform: scale(.96); } 30% { opacity: 1; transform: scale(1.018); } 48% { transform: scale(.994); } 66% { transform: scale(1.008); } 100% { transform: none; } }
+@keyframes d-draw { 0% { opacity: 0; clip-path: inset(0 100% 100% 0); } 45% { opacity: .5; clip-path: inset(0 0 0 0); } 100% { opacity: 1; } }
+@keyframes d-press { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes d-level { 0% { opacity: 0; transform: scaleY(.55); } 50% { opacity: 1; transform: scaleY(1.04); } 75% { transform: scaleY(.985); } 100% { transform: none; } }
+@keyframes d-wave { from { clip-path: circle(0% at 50% 115%); transform: translateY(18px); } to { clip-path: circle(150% at 50% 115%); transform: none; } }
+@keyframes d-tube { 0% { transform: scale(.3, .015); filter: brightness(3); } 35% { transform: scale(1, .03); filter: brightness(2.4); } 55% { transform: none; opacity: .45; } 65% { opacity: 1; filter: none; } 80% { opacity: .8; } 100% { opacity: 1; transform: none; } }
+.themer-frame img.fx-glitch { animation: d-glitch .42s steps(1); }
+.themer-frame img.fx-bloom { animation: d-bloom .6s cubic-bezier(.2,.8,.2,1); }
+.themer-frame img.fx-aurora { animation: d-aurora .7s ease-out; }
+.themer-frame img.fx-pulse { animation: d-pulse .75s cubic-bezier(.3,.7,.3,1); }
+.themer-frame img.fx-draw { animation: d-draw .8s ease-out; }
+.themer-frame img.fx-press { animation: d-press .7s steps(14, end); }
+.themer-frame img.fx-level { animation: d-level .55s steps(8, end); transform-origin: 50% 100%; }
+.themer-frame img.fx-wave { animation: d-wave .9s cubic-bezier(.3,.7,.2,1); }
+.themer-frame img.fx-tube { animation: d-tube .7s ease-out; }
+html[data-fx="off"] .themer-frame img { animation: none !important; }
+html[data-fx="off"] .themer-cmd .caret { animation: none; }
+
+/* ---------- editor ---------- */
+.editor-intro { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(24px, 4vw, 56px); margin-bottom: 36px; }
+.editor-intro > p { margin: 0; font-size: 17px; }
+.parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; margin-top: 48px; background: var(--line); border: 1px solid var(--line); }
+.part { background: var(--bg); padding: clamp(22px, 3vw, 36px); display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); grid-template-rows: auto auto 1fr; column-gap: clamp(24px, 4vw, 48px); align-items: start; min-width: 0; }
+.part > :not(a) { grid-column: 1; }
+.part .tag { font: 500 12px var(--mono); color: var(--neon); text-transform: uppercase; letter-spacing: .16em; margin: 0 0 12px; }
+.part h3 { font-size: 22px; margin-bottom: 10px; }
+.part p { margin: 0 0 20px; font-size: 15px; }
+.part .shots { grid-column: 2; grid-row: 1 / span 3; align-self: center; display: grid; gap: 12px; }
+.part .shots a { display: block; }
+.part img { width: 100%; cursor: zoom-in; }
+
+/* ---------- theme files ---------- */
+#files .install p:first-child { margin-top: 0; }
+#files .install-steps { margin-top: 24px; }
+.theme-files { display: grid; gap: 8px; margin-top: 8px; }
+.file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 14px 16px; border: 1px solid var(--line-strong); color: var(--text); transition: border-color .2s; }
+.file:hover { border-color: var(--neon); text-decoration: none; }
+.file-sw { display: grid; grid-template-columns: repeat(4, 12px); height: 32px; border: 1px solid var(--line-strong); }
+.file-sw i:nth-child(1) { background: var(--b); } .file-sw i:nth-child(2) { background: var(--c); } .file-sw i:nth-child(3) { background: var(--a); } .file-sw i:nth-child(4) { background: var(--d); }
+.file-text b { display: block; color: var(--heading); font: 700 15px var(--display); text-transform: uppercase; letter-spacing: .04em; }
+.file-text small { color: var(--soft); font-size: 13px; }
+.file-go { font: 600 12px var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--neon); }
+#files .term pre { font-size: 13px; line-height: 1.6; }
+.frame.imported { margin-top: 28px; }
+.frame.imported img { cursor: zoom-in; }
+.frame.imported + .note { margin-top: 14px; font-size: 14px; }
+
+@media (max-width: 1100px) {
+  .theme-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .themer-info { grid-template-columns: minmax(0, 1fr) auto; }
+  .themer-facts { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; }
+}
+@media (max-width: 900px) {
+  .part { grid-template-columns: minmax(0, 1fr); }
+  .part .shots { grid-column: 1; grid-row: auto; margin-top: 4px; }
+  .design-hero .hero-text { grid-template-columns: minmax(0, 1fr); }
+  .editor-intro { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  /* the theme bar scrolls sideways, the active theme stays in view */
+  .theme-bar { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-right: calc(-1 * clamp(16px, 4vw, 40px)); padding: 2px clamp(16px, 4vw, 40px) 8px 2px; }
+  .theme-chip { flex: 0 0 128px; scroll-snap-align: start; }
+  .themer-info { grid-template-columns: minmax(0, 1fr); }
+  .themer-facts { grid-row: auto; gap: 18px; }
+  .view-seg { justify-self: start; }
+  .themer-cmd { font-size: 13px; }
+}
+
+@media (max-width: 900px) { .design-hero .lead { margin-top: 20px; } }

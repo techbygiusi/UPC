@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design your Ultimate Private Cloud · UPC themes</title>
+<meta name="description" content="Nine themes for UPC, each with its own colours, fonts, shapes and effect. Or build your own theme in the editor and share it as a file.">
+<meta name="theme-color" content="#070909">
+<meta property="og:title" content="Design your Ultimate Private Cloud">
+<meta property="og:description" content="Nine themes for UPC, a live theme editor and theme files to share.">
+<meta property="og:image" content="{{SITE}}/design/crimson-dashboard.webp">
+<meta property="og:url" content="{{SITE}}/design.html">
+<link rel="canonical" href="{{SITE}}/design.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>document.documentElement.classList.add("js");</script>
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/design.css">
+<script src="assets/site.js" defer></script>
+<script src="assets/upc-themes.js" defer></script>
+<script src="assets/design.js" defer></script>
+</head>
+<body class="design" data-version="{{VERSION}}">
+<header class="top">
+  <a class="brand" href="index.html" aria-label="UPC home"><span class="wordmark">UPC<i>.</i></span></a>
+  <button class="menu-btn" aria-label="Open the menu" aria-expanded="false" data-menu><span></span><span></span></button>
+  <nav class="top-nav">
+    <a href="index.html#screens">Screens</a>
+    <a href="index.html#features">Features</a>
+    <a href="design.html" aria-current="page">Design</a>
+    <a href="index.html#repository">Apps</a>
+    <a href="index.html#install">Install</a>
+    <a href="docs/index.html">Docs</a>
+    <a href="{{GH}}" target="_blank" rel="noopener">GitHub</a>
+    <a class="pill" href="{{GH}}/releases" target="_blank" rel="noopener">v{{VERSION}}</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero design-hero">
+    <div class="hero-text">
+      <p class="label"><span>//</span> Themes and editor</p>
+      <h1>Design your<br>Ultimate <em>Private</em> Cloud</h1>
+      <p class="lead">Nine themes, each with its own colours, fonts, corners and effect. Or build your own in the editor, see the whole portal change live and share it as a file.</p>
+      <div class="actions">
+        <a class="btn primary" href="#themes">Try the themes</a>
+        <a class="btn" href="docs/personal/themes.html">Read the guide</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="themes" class="block">
+    <header class="block-head reveal"><p class="label"><span>01</span> // Nine themes</p><h2>Pick a look</h2></header>
+    <div class="themer reveal" data-themer>
+      <div class="themer-cmd" aria-hidden="true"><b>guest@upc:~$</b> theme set <span data-cmd>neon</span><i class="caret"></i></div>
+      <div class="theme-bar" role="radiogroup" aria-label="Theme" data-bar></div>
+      <figure class="frame themer-frame" data-frame>
+        <img src="design/neon-dashboard.webp" alt="UPC dashboard in the theme Neon" width="1920" height="1080" data-img>
+      </figure>
+      <div class="themer-info">
+        <div class="themer-text">
+          <h3 data-name>Neon</h3>
+          <p data-mood></p>
+        </div>
+        <dl class="themer-facts">
+          <div><dt>Fonts</dt><dd data-fonts></dd></div>
+          <div><dt>Effect</dt><dd data-fx></dd></div>
+          <div><dt>Corners</dt><dd data-corners></dd></div>
+        </dl>
+        <div class="seg view-seg" role="group" aria-label="Page">
+          <button type="button" data-view="dashboard" aria-pressed="true">Dashboard</button>
+          <button type="button" data-view="server" aria-pressed="false">Server</button>
+        </div>
+      </div>
+      <p class="note">Every theme is the same portal with the same layout: only colours, fonts, corners, bar shapes, background and effect change. Sample data in every picture.</p>
+    </div>
+  </section>
+
+  <section id="editor" class="block">
+    <header class="block-head reveal"><p class="label"><span>02</span> // Theme editor</p><h2>Or build your own</h2></header>
+    <div class="editor-intro reveal">
+      <p>The tenth tile in the theme picker opens the editor. It fills the whole page, and the whole portal around it shows your theme while you change it: menu, buttons, bars and fields. Save keeps it, Cancel brings the previous theme back.</p>
+      <ol class="install-steps">
+        <li><b>Open the theme picker.</b> Settings · Appearance &amp; language · Theme.</li>
+        <li><b>Click Custom theme.</b> It starts as a copy of a theme of your choice.</li>
+        <li><b>Change, look, save.</b> Every change shows at once in the whole portal.</li>
+      </ol>
+    </div>
+    <figure class="frame reveal"><a href="design/editor.webp" class="zoom"><img src="design/editor.webp" alt="The theme editor with the custom theme My Crimson: name, colours, fonts, corners, bars, background and effect" width="1920" height="1080" loading="lazy"></a></figure>
+    <div class="parts">
+      <article class="part reveal">
+        <p class="tag">8 colours</p>
+        <h3>Colours</h3>
+        <p>Page, card, line and text, then accent, OK, warning and error. UPC keeps text readable and derives every other shade from these eight.</p>
+        <div class="shots"><a href="design/editor-colours.webp" class="zoom"><img src="design/editor-colours.webp" alt="Colour fields of the theme editor" loading="lazy" width="924" height="147"></a></div>
+      </article>
+      <article class="part reveal">
+        <p class="tag">15 fonts</p>
+        <h3>Fonts and corners</h3>
+        <p>One font for headings, one for text, one for numbers, all shipped with UPC and loaded from your own server. Corners from square to round, cards and buttons apart.</p>
+        <div class="shots"><a href="design/editor-fonts.webp" class="zoom"><img src="design/editor-fonts.webp" alt="Font selection of the theme editor" loading="lazy" width="924" height="92"></a><a href="design/editor-corners.webp" class="zoom"><img src="design/editor-corners.webp" alt="Corner sliders of the theme editor" loading="lazy" width="924" height="94"></a></div>
+      </article>
+      <article class="part reveal">
+        <p class="tag">6 + 6</p>
+        <h3>Bars and background</h3>
+        <p>Every bar in UPC is a segment bar: squares, dots, lines, diamonds, centre line or solid. The page gets a subtle pattern: plain, noise, paper, grid, scanlines or dots.</p>
+        <div class="shots"><a href="design/editor-bars.webp" class="zoom"><img src="design/editor-bars.webp" alt="Bar shapes of the theme editor" loading="lazy" width="924" height="78"></a><a href="design/editor-background.webp" class="zoom"><img src="design/editor-background.webp" alt="Background patterns of the theme editor" loading="lazy" width="924" height="100"></a></div>
+      </article>
+      <article class="part reveal">
+        <p class="tag">12 effects</p>
+        <h3>Effect</h3>
+        <p>The motion when windows, menus and switches react: from Glitch to Fade. Anyone who prefers calm switches it off in the settings and gets soft fades.</p>
+        <div class="shots"><a href="design/editor-effect.webp" class="zoom"><img src="design/editor-effect.webp" alt="Effect choice of the theme editor" loading="lazy" width="924" height="112"></a></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="files" class="block">
+    <header class="block-head reveal"><p class="label"><span>03</span> // Theme files</p><h2>Share it as a file</h2></header>
+    <div class="install reveal">
+      <div>
+        <p>Export saves your theme as a small <code>.upc-theme.json</code> file. Import loads one into the editor, you look at it live and save it. A theme file holds only values: colours, fonts, corners, bars, background and effect. No code, no pictures.</p>
+        <ol class="install-steps">
+          <li><b>Export.</b> In the editor click Export. The file is named after your theme.</li>
+          <li><b>Share.</b> Send it to a friend or keep it for your next UPC.</li>
+          <li><b>Import.</b> Open Custom theme, click Import and pick the file. Save keeps it.</li>
+        </ol>
+        <div class="theme-files" data-files>
+          <a class="file" href="themes/my-crimson.upc-theme.json" download data-file="my-crimson">
+            <span class="file-sw" style="--a:#e08088;--b:#121214;--c:#1a1a1c;--d:#7cc7ac" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="file-text"><b>My Crimson</b><small>Crimson as a theme file: dark grey, pastel red, Space Mono, effect Pulse</small></span>
+            <span class="file-go">Download</span>
+          </a>
+        </div>
+      </div>
+      <div>
+        <div class="term">
+          <div class="term-bar"><span>my-crimson.upc-theme.json</span><button class="copy" data-copy="#theme-json">Copy</button></div>
+<pre id="theme-json"><code>{
+  "upcTheme": 1,
+  "name": "My Crimson",
+  "base": "crimson",
+  "colors": {
+    "bg": "#121214", "surface": "#1a1a1c",
+    "line": "#3a3a3f", "text": "#cfcccd",
+    "accent": "#e08088", "ok": "#7cc7ac",
+    "warn": "#e9c27a", "danger": "#ff5468"
+  },
+  "fonts": {
+    "heading": "Space Mono",
+    "text": "Inter", "numbers": "Inter"
+  },
+  "radius": 14,
+  "buttonRadius": 12,
+  "bars": "squares",
+  "background": "plain",
+  "effect": "pulse"
+}</code></pre>
+        </div>
+        <figure class="frame imported"><a href="design/my-crimson-dashboard.webp" class="zoom"><img src="design/my-crimson-dashboard.webp" alt="UPC dashboard with the imported theme My Crimson" width="1920" height="1080" loading="lazy"></a></figure><p class="note">Imported: My Crimson on the dashboard.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="who" class="block">
+    <header class="block-head reveal"><p class="label"><span>04</span> // Who picks the theme</p><h2>Yours, or one for all</h2></header>
+    <div class="modes">
+      <article class="mode reveal">
+        <p class="tag">Single user</p>
+        <h3>Only for me</h3>
+        <p>You pick the theme in your settings. It follows you to every device, to the sign-in page and into the e-mails UPC sends.</p>
+      </article>
+      <article class="mode reveal" style="--d:100ms">
+        <p class="tag">Multi user</p>
+        <h3>Share with friends</h3>
+        <p>The administrator picks one theme for everyone under Admin · Portal settings, a custom theme included. Users see it, e-mails and the sign-in page too.</p>
+      </article>
+    </div>
+    <p class="note reveal">A new UPC always starts in Neon. More about themes, the editor and theme files: <a href="docs/personal/themes.html">Themes in the docs</a>.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-brand"><span class="wordmark">UPC<i>.</i></span><p>Ultimate Private Cloud for Proxmox VE</p></div>
+  <div><p class="side-title">Project</p><a href="{{GH}}" target="_blank" rel="noopener">Source</a><a href="{{GH}}/releases" target="_blank" rel="noopener">Releases</a><a href="docs/personal/changelog.html">Changelog</a></div>
+  <div><p class="side-title">Docs</p><a href="docs/personal/installation.html">Install</a><a href="docs/index.html">User guide</a><a href="docs/personal/themes.html">Themes</a></div>
+  <div><p class="side-title">Community</p><a href="{{GH}}/issues" target="_blank" rel="noopener">Issues</a><a href="{{GH}}/security/policy" target="_blank" rel="noopener">Security</a></div>
+  <p class="legal">AGPL-3.0 · Proxmox is a registered trademark of Proxmox Server Solutions GmbH. UPC is not affiliated with it.</p>
+</footer>
+
+<div class="lightbox" data-lightbox hidden><img alt=""><button aria-label="Close" data-close>Close</button></div>
+</body>
+</html>

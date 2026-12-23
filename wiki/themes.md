@@ -1,0 +1,100 @@
+# Themes
+
+UPC comes with nine themes. Each one has its own colours, fonts, corners, bar shape, background and effect. The layout stays the same in every theme: menus, pages and buttons are where you know them. If none of them fits, build your own theme in the editor and share it as a file.
+
+See all of them on the website: [Design your Ultimate Private Cloud](https://upc.techbygiusi.com/design.html).
+
+![The theme picker in the settings with the nine themes and the tile Custom theme](../website/static/design/picker.webp)
+
+## The nine themes
+
+| Theme | Look | Fonts | Effect |
+| --- | --- | --- | --- |
+| Neon | Hacker look: near black, neon green, square corners. The start theme of every new UPC. | Chakra Petch, IBM Plex Sans, JetBrains Mono | Glitch |
+| Clear | Light and calm: pastel colours, soft corners. | Figtree | Bloom |
+| Northern Light | Polar night: night blue, pastel light blue, round shapes. | Lexend | Aurora |
+| Crimson | Dark grey with pastel red and strong frames. | Space Mono, Inter | Pulse |
+| Blueprint | Technical drawing: white lines on blue. | Barlow Condensed, Barlow, Share Tech Mono | Sketch |
+| Newsprint | Printed page: serifs, rules instead of boxes. | Newsreader, Source Sans 3 | Press |
+| Studio | Like a hi-fi device: housing grey, signal orange. | Archivo, DM Mono | Level |
+| Deep Sea | Under water: dark petrol, coral red, soft shapes. | Barlow, DM Mono | Wave |
+| Phosphor | Green tube screen: phosphor green, scanlines, terminal. | Roboto Condensed, Share Tech Mono | Tube |
+
+All fonts ship with UPC and load from your own server, nothing is fetched from outside.
+
+![The dashboard in the theme Crimson](../website/static/design/crimson-dashboard.webp)
+
+## Who picks the theme
+
+It depends on the usage mode.
+
+- **Only for me:** you pick the theme under Settings · Appearance & language · Theme. It applies at once and follows you to every device.
+- **Share with friends:** one theme applies to everyone. The administrator picks it in the admin mode under Portal settings · Theme, a custom theme included. Users see the theme the administrator chose and cannot change it.
+
+E-mails from UPC and the sign-in page use the same theme as the portal.
+
+## Effects
+
+Every theme has its own effect: the short motion when windows, menus and switches react. Neon glitches, Crimson pulses like a heartbeat, Phosphor switches on like an old screen.
+
+![The twelve effects in the theme editor](../website/static/design/editor-effect.webp)
+
+Do you prefer calm? Switch off Effect under Settings · Appearance & language. UPC then uses soft fades only. If your system asks for reduced motion, UPC follows it.
+
+## Build your own theme
+
+Click the tile **Custom theme** in the theme picker. The editor opens over the whole page, and the whole portal shows your theme while you change it.
+
+![The theme editor with the custom theme My Crimson](../website/static/design/editor.webp)
+
+| Part | What you set |
+| --- | --- |
+| Name and base | A name and the theme to start from. The editor copies all values of that theme. |
+| Colours | Page, card, line, text, accent, OK, warning and error. UPC keeps text readable and derives every other shade from these eight. |
+| Fonts | One font each for headings, text and numbers, from the fonts that ship with UPC. |
+| Corners | Rounding of cards and of buttons and fields, from 0 (square like Neon) to 24 px. |
+| Bars | Shape of the segments in every bar: squares, dots, lines, diamonds, centre line or solid. |
+| Background | A subtle pattern on the page colour: plain, noise, paper, grid, scanlines or dots. |
+| Effect | One of the effects of the themes, or Focus or Fade. |
+
+**Save** keeps the theme and takes you back to the settings. **Cancel** brings the previous theme back. There is one custom theme per account; with "Share with friends" the administrator has one for the whole portal.
+
+## Export and import
+
+A theme travels as a small file named `<name>.upc-theme.json`.
+
+- **Export:** in the editor click Export. Your browser downloads the file.
+- **Import:** open Custom theme, click Import and pick a file. The editor shows the theme at once; Save keeps it.
+
+A theme file holds only values, no code and no pictures. UPC checks every value on import: unknown fonts, bars, backgrounds, effects and colours that are not `#rrggbb` fall back to the values of Neon, and files over 20 KB are refused.
+
+```json
+{
+  "upcTheme": 1,
+  "name": "My Crimson",
+  "base": "crimson",
+  "colors": {
+    "bg": "#121214", "surface": "#1a1a1c", "line": "#3a3a3f", "text": "#cfcccd",
+    "accent": "#e08088", "ok": "#7cc7ac", "warn": "#e9c27a", "danger": "#ff5468"
+  },
+  "fonts": { "heading": "Space Mono", "text": "Inter", "numbers": "Inter" },
+  "radius": 14,
+  "buttonRadius": 12,
+  "bars": "squares",
+  "background": "plain",
+  "effect": "pulse"
+}
+```
+
+| Field | Values |
+| --- | --- |
+| `name` | Up to 40 characters. |
+| `base` | `neon`, `klar`, `nordlicht`, `crimson`, `blaupause`, `zeitung`, `studio`, `tiefsee` or `phosphor`. |
+| `colors` | `bg`, `surface`, `line`, `text`, `accent`, `ok`, `warn`, `danger` as `#rrggbb`. |
+| `fonts` | `heading`, `text`, `numbers`: Chakra Petch, IBM Plex Sans, JetBrains Mono, Archivo, Barlow, Barlow Condensed, DM Mono, Figtree, Inter, Lexend, Newsreader, Roboto Condensed, Share Tech Mono, Source Sans 3 or Space Mono. |
+| `radius`, `buttonRadius` | 0 to 24. |
+| `bars` | `squares`, `dots`, `lines`, `diamonds`, `center` or `solid`. |
+| `background` | `plain`, `noise`, `paper`, `grid`, `scanlines` or `dots`. |
+| `effect` | `glitch`, `bloom`, `aurora`, `type`, `draw`, `press`, `level`, `wave`, `tube`, `focus`, `pulse` or `fade`. |
+
+Try it with the sample file [My Crimson](../website/static/themes/my-crimson.upc-theme.json): Crimson as a theme file, ready to change.

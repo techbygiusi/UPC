@@ -29,8 +29,6 @@ cpSync(join(root, 'frontend/public/apple-touch-icon.png'), join(dist, 'apple-tou
 const stamp = (data) => createHash('sha256').update(data).digest('hex').slice(0, 10);
 const CSS = `assets/site.css?v=${stamp(readFileSync(join(dist, 'assets/site.css')))}`;
 const JS = `assets/site.js?v=${stamp(readFileSync(join(dist, 'assets/site.js')))}`;
-const HOME_CSS = `assets/home.css?v=${stamp(readFileSync(join(dist, 'assets/home.css')))}`;
-const HOME_JS = `assets/home.js?v=${stamp(readFileSync(join(dist, 'assets/home.js')))}`;
 const BUILD = Date.now().toString(36); // for the search index, it changes with the pages
 
 /* ---------- docs per usage mode: source file (repo relative) -> output (dist relative) ---------- */
@@ -48,6 +46,7 @@ const runPages = [
   ['wiki/single-sign-on.md', 'single-sign-on', 'Single sign-on and MFA'],
   ['wiki/updating.md', 'updating', 'Updating and backups'],
   ['wiki/tiks.md', 'tiks', 'Tiks: node agents'],
+  ['wiki/themes.md', 'themes', 'Themes'],
   ['deploy/guacd-gateway/README.md', 'remote-desktop-gateway', 'Remote desktop gateway'],
   ['wiki/troubleshooting.md', 'troubleshooting', 'Troubleshooting and FAQ'],
   ['CHANGELOG.md', 'changelog', 'Changelog']
@@ -274,8 +273,13 @@ for (const mode of Object.keys(MODES)) {
   writeFileSync(join(dist, 'docs/index.html'), html);
 }
 
-/* ---------- landing page placeholders ---------- */
-const indexPath = join(dist, 'index.html');
-writeFileSync(indexPath, readFileSync(indexPath, 'utf8').replace('assets/site.css', CSS).replace('assets/site.js', JS).replace('assets/home.css', HOME_CSS).replace('assets/home.js', HOME_JS).replaceAll('{{VERSION}}', VERSION).replaceAll('{{GH}}', GH).replaceAll('{{CHAPTERS}}', String(guide.pages.length)).replaceAll('{{SITE}}', SITE_URL));
+/* ---------- landing page and design page: placeholders, every asset address with its content hash ---------- */
+for (const name of ['index.html', 'design.html']) {
+  const file = join(dist, name);
+  const html = readFileSync(file, 'utf8')
+    .replace(/(["'])assets\/([\w.-]+\.(?:css|js))\1/g, (m, q, f) => `${q}assets/${f}?v=${stamp(readFileSync(join(dist, 'assets', f)))}${q}`)
+    .replaceAll('{{VERSION}}', VERSION).replaceAll('{{GH}}', GH).replaceAll('{{CHAPTERS}}', String(guide.pages.length)).replaceAll('{{SITE}}', SITE_URL);
+  writeFileSync(file, html);
+}
 writeFileSync(join(dist, '.nojekyll'), '');
 console.log(`site: ${pageCount} docs pages, version ${VERSION}, written to ${relative(process.cwd(), dist) || '.'}`);
