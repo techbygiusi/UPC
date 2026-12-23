@@ -7,13 +7,8 @@ html body .svd { display: flex; flex-direction: column; gap: 22px; width: 100%; 
 /* ---------- hero ---------- */
 html body .svd-hero {
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px;
-  padding: 26px 0 26px; border-bottom: 1px solid var(--line);
+  padding: 26px 0 26px; /* 1.5.131: no line and no neon tick under the hero */
 }
-html:where([data-deco="neon"]) body .svd-hero { background: linear-gradient(90deg, var(--neon-soft), transparent 46%) bottom left / 100% 1px no-repeat; }
-html body .svd-hero::after { /* neon tick at the left end of the hero line */
-  content: ""; position: absolute; left: 0; bottom: -1px; width: 96px; height: 2px; background: var(--neon);
-}
-html:where([data-deco="neon"]) body .svd-hero::after { box-shadow: 0 0 12px color-mix(in srgb, var(--neon) 45%, transparent); }
 html body .svd-hero-id { display: flex; align-items: center; gap: 22px; min-width: 0; }
 html body .svd-emblem {
   position: relative; flex: 0 0 auto; width: 96px; height: 96px; display: grid; place-items: center;
@@ -107,7 +102,7 @@ html body .svd-readout.is-high .svd-segments i.on { background: var(--danger); b
 
 /* sections inside main: a heading line, content without an outer frame */
 html body .svd-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-html body .svd-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+html body .svd-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 2px; } /* 1.5.131: heading without an underline */
 html body .svd-section-head h3 { margin: 0; font-family: var(--font-display); font-size: 18px; letter-spacing: calc(0.08em * var(--label-spacing)); text-transform: var(--label-transform); color: var(--heading); }
 html body .svd-section-head span { color: var(--text-soft); font-size: 13px; }
 html body .svd-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }

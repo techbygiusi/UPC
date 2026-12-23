@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.20 (2026-12-23)
+
+- **Improved:** cleaner pages without needless divider lines under the top bar and in the server details.
+- **New:** effect *Pulse*, used by Crimson instead of *Focus* (*Focus* stays available for your own theme).
+
 ## 1.0.19 (2026-12-23)
 
 - **New:** app links are checked against the real Proxmox guest; a reused VMID no longer turns a foreign guest into an app. Warnings in the admin overview (*App links to check*); `UPC_APP_LINK_GUARD=false` turns it off.

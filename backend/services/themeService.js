@@ -10,7 +10,7 @@ const COLOR_KEYS = ['bg', 'surface', 'line', 'text', 'accent', 'ok', 'warn', 'da
 const FONTS = ['Chakra Petch', 'IBM Plex Sans', 'JetBrains Mono', 'Archivo', 'Barlow', 'Barlow Condensed', 'DM Mono', 'Figtree', 'Inter', 'Lexend', 'Newsreader', 'Roboto Condensed', 'Share Tech Mono', 'Source Sans 3', 'Space Mono'];
 const BARS = ['squares', 'dots', 'lines', 'diamonds', 'center', 'solid'];
 const BACKGROUNDS = ['plain', 'noise', 'paper', 'grid', 'scanlines', 'dots'];
-const EFFECTS = ['glitch', 'bloom', 'aurora', 'type', 'draw', 'press', 'level', 'wave', 'tube', 'focus', 'fade'];
+const EFFECTS = ['glitch', 'bloom', 'aurora', 'type', 'draw', 'press', 'level', 'wave', 'tube', 'focus', 'pulse', 'fade'];
 const NEON = { bg: '#070909', surface: '#0d1011', line: '#222a2c', text: '#c3cdc9', accent: '#c5ff3a', ok: '#c5ff3a', warn: '#ffe500', danger: '#ff2d95' };
 
 /** 'light' and 'dark' (before 1.5.127) and unknown values count as Neon. */

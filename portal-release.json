@@ -1,4 +1,4 @@
 {
-  "version": "1.0.19",
-  "description": "Themes built from tokens only, sign-in pages and mails in the portal theme, scrolling select lists, one rule for button groups and bars, app links no longer follow a reused VMID"
+  "version": "1.0.20",
+  "description": "Cleaner pages without needless divider lines, new Pulse effect for the Crimson theme"
 }

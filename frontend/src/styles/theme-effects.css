@@ -126,3 +126,16 @@ html[data-fx="focus"]:not([data-motion="soft"]) body .account-menu-panel,
 html[data-fx="focus"]:not([data-motion="soft"]) body .global-search-dialog { animation: fx-focus-in 280ms ease-out backwards; }
 html[data-fx="focus"]:not([data-motion="soft"]) body .glitch-shake { animation: fx-focus-shake 260ms ease !important; }
 html[data-fx="focus"]:not([data-motion="soft"]) body .glitch-text { animation: fx-focus-text 220ms ease-out; }
+
+/* pulse (1.5.131, Crimson): windows open with a short double heartbeat, switches pulse twice in the accent,
+   menu entries flash twice in the accent. Replaces "focus" in Crimson (focus stays for custom themes). */
+@keyframes fx-pulse-in { 0% { opacity: 0; transform: scale(.97); } 30% { opacity: 1; transform: scale(1.012); } 48% { transform: scale(.996); } 66% { transform: scale(1.005); } 100% { opacity: 1; transform: none; } }
+@keyframes fx-pulse-shake { 0%, 50%, 100% { box-shadow: 0 0 0 0 transparent; } 20% { box-shadow: 0 0 0 3px var(--neon-line); } 70% { box-shadow: 0 0 0 2px var(--neon-line); } }
+@keyframes fx-pulse-text { 25%, 70% { color: var(--neon); } 0%, 48%, 100% { color: inherit; } }
+html[data-fx="pulse"]:not([data-motion="soft"]) body .glitch-in,
+html[data-fx="pulse"]:not([data-motion="soft"]) body .portal-select-menu,
+html[data-fx="pulse"]:not([data-motion="soft"]) body .portal-time-menu,
+html[data-fx="pulse"]:not([data-motion="soft"]) body .account-menu-panel,
+html[data-fx="pulse"]:not([data-motion="soft"]) body .global-search-dialog { animation: fx-pulse-in 420ms cubic-bezier(.3,.7,.3,1) backwards; }
+html[data-fx="pulse"]:not([data-motion="soft"]) body .glitch-shake { animation: fx-pulse-shake 460ms ease-out !important; }
+html[data-fx="pulse"]:not([data-motion="soft"]) body .glitch-text { animation: fx-pulse-text 380ms ease; }

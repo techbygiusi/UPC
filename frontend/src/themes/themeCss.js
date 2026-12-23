@@ -22,6 +22,7 @@ export const EFFECTS = [
   { id: 'wave', de: 'Welle', en: 'Wave', deText: 'Eine weiche Welle legt Inhalte von unten frei.', enText: 'A soft wave reveals content from below.' },
   { id: 'tube', de: 'Röhre', en: 'Tube', deText: 'Inhalte schalten sich an wie ein alter Bildschirm.', enText: 'Content switches on like an old screen.' },
   { id: 'focus', de: 'Fokus', en: 'Focus', deText: 'Inhalte werden aus einer leichten Unschärfe scharf.', enText: 'Content comes into focus from a slight blur.' },
+  { id: 'pulse', de: 'Puls', en: 'Pulse', deText: 'Fenster öffnen mit einem kurzen Herzschlag, Schalter pulsieren zweimal.', enText: 'Windows open with a short heartbeat, switches pulse twice.' },
   { id: 'fade', de: 'Blende', en: 'Fade', deText: 'Inhalte blenden schlicht ein.', enText: 'Content simply fades in.' }
 ];
 export const EFFECT_IDS = EFFECTS.map((e) => e.id);
