@@ -2216,6 +2216,26 @@ html[data-bars="solid"] body:not(#upc-g1):not(#upc-g2) .upc-seg > i:last-child {
 /* Page patterns (grid, dots, noise, paper, scanlines) lie on the body as --page-pattern; everything above is
    --surface or transparent, so a pattern never covers fields, dialogs or the terminal. */
 
+/* 1.5.132: choice tiles (Usage, setup, App Store clusters, backup times, menu layout, theme editor).
+   The frame was not clean at the corners in round themes. Chrome draws a 1px rounded border
+   darker where the straight edge turns into the arc; an inset line of the same width draws the arc evenly.
+   The border stays (transparent), so no size changes; the fill stops inside it, so no second ring shows.
+   Only round themes: square corners have no arc, and the corner brackets keep sitting inside the frame.
+   Each state only sets --tile-edge. */
+html[data-shape="round"] body:not(#upc-g1):not(#upc-g2) :is(.nx-choice-tile, .app-store-select-card, .backup-schedule-choice, .nav-style-option, .upc-te-option) {
+  border-color: transparent !important;
+  background-clip: padding-box !important;
+  box-shadow: inset 0 0 0 1px var(--tile-edge) !important;
+}
+html body .nx-choice-tile, html body .upc-te-option { --tile-edge: var(--line-strong); }
+html body :is(.nx-choice-tile, .upc-te-option):hover:not(:disabled) { --tile-edge: var(--neon-line, var(--neon)); }
+html body :is(.nx-choice-tile.selected, .upc-te-option.active) { --tile-edge: var(--neon); }
+html body .app-store-select-card { --tile-edge: var(--line); }
+html body .app-store-select-card.selected { --tile-edge: var(--neon-line); }
+html body :is(.backup-schedule-choice, .nav-style-option) { --tile-edge: var(--portal-border); }
+html body .backup-schedule-choice.active { --tile-edge: color-mix(in srgb, var(--portal-primary) 28%, var(--portal-border)); }
+html body .nav-style-option.active { --tile-edge: var(--portal-primary); }
+
 /* 1.5.130: one rule for every group of buttons (no double edges in round themes).
    Joined groups (the buttons touch): the group carries frame and corners, the buttons inside have no corners,
    no top or bottom edge and no outer edge; between them only the separator line.

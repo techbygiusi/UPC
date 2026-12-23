@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.21 (2026-12-23)
+
+- **Fixed:** choice tiles (for example *Only for me* / *Share with friends*) have clean rounded corners in rounded themes.
+
 ## 1.0.20 (2026-12-23)
 
 - **Improved:** cleaner pages without needless divider lines under the top bar and in the server details.
