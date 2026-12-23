@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="assets/site.css">
 <link rel="stylesheet" href="assets/home.css">
 <script src="assets/site.js" defer></script>
+<script src="assets/upc-themes.js" defer></script>
 <script src="assets/home.js" defer></script>
 </head>
 <body class="home" data-version="{{VERSION}}" data-gh="{{GH}}">
@@ -40,6 +41,7 @@
   <nav class="top-nav">
     <a href="#screens">Screens</a>
     <a href="#features">Features</a>
+    <a href="design.html">Design</a>
     <a href="#repository">Apps</a>
     <a href="#install">Install</a>
     <a href="docs/index.html">Docs</a>
@@ -62,7 +64,7 @@
       <div class="tty-bar"><span>/dev/tty1</span><span><i class="led"></i>connected</span></div>
       <div class="tty-out" role="log" aria-live="polite" aria-label="Output" tabindex="0"></div>
       <form class="tty-in"><label for="tty">guest@upc:~$</label><input id="tty" type="text" placeholder="type help" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></form>
-      <div class="tty-keys"><button type="button" data-run="help">help</button><button type="button" data-run="install">install</button><button type="button" data-run="apps">apps</button><button type="button" data-run="status">status</button><button type="button" data-run="mode friends">mode friends</button><button type="button" data-run="rocket">rocket</button></div>
+      <div class="tty-keys"><button type="button" data-run="help">help</button><button type="button" data-run="install">install</button><button type="button" data-run="apps">apps</button><button type="button" data-run="status">status</button><button type="button" data-run="mode friends">mode friends</button><button type="button" data-run="theme set crimson">theme</button><button type="button" data-run="rocket">rocket</button></div>
     </div>
   </section>
 
@@ -91,8 +93,21 @@
     </div>
   </section>
 
+  <section id="design" class="block">
+    <header class="block-head reveal"><p class="label"><span>02</span> // Make it yours</p><h2>Nine themes and your own</h2></header>
+    <div class="make reveal">
+      <div class="make-text">
+        <p>Neon is only the start. Pick one of nine themes, each with its own colours, fonts, corners and effect, or build your own in the live editor. Themes travel as small files: export yours, import a friend's.</p>
+        <div class="term make-term"><div class="term-bar"><span>UPC terminal</span><button class="copy" type="button" data-run-top="theme set crimson">Run</button></div><pre><code><span class="c"># recolours the terminal at the top of this page</span>
+theme set crimson</code></pre></div>
+        <div class="actions"><a class="btn primary" href="design.html">Design your UPC</a><a class="btn" href="design.html#files">Theme files</a></div>
+      </div>
+      <ul class="make-grid" data-make></ul>
+    </div>
+  </section>
+
   <section id="modes" class="block">
-    <header class="block-head reveal"><p class="label"><span>02</span> // Two ways to use it</p><h2>Yours, or shared</h2></header>
+    <header class="block-head reveal"><p class="label"><span>03</span> // Two ways to use it</p><h2>Yours, or shared</h2></header>
     <div class="modes">
       <article class="mode reveal">
         <p class="tag">Single user</p>
@@ -109,7 +124,7 @@
   </section>
 
   <section id="features" class="block">
-    <header class="block-head reveal"><p class="label"><span>03</span> // Everything included</p><h2>What is in the rack</h2></header>
+    <header class="block-head reveal"><p class="label"><span>04</span> // Everything included</p><h2>What is in the rack</h2></header>
     <div class="rackwrap reveal"><ol class="rack" aria-label="Rack with the functions of UPC"></ol><div class="info" id="unit-info" aria-live="polite" hidden></div></div>
     <p class="note reveal rack-note">Click a device to open it.</p>
     <noscript>
@@ -128,7 +143,7 @@
   </section>
 
   <section id="repository" class="block">
-    <header class="block-head reveal"><p class="label"><span>04</span> // Official app repository</p><h2>Apps ready to plug in</h2></header>
+    <header class="block-head reveal"><p class="label"><span>05</span> // Official app repository</p><h2>Apps ready to plug in</h2></header>
     <div class="install reveal">
       <div class="repo-text">
         <p>The official UPC app repository is a public catalog of ready-made apps. Add it to your App Store once. UPC then loads new apps and changes by itself every few hours.</p>
@@ -149,7 +164,7 @@
   </section>
 
   <section id="install" class="block">
-    <header class="block-head reveal"><p class="label"><span>05</span> // Install</p><h2>Running in five minutes</h2></header>
+    <header class="block-head reveal"><p class="label"><span>06</span> // Install</p><h2>Running in five minutes</h2></header>
     <div class="install reveal">
       <ol class="install-steps">
         <li><b>A Linux host with Docker.</b> A small VM or LXC next to your Proxmox is enough: 2 vCPU, 2 GB RAM.</li>
@@ -173,7 +188,7 @@ docker compose up -d --build</code></pre>
   </section>
 
   <section id="docs" class="block">
-    <header class="block-head reveal"><p class="label"><span>06</span> // Documentation</p><h2>Wiki</h2></header>
+    <header class="block-head reveal"><p class="label"><span>07</span> // Documentation</p><h2>Wiki</h2></header>
     <div class="doc-links">
       <a class="reveal" href="docs/index.html#installation"><b>Installation</b><span>Requirements, Docker Compose, first start</span></a>
       <a class="reveal" href="docs/index.html#first-setup"><b>First setup</b><span>Setup assistant and Proxmox API token</span></a>
@@ -187,7 +202,7 @@ docker compose up -d --build</code></pre>
   </section>
 
   <section id="faq" class="block">
-    <header class="block-head reveal"><p class="label"><span>07</span> // Questions</p><h2>Good to know</h2></header>
+    <header class="block-head reveal"><p class="label"><span>08</span> // Questions</p><h2>Good to know</h2></header>
     <div class="faq reveal">
       <details><summary>Does UPC run on the Proxmox node?</summary><p>No. Run it in a small VM or LXC, or on any machine with Docker that reaches the Proxmox API on port 8006. UPC only uses the API with a token.</p></details>
       <details><summary>Single node or cluster?</summary><p>Both. In a cluster the address of one node is enough; UPC finds the others. You can also connect several clusters.</p></details>
