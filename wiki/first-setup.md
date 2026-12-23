@@ -22,7 +22,7 @@ In the Proxmox web interface:
 1. *Datacenter › Permissions › API Tokens › Add*.
 2. User `root@pam`, Token ID e.g. `upc`. Untick **Privilege Separation** so the token gets the rights of the user.
 3. Copy the Token ID and the Secret right away, Proxmox shows the secret only once.
-4. Enter both in UPC as `root@pam!upc=<secret>`.
+4. Put user, token ID and secret together into one value, `user!tokenid=secret`, and enter it in UPC, for example `root@pam!upc=<secret>`.
 
 Or in the shell of a node:
 

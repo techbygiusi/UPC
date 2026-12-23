@@ -15557,7 +15557,7 @@ body.theme-dark .global-search-input-row {
 .cluster-api-connection-field,
 .cluster-api-token-field {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto 1fr auto;
   gap: 8px;
   min-width: 0;
   margin: 0;
@@ -15582,6 +15582,13 @@ body.theme-dark .global-search-input-row {
   min-height: 124px;
   height: 124px;
   resize: vertical;
+}
+
+/* 1.5.133: format hint below the API token */
+.cluster-api-token-hint {
+  color: var(--portal-text-soft);
+  font-size: 0.85rem;
+  line-height: 1.4;
 }
 
 .cluster-crud-table {
@@ -22404,3 +22411,10 @@ html body .bc-page .bc-snapshot:has(+ :is(.bc-snapshot-foot, form)) { border-bot
 
 /* 1.5.106: a switch next to buttons sits on their centre line */
 .toggle-clean { align-self: center; vertical-align: middle; flex-shrink: 0; }
+
+/* 1.5.133: connection test row in the cluster editor on phones: text above, button right below it (no overflow) */
+@media (max-width: 760px) {
+  html body .cluster-api-test-row { display: flex !important; flex-wrap: wrap !important; align-items: center; gap: 10px 12px; min-width: 0; }
+  html body .cluster-api-test-row > div { flex: 1 1 180px; min-width: 0; }
+  html body .cluster-api-test-row .btn-secondary { flex: 0 0 auto !important; margin-left: auto; max-width: 100%; }
+}

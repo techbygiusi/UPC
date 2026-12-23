@@ -1265,7 +1265,7 @@ export const HELP_ARTICLES = [
           "items": [
             "Nutzung: „Only for me“ (nur du) oder „Share with friends“ (mehrere Benutzer). Das lässt sich später ändern, siehe „Nutzungsmodus“.",
             "Administrator: Name, E-Mail-Adresse und Passwort deines Kontos.",
-            "Proxmox: Name des Clusters, Adresse (z. B. https://pve.example:8006) und API-Token in der Form benutzer@realm!tokenname=geheimnis. Das Portal prüft die Verbindung sofort.",
+            "Proxmox: Name des Clusters, Adresse (z. B. https://pve.example:8006) und API-Token aus Benutzer, Token-ID und Secret, zum Beispiel root@pam!upc=<secret>. Das Portal prüft die Verbindung sofort.",
             "E-Mail: SMTP-Server, Port, Absender und Zugangsdaten. Darüber kommen Einladungen, Passwort-Links und Hinweise.",
             "Abschluss: Bei „Only for me“ übernimmt das Portal die vorhandenen Container und VMs aus Proxmox direkt in deine Benutzersicht."
           ]
@@ -1289,7 +1289,7 @@ export const HELP_ARTICLES = [
           "items": [
             "Usage: \"Only for me\" (just you) or \"Share with friends\" (several users). You can change it later, see \"Usage mode\".",
             "Administrator: name, e-mail address and password of your account.",
-            "Proxmox: name of the cluster, address (e.g. https://pve.example:8006) and API token as user@realm!tokenname=secret. The portal checks the connection right away.",
+            "Proxmox: name of the cluster, address (e.g. https://pve.example:8006) and API token made of user, token ID and secret, for example root@pam!upc=<secret>. The portal checks the connection right away.",
             "E-mail: SMTP server, port, sender and login. Invitations, password links and notices go out this way.",
             "Finish: with \"Only for me\" the portal takes the existing containers and VMs from Proxmox straight into your user view."
           ]

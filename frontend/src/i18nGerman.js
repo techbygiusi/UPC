@@ -14,6 +14,8 @@
 // place of use: `de ? '…' : '…'`). German style: informal "du", no hyphen as a
 // separator, "Tiks".
 export const EN_DE_ADDED = {
+  // 1.5.133: format of the Proxmox API token in the cluster editor
+  "User, token ID and secret together, for example": "Benutzer, Token-ID und Secret zusammen, zum Beispiel",
   // 1.5.124: IP addresses
   "The IP of this machine could not be detected. Please enter it.": "Die IP dieser Maschine konnte nicht ermittelt werden. Bitte trage sie ein.",
   "This machine is already in the list.": "Diese Maschine steht schon in der Liste.",
