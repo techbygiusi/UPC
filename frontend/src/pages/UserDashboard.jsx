@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import SegmentBar from '../components/SegmentBar';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { settingsSearchItems } from '../utils/settingsSearch';
 import OverviewBoard from '../components/OverviewBoard';
@@ -542,10 +543,6 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
   const de = language === 'de';
   const isApp = !!liveResource.appStoreApp;
   const appUrl = appDeployment?.publicUrl || publicUrl;
-  const segments = (value) => {
-    const lit = value === null || value === undefined ? 0 : Math.round(Math.max(0, Math.min(100, value)) / 5);
-    return Array.from({ length: 20 }, (_, index) => <i key={index} className={index < lit ? 'on' : ''} />);
-  };
   const facts = [
     ['Cluster', liveResource.clusterName || '—'],
     ['Node', liveResource.node || '—'],
@@ -691,7 +688,7 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
                     <strong>{item.value}</strong>
                     {item.usage !== null ? (
                       <>
-                        <div className="svd-segments" aria-hidden="true">{segments(item.usage)}</div>
+                        <SegmentBar value={item.usage} className="svd-segments" />
                         <em>{Math.round(item.usage)} % {de ? 'belegt' : 'in use'}</em>
                       </>
                     ) : <em>{item.key === 'uptime' ? (running ? (de ? 'seit dem letzten Start' : 'since the last start') : (de ? 'gestoppt' : 'stopped')) : '—'}</em>}
@@ -807,15 +804,15 @@ function UserOverview({ resources: allResources, metrics, language, onOpenProvis
           <div className="resource-usage-stat-list">
             <div className="resource-usage-stat-row">
               <div className="resource-usage-stat-head"><span>CPU</span><strong>{cpuUsage.toFixed(1)}%</strong></div>
-              <div className="resource-usage-stat-track"><span style={{ width: `${cpuUsage}%` }} /></div>
+              <SegmentBar value={cpuUsage} size="small" className="resource-usage-stat-track" />
             </div>
             <div className="resource-usage-stat-row">
               <div className="resource-usage-stat-head"><span>RAM</span><strong>{formatBytes(usedMemory)} / {formatBytes(totalMemory)}</strong></div>
-              <div className="resource-usage-stat-track"><span style={{ width: `${memoryUsage}%` }} /></div>
+              <SegmentBar value={memoryUsage} size="small" className="resource-usage-stat-track" />
             </div>
             <div className="resource-usage-stat-row">
               <div className="resource-usage-stat-head"><span>Storage</span><strong>{formatBytes(usedStorage)} / {formatBytes(totalStorage)}</strong></div>
-              <div className="resource-usage-stat-track"><span style={{ width: `${storageUsage}%` }} /></div>
+              <SegmentBar value={storageUsage} size="small" className="resource-usage-stat-track" />
             </div>
           </div>
         </div>
@@ -873,10 +870,8 @@ function UsageBar({ value }) {
   const safe = Math.min(Math.max(Number(value || 0), 0), 100);
   return (
     <span className="svc-table-usage">
-      {/* 1.5.90: segment bar like the detail readouts (20 segments, at least one lit above 0 %) */}
-      <span className={`svc-table-usage-track svd-segments ${safe >= 90 ? 'is-high' : safe >= 70 ? 'is-mid' : ''}`} aria-hidden="true">
-        {Array.from({ length: 20 }, (_, i) => <i key={i} className={i < (safe > 0 ? Math.max(1, Math.round(safe / 5)) : 0) ? 'on' : ''} />)}
-      </span>
+      {/* 1.5.90: segment bar like the detail readouts; 1.5.130: the common SegmentBar */}
+      <SegmentBar value={safe} size="small" tone={safe >= 90 ? 'high' : safe >= 70 ? 'mid' : ''} className="svc-table-usage-track svd-segments" />
       <strong>{safe.toFixed(1)}%</strong>
     </span>
   );

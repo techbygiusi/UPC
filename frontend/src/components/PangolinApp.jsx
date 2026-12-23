@@ -140,11 +140,11 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
   const remove = (publication) => run(`remove-${publication.id}`, async () => { setConfirm(''); await adminApi.deletePangolinPublication(publication.id); setPublications((items) => items.filter((item) => item.id !== publication.id)); return text.removed; }, text.removeFailed);
 
   const sections = [
-    { key: 'connection', label: L('Verbindung', 'Connection'), tint: 'linear-gradient(160deg, #2a2b2f, #141518)', Icon: PangolinIcon }, // 1.5.42: Pangolin logo
-    { key: 'routing', label: L('Routing und Domain', 'Routing and domain'), tint: '#0ea5e9', Icon: GlobeIcon },
-    { key: 'domains', label: L('Weitere Domains', 'More domains'), tint: '#6366f1', Icon: GlobeIcon, meta: (form.extraDomains || []).length || undefined },
-    { key: 'protocols', label: L('Protokolle', 'Protocols'), tint: '#22a06b', Icon: SettingsIcon },
-    { key: 'publications', label: L('Veröffentlichungen', 'Publications'), tint: '#f59e0b', Icon: ServerIcon, meta: publications.length }
+    { key: 'connection', label: L('Verbindung', 'Connection'), tint: 'var(--term-bg)', Icon: PangolinIcon }, // 1.5.42: Pangolin logo
+    { key: 'routing', label: L('Routing und Domain', 'Routing and domain'), tint: 'var(--chart-2)', Icon: GlobeIcon },
+    { key: 'domains', label: L('Weitere Domains', 'More domains'), tint: 'var(--chart-3)', Icon: GlobeIcon, meta: (form.extraDomains || []).length || undefined },
+    { key: 'protocols', label: L('Protokolle', 'Protocols'), tint: 'var(--chart-4)', Icon: SettingsIcon },
+    { key: 'publications', label: L('Veröffentlichungen', 'Publications'), tint: 'var(--chart-5)', Icon: ServerIcon, meta: publications.length }
   ];
   const current = sections.find((item) => item.key === section) || sections[0];
   const toggle = (checked, onChange, label) => <button type="button" role="switch" aria-checked={!!checked} aria-label={label} className={`toggle-clean ${checked ? 'active' : ''}`} onClick={() => onChange(!checked)}><span /></button>;
@@ -422,7 +422,7 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
                 const state = clusterStates[String(item.id)];
                 return (
                   <button key={item.id} type="button" className={`mac-item ${String(item.id) === clusterId ? 'active' : ''}`} onClick={() => setClusterId(String(item.id))}>
-                    <span className="mac-settings-icon" style={{ '--tint': '#0d9488' }}><ServerIcon size={14} /></span>
+                    <span className="mac-settings-icon" style={{ '--tint': 'var(--chart-6)' }}><ServerIcon size={14} /></span>
                     <span className="mac-item-name">{item.name}<small>{state === 'on' ? L('Public Access aktiv', 'Public Access on') : state === 'off' ? L('Nicht aktiv', 'Not active') : '…'}</small></span>
                     <i className={`mac-dot ${state === 'on' ? 'on' : ''}`} aria-hidden="true" />
                   </button>

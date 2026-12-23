@@ -374,6 +374,9 @@ async function initDatabase() {
       database.run(`ALTER TABLE resources ADD COLUMN detected_os_checked_at DATETIME`, () => {});
       // 1.5.120: own icon per server ("builtin:<key>" or the text of an uploaded SVG).
       database.run(`ALTER TABLE resources ADD COLUMN custom_icon TEXT`, () => {});
+      // 1.5.130: set when the VMID of an app server was reused by another guest ("Share with friends");
+      // the entry is hidden from users until the administrator decides (appLinkGuardService).
+      database.run(`ALTER TABLE resources ADD COLUMN stale_vmid_at DATETIME`, () => {});
 
       // v2.0: provisioning configuration per cluster
       database.run(`ALTER TABLE proxmox_clusters ADD COLUMN allow_provisioning INTEGER DEFAULT 0`, () => {});

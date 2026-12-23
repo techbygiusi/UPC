@@ -659,6 +659,9 @@ export const adminApi = {
   retryAppStoreDeployment: (id) => apiClient.post(`/admin/app-store/deployments/${id}/retry`),
   // 1.5.30: repair a broken link to the server / restore the deleted catalog entry
   relinkAppStoreDeployment: (id, data = {}) => apiClient.post(`/admin/app-store/deployments/${id}/relink`, data),
+  // 1.5.130: stale app links after a reused container ID
+  getAppLinkWarnings: (check = false) => apiClient.get(`/admin/app-store/link-warnings${check ? '?check=1' : ''}`),
+  resolveAppLinkWarning: (id, action) => apiClient.post(`/admin/app-store/link-warnings/${id}/resolve`, { action }),
   restoreAppFromDeployment: (id) => apiClient.post(`/admin/app-store/deployments/${id}/restore-app`),
   cancelAppStoreDeployment: (id) => apiClient.post(`/admin/app-store/deployments/${id}/cancel`),
   dismissAppStoreDeployment: (id) => apiClient.delete(`/admin/app-store/deployments/${id}`),

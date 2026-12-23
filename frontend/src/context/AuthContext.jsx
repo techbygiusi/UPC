@@ -4,7 +4,7 @@ import { readStoredLanguage, storeLanguage } from '../components/LanguageSwitch'
 import { setDocumentTheme } from '../components/ThemeButton';
 import { userStorageKey, isAdminContext, clearAdminContext } from '../services/portalContext';
 import { applyMotion, normalizeMotion } from '../utils/motion';
-import { applyTheme, effectiveTheme } from '../utils/theme';
+import { applyPublicTheme, applyTheme, effectiveTheme } from '../utils/theme';
 
 const AuthContext = createContext();
 
@@ -108,7 +108,7 @@ export function AuthProvider({ children }) {
 
   // 1.5.127: the light/dark choice of earlier versions is gone; themes are applied below.
   useEffect(() => {
-    if (!user) return;
+    if (!user) { applyPublicTheme(); return; }
     applyTheme(effectiveTheme(user));
   }, [user?.id, user?.portalMode, JSON.stringify(user?.ownTheme || null), JSON.stringify(user?.portalTheme || null)]);
 

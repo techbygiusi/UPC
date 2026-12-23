@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import SegmentBar from './SegmentBar';
 import { UploadIcon, CloseIcon } from './Icons';
 import { userApi, getErrorMessage } from '../services/api';
 import { readStoredLanguage } from './LanguageSwitch';
@@ -132,13 +133,13 @@ export default function VmUploadControl({ resourceId, available, onAttention }) 
                 </div>
                 {item.state === 'uploading' ? (
                   <>
-                    <div className="vm-upload-bar"><span style={{ width: `${percent}%` }} /></div>
+                    <SegmentBar value={percent} size="small" label={zl('Hochladen', 'Upload')} className="vm-upload-bar" />
                     <small className="muted">{zl(`Wird hochgeladen, ${percent} %`, `Uploading, ${percent} %`)}</small>
                   </>
                 ) : null}
                 {item.state === 'transferring' ? (
                   <>
-                    <div className="vm-upload-bar is-indeterminate"><span /></div>
+                    <SegmentBar busy size="small" label={zl('Kopieren', 'Copying')} className="vm-upload-bar" />
                     <small className="muted">{zl('Wird in die VM kopiert', 'Copying into the VM')}</small>
                   </>
                 ) : null}

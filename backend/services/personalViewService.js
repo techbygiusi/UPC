@@ -46,10 +46,18 @@ async function importGuests(adminId) {
   const clusters = await all('SELECT id, url, api_token FROM proxmox_clusters');
   const skipped = await readSkipped();
   let added = 0;
+  let pruned = false;
   for (const cluster of clusters) {
     let guests = [];
     try { guests = await getClusterResources(String(cluster.url || '').replace(/\/+$/, ''), decrypt(cluster.api_token)); } catch (_) { continue; }
     const known = new Set((await all('SELECT container_id FROM resources WHERE cluster_id = ?', [cluster.id])).map((row) => String(row.container_id)));
+    // 1.5.130: a removed guest that no longer exists in Proxmox is forgotten, so a new guest that
+    // gets the same VMID later shows up again.
+    const present = new Set(guests.map((guest) => String(guest.vmid)));
+    for (const key of [...skipped]) {
+      const [clusterId, vmid] = key.split(':');
+      if (String(clusterId) === String(cluster.id) && !present.has(vmid)) { skipped.delete(key); pruned = true; }
+    }
     for (const guest of guests) {
       const vmid = String(guest.vmid);
       if (Number(guest.template) === 1 || known.has(vmid) || skipped.has(`${cluster.id}:${vmid}`)) continue;
@@ -62,6 +70,9 @@ async function importGuests(adminId) {
       added += 1;
     }
   }
+  if (pruned) await run('INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)', [SKIP_KEY, JSON.stringify([...skipped].slice(-2000))]);
+  // 1.5.130: entries whose VMID now belongs to another guest (app deleted outside UPC) become servers.
+  await require('./appLinkGuardService').checkAppLinks({ trigger: 'import' }).catch(() => null);
   return added;
 }
 

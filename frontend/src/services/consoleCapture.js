@@ -9,6 +9,7 @@ import { contextHeader } from './portalContext';
 // VNC frames come straight from the noVNC canvas. The terminal uses the DOM
 // renderer, so its visible buffer is painted onto a canvas here.
 
+// theme-fest: Ersatz, falls das Terminal kein Theme hat (die echten Farben kommen aus den --term-* Tokens)
 const DEFAULT_THEME = {
   background: '#0b1015', foreground: '#dbe7ee', cursor: '#a9f5ff',
   black: '#1b2730', red: '#e06c75', green: '#7fd38f', yellow: '#e5c07b', blue: '#61afef', magenta: '#c678dd', cyan: '#56b6c2', white: '#dbe7ee',
@@ -17,6 +18,7 @@ const DEFAULT_THEME = {
 const ANSI_KEYS = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white',
   'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightMagenta', 'brightCyan', 'brightWhite'];
 
+// theme-fest: Farben 16 bis 255 sind der feste xterm-256-Farbwürfel (vom Programm im Terminal gewählt)
 function paletteColor(index, theme) {
   if (index < 16) return theme[ANSI_KEYS[index]] || DEFAULT_THEME[ANSI_KEYS[index]];
   if (index < 232) {
@@ -26,6 +28,11 @@ function paletteColor(index, theme) {
   }
   const gray = 8 + (index - 232) * 10;
   return `rgb(${gray},${gray},${gray})`;
+}
+
+// 1.5.130: area beside the picture in the theme's terminal background (token --term-bg)
+function frameBackground() {
+  try { return getComputedStyle(document.body).getPropertyValue('--term-bg').trim() || DEFAULT_THEME.background; } catch (_) { return DEFAULT_THEME.background; }
 }
 
 function rgbColor(value) {
@@ -211,7 +218,7 @@ export function createConsoleRecorder({ getSource, api, resourceId, onStateChang
     try { frame = sourceCanvas(getSource(), scratch, { scale: 1, maxWidth: 1920 }); } catch (_) { frame = null; }
     // 1.4.21: without a picture (reconnect) the last frame stays instead of black.
     if (!frame) return;
-    ctx.fillStyle = '#000000';
+    ctx.fillStyle = frameBackground();
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const ratio = Math.min(canvas.width / frame.width, canvas.height / frame.height);
     const w = Math.round(frame.width * ratio);

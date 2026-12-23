@@ -1,0 +1,19 @@
+/* 1.5.130: stale App Store links on the administrator overview (AppLinkWarnings.jsx).
+   One card, rows separated by lines, no inner boxes, colours only from theme tokens. */
+.alw-card { margin-bottom: 16px; }
+.alw-list { display: flex; flex-direction: column; }
+.alw-row { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+.alw-row:first-child { border-top: 0; padding-top: 4px; }
+.alw-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.alw-head strong { color: var(--heading); font-family: var(--font-display); font-weight: 600; flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.alw-head small { color: var(--text-soft); font-family: var(--font-mono); font-size: 12px; }
+.alw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 20px; }
+.alw-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.alw-field span { color: var(--text-soft); font-size: 12px; text-transform: var(--label-transform); letter-spacing: .04em; }
+.alw-field strong { color: var(--text); font-family: var(--font-mono); font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.alw-note { margin: 0; color: var(--text-soft); font-size: 13px; }
+.alw-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: stretch; gap: 8px; }
+.alw-actions > button { min-height: 36px; }
+@media (max-width: 640px) {
+  .alw-actions > button { flex: 1 1 auto; }
+}

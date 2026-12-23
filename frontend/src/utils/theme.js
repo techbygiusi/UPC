@@ -2,13 +2,23 @@
 // theme (themes/themeCss.js), <body> gets the class upc-th, <html> data-theme and data-fx
 // (effect, styles/theme-effects.css). The result is cached in localStorage so that
 // theme-boot.js can apply it before the first paint.
-import { buildThemeCss, effectOf, normalizeCustom, themeById } from '../themes/themeCss';
+// 1.5.130: the CSS is only a block of tokens; the style variants are attributes on <html>
+// (data-deco, data-shape, data-cards, data-bars, data-bg, data-labels). After every change the event
+// "upc-theme-change" (and the older "portal-theme-applied") tells canvases, the terminal and
+// charts to read the tokens again. Another tab that changes the theme updates this one too.
+// UPC_THEMES_LEGACY_CSS=true (backend, sent as user.themesLegacyCss) brings back the CSS of 1.5.129.
+import { buildThemeCss, effectOf, normalizeCustom, themeAttrs, themeById } from '../themes/themeCss';
+import { buildThemeCss as buildLegacyCss } from '../themes/themeCssLegacy';
+import { API_BASE_URL } from '../services/api';
 
 const STORAGE_KEY = 'portal-theme-v1';
+const ATTRS = ['deco', 'shape', 'cards', 'bars', 'bg', 'labels'];
+let legacyCss = false;
 
 /** Theme that applies to this account: in "Share with friends" the portal theme, else its own. */
 export function effectiveTheme(user) {
   if (!user) return { id: 'neon', custom: null };
+  legacyCss = !!user.themesLegacyCss;
   const source = user.portalMode === 'personal' ? user.ownTheme : user.portalTheme;
   const id = source?.id === 'custom' && source?.custom ? 'custom' : (themeById(source?.id) ? source.id : 'neon');
   return { id, custom: source?.custom ? normalizeCustom(source.custom) : null };
@@ -20,13 +30,8 @@ function selectionOf(theme) {
   return themeById(theme?.id) ? theme.id : 'neon';
 }
 
-/** Apply a theme. `remember: false` = only for this moment (live view in the theme editor). */
-export function applyTheme(theme, { remember = true } = {}) {
-  if (typeof document === 'undefined') return;
-  const selection = selectionOf(theme);
-  const id = typeof selection === 'object' ? 'custom' : selection;
-  const css = buildThemeCss(selection);
-  const fx = effectOf(selection);
+/** Puts CSS, class and attributes on the page (also used for a change in another tab). */
+function paint({ id, fx, css, bg, attrs }) {
   let style = document.getElementById('upc-theme-css');
   if (!style) {
     style = document.createElement('style');
@@ -35,17 +40,60 @@ export function applyTheme(theme, { remember = true } = {}) {
   }
   if (style.textContent !== css) style.textContent = css;
   document.body.classList.toggle('upc-th', !!css);
-  document.documentElement.setAttribute('data-theme', id);
-  document.documentElement.setAttribute('data-fx', fx);
-  const bg = typeof selection === 'object' ? selection.colors.bg : (themeById(id)?.c?.bg || '#070909');
+  const root = document.documentElement;
+  root.setAttribute('data-theme', id);
+  root.setAttribute('data-fx', fx);
+  ATTRS.forEach((name) => root.setAttribute(`data-${name}`, attrs[name]));
   try { document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg); } catch (_) { /* no meta tag */ }
-  if (remember) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ id, fx, css, bg })); } catch (_) { /* storage full or unavailable */ }
-  }
   window.dispatchEvent(new CustomEvent('portal-theme-applied', { detail: { id, fx } }));
+  window.dispatchEvent(new CustomEvent('upc-theme-change', { detail: { id, fx } }));
 }
 
-/** Back to Neon (setup, sign-in page before an account is known). */
+/** Apply a theme. `remember: false` = only for this moment (live view in the theme editor). */
+export function applyTheme(theme, { remember = true } = {}) {
+  if (typeof document === 'undefined') return;
+  const selection = selectionOf(theme);
+  const id = typeof selection === 'object' ? 'custom' : selection;
+  const css = legacyCss ? buildLegacyCss(selection) : buildThemeCss(selection);
+  const fx = effectOf(selection);
+  // the 1.5.129 CSS removes the Neon decoration itself, so the kit keeps all of it there
+  const attrs = legacyCss ? { ...themeAttrs(selection), deco: 'neon', shape: id === 'neon' ? 'square' : 'legacy' } : themeAttrs(selection);
+  const bg = typeof selection === 'object' ? selection.colors.bg : (themeById(id)?.c?.bg || '#070909');
+  const state = { id, fx, css, bg, attrs };
+  paint(state);
+  if (remember) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) { /* storage full or unavailable */ }
+  }
+}
+
+/**
+ * 1.5.130: sign-in pages (login, set and reset password) before anyone is signed in: the theme from the server
+ * ("Share with friends": portal theme, "Only for me": the owner's last choice), so a new device shows it too.
+ * The setup stays Neon.
+ */
+export async function applyPublicTheme() {
+  if (typeof window === 'undefined' || /^\/setup/.test(window.location.pathname)) return;
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/theme`, { credentials: 'same-origin' });
+    if (!response.ok) return;
+    const data = await response.json();
+    legacyCss = !!data.themesLegacyCss;
+    if (data.theme && !/^\/setup/.test(window.location.pathname)) applyTheme(data.theme);
+  } catch (_) { /* offline: keep the theme from the last visit */ }
+}
+
+/** Back to Neon (setup). */
 export function resetTheme() {
   applyTheme({ id: 'neon' }, { remember: false });
+}
+
+// a theme chosen in another tab (for example the console in its own window) applies here at once
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY || !event.newValue || /^\/setup/.test(window.location.pathname)) return;
+    try {
+      const state = JSON.parse(event.newValue);
+      if (state && typeof state.css === 'string' && state.attrs) paint(state);
+    } catch (_) { /* ignore broken values */ }
+  });
 }

@@ -393,7 +393,9 @@ router.get('/capabilities', (req, res) => {
     { method: 'POST', path: '/apps/deployments/:id/cancel', capability: 'appsTest', note: 'Test installations only, while running.' },
     { method: 'DELETE', path: '/apps/deployments/:id', capability: 'appsTest', note: 'Test installations only: deletes the test container on Proxmox, its Public Access and the entry. Always delete a test installation when you are done.' });
   add(p.appsRepairProduction,
-    { method: 'POST', path: '/apps/deployments/:id/relink', capability: 'appsRepairProduction', body: { vmid: null, republish: false }, note: 'When GET /apps/deployments/:id shows orphaned: true (the server entry was removed while the container still runs): links the installation to its container again and recreates the service entry if needed (vmid optional, taken from the installation). republish: true also creates the Public Access of the recipe again. The container is not changed. Afterwards the service appears in GET /services again.' },
+    { method: 'POST', path: '/apps/deployments/:id/relink', capability: 'appsRepairProduction', body: { vmid: null, republish: false }, note: 'When GET /apps/deployments/:id shows orphaned: true (the server entry was removed while the container still runs): links the installation to its container again and recreates the service entry if needed (vmid optional, taken from the installation). republish: true also creates the Public Access of the recipe again. The container is not changed. Afterwards the service appears in GET /services again. Refused with 409 when the guest of that VMID was not created for the app (no app-store tag and another name, or a VM): the VMID was reused; never pass force: true without the administrator.' },
+    { method: 'GET', path: '/apps/link-warnings', capability: 'appsRepairProduction', note: 'Stale App Store links: kind vmid_reused (the container ID of an app now belongs to another guest; UPC already removed the link) or container_gone (the app container no longer exists in Proxmox). Each entry has resource (id, vmid, name, guestName, guestType, ip), deployment (id, appName, createdBy, createdAt), owner and creation (manual, app-store, self-service). ?check=1 checks again first.' },
+    { method: 'POST', path: '/apps/link-warnings/:id/resolve', capability: 'appsRepairProduction', body: { action: 'keep' }, note: 'Only after the administrator agreed. action: keep (vmid_reused: the entry stays as a normal server of its owner), remove (removes the old server entry and the installation entry from UPC, the Proxmox guest is not touched), relink (vmid_reused: undo, the guest is the app after all), dismiss.' },
     { method: 'GET', path: '/apps/deployments/:id/settings', capability: 'appsRepairProduction', note: 'Values of an installation of a user (secrets hidden).' },
     { method: 'PUT', path: '/apps/deployments/:id/settings', capability: 'appsRepairProduction', body: { values: { ADMIN_URL: 'https://example.com/admin' } }, note: 'Changes values of an installation of a user and applies them: compose file and .env are written again and the app is restarted. Generated secrets cannot be changed. Poll GET /apps/deployments/:id (updateStatus).' },
     { method: 'POST', path: '/apps/deployments/:id/exec', capability: 'appsRepairProduction', body: { command: '$DC ps -a', timeoutSeconds: 120 }, note: 'Also for installations of users (live data!). Runs as root in /opt/<slug>. Use read-only commands first; restart with "$DC up -d" or "$DC restart". Every command is written to the audit log.' });
@@ -884,6 +886,24 @@ router.post('/apps/deployments/:id/relink', requirePermission('appsRepairProduct
     const result = await appStore.relinkDeployment(numericId(req.params.id, 'Installation ID'), { vmid: req.body?.vmid || null, republish: !!req.body?.republish, actor: 'hermes-agent' });
     res.json({ ...result, deployment: await appStore.getDeployment(numericId(req.params.id, 'Installation ID'), { includeTechnical: true, includeSecrets: false }) });
   } catch (err) { next(err); }
+});
+
+// 1.5.130: stale app links after a reused container ID.
+router.get('/apps/link-warnings', requirePermission('appsRepairProduction'), async (req, res, next) => {
+  try {
+    const guard = require('../services/appLinkGuardService');
+    if (req.query.check === '1') await guard.checkAppLinks({ trigger: 'orion' });
+    res.json({ enabled: guard.guardEnabled(), warnings: await guard.listWarnings() });
+  } catch (err) { next(err); }
+});
+
+router.post('/apps/link-warnings/:id/resolve', requirePermission('appsRepairProduction'), async (req, res, next) => {
+  try {
+    res.json(await require('../services/appLinkGuardService').resolveAction(numericId(req.params.id, 'Warning ID'), String(req.body?.action || ''), { actor: 'hermes-agent' }));
+  } catch (err) {
+    if (err.status && !(err instanceof AppError)) return next(new AppError(err.message, err.status));
+    next(err);
+  }
 });
 
 router.post('/apps/deployments/:id/restore-app', requirePermission('appsManage'), async (req, res, next) => {

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import SegmentBar from './SegmentBar';
 import Modal from './Modal';
 import IpamAutoToggle, { readIpamAuto } from './ipam/IpamAutoToggle';
 import NetworkSetupPanel from './NetworkSetupPanel';
@@ -141,7 +142,7 @@ export default function CreateMachineModal({ options = [], onClose, onCreated, i
     return <Frame title={cloneTitle || (jobIsVm ? t.vmQueued : t.queued)} onClose={onClose} className="create-machine-modal">
       <div className="provisioning-live-view">
         <div className="provisioning-progress-head"><strong>{job.hostname}</strong><span>{job.progress || 0}%</span></div>
-        <div className="progress-bar provisioning-progress"><span style={{ width: `${job.progress || 0}%` }} /></div>
+        <SegmentBar value={job.progress || 0} label="Progress" className="progress-bar provisioning-progress" />
         <div className="provisioning-summary-chips"><span>{job.clusterName}</span><span>{job.templateName}</span>{job.vmid && <span>ID {job.vmid}</span>}{job.ip && <span>{job.ip}</span>}</div>
         {job.status === 'failed' && <div className="alert alert-danger">{t.failed}{job.error && <small className="provisioning-failure-detail">{translateMessage(job.error)}</small>}</div>}
         {job.status === 'success' && <div className="alert alert-success">{jobIsVm ? t.vmDone : t.done}</div>}

@@ -3586,7 +3586,7 @@ async function deploymentRepairRow(deploymentId) {
   return dep;
 }
 
-async function relinkDeployment(deploymentId, { vmid: wantedVmid = null, republish = false, actor = 'admin' } = {}) {
+async function relinkDeployment(deploymentId, { vmid: wantedVmid = null, republish = false, actor = 'admin', force = false } = {}) {
   const dep = await deploymentRepairRow(deploymentId);
   if (dep.resource_id && dep.resource_exists) {
     return { state: 'linked', resourceId: dep.resource_id, created: false, message: 'The installation is linked to its server' };
@@ -3600,6 +3600,11 @@ async function relinkDeployment(deploymentId, { vmid: wantedVmid = null, republi
   const live = (await getAllContainers(dep.cluster_url, apiToken)).find((item) => String(item.vmid) === vmid);
   if (!live) throw new AppError(`Container ${vmid} was not found on cluster ${dep.cluster_name}`, HTTP_STATUS.NOT_FOUND);
   if (live.type !== 'lxc') throw new AppError(`${vmid} is a virtual machine; app installations run in containers`, HTTP_STATUS.BAD_REQUEST);
+  // 1.5.130: never link an installation to a guest that was created for something else (reused VMID).
+  const guard = require('./appLinkGuardService');
+  if (guard.guardEnabled() && !force && !guard.guestFitsDeployment(dep, live).fits) {
+    throw new AppError(`Container ${vmid} (${live.name || '?'}) was not created for this installation: it has no app-store tag and another name. Pass force: true to link it anyway`, HTTP_STATUS.CONFLICT);
+  }
 
   let resource = await get('SELECT * FROM resources WHERE cluster_id = ? AND CAST(container_id AS TEXT) = ? ORDER BY id LIMIT 1', [dep.cluster_id, vmid]);
   if (resource) {
@@ -3678,7 +3683,7 @@ async function autoRelinkDeployments() {
     LEFT JOIN resources r ON r.id = d.resource_id
     JOIN provisioning_jobs j ON j.id = d.job_id
     JOIN resources r2 ON r2.cluster_id = d.cluster_id AND CAST(r2.container_id AS TEXT) = CAST(j.vmid AS TEXT)
-    WHERE d.status = 'ready' AND r.id IS NULL
+    WHERE d.status = 'ready' AND r.id IS NULL AND r2.stale_vmid_at IS NULL
       AND NOT EXISTS (SELECT 1 FROM app_store_deployments o WHERE o.resource_id = r2.id AND o.id != d.id AND o.status NOT IN ('failed','cancelled','removed'))
       AND NOT EXISTS (SELECT 1 FROM app_store_deployment_events e WHERE e.deployment_id = d.id AND e.phase = 'repair' AND e.technical_message LIKE '${STALE_LINK_MARK}%')`);
   const matching = rows.filter((row) => sameHost(row.hostname, row.candidate_name) || sameHost(row.hostname, row.pm_hostname));
@@ -3688,6 +3693,13 @@ async function autoRelinkDeployments() {
   for (const [candidate, list] of perResource) {
     if (list.length !== 1) continue; // several old installations fit: only a manual link decides
     const row = list[0];
+    // 1.5.130: the live guest must still be the app container (tag app-store or its hostname, LXC).
+    const guard = require('./appLinkGuardService');
+    if (guard.guardEnabled()) {
+      // eslint-disable-next-line no-await-in-loop
+      const live = await guard.guestFitsVmid(row.cluster_id, row.job_vmid, row).catch(() => ({ fits: false }));
+      if (!live.fits) continue;
+    }
     // eslint-disable-next-line no-await-in-loop
     await run('UPDATE app_store_deployments SET resource_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND (resource_id IS NULL OR resource_id NOT IN (SELECT id FROM resources))', [candidate, row.id]);
     // eslint-disable-next-line no-await-in-loop

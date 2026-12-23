@@ -59,7 +59,7 @@ async function loadRow(resourceId, userId, admin) {
     WHERE r.id = ?`;
   const row = admin
     ? await get(select, [userId, id])
-    : await get(`${select} AND ${ACCESS}`, [userId, id, userId, userId, userId, userId]);
+    : await get(`${select} AND ${ACCESS} AND r.stale_vmid_at IS NULL`, [userId, id, userId, userId, userId, userId]); // 1.5.130: hidden after VMID reuse
   if (!row) throw bad('Server not found', HTTP_STATUS.NOT_FOUND);
   return row;
 }

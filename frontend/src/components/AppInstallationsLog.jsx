@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import SegmentBar from './SegmentBar';
 import { portalConfirm } from '../services/confirm';
 import Modal from './Modal';
 import { EmptyState, InlineNotice } from './UiBits';
@@ -128,7 +129,7 @@ export default function AppInstallationsLog({ search = '', language = 'en' }) {
         <Modal title={`${open.appName} · ${open.hostname}`} onClose={() => setOpen(null)} className="create-machine-modal app-store-modal">
           <div className="provisioning-live-view app-store-progress">
             <div className="provisioning-progress-head"><strong>{open.userEmail}</strong><span>{open.progress || 0}%</span></div>
-            <div className="progress-bar provisioning-progress"><span style={{ width: `${open.progress || 0}%` }} /></div>
+            <SegmentBar value={open.progress || 0} label="Progress" className="progress-bar provisioning-progress" />
             <div className="provisioning-summary-chips">
               <span>{open.clusterName}</span>
               <span className={`status-badge ${deploymentTone(open.status)}`}>{deploymentStatusLabel(open.status, language)}</span>

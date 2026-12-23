@@ -110,7 +110,8 @@ function normalizeSshPort(value) {
 
 async function getResourceRowsForUser(userId, resourceId = null) {
   const params = [userId, userId, userId, userId];
-  let filter = `WHERE ${ACCESS_FILTER}`;
+  // 1.5.130: an entry whose VMID now belongs to another guest stays hidden until the administrator decides.
+  let filter = `WHERE ${ACCESS_FILTER} AND r.stale_vmid_at IS NULL`;
   // 1.5.51: "Only for me": the administrator sees every resource in the user view and owns it there.
   let personalOwner = false;
   const viewer = await get('SELECT role FROM users WHERE id = ?', [userId]).catch(() => null);
@@ -2007,7 +2008,7 @@ router.delete('/resources/:id', async (req, res, next) => {
       FROM resources r
       JOIN proxmox_clusters pc ON r.cluster_id = pc.id
       JOIN provisioned_machines pm ON pm.cluster_id = r.cluster_id AND CAST(pm.vmid AS TEXT) = CAST(r.container_id AS TEXT)
-      WHERE r.id = ? AND r.user_id = ? AND pm.user_id = ?
+      WHERE r.id = ? AND r.user_id = ? AND pm.user_id = ? AND r.stale_vmid_at IS NULL
     `, [req.params.id, req.user.id, req.user.id]);
 
     if (!row) {

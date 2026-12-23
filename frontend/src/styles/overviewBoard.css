@@ -16,7 +16,7 @@ html body .ov-board { display: grid; grid-template-columns: minmax(0, 1fr); alig
 /* editing */
 .ov-board.is-editing .ov-grid {
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--neon, #c5ff3a) 10%, transparent) 1px, transparent 1px);
+    linear-gradient(to right, color-mix(in srgb, var(--neon) 10%, transparent) 1px, transparent 1px); /* theme-fest: Raster beim Bearbeiten */
   background-size: calc((100% + 16px) / 12) 100%;
   padding-bottom: 120px;
 }
@@ -27,18 +27,18 @@ html body .ov-board { display: grid; grid-template-columns: minmax(0, 1fr); alig
 .ov-handle, .ov-remove {
   display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px;
   border: 1px solid var(--neon, #c5ff3a); background: var(--surface, #0e1111); color: var(--heading, #f2f2f2);
-  font: 600 12px/1 var(--font-mono, monospace); letter-spacing: .06em; text-transform: var(--label-transform); cursor: grab; touch-action: none;
+  font: 600 12px/1 var(--font-mono, monospace); letter-spacing: calc(.06em * var(--label-spacing)); text-transform: var(--label-transform); cursor: grab; touch-action: none;
 }
 .ov-handle svg { color: var(--neon, #c5ff3a); }
 .ov-remove { cursor: pointer; border-color: var(--line-strong, rgba(255,255,255,.3)); }
 .ov-resize {
   position: absolute; z-index: 3; right: -4px; bottom: -4px; width: 18px; height: 18px;
   background: var(--neon, #c5ff3a); cursor: nwse-resize; touch-action: none;
-  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%); /* theme-fest: Griff (Dreieck) */
 }
 .ov-palette { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line, rgba(255,255,255,.15)); background: var(--surface, #0e1111); }
 .ov-palette-head { display: grid; gap: 4px; }
-.ov-palette-head strong { font: 700 15px/20px var(--font-display, inherit); text-transform: var(--label-transform); letter-spacing: .06em; color: var(--heading, #f2f2f2); }
+.ov-palette-head strong { font: 700 15px/20px var(--font-display, inherit); text-transform: var(--label-transform); letter-spacing: calc(.06em * var(--label-spacing)); color: var(--heading, #f2f2f2); }
 .ov-palette-head span { color: var(--text-soft, #9aa); font-size: 13px; line-height: 19px; }
 .ov-palette-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 20px; }
 .ov-palette-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; border-bottom: 1px solid var(--line, rgba(255,255,255,.1)); }

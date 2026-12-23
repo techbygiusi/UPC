@@ -19,7 +19,8 @@
     "start": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "theme-lint": "node scripts/theme-lint.mjs"
+    "theme-lint": "node scripts/theme-lint.mjs",
+    "theme-mail-tokens": "node scripts/theme-mail-tokens.mjs"
   },
   "browserslist": {
     "production": [

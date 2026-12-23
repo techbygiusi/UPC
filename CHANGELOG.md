@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.19 (2026-12-23)
+
+- **New:** app links are checked against the real Proxmox guest; a reused VMID no longer turns a foreign guest into an app. Warnings in the admin overview (*App links to check*); `UPC_APP_LINK_GUARD=false` turns it off.
+- **Improved:** themes are built from tokens only; sign-in pages and mails follow the portal theme; one rule for button groups and one segment bar everywhere.
+- **Fixed:** select lists and menus scroll again; with *Only for me* deleting your own machine no longer blocks its VMID.
+
 ## 1.0.18 (2026-12-23)
 
 - **Improved:** rounded themes are round everywhere (cards, buttons, fields, menus, tabs, badges, switches); capitals only where the theme has them; success states use the theme's success colour.

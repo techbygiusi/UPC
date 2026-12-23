@@ -965,7 +965,13 @@ export const EN_DE_ADDED = {
   "The file manager settings could not be loaded": "Die Einstellungen der Dateiverwaltung konnten nicht geladen werden",
   "The file manager settings could not be saved": "Die Einstellungen der Dateiverwaltung konnten nicht gespeichert werden",
   "Invalid file request": "Ungültige Dateianfrage",
-  "Resource not found": "Ressource nicht gefunden"
+  "Resource not found": "Ressource nicht gefunden",
+  // 1.5.130: stale app links after a reused container ID
+  "Warning not found": "Warnung nicht gefunden",
+  "This action is not available for this warning": "Diese Aktion gibt es für diese Warnung nicht",
+  "A guest with this container ID exists again; check the warning again": "Ein Gast mit dieser Container-ID existiert wieder; prüfe die Warnung erneut",
+  "The server entry or the installation no longer exists": "Der Server-Eintrag oder die Installation existiert nicht mehr",
+  "The server already belongs to another installation": "Der Server gehört bereits zu einer anderen Installation",
 };
 
 export const EN_DE_DYNAMIC = [
@@ -1159,4 +1165,5 @@ export const EN_DE_DYNAMIC = [
   [/^User-managed services cannot be edited by the admin$/, "Benutzerverwaltete Dienste können vom Admin nicht bearbeitet werden"],
   [/^Connection successful\. (\d+) resources found\.$/, "Verbindung erfolgreich. $1 Ressourcen gefunden."],
   [/^No free VMID is available in the configured range\.$/, "Keine freie VMID im konfigurierten Bereich verfügbar."],
+  [/^Container (\d+) \((.*)\) was not created for this installation: it has no app-store tag and another name\. Pass force: true to link it anyway$/, "Container $1 ($2) wurde nicht für diese Installation erstellt: kein Tag app-store und ein anderer Name. Mit force: true trotzdem verknüpfen"],
 ];

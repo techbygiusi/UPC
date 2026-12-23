@@ -2,6 +2,7 @@ import AdminFileManagerSettings from '../components/files/AdminFileManagerSettin
 import SsoIcon from '../components/SsoIcon';
 import PangolinIcon from '../components/PangolinIcon';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import SegmentBar from '../components/SegmentBar';
 import { portalConfirm, portalAlert } from '../services/confirm';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import PortalShell from '../components/PortalShell';
@@ -55,6 +56,7 @@ import PortalSelect from '../components/PortalSelect';
 import Modal from '../components/Modal';
 import ServiceLogo from '../components/ServiceLogo';
 import ResourceIconPicker from '../components/ResourceIconPicker'; // 1.5.120
+import AppLinkWarnings from '../components/AppLinkWarnings'; // 1.5.130
 
 function formatPercent(value) {
   const number = Number(value || 0);
@@ -181,9 +183,7 @@ function ClusterMetric({ label, percent, detail, offline }) {
         <span>{label}</span>
         <strong>{offline ? '—' : `${Math.round(value)} %`}</strong>
       </div>
-      <div className="cluster-card-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={offline ? 0 : Math.round(value)}>
-        <span style={{ width: offline ? '0%' : `${value}%` }} />
-      </div>
+      <SegmentBar value={offline ? 0 : value} size="small" tone={tone === 'danger' ? 'high' : tone === 'warning' ? 'mid' : ''} label={label} className="cluster-card-bar" />
       <small>{offline ? 'No data' : detail}</small>
     </div>
   );
@@ -356,12 +356,11 @@ function AdminUsageReadouts({ items }) {
     <section className="svd-readouts admin-usage-readouts" aria-label="Usage">
       {items.map((item) => {
         const usage = item.usage === null || item.usage === undefined ? null : Math.max(0, Math.min(100, Number(item.usage) || 0));
-        const lit = usage === null ? 0 : (usage > 0 ? Math.max(1, Math.round(usage / 5)) : 0);
         return (
           <div key={item.key} className={`svd-readout ${usage === null ? '' : tone(usage)}`}>
             <span className="svd-label">{item.label}</span>
             <strong>{item.value}</strong>
-            {usage !== null ? <div className="svd-segments" aria-hidden="true">{Array.from({ length: 20 }, (_, index) => <i key={index} className={index < lit ? 'on' : ''} />)}</div> : null}
+            {usage !== null ? <SegmentBar value={usage} className="svd-segments" /> : null}
             <em>{usage === null ? (item.note || '—') : `${Math.round(usage)} % in use`}</em>
           </div>
         );
@@ -569,7 +568,7 @@ function ClusterLoadBar({ label, value }) {
   return (
     <div className="admin-cluster-load-row">
       <div><span>{label}</span><strong>{formatPercent(numeric)}</strong></div>
-      <div className="admin-cluster-load-track"><span style={{ width: `${numeric}%` }} /></div>
+      <SegmentBar value={numeric} size="small" className="admin-cluster-load-track" />
     </div>
   );
 }
@@ -707,7 +706,12 @@ function AdminOverview({ users, clusters, resources, groups, clusterStats, overv
   const ADMIN_DEFAULT_ORDER = ['summary', 'clusters', 'stat-server', 'stat-clusters', 'stat-nodes', 'stat-backups', 'stat-public', 'stat-users', 'stat-groups', 'stat-selfservice', 'operations', 'quick'];
   modules.sort((a, b) => ADMIN_DEFAULT_ORDER.indexOf(a.type) - ADMIN_DEFAULT_ORDER.indexOf(b.type));
 
-  return <OverviewBoard scope="admin" language={readStoredLanguage()} modules={modules} className="admin-overview-v9" />;
+  return (
+    <>
+      <AppLinkWarnings language={readStoredLanguage()} personal={personal} onChanged={overviewData?.onLinkChange} />
+      <OverviewBoard scope="admin" language={readStoredLanguage()} modules={modules} className="admin-overview-v9" />
+    </>
+  );
 }
 
 export default function AdminDashboard() {
@@ -1626,7 +1630,7 @@ export default function AdminDashboard() {
   if (loading && ['overview', 'services', 'apps', 'users', 'groups', 'clusters'].includes(tab)) {
     content = <PageSkeleton variant={tab} />;
   } else if (tab === 'overview') {
-    content = <AdminOverview users={users} clusters={clusters} resources={resources} groups={groups} clusterStats={clusterStats} overviewData={{ ...overviewData, language }} onOpen={selectTab} personal={personalMode} />;
+    content = <AdminOverview users={users} clusters={clusters} resources={resources} groups={groups} clusterStats={clusterStats} overviewData={{ ...overviewData, language, onLinkChange: load }} onOpen={selectTab} personal={personalMode} />;
   } else if (tab === 'users') {
     content = editor?.type === 'user' && editor.mode !== 'create' ? renderEditorPage('user', 'Users') : (
       <>

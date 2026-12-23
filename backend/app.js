@@ -178,6 +178,7 @@ initDatabase().then(async () => {
       appStoreService.startAppStoreAutoUpdates();
       appStoreService.startReadinessMonitor();
       appStoreService.startAutoRelink(); // 1.5.30
+      require('./services/appLinkGuardService').startAppLinkGuard(); // 1.5.130: reused container IDs
       require('./services/appStoreSourceService').startSourceSync(); // 1.5.105
       require('./services/hermesAppTestService').startTestCleanup();
     });
