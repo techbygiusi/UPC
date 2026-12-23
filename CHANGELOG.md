@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.24 (2026-12-23)
+
+- **Improved:** the Blueprint grid looks like drawing paper (fine lines every 24px, a main line every fifth); the custom theme background *Grid* follows the same layout.
+
 ## 1.0.23 (2026-12-23)
 
 - **Fixed:** the background pattern of a theme (Blueprint grid, Newsprint paper, Studio noise, Phosphor scanlines, custom themes) covers the whole page, not only the top bar.

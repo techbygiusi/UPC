@@ -135,6 +135,8 @@ function customToDefinition(custom) {
     id: 'custom', name: n.name, light: light ? 1 : 0, main: 'bg', r: n.radius, rb: n.buttonRadius, caps: 0, weight: 600,
     seg: 0, d: n.fonts.heading, s: n.fonts.text, m: n.fonts.numbers, ok: k.ok, fx: n.effect,
     deco: 'none', cards: 'box', pattern: n.background, bars: n.bars,
+    // 1.5.135: the grid background is drawing paper too (fine lines, a stronger line every 5 cells)
+    grid: rgba(k.line, 0.4), gridMajor: rgba(k.line, 0.45), gridSize: 24, gridEvery: 5,
     c: {
       bg: k.bg, surface: k.surface, line: k.line, strong: readable(mix(k.line, k.text, 0.3), k.bg, k.text, 3), heading: mix(k.text, toward, 0.45),
       text: k.text, soft: readable(mix(k.text, k.bg, 0.38), k.bg, k.text, 4.6), accent: accentText, on: onAccentText, warn: k.warn, danger: k.danger
@@ -160,7 +162,15 @@ const svgRocket = (stroke) => `url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%
 const PATTERNS = {
   noise: (t) => [NOISE, '180px 180px'],
   paper: (t) => [PAPER, '240px 240px'],
-  grid: (t) => [`linear-gradient(${t.gridLine} 1px, transparent 1px), linear-gradient(90deg, ${t.gridLine} 1px, transparent 1px)`, t.gridSize || '28px 28px'],
+  // 1.5.135: drawing-paper grid like the Hosting Portal: fine lines every gridSize px, a main line every gridEvery
+  // cells (gridMajor, drawn over the fine line). The size list matches the layers, so use longhands only.
+  grid: (t) => {
+    const s = t.gridSize || 28;
+    const lines = (color) => `linear-gradient(${color} 1px, transparent 1px), linear-gradient(90deg, ${color} 1px, transparent 1px)`;
+    if (!t.gridMajor) return [lines(t.gridLine), `${s}px ${s}px`];
+    const m = s * (t.gridEvery || 5);
+    return [`${lines(t.gridMajor)}, ${lines(t.gridLine)}`, `${m}px ${m}px, ${m}px ${m}px, ${s}px ${s}px, ${s}px ${s}px`];
+  },
   dots: (t) => [`radial-gradient(${t.c.line} 1.2px, transparent 1.6px)`, '14px 14px'],
   scanlines: (t) => [`repeating-linear-gradient(0deg, ${t.light ? 'rgba(0, 0, 0, 0.06)' : 'rgba(0, 0, 0, 0.32)'} 0 1px, transparent 1px 4px)`, 'auto']
 };
