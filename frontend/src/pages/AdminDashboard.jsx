@@ -1456,7 +1456,8 @@ export default function AdminDashboard() {
                 </div>
                 <label className="cluster-api-token-field">
                   <span>API token {editor.mode === 'edit' ? '(leave empty to keep existing)' : ''}</span>
-                  <textarea rows="3" value={editor.data.apiToken || ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, apiToken: event.target.value } }))} required={editor.mode === 'create'} />
+                  <textarea rows="3" value={editor.data.apiToken || ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, apiToken: event.target.value } }))} required={editor.mode === 'create'} placeholder="root@pam!upc=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" spellCheck={false} autoComplete="off" />
+                  <small className="cluster-api-token-hint">User, token ID and secret together, for example <code>root@pam!upc=&lt;secret&gt;</code></small>
                 </label>
               </div>
             </> : null}

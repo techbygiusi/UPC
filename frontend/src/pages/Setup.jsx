@@ -84,7 +84,7 @@ const T = {
     passwordRepeat: 'Repeat password',
     clusterName: 'Cluster name', clusterNameHelp: 'Any name, it is only shown in the portal. Example: Home lab.',
     url: 'Proxmox address', urlHelp: 'The address you open Proxmox with in the browser, with port. Self-signed certificates are fine.',
-    apiToken: 'API token', apiTokenHelp: 'Format: user@realm!tokenid=secret',
+    apiToken: 'API token', apiTokenHelp: 'User, token ID and secret, for example root@pam!upc=<secret>',
     smtpHost: 'SMTP server', smtpHostHelp: 'Host name of the outgoing mail server.',
     smtpPort: 'Port', smtpPortHelp: '587 for STARTTLS, 465 for SSL.',
     smtpUser: 'User', smtpUserHelp: 'Usually the full email address. Mails are sent from it.',
@@ -99,6 +99,7 @@ const T = {
     clusterName: 'Please enter a cluster name.',
     url: 'Please enter the address starting with http:// or https://.',
     apiToken: 'Please enter the API token.',
+    apiTokenFormat: 'Put user, token ID and secret together: root@pam!upc=<secret>',
     smtpHost: 'Please enter the SMTP server.',
     smtpPort: 'Please enter a port between 1 and 65535.',
     smtpUser: 'Please enter the SMTP user.',
@@ -162,9 +163,9 @@ function StepInfo({ step, adminExists, mode }) {
           <ol>
             <li>Open the Proxmox web interface, for example <code>https://192.168.1.10:8006</code>, and sign in as <code>root</code>.</li>
             <li>Go to <b>Datacenter</b> · <b>Permissions</b> · <b>API Tokens</b> and click <b>Add</b>.</li>
-            <li>User <code>root@pam</code>, Token ID for example <code>hosting</code>. Untick <b>Privilege Separation</b>, so the token gets the rights of the user. Click <b>Add</b>.</li>
+            <li>User <code>root@pam</code>, Token ID for example <code>upc</code>. Untick <b>Privilege Separation</b>, so the token gets the rights of the user. Click <b>Add</b>.</li>
             <li>Copy the <b>Token ID</b> and the <b>Secret</b> right away. Proxmox shows the secret only once.</li>
-            <li>Put both together and paste them into the field: <code>root@pam!upc=&lt;secret&gt;</code></li>
+            <li>Put the three parts together and paste them into the field: user, <code>!</code>, token ID, <code>=</code>, secret. For example <code>root@pam!upc=&lt;secret&gt;</code></li>
           </ol>
           <p className="nx-info-sub">Or in the shell of a node:</p>
           <pre className="nx-code">pveum user token add root@pam upc --privsep 0</pre>
@@ -279,6 +280,7 @@ export default function Setup() {
       if (!cluster.name.trim()) e.clusterName = t.errors.clusterName;
       if (!/^https?:\/\/\S+$/i.test(cluster.url.trim())) e.url = t.errors.url;
       if (!cluster.apiToken.trim()) e.apiToken = t.errors.apiToken;
+      else if (!/^[^\s!=]+@[^\s!=]+![^\s!=]+=\S+$/.test(cluster.apiToken.trim())) e.apiToken = t.errors.apiTokenFormat;
     }
     if (step === 'smtp') {
       const port = Number(String(smtp.smtpPort).trim());

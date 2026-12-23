@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.22 (2026-12-23)
+
+- **Improved:** the setup explains the Proxmox API token format (`root@pam!upc=<secret>`) and checks it before testing; the cluster editor shows the same format as placeholder and hint.
+- **Fixed:** the button *Test connection* in the cluster editor stays inside the card on phones.
+
 ## 1.0.21 (2026-12-23)
 
 - **Fixed:** choice tiles (for example *Only for me* / *Share with friends*) have clean rounded corners in rounded themes.
