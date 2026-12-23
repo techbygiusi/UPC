@@ -37,6 +37,8 @@ html body.theme-light {
   --text: #c3cdc9;
   --text-soft: #8b9895;
   --neon: #c5ff3a;
+  --ok: var(--neon);
+  --ok-soft: color-mix(in srgb, var(--ok) 12%, transparent);
   --neon-soft: rgba(197, 255, 58, 0.10);
   --neon-line: rgba(197, 255, 58, 0.40);
   --on-neon: #060806;
@@ -83,8 +85,8 @@ html body.theme-light {
   --portal-danger: var(--danger);
   --portal-danger-soft: var(--danger-soft);
   --portal-danger-text: var(--danger-text);
-  --portal-success: var(--neon);
-  --portal-success-soft: var(--neon-soft);
+  --portal-success: var(--ok);
+  --portal-success-soft: var(--ok-soft);
   --portal-warning: var(--warn);
   --portal-warning-soft: var(--warn-soft);
   --portal-shadow: none;
@@ -92,23 +94,32 @@ html body.theme-light {
   --portal-input-bg: var(--field);
   --portal-backdrop: var(--scrim);
   --portal-footer-tint: transparent;
-  --portal-radius-xl: 0px;
-  --portal-radius-lg: 0px;
-  --portal-radius-md: 0px;
-  --portal-radius-sm: 0px;
-  --portal-radius-row: 0px;
-  --portal-radius-card: 0px;
-  --portal-radius-btn: 0px;
+  --portal-radius-xl: var(--r-card);
+  --portal-radius-lg: var(--r-card);
+  --portal-radius-md: var(--r-card);
+  --portal-radius-sm: var(--r-control);
+  --portal-radius-row: var(--r-control);
+  --portal-radius-card: var(--r-card);
+  --portal-radius-btn: var(--r-button);
   --button-primary-text: var(--on-neon);
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-pill: 0px;
+  --radius-sm: var(--r-control);
+  --radius-md: var(--r-card);
+  --radius-lg: var(--r-card);
+  --radius-xl: var(--r-card);
+  --radius-pill: var(--r-pill);
+  /* 1.5.129: shape tokens. Every rounding in the CSS reads one of these; Neon keeps all of them at 0,
+     a theme only sets the values (themes/themeCss.js). */
+  --label-transform: uppercase;
+  --r-card: 0px;
+  --r-control: 0px;
+  --r-button: 0px;
+  --r-small: 0px;
+  --r-pill: 0px;
+  --r-inner: 0px;
   --control-height: 40px;
   --control-height-small: 32px;
-  --control-radius: 0px;
-  --control-radius-small: 0px;
+  --control-radius: var(--r-control);
+  --control-radius-small: var(--r-small);
   --control-transition: var(--dur-fast) linear;
   --control-shadow-hover: none;
   --control-focus-ring: var(--focus-ring);
@@ -140,8 +151,8 @@ html body.theme-dark.ui-elevated-panels {
   --elev-inner-strong: var(--line-strong);
   --elev-input-bg: var(--field);
   --elev-divider: var(--line);
-  --elev-panel-radius: 0px;
-  --elev-tile-radius: 0px;
+  --elev-panel-radius: var(--r-card);
+  --elev-tile-radius: var(--r-control);
 }
 html:root body.theme-dark .portal-content.portal-content :is(.public-access-resource-card, .public-access-form-card, .public-access-list-card) {
   background: var(--surface) !important;
@@ -170,17 +181,18 @@ html body code, html body kbd, html body pre, html body .mono, html body .app-st
 html body :focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* Square everywhere. Round shapes only stay for spinners, rings and pulses.
-   :not(#nx-none) lifts the rule to id weight, so older !important radii lose. */
-html body *:not(#nx-none):not([class*="spinner"]):not([class*="loader"]):not([class*="pulse"]):not([class*="ring"]),
-html body *:not(#nx-none):not([class*="spinner"]):not([class*="loader"]):not([class*="pulse"]):not([class*="ring"])::before,
-html body *:not(#nx-none):not([class*="spinner"]):not([class*="loader"]):not([class*="pulse"]):not([class*="ring"])::after {
+   :not(#nx-none) lifts the rule to id weight, so older !important radii lose.
+   1.5.129: only in Neon; the other themes set the shape tokens (square themes repeat this rule, themes/themeCss.js). */
+html body:not(.upc-th) *:not(#nx-none):not([class*="spinner"]):not([class*="loader"]):not([class*="pulse"]):not([class*="ring"]),
+html body:not(.upc-th) *:not(#nx-none):not([class*="spinner"]):not([class*="loader"]):not([class*="pulse"]):not([class*="ring"])::before,
+html body:not(.upc-th) *:not(#nx-none):not([class*="spinner"]):not([class*="loader"]):not([class*="pulse"]):not([class*="ring"])::after {
   border-radius: 0 !important;
 }
 
 /* Headings: display type in capitals. Body text never in capitals. */
 html body h1, html body h2, html body h3, html body h4 {
   font-family: var(--font-display);
-  text-transform: uppercase;
+  text-transform: var(--label-transform);
   color: var(--heading);
   letter-spacing: .04em;
 }
@@ -205,7 +217,7 @@ html body th {
   font-size: 11px;
   font-weight: 500;
   letter-spacing: .14em;
-  text-transform: uppercase;
+  text-transform: var(--label-transform);
   color: var(--text-soft);
 }
 
@@ -219,8 +231,8 @@ html body .portal-logout {
   font-size: 14px;
   font-weight: 600;
   letter-spacing: .08em;
-  text-transform: uppercase;
-  border-radius: 0;
+  text-transform: var(--label-transform);
+  border-radius: var(--r-control);
   box-shadow: none;
   transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast), filter var(--dur-fast);
 }
@@ -261,7 +273,7 @@ html body .btn-danger:disabled { opacity: .4; filter: grayscale(.6); box-shadow:
 html body .icon-button,
 html body .mac-icon-btn,
 html body .fm-icon-btn {
-  border-radius: 0;
+  border-radius: var(--r-control);
   box-shadow: none;
   color: var(--text);
   border-color: transparent;
@@ -286,7 +298,7 @@ html body .portal-select-trigger,
 html body .portal-time-trigger {
   background-color: var(--field) !important;
   border: 1px solid var(--line-strong) !important;
-  border-radius: 0 !important;
+  border-radius: var(--r-control) !important;
   color: var(--heading);
   box-shadow: none;
 }
@@ -335,7 +347,7 @@ html body .toggle-switch .toggle-knob {
   left: 3px;
   width: 16px;
   height: 16px;
-  border-radius: 2px !important;
+  border-radius: var(--r-small) !important;
   background: var(--text-soft);
   box-shadow: none !important;
   transition: transform var(--dur-fast), background var(--dur-fast);
@@ -375,7 +387,7 @@ html body .preference-slider-option {
   font-weight: 600;
   font-size: 12px;
   letter-spacing: .1em;
-  text-transform: uppercase;
+  text-transform: var(--label-transform);
   color: var(--text);
 }
 html body .preference-slider-option[aria-pressed="true"],
@@ -392,7 +404,7 @@ html body .portal-main-area {
   backdrop-filter: none !important;
 }
 html body .portal-main-area {
-  background: rgba(13, 16, 17, .72) !important;
+  background: color-mix(in srgb, var(--surface) 72%, transparent) !important;
 }
 html body .portal-topbar {
   background: transparent;
@@ -407,7 +419,7 @@ html body .nx-brand strong,
 html body .brand-logo.compact strong {
   font: 700 22px/22px var(--font-display);
   letter-spacing: .06em;
-  text-transform: uppercase;
+  text-transform: var(--label-transform);
   color: var(--heading);
 }
 html body .nx-brand strong em { font-style: normal; color: var(--neon); }
@@ -419,7 +431,7 @@ html body .brand-logo.compact .brand-copy span {
   line-height: 14px;
   letter-spacing: .08em;
   white-space: nowrap;
-  text-transform: uppercase;
+  text-transform: var(--label-transform);
   color: var(--text-soft);
 }
 html body .nx-brand:not(.compact) strong { font-size: 30px; line-height: 30px; }
@@ -432,7 +444,7 @@ html body .portal-nav-item {
   font-size: 14px;
   font-weight: 600;
   letter-spacing: .08em;
-  text-transform: uppercase;
+  text-transform: var(--label-transform);
   color: var(--text);
   border: 1px solid transparent;
   background: transparent;
@@ -467,7 +479,7 @@ html body .nav-count-clean {
   box-shadow: none !important;
 }
 html body .portal-nav-item.active .nav-count-clean { color: var(--neon); }
-html body .portal-nav-section-toggle { font-family: var(--font-mono); letter-spacing: .14em; text-transform: uppercase; }
+html body .portal-nav-section-toggle { font-family: var(--font-mono); letter-spacing: .14em; text-transform: var(--label-transform); }
 
 /* Account chip and menu */
 html body .topbar-user-chip,
@@ -491,9 +503,9 @@ html body .account-menu-item {
   font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: .06em;
-  text-transform: uppercase;
+  text-transform: var(--label-transform);
   font-size: 13px;
-  border-radius: 0;
+  border-radius: var(--r-control);
 }
 html body .avatar,
 html body .portal-avatar {
@@ -571,8 +583,8 @@ html body .tiks-version-pill {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: .12em;
-  text-transform: uppercase;
-  border-radius: 0 !important;
+  text-transform: var(--label-transform);
+  border-radius: var(--r-small) !important;
   border: 1px solid var(--line-strong);
   background: transparent !important;
 }
@@ -606,13 +618,13 @@ html body .resource-meter-fill { background: var(--neon) !important; box-shadow:
 /* Notices: short ones without X, persistent errors with X (unchanged behaviour) */
 html body .inline-notice,
 html body .alert {
-  border-radius: 0 !important;
+  border-radius: var(--r-card) !important;
   border: 1px solid var(--line-strong);
   background: var(--surface-raised);
   color: var(--text);
 }
 html body .inline-notice.danger, html body .alert-danger { border-color: var(--danger); background: var(--danger-soft); color: var(--danger-text); }
-html body .inline-notice.success { border-color: var(--neon-line); background: var(--neon-soft); }
+html body .inline-notice.success { border-color: color-mix(in srgb, var(--ok) 40%, transparent); background: var(--ok-soft); }
 html body .inline-notice.warning { border-color: color-mix(in srgb, var(--warn) 60%, transparent); background: var(--warn-soft); }
 html body .inline-notice.info { border-color: rgba(70, 224, 255, .4); background: var(--info-soft); }
 
@@ -742,13 +754,13 @@ html body .nx-login-card .login-form-card-v4 {
   box-shadow: none !important;
 }
 html body .nx-login-brand { display: flex; flex-direction: column; gap: 2px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-html body .nx-login-brand strong { font: 700 28px/28px var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--heading); }
+html body .nx-login-brand strong { font: 700 28px/28px var(--font-display); letter-spacing: .06em; text-transform: var(--label-transform); color: var(--heading); }
 html body .nx-login-brand strong em { font-style: normal; color: var(--neon); }
-html body .nx-login-brand span { font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; white-space: nowrap; text-transform: uppercase; color: var(--text-soft); }
+html body .nx-login-brand span { font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; white-space: nowrap; text-transform: var(--label-transform); color: var(--text-soft); }
 html body .nx-login .auth-card-head h2 { margin: 0; font-size: 24px; line-height: 28px; }
 html body .nx-login .auth-card-head p { margin: 6px 0 0; color: var(--text-soft); }
 html body .nx-login .login-submit-v4 { width: 100%; }
-html body .nx-login .login-text-button-v4 { background: none; border: 0; color: var(--neon); font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+html body .nx-login .login-text-button-v4 { background: none; border: 0; color: var(--neon); font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: var(--label-transform); cursor: pointer; }
 @media (max-width: 520px) {
   html body .nx-login-card .login-form-card-v4 { padding: 20px 16px; }
 }
@@ -763,7 +775,7 @@ html body .nx-setup {
   grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
   background: transparent;
 }
-html body .nx-eyebrow { font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--text-soft); }
+html body .nx-eyebrow { font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .14em; text-transform: var(--label-transform); color: var(--text-soft); }
 html body .nx-eyebrow.neon { color: var(--neon); }
 html body .nx-soft { color: var(--text-soft); margin: 0; }
 html body .nx-setup-side {
@@ -782,7 +794,7 @@ html body .nx-need ul { margin: 0; padding: 0; list-style: none; display: flex; 
 html body .nx-need li { position: relative; padding-left: 20px; font-size: 14px; line-height: 21px; color: var(--text); }
 html body .nx-need li::before { content: ">"; position: absolute; left: 0; top: 0; font-family: var(--font-mono); color: var(--neon); }
 html body .nx-setup-sys { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
-html body .nx-sys-line { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-soft); }
+html body .nx-sys-line { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: var(--label-transform); color: var(--text-soft); }
 html body .nx-sys-line b { font-weight: 500; color: var(--warn); }
 
 html body .nx-setup-main { display: flex; justify-content: center; padding: 48px 48px 32px; min-width: 0; }
@@ -800,7 +812,7 @@ html body .nx-steps li[data-state="done"] button::before { background: var(--neo
 html body .nx-steps li[data-state="current"] button::before { background: var(--neon); box-shadow: 0 0 12px var(--neon); }
 html body .nx-steps .k { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; color: var(--text-soft); }
 html body .nx-steps .k svg { width: 12px; height: 12px; color: var(--neon); }
-html body .nx-steps .t { font: 600 13px/18px var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+html body .nx-steps .t { font: 600 13px/18px var(--font-display); letter-spacing: .08em; text-transform: var(--label-transform); color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 html body .nx-steps li[data-state="current"] .t,
 html body .nx-steps li[data-state="current"] .k { color: var(--neon); }
 html body .nx-steps li[data-state="done"] .t { color: var(--heading); }
@@ -816,7 +828,7 @@ html body .nx-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,
 
 html body .nx-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 html body .nx-field.wide { grid-column: 1 / -1; }
-html body .nx-field > span { font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--text-soft); }
+html body .nx-field > span { font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .14em; text-transform: var(--label-transform); color: var(--text-soft); }
 html body .nx-field input { width: 100%; min-height: 40px; padding: 8px 12px; font: 400 15px/22px var(--font-sans); color: var(--heading); }
 html body .nx-field.code input { font-family: var(--font-mono); font-size: 14px; }
 html body .nx-field small { font-size: 13px; line-height: 20px; color: var(--text-soft); }
@@ -837,7 +849,7 @@ html body .nx-info {
   line-height: 22px;
   min-width: 0;
 }
-html body .nx-info-tag { flex: none; padding-top: 2px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--info); text-shadow: 0 0 8px currentColor; white-space: nowrap; }
+html body .nx-info-tag { flex: none; padding-top: 2px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: var(--label-transform); color: var(--info); text-shadow: 0 0 8px currentColor; white-space: nowrap; }
 html body .nx-info-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 html body .nx-info-body h3 { margin: 0; font-size: 15px; line-height: 20px; letter-spacing: .08em; }
 html body .nx-info-body p { margin: 0; }
@@ -870,19 +882,19 @@ html body .nx-summary-head .nx-btn { margin-left: auto; }
 html body .nx-idx { font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; color: var(--neon); }
 html body .nx-idx::before { content: "["; margin-right: .35em; color: var(--text-soft); }
 html body .nx-idx::after { content: "]"; margin-left: .35em; color: var(--text-soft); }
-html body .nx-status { display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--text-soft); border: 1px solid var(--line-strong); white-space: nowrap; }
+html body .nx-status { display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: var(--label-transform); color: var(--text-soft); border: 1px solid var(--line-strong); white-space: nowrap; }
 html body .nx-status::before { content: ""; width: 7px; height: 7px; background: currentColor; }
-html body .nx-status.ok { color: var(--neon); border-color: var(--neon-line); }
-html body .nx-status.ok::before { box-shadow: 0 0 8px var(--neon); animation: nx-blink 2.4s steps(2, end) infinite; }
+html body .nx-status.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+html body .nx-status.ok::before { box-shadow: 0 0 8px var(--ok); animation: nx-blink 2.4s steps(2, end) infinite; }
 html body .nx-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; }
 html body .nx-kv dt, html body .nx-kv dd { margin: 0; padding: 10px 0; border-top: 1px solid var(--line); }
 html body .nx-kv dt:first-of-type, html body .nx-kv dd:first-of-type { border-top: 0; }
-html body .nx-kv dt { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-soft); line-height: 24px; }
+html body .nx-kv dt { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: var(--label-transform); color: var(--text-soft); line-height: 24px; }
 html body .nx-kv dd { padding-left: 24px; color: var(--heading); text-align: right; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 13px; }
 
 /* Alert with X */
 html body .nx-alert { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border: 1px solid var(--line-strong); background: var(--surface-raised); font-size: 14px; line-height: 22px; }
-html body .nx-alert .tag { flex: none; padding-top: 1px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 0 8px currentColor; }
+html body .nx-alert .tag { flex: none; padding-top: 1px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: var(--label-transform); text-shadow: 0 0 8px currentColor; }
 html body .nx-alert .msg { flex: 1; min-width: 0; }
 html body .nx-alert.bad { border-color: var(--danger); background: var(--danger-soft); }
 html body .nx-alert.bad .tag { color: var(--danger-text); }
@@ -894,7 +906,7 @@ html body .nx-btn {
   --cut: 0px;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: 40px; padding: 0 16px;
-  font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: var(--label-transform);
   line-height: 1; white-space: nowrap;
   color: var(--heading); background: transparent;
   border: 1px solid var(--line-strong); cursor: pointer; box-shadow: none;
@@ -968,11 +980,11 @@ html body .nx-choice-tile.selected {
 }
 html body .nx-choice-tile:disabled { cursor: default; opacity: .7; }
 html body .nx-choice-top { display: flex; align-items: center; justify-content: space-between; width: 100%; }
-html body .nx-choice-tag { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-soft); }
+html body .nx-choice-tag { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: var(--label-transform); color: var(--text-soft); }
 html body .nx-choice-tile.selected .nx-choice-tag { color: var(--neon); }
 html body .nx-choice-mark { display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--line-strong); color: var(--on-neon); }
 html body .nx-choice-tile.selected .nx-choice-mark { background: var(--neon); border-color: var(--neon); }
-html body .nx-choice-tile strong { font: 700 20px/24px var(--font-display); letter-spacing: .04em; text-transform: uppercase; color: var(--heading); }
+html body .nx-choice-tile strong { font: 700 20px/24px var(--font-display); letter-spacing: .04em; text-transform: var(--label-transform); color: var(--heading); }
 html body .nx-choice-text { font-size: 14px; line-height: 21px; color: var(--text-soft); }
 html body .nx-choice-tile ul { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 html body .nx-choice-tile li { position: relative; padding-left: 18px; font-size: 14px; line-height: 20px; color: var(--text); }
@@ -1019,7 +1031,7 @@ html body :is(.public-access-domain-input, .backup-number-suffix):not(#nx-none) 
   min-height: 46px;
   background: var(--field) !important;
   border: 1px solid var(--line-strong) !important;
-  border-radius: 0 !important;
+  border-radius: var(--r-control) !important;
   box-shadow: none !important;
   overflow: hidden;
 }
@@ -1080,7 +1092,7 @@ html body .app-store-select-card { display: flex; align-items: flex-start; gap: 
 html body .app-store-select-card .app-store-select-body { flex: 1; min-width: 0; }
 html body .app-store-select-card .app-store-select-switch { flex: none; pointer-events: none; }
 html body .app-store-select-card.selected { border-color: var(--neon-line) !important; }
-html body .app-store-select-meta > span { border-radius: 0; border: 1px solid var(--line) !important; background: transparent !important; font-family: var(--font-mono); font-size: 11px; color: var(--text-soft); }
+html body .app-store-select-meta > span { border-radius: var(--r-small); border: 1px solid var(--line) !important; background: transparent !important; font-family: var(--font-mono); font-size: 11px; color: var(--text-soft); }
 
 /* 1.5.51: "Only for me": switch between the user view and the administration, top right. */
 @media (min-width: 1181px) {
@@ -1097,7 +1109,7 @@ html body .admin-mode-switch {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: .14em;
-  text-transform: uppercase;
+  text-transform: var(--label-transform);
   color: var(--text-soft);
   white-space: nowrap;
   cursor: pointer;
@@ -1142,19 +1154,19 @@ html body .hermes-chat-avatar-icon { display: inline-grid !important; place-item
 /* ---------- 1.5.61: console, terminal, VNC/RDP window in the neon design kit ---------- */
 html body .console-page.console-v2 { background: var(--bg); }
 html body .console-v2-topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
-html body :is(.console-v2-back, .console-v2-icon) { border-radius: 0; border: 1px solid var(--line-strong); background: transparent; color: var(--text); }
+html body :is(.console-v2-back, .console-v2-icon) { border-radius: var(--r-control); border: 1px solid var(--line-strong); background: transparent; color: var(--text); }
 html body :is(.console-v2-back, .console-v2-icon):hover,
 html body .console-v2-icon.is-active { color: var(--neon); border-color: var(--neon-line); background: var(--neon-soft); }
-html body .console-v2-crumb { font: 500 11px/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-soft); }
-html body .console-v2-crumb strong { font: 700 16px/1.1 var(--font-display); letter-spacing: .04em; text-transform: uppercase; color: var(--heading); }
-html body .console-v2-status .terminal-status { border-radius: 0; height: 26px; font: 600 11px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; background: var(--warn-soft); color: var(--warn); border: 1px solid currentColor; }
-html body .console-v2-status .terminal-status::before { border-radius: 0; width: 6px; height: 6px; }
+html body .console-v2-crumb { font: 500 11px/1 var(--font-mono); letter-spacing: .14em; text-transform: var(--label-transform); color: var(--text-soft); }
+html body .console-v2-crumb strong { font: 700 16px/1.1 var(--font-display); letter-spacing: .04em; text-transform: var(--label-transform); color: var(--heading); }
+html body .console-v2-status .terminal-status { border-radius: var(--r-small); height: 26px; font: 600 11px/1 var(--font-mono); letter-spacing: .1em; text-transform: var(--label-transform); background: var(--warn-soft); color: var(--warn); border: 1px solid currentColor; }
+html body .console-v2-status .terminal-status::before { border-radius: var(--r-pill); width: 6px; height: 6px; }
 html body .console-v2-status .terminal-status-open { background: var(--neon-soft); color: var(--neon); }
 html body .console-v2-status :is(.terminal-status-closed, .terminal-status-error) { background: var(--danger-soft); color: var(--danger-text); }
-html body .console-v2-meta span { border-radius: 0; border: 1px solid var(--line); background: transparent; color: var(--text-soft); font: 12px/1 var(--font-mono); }
+html body .console-v2-meta span { border-radius: var(--r-small); border: 1px solid var(--line); background: transparent; color: var(--text-soft); font: 12px/1 var(--font-mono); }
 html body .console-v2 .mono, html body .console-v2-window-foot { font-family: var(--font-mono); }
 html body .console-v2-window,
-html body.theme-dark .console-v2-window { position: relative; border-radius: 0; background: var(--bg); border: 1px solid var(--line-strong); box-shadow: none; overflow: visible; }
+html body.theme-dark .console-v2-window { position: relative; border-radius: var(--r-card); background: var(--bg); border: 1px solid var(--line-strong); box-shadow: none; overflow: visible; }
 html body .console-v2-window::before,
 html body .console-v2-window::after { content: ""; position: absolute; width: 14px; height: 14px; pointer-events: none; z-index: 2; }
 html body .console-v2-window::before { left: -1px; top: -1px; border-left: 2px solid var(--neon); border-top: 2px solid var(--neon); }
@@ -1162,22 +1174,22 @@ html body .console-v2-window::after { right: -1px; bottom: -1px; border-right: 2
 html body :is(.console-v2-window-head, .console-v2-window-foot) { background: var(--surface); color: var(--text-soft); font: 12px/1.3 var(--font-mono); letter-spacing: .04em; padding: 9px 14px; }
 html body .console-v2-window-head { border-bottom: 1px solid var(--line); }
 html body .console-v2-window-foot { border-top: 1px solid var(--line); }
-html body .console-v2-tab { border-radius: 0; background: var(--neon-soft); border: 1px solid var(--neon-line); color: var(--neon); font: 600 12px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; padding: 6px 10px; }
-html body .console-v2-tab i { border-radius: 0; background: var(--neon); }
+html body .console-v2-tab { border-radius: var(--r-control); background: var(--neon-soft); border: 1px solid var(--neon-line); color: var(--neon); font: 600 12px/1 var(--font-mono); letter-spacing: .08em; text-transform: var(--label-transform); padding: 6px 10px; }
+html body .console-v2-tab i { border-radius: var(--r-small); background: var(--neon); }
 html body .console-v2-window-body { overflow: hidden; }
 html body .console-v2-window-body .terminal-wrapper,
 html body .console-v2-window-body .terminal-container { background: var(--bg); }
 html body .console-v2-window-body .terminal-container .xterm-viewport { background: var(--bg) !important; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 html body .console-v2-window-body .terminal-mobile-keys { background: var(--surface); border-top: 1px solid var(--line); }
-html body .console-v2-window-body .terminal-mobile-keys button { border-radius: 0; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font-family: var(--font-mono); }
+html body .console-v2-window-body .terminal-mobile-keys button { border-radius: var(--r-control); border: 1px solid var(--line-strong); background: transparent; color: var(--text); font-family: var(--font-mono); }
 html body .console-v2-window-body .terminal-mobile-keys button:is(.active, [aria-pressed="true"]) { color: var(--neon); border-color: var(--neon-line); background: var(--neon-soft); }
 html body .console-netsetup-drawer { border-radius: 0; background: var(--surface); border-left: 1px solid var(--line); box-shadow: none; }
 html body .console-v2.bar-hidden .console-v2-window { border-radius: 0; }
-html body .console-v2-meta .console-v2-chip { flex: none; display: inline-grid; height: 26px; padding: 0 10px; border-radius: 0; border: 1px solid var(--line); background: transparent; color: var(--text-soft); font: 12px/1 var(--font-sans); white-space: nowrap; cursor: copy; }
+html body .console-v2-meta .console-v2-chip { flex: none; display: inline-grid; height: 26px; padding: 0 10px; border-radius: var(--r-small); border: 1px solid var(--line); background: transparent; color: var(--text-soft); font: 12px/1 var(--font-sans); white-space: nowrap; cursor: copy; }
 html body .console-v2-meta .console-v2-chip.mono { font-family: var(--font-mono); }
 html body .console-v2-meta .console-v2-chip span { display: inline-flex; align-items: center; padding: 0; border: 0; height: auto; background: none; color: inherit; font: inherit; }
 html body .console-v2-meta .console-v2-chip:hover { color: var(--heading); border-color: var(--line-strong); }
-html body .console-v2-meta .console-v2-chip.is-ok { color: var(--neon); border-color: var(--neon-line); background: var(--neon-soft); }
+html body .console-v2-meta .console-v2-chip.is-ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); background: var(--ok-soft); }
 html body .console-v2-meta .console-v2-chip.is-fail { color: var(--danger-text); border-color: var(--danger); }
 
 /* 1.5.61 rule: buttons, chips and dropdowns next to a search field are exactly as high as the field, on every page.
@@ -1268,8 +1280,8 @@ html body .nx-info-tag { padding-top: 0; }
 html body .nx-step-body { grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); }
 
 /* 1.5.65: setup Proxmox/SMTP steps have a separate Test button; a passed test shows a short OK hint */
-html body .nx-alert.ok { border-color: var(--success, var(--neon)); background: var(--success-soft, var(--neon-soft)); }
-html body .nx-alert.ok .tag { color: var(--success-text, var(--success, var(--neon))); }
+html body .nx-alert.ok { border-color: var(--success, var(--ok)); background: var(--success-soft, var(--ok-soft)); }
+html body .nx-alert.ok .tag { color: var(--success-text, var(--success, var(--ok))); }
 
 /* 1.5.67: IP addresses (IPAM) */
 html body .ipam-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
@@ -1305,19 +1317,19 @@ html body .add-server-modal .hint-text { margin: 0 0 12px; }
 html body .rack-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 html body .rack-toolbar-right { display: flex; align-items: stretch; gap: 8px; }
 html body .rack-side-toggle { height: 40px; }
-html body .rack-side-toggle button { width: auto; padding: 0 16px; font-family: var(--font-display); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+html body .rack-side-toggle button { width: auto; padding: 0 16px; font-family: var(--font-display); font-size: 13px; letter-spacing: .08em; text-transform: var(--label-transform); }
 html body .rack-place-hint { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; margin-bottom: 16px; border: 1px solid var(--neon-line); background: var(--neon-soft); position: sticky; top: 8px; z-index: 5; }
 html body .rack-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 24px; align-items: start; }
 html body .rack-stage { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 html body .rack-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
-html body .rack-meta strong { font-family: var(--font-display); color: var(--heading); text-transform: uppercase; letter-spacing: .06em; }
+html body .rack-meta strong { font-family: var(--font-display); color: var(--heading); text-transform: var(--label-transform); letter-spacing: .06em; }
 html body .rack-meta span { color: var(--text-soft); font-size: 13px; }
 html body .rack-meta .rack-saved { color: var(--neon); font-family: var(--font-mono); font-size: 12px; }
 html body .rack-u-badge { flex: none; margin-left: auto; padding: 1px 6px; border: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: 11px; color: var(--text-soft); }
 html body .rack-side-panel { position: sticky; top: 16px; max-height: calc(100vh - 120px); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
-html body .rack-panel-title { margin: 0 0 12px; font-family: var(--font-display); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-soft); }
+html body .rack-panel-title { margin: 0 0 12px; font-family: var(--font-display); font-size: 13px; letter-spacing: .14em; text-transform: var(--label-transform); color: var(--text-soft); }
 html body .rack-palette { display: flex; flex-direction: column; gap: 16px; }
-html body .rack-palette-group h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--cat); }
+html body .rack-palette-group h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: var(--label-transform); color: var(--cat); }
 html body .rack-palette-group h4 i { width: 8px; height: 8px; background: var(--cat); }
 html body .rack-palette-list { display: grid; grid-template-columns: 1fr; gap: 6px; }
 html body .rack-palette-item { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--heading); font-size: 13px; text-align: left; cursor: grab; }
@@ -1327,7 +1339,7 @@ html body .rack-palette-name { flex: 1; min-width: 0; overflow: hidden; text-ove
 html body .rack-grip { width: 8px; height: 14px; flex: none; background-image: radial-gradient(var(--text-soft) 1.2px, transparent 1.3px); background-size: 4px 4.6px; opacity: .8; }
 html body .rack-editor { display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--cat); background: var(--surface); }
 html body .rack-editor-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-html body .rack-editor-head strong { display: block; font-family: var(--font-display); color: var(--heading); text-transform: uppercase; letter-spacing: .06em; }
+html body .rack-editor-head strong { display: block; font-family: var(--font-display); color: var(--heading); text-transform: var(--label-transform); letter-spacing: .06em; }
 html body .rack-editor-eyebrow { font-family: var(--font-mono); font-size: 11px; color: var(--cat); letter-spacing: .1em; }
 html body .rack-editor .svc-flat-grid { grid-template-columns: 1fr; }
 html body .rack-device-slot { display: grid; gap: 8px; }
@@ -1354,7 +1366,7 @@ html body .rack-meta { align-self: stretch; justify-content: center; }
 /* 1.5.71: Racks: front and rear side by side, fixed header */
 html body .rack-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; width: 100%; max-width: 1640px; }
 html body .rack-pair-col { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
-html body .rack-side-label { font-family: var(--font-display); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--heading); }
+html body .rack-side-label { font-family: var(--font-display); font-size: 13px; letter-spacing: .12em; text-transform: var(--label-transform); color: var(--heading); }
 html body .rack-side-label span { margin-left: 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0; color: var(--text-soft); }
 @media (min-width: 961px) {
   html body .rack-workspace { height: var(--rack-avail, calc(100vh - 260px)); }
@@ -1399,9 +1411,9 @@ html body .rack-link-custom input { flex: 1; min-width: 0; }
 html body .rack-link-custom .btn-secondary { height: auto; flex: none; }
 
 /* 1.5.76: neon QR code for the 2FA setup (the quiet zone is part of the SVG) */
-html body .mfa-qr.mfa-qr-neon, html body .mfa-setup-steps .mfa-qr.mfa-qr-neon { width: 200px; height: 200px; padding: 0; border-radius: 0; background: var(--neon); box-shadow: 0 0 0 1px color-mix(in srgb, var(--neon) 45%, transparent), 0 0 22px color-mix(in srgb, var(--neon) 22%, transparent); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
+html body .mfa-qr.mfa-qr-neon, html body .mfa-setup-steps .mfa-qr.mfa-qr-neon { width: 200px; height: 200px; padding: 0; border-radius: var(--r-small); background: var(--neon); box-shadow: 0 0 0 1px color-mix(in srgb, var(--neon) 45%, transparent), 0 0 22px color-mix(in srgb, var(--neon) 22%, transparent); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
 html body .mfa-qr.mfa-qr-neon svg { width: 100%; height: 100%; display: block; }
-html body .mfa-setup-steps .mfa-setup-qr:has(.mfa-qr-neon), html body .mfa-setup-qr:has(.mfa-qr-neon) { padding: 0; border-radius: 0; background: transparent; box-shadow: none; }
+html body .mfa-setup-steps .mfa-setup-qr:has(.mfa-qr-neon), html body .mfa-setup-qr:has(.mfa-qr-neon) { padding: 0; border-radius: var(--r-small); background: transparent; box-shadow: none; }
 
 /* 1.5.77: editor footer (Cancel / Save) without the grey bar, a thin line instead; switches stay dark when off */
 html body.theme-dark .portal-content .section-card-content form.admin-editor-form > .form-actions,
@@ -1443,7 +1455,7 @@ html body .rack-led { width: 8px; height: 8px; background: var(--neon); box-shad
 html body .rack-led.off { background: transparent; border: 1px solid var(--line-strong); box-shadow: none; animation: none; }
 html body .rack-text { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); align-items: center; gap: 0 20px; min-width: 0; }
 html body .rack-text > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html body .rack-item-name { font: 700 15px/1.25 var(--font-display); text-transform: uppercase; letter-spacing: .03em; color: var(--heading); }
+html body .rack-item-name { font: 700 15px/1.25 var(--font-display); text-transform: var(--label-transform); letter-spacing: .03em; color: var(--heading); }
 html body .rack-item-devices { font-size: 14px; line-height: 1.25; color: var(--text-soft); }
 html body .rack-side { display: flex; align-items: center; justify-content: flex-end; gap: 16px; height: 100%; }
 html body .rack-tag { font: 500 12px var(--font-mono); color: var(--text-soft); white-space: nowrap; }
@@ -1570,7 +1582,7 @@ html body .portal-content .metric-sparkline svg { border: 1px solid var(--line);
 
 /* ---------- 1.5.88: App Store and My Apps in the kit ---------- */
 /* App icons. 1.5.90: tiles show a monogram in a neon frame; the real logo (app details, logo editors) is shown unchanged. */
-html body .app-store-icon { border-radius: 0 !important; }
+html body .app-store-icon { border-radius: var(--r-control) !important; }
 html body .app-store-icon.is-letter { background: var(--neon-soft) !important; border: 1px solid var(--neon-line); color: var(--neon); font-family: var(--font-display); }
 html body .app-store-icon.has-image { position: relative; display: block; box-sizing: border-box; padding: 0 !important; background: var(--field) !important; border: 1px solid var(--line-strong) !important; overflow: hidden; }
 html body .app-store-icon.has-image img {
@@ -1587,7 +1599,7 @@ html body .app-store-verified svg { width: 18px; height: 18px; }
 /* Shared bubble look for the verified mark and the "not installable" hint */
 html body .app-store-verified::after,
 html body .app-store-unavailable-tip {
-  padding: 8px 12px; border-radius: 0; background: var(--surface-raised) !important; color: var(--heading) !important;
+  padding: 8px 12px; border-radius: var(--r-control); background: var(--surface-raised) !important; color: var(--heading) !important;
   border: 1px solid var(--neon-line); box-shadow: var(--lift); font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .04em; line-height: 1.45;
 }
 
@@ -1621,21 +1633,21 @@ html body .app-store-deployment {
     linear-gradient(var(--line-strong), var(--line-strong)) bottom right / 12px 2px no-repeat,
     linear-gradient(var(--line-strong), var(--line-strong)) bottom right / 2px 12px no-repeat,
     var(--surface) !important;
-  border: 1px solid var(--line) !important; border-radius: 0 !important; box-shadow: none !important; padding: 16px 18px !important;
+  border: 1px solid var(--line) !important; border-radius: var(--r-card) !important; box-shadow: none !important; padding: 16px 18px !important;
 }
 html body .app-store-deployment.is-clickable:hover { border-color: var(--line-strong) !important; }
 html body .app-store-deployment .app-store-update-bar {
   background: transparent !important; border: 0 !important; border-top: 1px dashed var(--line) !important; border-radius: 0 !important; box-shadow: none !important;
   margin: 2px 0 0 !important; padding: 12px 0 0 !important;
 }
-html body .app-store-update-dot { border-radius: 0 !important; width: 8px; height: 8px; }
+html body .app-store-update-dot { border-radius: var(--r-pill) !important; width: 8px; height: 8px; }
 html body .app-store-update-status { font-size: 13px; }
 html body .app-store-deployment-actions,
 html body .app-store-update-actions { align-items: center; gap: 8px; }
 html body .app-store-deployment-actions > :is(a, button),
 html body .app-store-deployment-actions .action-menu > button,
 html body .app-store-update-actions > button:not(.app-store-switch) { height: 34px; min-height: 34px; display: inline-flex; align-items: center; }
-html body .app-store-check-button { border-radius: 0 !important; background: transparent !important; border: 1px solid var(--line-strong) !important; color: var(--neon) !important; padding: 0 12px; gap: 8px; }
+html body .app-store-check-button { border-radius: var(--r-control) !important; background: transparent !important; border: 1px solid var(--line-strong) !important; color: var(--neon) !important; padding: 0 12px; gap: 8px; }
 html body .app-store-check-button:hover:not(:disabled) { border-color: var(--neon-line) !important; background: var(--neon-soft) !important; }
 @media (hover: none) { html body .app-store-card.unavailable > .app-store-unavailable-tip { opacity: 1; } }
 
@@ -1648,7 +1660,7 @@ html body input[type=number]::-webkit-inner-spin-button { -webkit-appearance: no
 html body .app-store-icon.is-monogram {
   display: inline-grid; place-items: center; box-sizing: border-box; flex: 0 0 auto; padding: 0; overflow: hidden;
   font-family: var(--font-display); font-weight: 700; letter-spacing: .04em; line-height: 1; color: var(--neon);
-  border: 1px solid var(--neon-line) !important; border-radius: 0 !important;
+  border: 1px solid var(--neon-line) !important; border-radius: var(--r-control) !important;
   background:
     linear-gradient(var(--neon), var(--neon)) top left / 7px 2px no-repeat,
     linear-gradient(var(--neon), var(--neon)) top left / 2px 7px no-repeat,
@@ -1684,7 +1696,7 @@ html body .sysupd { display: flex; flex-direction: column; gap: 14px; }
 html body .sysupd > .settings-v8-message { margin-top: 0; }
 html body .sysupd-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 html body .sysupd-facts > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-html body .sysupd-facts span, html body .sysupd-label { font-family: var(--font-mono, monospace); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--portal-text-soft); }
+html body .sysupd-facts span, html body .sysupd-label { font-family: var(--font-mono, monospace); font-size: 11px; letter-spacing: .12em; text-transform: var(--label-transform); color: var(--portal-text-soft); }
 html body .sysupd-facts strong { font-size: 1.1rem; color: var(--portal-heading); overflow-wrap: anywhere; }
 html body .sysupd-facts strong.is-new { color: var(--portal-success); }
 html body .sysupd-progress { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--portal-border); border-bottom: 1px solid var(--portal-border); }
@@ -1730,7 +1742,7 @@ html body code.upc-copyable { padding: 0 2px; }
 html body .upc-copyable::after {
   content: attr(data-copy-hint);
   position: absolute; top: 50%; right: 10px; transform: translateY(-50%);
-  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase;
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .12em; text-transform: var(--label-transform);
   color: var(--text-soft); white-space: nowrap; pointer-events: none;
   opacity: 0; transition: opacity .15s ease;
 }
@@ -1755,7 +1767,7 @@ html body .bcj-step { display: grid; grid-template-columns: minmax(150px, 220px)
 html body .bcj-step:first-child { border-top: 0; padding-top: 6px; }
 html body .bcj-step > header { display: flex; gap: 12px; align-items: flex-start; }
 html body .bcj-step > header > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-html body .bcj-step > header strong { color: var(--heading); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+html body .bcj-step > header strong { color: var(--heading); font-size: 14px; letter-spacing: .06em; text-transform: var(--label-transform); }
 html body .bcj-step > header small { color: var(--text-soft); font-size: 12px; line-height: 1.4; }
 html body .bcj-index { font-family: var(--font-mono); font-size: 12px; line-height: 20px; color: var(--neon); letter-spacing: .1em; }
 html body .bcj-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; align-items: flex-start; }
@@ -1906,11 +1918,11 @@ html body .portal-rocket.is-flying svg { visibility: hidden; }
   html body .admin-service-list-item > .admin-service-list-metrics { grid-area: metrics; }
   html body .admin-service-list-item > .admin-service-list-assignment { grid-area: assign; }
   html body .admin-service-list-item :is(.admin-service-list-metrics, .admin-service-list-assignment) > div { display: grid !important; gap: 3px; min-width: 0; padding: 0 !important; margin: 0 !important; text-align: left !important; }
-  html body .admin-service-list-item :is(.admin-service-list-metrics, .admin-service-list-assignment) > div > span { font: 11px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-soft); }
+  html body .admin-service-list-item :is(.admin-service-list-metrics, .admin-service-list-assignment) > div > span { font: 11px/1.2 var(--font-mono); text-transform: var(--label-transform); letter-spacing: 0.08em; color: var(--text-soft); }
   html body .admin-service-list-item :is(.admin-service-list-metrics, .admin-service-list-assignment) > div > strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--heading); }
   /* the kind of entry ("Assigned", "Self-service") sits in the third column, under Storage */
-  html body .admin-service-list-item > .admin-service-list-assignment > small { grid-column: 3 !important; grid-row: 1 !important; margin: 0 !important; align-self: end; justify-self: start; padding: 3px 8px; border: 1px solid var(--line-strong); font: 11px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-soft); white-space: nowrap; }
-  html body .admin-service-list-item > .admin-service-list-action { grid-area: action; display: flex !important; justify-content: flex-end; padding: 12px 0 0 !important; margin: 0 !important; border-top: 1px solid var(--line); }
+  html body .admin-service-list-item > .admin-service-list-assignment > small { grid-column: 3 !important; grid-row: 1 !important; margin: 0 !important; align-self: end; justify-self: start; padding: 3px 8px; border: 1px solid var(--line-strong); border-radius: var(--r-small); font: 11px/1.2 var(--font-mono); text-transform: var(--label-transform); letter-spacing: 0.08em; color: var(--text-soft); white-space: nowrap; }
+  html body .admin-service-list-item > .admin-service-list-action { grid-area: action; display: flex !important; justify-content: flex-end; padding: 12px 0 0 !important; margin: 0 !important; border-top: 0; }
 }
 
 /* 1.5.121: Windows updates: long titles first, then KB, size and the rating of Windows Update */
@@ -1944,6 +1956,9 @@ html body .console-v2-window-body :is(.terminal-wrapper, .terminal-container),
 html body .ssh-endpoint :is(code, pre),
 html body .modal-card.custom-app-modal .cam-code,
 html body.theme-dark .mac-app textarea.mac-code { background: var(--bg) !important; }
+/* 1.5.129: logs and outputs are fields: page background, a frame and the rounding of fields, theme colours */
+html body :is(.task-output, .mac-task-output, .app-store-logs, .user-service-log-output, .patch-log pre, .bc-log, .console-pop-remote, .markdown-code-block) { border: 1px solid var(--line) !important; border-radius: var(--r-control) !important; color: var(--text); }
+html body .task-output { font-family: var(--font-mono); }
 /* bars and rows that sat on a slightly lighter strip */
 html body .terminal-toolbar,
 html body .account-menu-item:not(:hover),
@@ -1966,3 +1981,7 @@ html body .patch-row-state { flex-wrap: nowrap; overflow: hidden; }
 html body .patch-row-state > .patch-badge { display: block; flex: 0 1 auto; min-width: 3.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; }
 html body .patch-row-state > .patch-badge:first-child { flex-shrink: 0; }
 html body .patch-row-state > .patch-badge > :is(svg, .patch-spinner) { display: inline-block; vertical-align: -1px; margin-right: 5px; }
+/* 1.5.129: no line above the buttons at the end of a dialog or form; the gap is enough. */
+html body :is(.settings-v8 .settings-v8-footer, .task-form > .svc-panel-actions, .modal-card .form-actions, .modal-card .svc-panel-actions, .custom-app-modal .form-actions, .pa-form-footer, .app-store-settings-actions, .nx-actions, .bcj-footer, .upc-te-foot, .setup-wizard-foot, .bug-detail-actions, .month-picker-footer, .mac-form-foot) { border-top: 0 !important; }
+html body .portal-content .section-card-content form.admin-editor-form > .form-actions { border-top: 0 !important; }
+html body .settings-v8 .settings-v8-footer { padding-top: 0 !important; }

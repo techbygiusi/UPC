@@ -50,7 +50,7 @@ html body .upc-help-search input {
   margin: 0 0 6px 12px;
   font: 500 11px/1 var(--font-mono);
   letter-spacing: .16em;
-  text-transform: uppercase;
+  text-transform: var(--label-transform);
   color: var(--text-soft);
 }
 .upc-help-item {
@@ -101,14 +101,14 @@ html body .upc-help-search input {
   margin-bottom: 8px;
   font: 500 11px/1 var(--font-mono);
   letter-spacing: .18em;
-  text-transform: uppercase;
+  text-transform: var(--label-transform);
   color: var(--neon);
 }
 .upc-help-head h1 {
   margin: 0;
   font: 700 30px/1.1 var(--font-display);
   letter-spacing: .02em;
-  text-transform: uppercase;
+  text-transform: var(--label-transform);
   color: var(--heading);
 }
 .upc-help-head p { margin: 10px 0 0; color: var(--text-soft); font-size: 15px; line-height: 22px; }
@@ -117,7 +117,7 @@ html body .upc-help-search input {
   margin: 34px 0 12px;
   font: 700 18px/1.2 var(--font-display);
   letter-spacing: .06em;
-  text-transform: uppercase;
+  text-transform: var(--label-transform);
   color: var(--heading);
 }
 .upc-help-p { margin: 14px 0; max-width: 980px; color: var(--text); font-size: 15px; line-height: 25px; }
@@ -157,7 +157,7 @@ html body .upc-help-search input {
   margin-bottom: 4px;
   font: 600 11px/1 var(--font-mono);
   letter-spacing: .16em;
-  text-transform: uppercase;
+  text-transform: var(--label-transform);
   color: var(--info);
 }
 .upc-help-tip.is-warn { border-left-color: var(--warn); }
@@ -203,7 +203,7 @@ html body .upc-help-search input {
     color: var(--heading);
     font: 600 13px/1 var(--font-display);
     letter-spacing: .08em;
-    text-transform: uppercase;
+    text-transform: var(--label-transform);
     cursor: pointer;
   }
   .upc-help-nav-toggle svg { transition: transform var(--dur-fast); color: var(--neon); }
@@ -264,7 +264,7 @@ html body .upc-help-entry-icon {
 }
 html body .upc-help-entry-text { display: grid; gap: 2px; min-width: 0; }
 html body .upc-help-entry > svg { align-self: center; }
-html body .upc-help-entry-text strong { font: 700 16px/36px var(--font-display); letter-spacing: .02em; text-transform: uppercase; color: var(--heading); }
+html body .upc-help-entry-text strong { font: 700 16px/36px var(--font-display); letter-spacing: .02em; text-transform: var(--label-transform); color: var(--heading); }
 html body .upc-help-entry-text small { font-size: 15px; line-height: 22px; color: var(--text-soft); }
 html body .upc-help-entry > svg { color: var(--text-soft); transition: color var(--dur-fast), transform var(--dur-fast); }
 html body .upc-help-entry:hover .upc-help-entry-text strong,

@@ -18,7 +18,8 @@
   "scripts": {
     "start": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "theme-lint": "node scripts/theme-lint.mjs"
   },
   "browserslist": {
     "production": [

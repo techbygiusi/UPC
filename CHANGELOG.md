@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.18 (2026-12-23)
+
+- **Improved:** rounded themes are round everywhere (cards, buttons, fields, menus, tabs, badges, switches); capitals only where the theme has them; success states use the theme's success colour.
+- **Improved:** log output (task history, app logs, patch log, backup log) in a framed field with the theme's colours and font.
+- **Improved:** the effect picker of your own theme uses tiles like bars and background; new effect *Focus*, used by Crimson instead of the typewriter.
+- **Fixed:** no line above the button row at the end of dialogs and forms.
+
 ## 1.0.17 (2026-12-22)
 
 - **Improved:** every theme has the same layout as Neon; rounded themes round all buttons, fields, menus, tabs, dialogs and switches; no capitals on small labels in themes without capitals; the top bar is opaque; glows and borders follow the theme accent.
