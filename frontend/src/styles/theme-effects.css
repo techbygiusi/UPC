@@ -114,3 +114,15 @@ html[data-fx="fade"]:not([data-motion="soft"]) body .glitch-text { animation: fx
 @media (prefers-reduced-motion: reduce) {
   html[data-fx] body :is(.glitch-in, .glitch-shake, .glitch-text, .portal-select-menu, .portal-time-menu, .account-menu-panel, .global-search-dialog) { animation: none !important; }
 }
+
+/* focus (1.5.129, Crimson): content comes into focus from a slight blur, switches pulse once in the accent */
+@keyframes fx-focus-in { from { opacity: 0; filter: blur(6px); } 60% { opacity: 1; } to { opacity: 1; filter: none; } }
+@keyframes fx-focus-shake { 50% { box-shadow: 0 0 0 2px var(--neon-line); } }
+@keyframes fx-focus-text { from { filter: blur(2px); } to { filter: none; } }
+html[data-fx="focus"]:not([data-motion="soft"]) body .glitch-in,
+html[data-fx="focus"]:not([data-motion="soft"]) body .portal-select-menu,
+html[data-fx="focus"]:not([data-motion="soft"]) body .portal-time-menu,
+html[data-fx="focus"]:not([data-motion="soft"]) body .account-menu-panel,
+html[data-fx="focus"]:not([data-motion="soft"]) body .global-search-dialog { animation: fx-focus-in 280ms ease-out backwards; }
+html[data-fx="focus"]:not([data-motion="soft"]) body .glitch-shake { animation: fx-focus-shake 260ms ease !important; }
+html[data-fx="focus"]:not([data-motion="soft"]) body .glitch-text { animation: fx-focus-text 220ms ease-out; }

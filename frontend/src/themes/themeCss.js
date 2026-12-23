@@ -22,6 +22,7 @@ export const EFFECTS = [
   { id: 'level', de: 'Pegel', en: 'Level', deText: 'Inhalte schlagen kurz aus wie ein VU-Meter und rasten ein.', enText: 'Content swings like a VU meter and snaps in.' },
   { id: 'wave', de: 'Welle', en: 'Wave', deText: 'Eine weiche Welle legt Inhalte von unten frei.', enText: 'A soft wave reveals content from below.' },
   { id: 'tube', de: 'Röhre', en: 'Tube', deText: 'Inhalte schalten sich an wie ein alter Bildschirm.', enText: 'Content switches on like an old screen.' },
+  { id: 'focus', de: 'Fokus', en: 'Focus', deText: 'Inhalte werden aus einer leichten Unschärfe scharf.', enText: 'Content comes into focus from a slight blur.' },
   { id: 'fade', de: 'Blende', en: 'Fade', deText: 'Inhalte blenden schlicht ein.', enText: 'Content simply fades in.' }
 ];
 export const EFFECT_IDS = EFFECTS.map((e) => e.id);
@@ -171,7 +172,7 @@ function barCss(kind) {
 const BOXES = ':is(.section-card-content,.audit-log-v2-row,.cd-card,.cd-cell,.cd-editor-frame,.cdw-node,.cd-palette-item,.hermes-permission-card,.hermes-endpoint-row,.app-admin-row,.app-store-settings-list,.app-store-deployment,.app-store-select-card,.admin-operation-card-v9,.admin-cluster-graph-card-v9,.admin-service-list-item,.task-row,.cluster-card,.settings-toggle-clean,.settings-toggle-card,.settings-section-card,.unified-settings-panel,.cluster-stat-card,.service-row-card,.admin-services-list-card,.public-access-list-card,.public-access-form-card,.maintenance-card-clean,.template-card-clean,.modal-card,.modal-clean,.auth-card-clean,.health-check-card,.pangolin-config-card,.pangolin-publications-card,.empty-state-clean,.page-state-clean,.settings-v8-card,.nx-card,.nx-choice-tile,.inline-notice,.backup-policy-note,.action-description-row,.settings-v8-message,.global-search-dialog,.portal-select-menu,.action-menu-panel,.account-menu-panel,.console-v2-window,.svd-emblem,.upc-help-item,.upc-help-figure,.upc-help-figure img,.upc-help-figure > a,.nav-style-option,.backup-schedule-choice,.login-form-card-v4,.mfa-qr,.pa-row,.ov-cell)';
 // Controls and small marks: corners of the buttons.
 const CONTROLS = ':is(button,textarea,select,input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),[role="button"],.portal-select-option,.action-menu-item,.global-search-input-row,.public-access-domain-input,.upc-help-search,.bc-seg,.pa-protocol,.svc-view-toggle,.nx-btn,.global-search-result-icon,.global-search-result-category,.pa-row-icon,.cluster-admin-icon,.hermes-permission-icon,.upc-help-entry-icon,.settings-v8-avatar,.nav-style-preview,.backup-number-suffix,.cd-live,.app-admin-approved,.public-access-count,.pg-tab-count,.nx-choice-mark,.nx-choice-tag,.ov-handle,.cd-palette-item > span,.admin-overview-hero-pills-v9 > span,.app-store-select-meta > span,.cluster-admin-features > span,.svd-power,.mac-pill,.tiks-version-pill,.patch-badge)';
-const NOT_SHAPED = ':not(.svd-nav button):not(.toggle-clean):not(.toggle-switch):not(.portal-nav-item):not(.upc-tt):not(.upc-te-option):not(.coh-seg i)';
+const NOT_SHAPED = ':not(.svd-nav button):not(.toggle-clean):not(.toggle-switch):not(.portal-nav-item):not(.upc-tt):not(.coh-seg i)';
 // Neon kit details: corner brackets painted as backgrounds, cut corners (clip-path), bracket pseudo elements.
 const BRACKET_BG = ':is(.panel-card,.section-card,.settings-section-card,.unified-settings-panel,.stat-card,.cluster-stat-card,.hero-card-clean,.service-tile,.service-row-card,.admin-services-list-card,.admin-cluster-graph-card-v9,.admin-operation-card-v9,.public-access-list-card,.public-access-form-card,.app-store-card,.maintenance-card-clean,.template-card-clean,.modal-card,.modal-clean,.auth-card-clean,.health-check-card,.pangolin-config-card,.pangolin-publications-card,.settings-toggle-card,.empty-state-clean,.page-state-clean,.user-dashboard-stats-v4 > *,.settings-v8-card,.nx-card,.cd-card,.login-form-card-v4,.nx-choice-tile,.cluster-card,.app-store-select-card,.app-store-deployment,.app-store-icon.is-monogram)';
 const CLIPPED = ':is(.svd-emblem,.btn-primary,.avatar,.portal-avatar,.nx-btn,.mfa-qr,.ov-resize)';
@@ -180,7 +181,6 @@ const BRACKET_PSEUDO = ':is(.svd-emblem,.console-v2-window,.upc-help-figure a)';
 function shapeCss(t, plain) {
   const r = t.r || 0;
   const rb = t.rb || 0;
-  const small = Math.min(rb, 12);
   const out = [];
   if (plain) {
     // no Neon brackets and cut corners in this theme
@@ -190,13 +190,15 @@ function shapeCss(t, plain) {
     out.push(`${R} .svd-emblem{background:var(--surface)!important} ${R} .svd-hero{background-image:none!important} ${R} .svd-hero::after{box-shadow:none!important}`);
   }
   if (r || rb) {
-    out.push(`${R} ${CONTROLS}${NOT_SHAPED}{border-radius:${small}px!important}`);
-    out.push(`${R} ${BOXES}:not(#x3){border-radius:${Math.min(r, 16)}px!important}`);
+    out.push(`${R} ${CONTROLS}${NOT_SHAPED}{border-radius:var(--r-control)!important}`);
+    out.push(`${R} ${BOXES}:not(#x3){border-radius:var(--r-card)!important}`);
     out.push(`${R} :is(.global-search-dialog,.portal-select-menu,.action-menu-panel,.account-menu-panel,.bc-seg,.svc-view-toggle,.console-v2-window){overflow:hidden}`);
-    out.push(`${R} :is(.toggle-switch,.toggle-knob){border-radius:99px!important}`);
-    out.push(`${R} :is(.hermes-chat-fab){border-radius:${Math.min(rb, 16)}px!important}`);
-    out.push(`${R} .svd-emblem{border-radius:${Math.min(r, 16)}px!important}`);
-    out.push(`${R} .svd-nav button{border-radius:0 ${small}px ${small}px 0!important}`);
+    out.push(`${R} :is(.toggle-switch,.toggle-knob){border-radius:var(--r-pill)!important}`);
+    // small status lights are round in round themes
+    out.push(`${R} :is(.svd-state i,.cd-live i,.cdw-dot,.app-store-update-dot,.status-dot,.coh-node-name i,.nx-status::before){border-radius:50%!important}`);
+    out.push(`${R} :is(.hermes-chat-fab){border-radius:var(--r-button)!important}`);
+    out.push(`${R} .svd-emblem{border-radius:var(--r-card)!important}`);
+    out.push(`${R} .svd-nav button{border-radius:0 var(--r-control) var(--r-control) 0!important}`);
   }
   if (!t.caps) {
     // sentence case everywhere: the Neon kit sets capitals on many small labels
@@ -224,29 +226,30 @@ function baseCss(t) {
 const main={bg:'var(--bg)',surface:'var(--surface)',none:'transparent'}[t.main];
 return `
 :root:root,html:root body.upc-th.upc-th.upc-th{--bg:${c.bg};--surface:${c.surface};--surface-raised:${c.surface};--field:${c.bg};--track:${c.line};--line:${c.line};--line-strong:${c.strong};--heading:${c.heading};--text:${c.text};--text-soft:${c.soft};--muted:${c.soft};--panel:${c.surface};
---neon:${c.accent};--neon-soft:rgba(${a},.12);--neon-line:rgba(${a},.5);--on-neon:${c.on};--ok:${t.ok||c.accent};--warn:${c.warn};--warn-soft:rgba(${w},.12);--danger:${c.danger};--danger-text:${c.danger};--danger-soft:rgba(${d},.12);--grid-line:${t.grid||'transparent'};--portal-primary-strong:${c.accent};--portal-accent-strong:${c.accent};--glow:none;
+--neon:${c.accent};--neon-soft:rgba(${a},.12);--neon-line:rgba(${a},.5);--on-neon:${c.on};--ok:${t.ok||c.accent};--sw-off:var(--field);--sw-knob:var(--text-soft);--sw-knob-on:var(--on-neon);--warn:${c.warn};--warn-soft:rgba(${w},.12);--danger:${c.danger};--danger-text:${c.danger};--danger-soft:rgba(${d},.12);--grid-line:${t.grid||'transparent'};--portal-primary-strong:${c.accent};--portal-accent-strong:${c.accent};--glow:none;
+--label-transform:${t.caps?'uppercase':'none'};--r-card:${t.r||0}px;--r-button:${t.rb||0}px;--r-control:${Math.min(t.rb||0,12)}px;--r-small:${Math.min(t.rb||0,10)}px;--r-pill:${(t.r||t.rb)?'999px':'0px'};--r-inner:${Math.max((t.r||0)-4,0)}px;
 --font-display:"${t.d}",sans-serif;--font-sans:"${t.s}",sans-serif;--font-mono:"${t.m}",monospace;color-scheme:${t.light?'light':'dark'}}
 html:root{background:${c.bg}}
 ${R}{--main-bg:${main==='transparent'?'var(--bg)':main}} ${R} .portal-main-area{background:${main}!important;${t.main==='bg'&&t.id!=='kontrast'?'border-color:transparent!important;':''}}
-${R} :is(.task-modal,.portal-confirm){background:var(--surface)!important;border:1px solid var(--line-strong)!important;border-radius:${t.r}px!important}
+${R} :is(.task-modal,.portal-confirm){background:var(--surface)!important;border:1px solid var(--line-strong)!important;border-radius:var(--r-card)!important}
 ${R} .modal-overlay{background:${t.light?'rgba(40,42,50,.35)':'rgba(0,0,0,.72)'}!important}
-${R} :is(.portal-select-trigger,.task-seg,.task-method,.task-weekdays button,.task-machine-chip,.patch-threshold,.app-store-icon,.task-next-run small){border-radius:${Math.min(t.rb,14)}px!important} ${R} :is(.task-seg,.patch-threshold){overflow:hidden} ${R} .task-seg button{border-radius:${Math.min(Math.max(t.rb-3,0),11)}px!important}
+${R} :is(.portal-select-trigger,.task-seg,.task-method,.task-weekdays button,.task-machine-chip,.patch-threshold,.app-store-icon,.task-next-run small){border-radius:var(--r-control)!important} ${R} :is(.task-seg,.patch-threshold){overflow:hidden} ${R} .task-seg button{border-radius:max(calc(var(--r-control) - 3px),0px)!important}
 ${t.r?`${R} .app-store-icon{background:var(--neon-soft)!important} ${R} .app-store-icon::before,${R} .app-store-icon::after{display:none!important}`:''}
-${R} .settings-v8-icon{border-radius:${Math.min(t.rb,14)}px!important} ${R} :is(.preference-slider,.preference-slider-thumb){border-radius:${Math.min(t.rb,14)}px!important}
-${R} :is(.patch-badge,.app-store-unavailable-tip){border-radius:${Math.min(t.rb,10)}px!important}
+${R} .settings-v8-icon{border-radius:var(--r-control)!important} ${R} :is(.preference-slider,.preference-slider-thumb){border-radius:var(--r-control)!important}
+${R} :is(.patch-badge,.app-store-unavailable-tip){border-radius:var(--r-small)!important}
 ${R} .portal-confirm{box-shadow:none!important}
-${R} .toggle-clean{border-radius:${t.r?99:0}px!important} ${R} .toggle-clean>span{border-radius:${t.r?99:0}px!important;background:var(--text-soft)!important} ${R} .toggle-clean.active>span{background:${t.knob||'var(--on-neon)'}!important}
+${R} .toggle-clean{border-radius:var(--r-pill)!important} ${R} .toggle-clean>span{border-radius:var(--r-pill)!important;background:var(--text-soft)!important} ${R} .toggle-clean.active>span{background:${t.knob||'var(--on-neon)'}!important}
 ${R} .patch-badge.tone-info{color:var(--neon)!important}${t.ok?` ${R} .patch-badge.tone-success{color:${t.ok}!important;border-color:currentColor!important;background:transparent!important}`:''}
 ${t.caps?'':`${R} :is(.patch-summary span,label>span){text-transform:none!important;letter-spacing:0!important;font-size:13px!important}`}
 ${R} .patch-page:not(.bc-page) > .section-card:not(.has-header){border-color:var(--line)!important}
 ${R} .portal-topbar{background:transparent!important} ${R} kbd{background:transparent!important}
-${R} :is(.app-store-chip,.service-tile-icon,.svc-view-toggle,.app-store-search){border-radius:${Math.min(t.rb,14)}px!important} ${R} .svc-view-toggle{overflow:hidden} ${R} .service-tile span:not(.status-badge){border-radius:${Math.min(t.rb,8)}px!important}
+${R} :is(.app-store-chip,.service-tile-icon,.svc-view-toggle,.app-store-search){border-radius:var(--r-control)!important} ${R} .svc-view-toggle{overflow:hidden} ${R} .service-tile span:not(.status-badge){border-radius:var(--r-small)!important}
 ${R} :is(h1,.portal-page-title){letter-spacing:${t.caps?'.03em':'-.01em'}!important}
 ${t.ok?`${R} :is(dd.is-ok,.status-badge.success){color:${t.ok}!important} ${R} .status-badge.success{border-color:${t.ok}!important} ${R} .coh-node-name i:not(.off){background:${t.ok}!important}`:''}
-${t.r?`${R} .portal-sidebar{border-radius:${t.r+4}px!important}`:''}
-${R} ${CARDS}{background:var(--surface)!important;border-radius:${t.r}px!important}
-${R} :is(.btn-primary,.btn-secondary,.btn-danger,.portal-nav-item,.global-search-trigger,input,.topbar-user-chip,.account-menu-trigger,.avatar,.portal-avatar,.avatar-fallback,.pill,.chip,.services-filter button){border-radius:${t.rb}px!important}
-${R} :is(.status-badge,.coh-badge,kbd){border-radius:${Math.min(t.rb,20)}px!important}
+${t.r?`${R} .portal-sidebar{border-radius:calc(var(--r-card) + 4px)!important}`:''}
+${R} ${CARDS}{background:var(--surface)!important;border-radius:var(--r-card)!important}
+${R} :is(.btn-primary,.btn-secondary,.btn-danger,.portal-nav-item,.global-search-trigger,input,.topbar-user-chip,.account-menu-trigger,.avatar,.portal-avatar,.avatar-fallback,.pill,.chip,.services-filter button){border-radius:var(--r-button)!important}
+${R} :is(.status-badge,.coh-badge,kbd){border-radius:var(--r-small)!important}
 ${R} .coh-seg i{border-radius:${t.seg}px!important} ${R} .coh-seg i,${R} .coh-node-name i{box-shadow:none!important} ${R} .coh-node-name i{border-radius:${t.r>6?9:0}px!important}
 ${R} :is(.btn-primary,.avatar,.portal-avatar){clip-path:none!important} ${R} .btn-primary{padding-right:16px!important}
 ${R} .status-badge{text-shadow:none!important}
@@ -257,6 +260,7 @@ ${t.caps?'':`${R} :is(.portal-nav-item,.btn-primary,.btn-secondary){font-size:15
 ${t.caps?'':`${R} :is(dt,.coh-eyebrow,.stat-card-label,.stat-card>span,.metric-label,.status-badge,.coh-badge,.coh-node-row.is-head,.coh-node-row.is-head *,.brand-copy span){text-transform:none!important;letter-spacing:0!important;font-size:13px!important}
 ${R} .brand-copy span{font-size:11px!important}`}
 ${t.big?`${R} :is(.portal-nav-item,.btn-primary,.btn-secondary){font-size:${Math.round(15*t.big)}px!important} ${R} :is(h2,h3,.stat-card strong){zoom:${t.big}}`:''}
+${(t.r||t.rb)?'':`html body.upc-th *:not(#nx-none):not([class*="spinner"]):not([class*="loader"]):not([class*="pulse"]):not([class*="ring"]),html body.upc-th *:not(#nx-none):not([class*="spinner"]):not([class*="loader"]):not([class*="pulse"]):not([class*="ring"])::before,html body.upc-th *:not(#nx-none):not([class*="spinner"]):not([class*="loader"]):not([class*="pulse"]):not([class*="ring"])::after{border-radius:0!important}`}
 ${shapeCss(t, t.id !== 'blaupause' && t.id !== 'phosphor')}
 ${fill(t.x)}`;
 }

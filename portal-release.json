@@ -1,4 +1,4 @@
 {
-  "version": "1.0.17",
-  "description": "Themes made consistent: same layout as Neon in every theme, rounded controls in round themes, opaque top bar, accent colour everywhere, terminal colours from the theme, English theme names"
+  "version": "1.0.18",
+  "description": "Themes without gaps: rounded corners everywhere in round themes, framed log output in theme colours, no line above dialog buttons, effect picker like the other fields, new Focus effect for Crimson"
 }

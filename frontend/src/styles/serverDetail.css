@@ -28,24 +28,24 @@ html body .svd-emblem::after { right: 4px; bottom: 4px; border-right: 2px solid 
 html body .svd-emblem.off::before { border-color: var(--danger); }
 html body .svd-emblem .svd-emblem-logo { position: static; width: auto !important; height: auto !important; min-width: 0; margin: 0; padding: 0; display: grid; place-items: center; background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--neon); }
 html body .svd-hero-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-html body .svd-kicker { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--neon); }
+html body .svd-kicker { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: var(--label-transform); color: var(--neon); }
 html body .svd-kicker b { color: var(--text-soft); font-weight: 500; letter-spacing: 0.08em; }
-html body .svd-hero h2 { margin: 0; font-family: var(--font-display); font-size: clamp(30px, 3.4vw, 46px); line-height: 1.02; letter-spacing: 0.01em; text-transform: uppercase; color: var(--heading); overflow-wrap: anywhere; }
+html body .svd-hero h2 { margin: 0; font-family: var(--font-display); font-size: clamp(30px, 3.4vw, 46px); line-height: 1.02; letter-spacing: 0.01em; text-transform: var(--label-transform); color: var(--heading); overflow-wrap: anywhere; }
 html body .svd-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 4px; color: var(--text-soft); font-size: 13px; }
 html body .svd-meta-item { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; }
 
 /* status with a pulsing dot */
-html body .svd-state { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--neon); }
-html body .svd-state i { width: 8px; height: 8px; background: currentColor; box-shadow: 0 0 0 0 color-mix(in srgb, var(--neon) 55%, transparent); animation: svd-pulse 2.2s ease-out infinite; }
+html body .svd-state { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: var(--label-transform); color: var(--ok); }
+html body .svd-state i { width: 8px; height: 8px; background: currentColor; box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); animation: svd-pulse 2.2s ease-out infinite; }
 html body .svd-state.off { color: var(--danger-text); }
 html body .svd-state.off i { animation: none; }
 html body .svd-state em { font-style: normal; color: var(--text-soft); letter-spacing: 0.04em; text-transform: none; }
-@keyframes svd-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--neon) 55%, transparent); } 70% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--neon) 0%, transparent); } 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--neon) 0%, transparent); } }
+@keyframes svd-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); } 70% { box-shadow: 0 0 0 8px color-mix(in srgb, currentColor 0%, transparent); } 100% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 0%, transparent); } }
 @media (prefers-reduced-motion: reduce) { html body .svd-state i { animation: none; } }
 
 html body .svd-ip {
   display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; cursor: pointer;
-  font-family: var(--font-mono); font-size: 12px; color: var(--heading); background: var(--field); border: 1px solid var(--line-strong); border-radius: 0;
+  font-family: var(--font-mono); font-size: 12px; color: var(--heading); background: var(--field); border: 1px solid var(--line-strong); border-radius: var(--r-control);
 }
 html body .svd-ip:hover { border-color: var(--neon-line); color: var(--neon); }
 
@@ -56,7 +56,7 @@ html body .svd-tools > :is(a, button) { height: 40px; min-height: 40px; display:
 html body .svd-power { display: inline-flex; border: 1px solid var(--line-strong); background: var(--field); }
 html body .svd-power button {
   display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; cursor: pointer;
-  font-family: var(--font-display); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  font-family: var(--font-display); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: var(--label-transform);
   color: var(--text); background: transparent; border: 0; border-right: 1px solid var(--line); border-radius: 0;
 }
 html body .svd-power button:last-child { border-right: 0; }
@@ -76,16 +76,16 @@ html body .svd-nav button:hover { color: var(--heading); background: rgba(255, 2
 html body .svd-nav button.active { color: var(--heading); background: linear-gradient(90deg, var(--neon-soft), transparent); border-left: 2px solid var(--neon); padding-left: 15px; }
 html body .svd-nav-num { font-family: var(--font-mono); font-size: 11px; color: var(--line-strong); letter-spacing: 0.06em; }
 html body .svd-nav button.active .svd-nav-num { color: var(--neon); }
-html body .svd-nav-label { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+html body .svd-nav-label { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: var(--label-transform); }
 html body .svd-nav button.is-danger .svd-nav-label { color: var(--danger-text); }
 html body .svd-nav button.is-danger.active { border-left-color: var(--danger); background: linear-gradient(90deg, var(--danger-soft), transparent); }
 html body .svd-facts { margin: 0; display: flex; flex-direction: column; gap: 0; border-top: 1px dashed var(--line); }
 html body .svd-facts > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
-html body .svd-facts dt { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-soft); }
+html body .svd-facts dt { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: var(--label-transform); color: var(--text-soft); }
 html body .svd-facts dd { margin: 0; color: var(--heading); font-size: 13px; text-align: right; overflow-wrap: anywhere; }
 
 html body .svd-main { display: flex; flex-direction: column; gap: 30px; min-width: 0; }
-html body .svd-label { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-soft); }
+html body .svd-label { display: block; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: var(--label-transform); color: var(--text-soft); }
 
 /* readouts: four columns separated by lines, no cards */
 html body .svd-readouts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -102,7 +102,7 @@ html body .svd-readout.is-high .svd-segments i.on { background: var(--danger); b
 /* sections inside main: a heading line, content without an outer frame */
 html body .svd-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 html body .svd-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-html body .svd-section-head h3 { margin: 0; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--heading); }
+html body .svd-section-head h3 { margin: 0; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.08em; text-transform: var(--label-transform); color: var(--heading); }
 html body .svd-section-head span { color: var(--text-soft); font-size: 13px; }
 html body .svd-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 html body .svd-charts.has-storage { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -174,7 +174,7 @@ html body .svd-main .section-card.svc-section > .section-card-header {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 0; padding: 0 0 10px; border-bottom: 1px solid var(--line);
 }
 html body .svd-main .section-card.svc-section > .section-card-header h2 {
-  margin: 0; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--heading);
+  margin: 0; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.08em; text-transform: var(--label-transform); color: var(--heading);
 }
 html body .svd-main .section-card.svc-section > .section-card-header p { margin: 4px 0 0; color: var(--text-soft); font-size: 13px; }
 html body .svd-main .section-card.svc-section > .section-card-content {
@@ -217,7 +217,7 @@ html body .service-logo-custom { color: var(--neon); }
 html body .resource-icon-modal { width: min(560px, calc(100vw - 32px)); }
 html body .resource-icon-picker { display: grid; gap: 18px; }
 html body .resource-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; }
-html body .resource-icon-choice { box-sizing: border-box; height: 52px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--text-soft); cursor: pointer; }
+html body .resource-icon-choice { box-sizing: border-box; height: 52px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: var(--r-control); background: transparent; color: var(--text-soft); cursor: pointer; }
 html body .resource-icon-choice:hover { color: var(--heading); border-color: var(--line-strong); }
 html body .resource-icon-choice.is-active { color: var(--neon); border-color: var(--neon-line); background: var(--neon-soft); }
 html body .resource-icon-upload { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
