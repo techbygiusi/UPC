@@ -204,6 +204,9 @@ html body .svd-emblem .svd-emblem-button:hover { background: var(--neon-soft); }
 html body .svd-emblem .svd-emblem-button:focus-visible { outline: 1px solid var(--neon); outline-offset: -4px; }
 html body .resource-custom-svg { display: inline-block; flex: none; background-color: currentColor; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; -webkit-mask-size: contain; mask-size: contain; }
 html body .service-logo-custom { color: var(--neon); }
+/* 1.5.137: the emblem logo has no size of its own (width/height auto), so the 56 % of the
+   Windows tile (globals.css) left a 6x3 px dot. In the emblem the symbol keeps its own size. */
+html body .svd-emblem .svd-emblem-logo.service-logo-windows svg { width: 34px; height: 34px; }
 html body .resource-icon-modal { width: min(560px, calc(100vw - 32px)); }
 html body .resource-icon-picker { display: grid; gap: 18px; }
 html body .resource-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; }

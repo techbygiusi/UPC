@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.26 (2026-12-24)
+
+- **New:** *System update* understands release lines: when the version numbers start again at 1.0.0, it offers the new release as an update (`UPC_UPDATE_LINES=false` turns this off).
+- **Fixed:** the console window has clean rounded corners in rounded themes.
+- **Fixed:** the Windows symbol on the detail page of a Windows VM is visible again.
+
 ## 1.0.25 (2026-12-24)
 
 - **Improved:** the main lines of the Blueprint grid (every fifth cell) clearly stand out from the fine lines; the custom theme background *Grid* uses the same contrast.

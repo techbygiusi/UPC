@@ -90,6 +90,9 @@ services:
       SYSTEM_UPDATES: ${SYSTEM_UPDATES:-1}
       # 1.5.113 repository whose releases the portal offers (same value as for the updater service).
       UPC_UPDATE_REPO: ${UPC_UPDATE_REPO:-techbygiusi/UPC}
+      # 1.5.137 UPC_UPDATE_LINES=false: compare plain version numbers only. Default true: a release of a newer release line
+      # (the version numbers start again, mark <!-- upc-line: N --> in the release notes) is offered as an update.
+      UPC_UPDATE_LINES: ${UPC_UPDATE_LINES:-true}
       # 1.5.113 LXC_PATCH=0: no containers (LXC) on the Updates page (they are checked and updated through Tik 1.7.0).
       LXC_PATCH: ${LXC_PATCH:-1}
       # 1.5.124 PATCH_TIK_RECHECK=0: containers whose Tik was offline during the check keep that error until the next check (otherwise they are checked again as soon as the Tik is back).
