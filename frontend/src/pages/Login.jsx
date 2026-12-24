@@ -12,6 +12,9 @@ import { editionBrand, useEditionRefresh } from '../editions'; // 1.5.141: brand
 export default function Login() {
   useEditionRefresh();
   const LoginBrand = editionBrand()?.Login || null;
+  // 1.5.143: an edition may put its own brand panel beside the sign-in box, with its own line under "Sign in"
+  const LoginHero = editionBrand()?.LoginHero || null;
+  const loginSubtitle = editionBrand()?.loginSubtitle || null;
   const navigate = useNavigate();
   const { login, verifyMfaLogin, completeSsoLogin, error: authError } = useAuth();
   // 1.4.0: second step with an authenticator code or recovery code.
@@ -115,17 +118,18 @@ export default function Login() {
   };
 
   return (
-    <div className="login-page-v4 nx-login">
+    <div className={`login-page-v4 nx-login${LoginHero ? ' has-hero' : ''}`}>
+      {LoginHero ? <LoginHero language={language} /> : null}
       {/* 1.5.49: one sign-in box in the middle of the page (phone and desktop), no second brand panel. */}
       <main className="nx-login-shell">
         <MaintenanceBanner language={language} />
         <section className="nx-login-card">
           <div className="login-form-card-v4">
-            {LoginBrand ? <LoginBrand /> : <div className="nx-login-brand"><strong>UPC<em>.</em></strong><span>Ultimate Private Cloud</span><small>for Proxmox VE</small></div>}
+            {LoginHero ? null : LoginBrand ? <LoginBrand /> : <div className="nx-login-brand"><strong>UPC<em>.</em></strong><span>Ultimate Private Cloud</span><small>for Proxmox VE</small></div>}
             {/* 1.5.62: the reset view has its own heading instead of "Sign in" */}
             {forgotOpen
               ? <div className="auth-card-head"><h2>{L('Reset password', 'Passwort zurücksetzen')}</h2><p>{L('We will send a reset link to your email address.', 'Wir senden dir einen Link zum Zurücksetzen an deine E-Mail-Adresse.')}</p></div>
-              : <div className="auth-card-head"><h2>{L('Sign in', 'Anmelden')}</h2><p>{L('Sign in to manage your servers.', 'Melde dich an, um deine Server zu verwalten.')}</p></div>}
+              : <div className="auth-card-head"><h2>{L('Sign in', 'Anmelden')}</h2><p>{loginSubtitle ? (language === 'de' ? loginSubtitle.de : loginSubtitle.en) : L('Sign in to manage your servers.', 'Melde dich an, um deine Server zu verwalten.')}</p></div>}
             {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
             {forgotSent ? <InlineNotice tone="success">{forgotSent}</InlineNotice> : null}
 

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.4",
+  "version": "1.0.5",
   "line": 2,
-  "description": "UPC 1.0.4: real app logos in four themes, App logos switch in the theme editor, logos with their own background fill the tile"
+  "description": "UPC 1.0.5: filter servers by node, admin-only checks for the admin mode, layout hooks for the overview and sign-in page"
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5 (2026-12-24)
+
+- Servers: filter by node beside the search (user view) and a node selection in Admin › Server.
+- System updates are refused in the admin mode of a user account.
+
 ## 1.0.4 (2026-12-24)
 
 - Real app logos on the app tiles in Clear, Northern Light, Crimson and Deep Sea; logos with their own background fill the tile.

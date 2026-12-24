@@ -16,6 +16,7 @@
  *     tabAliases?: { oldKey: 'newKey' }                                         1.5.141: old links
  *     slots?: { topbar, sidebarFooter, accountMenu, appStoreFoot }: component({ user, language, where })  1.5.141: places
  *     brand?: { title, favicon, Logo, Login, Mark, hideRocket, manifest, appName }  1.5.141: name and logo
+ *     overview?({ scope, user, language, de, onOpenTab }) -> { modules: [...], layout: { type: { x, y, w, h } } }  1.5.143: own overview modules and standard layout
  *   }
  * Every key is optional. Keys of edition pages start with the edition id ("hosting-billing"),
  * so they never collide with core pages.
@@ -82,6 +83,33 @@ export function EditionSlot({ name, user, ...rest }) {
   const edition = activeEdition(user);
   const Slot = edition?.slots?.[name];
   return Slot ? <Slot user={user} {...rest} /> : null;
+}
+
+// 1.5.143: own modules of the overview (OverviewBoard) and the standard places of all modules
+export function editionOverview(ctx) {
+  const edition = activeEdition(ctx?.user);
+  if (!edition || typeof edition.overview !== 'function') return null;
+  try {
+    const result = edition.overview(ctx) || null;
+    if (!result) return null;
+    const modules = (Array.isArray(result.modules) ? result.modules : []).filter((item) => item && typeof item.type === 'string' && item.type.startsWith(`${edition.id}-`) && typeof item.render === 'function');
+    return { modules, layout: result.layout && typeof result.layout === 'object' ? result.layout : {} };
+  } catch (err) {
+    console.error('Edition overview failed', err);
+    return null;
+  }
+}
+
+// applies the edition's standard places to the modules (size and position), adds its own modules
+export function withEditionOverview(modules, ctx) {
+  const extra = editionOverview(ctx);
+  if (!extra) return modules;
+  const place = (item) => {
+    const at = extra.layout[item.type];
+    if (!at) return item;
+    return { ...item, w: Number(at.w) || item.w, h: Number(at.h) || item.h, at: { x: Number(at.x) || 0, y: Number(at.y) || 0 } };
+  };
+  return [...modules, ...extra.modules].map(place);
 }
 
 export { useEditionRefresh } from './refresh';

@@ -1955,7 +1955,13 @@ router.use('/bug-reports', require('./bugReportRoutes').adminRouter);
 
 // 1.5.113: System update (GitHub releases, update and rollback through the updater container)
 const systemUpdate = () => require('../services/systemUpdateService');
-function realAdminOnly(req) { if (req.user?.adminMode) throw new AppError('Only the administrator account can update UPC.', HTTP_STATUS.FORBIDDEN); }
+// 1.5.143: the admin mode of a user account is recognised by adminModeOf (adminMode was never set here);
+// an edition can allow updates from the admin mode (feature admin-mode-update)
+function realAdminOnly(req) {
+  if (!req.user?.adminModeOf) return;
+  if (require('../editions').publicEdition().features.includes('admin-mode-update')) return;
+  throw new AppError('Only the administrator account can update UPC.', HTTP_STATUS.FORBIDDEN);
+}
 router.get('/system-update', async (req, res, next) => {
   try { res.json(await systemUpdate().overview({ force: req.query.refresh === '1' })); } catch (err) { next(err); }
 });
