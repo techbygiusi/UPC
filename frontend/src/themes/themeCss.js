@@ -121,6 +121,33 @@ export function normalizeCustom(input) {
   };
 }
 
+/* 1.5.139: one text colour, two grounds. A custom theme may have a dark page and a light card (or the other way
+   round). Then the chosen text cannot read on both: each ground gets its own ink (text, heading, soft text, accent
+   and status colours as text), derived from the contrast. The page ink sits on :root, the card ink on every element
+   that paints the card colour (utils/themeInk.js). Fixed themes and custom themes whose page and card are both
+   dark or both light stay exactly as before. */
+const extreme = (ground) => (contrast(ground, '#000000') >= contrast(ground, '#ffffff') ? '#000000' : '#ffffff');
+/** The chosen text where it reads on `ground` (4.5:1), else turned toward black or white until it reads well (7:1). */
+export function inkOn(text, ground) {
+  return contrast(text, ground) >= 4.5 ? text : readable(text, ground, extreme(ground), 7);
+}
+/** Colours of the text on one ground (same rules as the page colours of a custom theme). */
+function inkColors(k, ground) {
+  const text = inkOn(k.text, ground);
+  const heading = mix(text, extreme(ground), 0.45);
+  const accent = readable(k.accent, ground, heading, 4.5);
+  return {
+    text, heading, soft: readable(mix(text, ground, 0.38), ground, text, 4.6), strong: readable(mix(k.line, text, 0.3), ground, text, 3),
+    accent, on: contrast(accent, '#ffffff') >= 4.5 ? '#ffffff' : mix(accent, '#000000', 0.82)
+  };
+}
+/** True when page and card need their own ink: one is dark and the other light, or the text fails on one of them. */
+export function needsTwoInks(colors) {
+  const k = colors || {};
+  if (!HEX.test(k.bg || '') || !HEX.test(k.surface || '') || !HEX.test(k.text || '')) return false;
+  return extreme(k.bg) !== extreme(k.surface) || contrast(k.text, k.bg) < 4.5 || contrast(k.text, k.surface) < 4.5;
+}
+
 /** Turns a custom theme into a theme definition (same fields as a fixed theme in themeData.js). */
 function customToDefinition(custom) {
   const n = normalizeCustom(custom);
@@ -131,16 +158,23 @@ function customToDefinition(custom) {
   // the accent as text stays readable on the card; buttons, bars and the active entry keep the chosen colour (--fill)
   const accentText = readable(k.accent, k.surface, mix(k.text, toward, 0.45), 4.5);
   const onAccentText = contrast(accentText, '#ffffff') >= 4.5 ? '#ffffff' : mix(accentText, '#000000', 0.82);
+  let c = {
+    bg: k.bg, surface: k.surface, line: k.line, strong: readable(mix(k.line, k.text, 0.3), k.bg, k.text, 3), heading: mix(k.text, toward, 0.45),
+    text: k.text, soft: readable(mix(k.text, k.bg, 0.38), k.bg, k.text, 4.6), accent: accentText, on: onAccentText, warn: k.warn, danger: k.danger
+  };
+  let card = null;
+  if (needsTwoInks(k)) {
+    // 1.5.139: page ink from the page colour, card ink from the card colour
+    c = { ...c, ...inkColors(k, k.bg) };
+    card = { ...c, ...inkColors(k, k.surface) };
+  }
   return {
     id: 'custom', name: n.name, light: light ? 1 : 0, main: 'bg', r: n.radius, rb: n.buttonRadius, caps: 0, weight: 600,
     seg: 0, d: n.fonts.heading, s: n.fonts.text, m: n.fonts.numbers, ok: k.ok, fx: n.effect,
     deco: 'none', cards: 'box', pattern: n.background, bars: n.bars,
     // 1.5.135: the grid background is drawing paper too (fine lines, a stronger line every 5 cells)
     grid: rgba(k.line, 0.35), gridMajor: rgba(k.line, 0.8), gridSize: 24, gridEvery: 5,
-    c: {
-      bg: k.bg, surface: k.surface, line: k.line, strong: readable(mix(k.line, k.text, 0.3), k.bg, k.text, 3), heading: mix(k.text, toward, 0.45),
-      text: k.text, soft: readable(mix(k.text, k.bg, 0.38), k.bg, k.text, 4.6), accent: accentText, on: onAccentText, warn: k.warn, danger: k.danger
-    },
+    c, card,
     v: { '--fill': k.accent, '--on-fill': onAccent, '--fill-soft': rgba(k.accent, 0.16), '--seg-on': 'var(--fill)', '--selection-bg': k.accent, '--selection-text': onAccent,
       '--nav-active-bg': 'var(--fill)', '--nav-active-fg': 'var(--on-fill)', '--nav-active-line': 'var(--fill)', '--nav-active-icon': 'var(--on-fill)' }
   };
@@ -192,6 +226,39 @@ function terminalTokens(c, ok, light) {
     out[`--term-bright-${name}`] = readable(mix(color, light ? '#000000' : '#ffffff', 0.25), bg, heading, 3.2);
   });
   return out;
+}
+
+/** 1.5.139: the tokens that colour text, computed for one ground (the page or the card). */
+function inkTokens(c, ground, okBase) {
+  const onSoft = (col) => readable(col, mix(ground, col, 0.12), c.heading, 4.5);
+  const ok = onSoft(okBase || c.accent);
+  const info = onSoft(c.info || c.accent);
+  const warn = onSoft(c.warn);
+  const danger = onSoft(c.danger);
+  const accent = readable(readable(c.accent, mix(ground, c.accent, 0.16), c.heading, 4.5), ground, c.heading, 4.5);
+  const onAccent = contrast(accent, '#ffffff') >= 4.5 ? '#ffffff' : mix(accent, '#000000', 0.85);
+  return {
+    '--heading': c.heading, '--text': c.text, '--text-soft': readable(c.soft, mix(ground, accent, 0.12), c.heading, 4.5),
+    '--text-faint': readable(c.strong, ground, c.heading, 4.5), '--line-strong': readable(c.strong, ground, c.heading, 3),
+    '--neon': accent, '--neon-soft': rgba(accent, 0.12), '--neon-line': rgba(accent, 0.5), '--on-neon': onAccent,
+    '--ok': ok, '--ok-soft': rgba(ok, 0.12), '--warn': warn, '--warn-soft': rgba(warn, 0.12),
+    '--danger': danger, '--danger-text': danger, '--danger-soft': rgba(danger, 0.12),
+    '--info': info, '--info-soft': rgba(info, 0.12), '--info-line': rgba(info, 0.4), '--caret': c.heading,
+    '--scrollbar-thumb': c.soft, '--scrollbar-image': svgRocket(c.soft),
+    'color-scheme': extreme(ground) === '#000000' ? 'light' : 'dark'
+  };
+}
+
+/** 1.5.139: page and card ink of a selection, or null when one ink fits both (fixed themes, most custom themes).
+    aliases: the tokens of the theme that point at other tokens (var(...)); utils/themeInk.js declares them again
+    where the ink changes, so they follow it. */
+export function inkScope(selection) {
+  const t = definitionOf(selection);
+  if (!t || !t.card) return null;
+  const all = themeTokens(t);
+  const aliases = Object.fromEntries(Object.entries(all).filter(([, value]) => /var\(--/.test(String(value))));
+  // backgrounds: every token of the theme, so utils/themeInk.js can tell which token ends in the card colour
+  return { page: inkTokens(t.c, t.c.bg, t.ok), card: inkTokens(t.card, t.c.surface, t.ok), aliases, backgrounds: all };
 }
 
 /** Every token of a theme definition. A theme that leaves one out gets the derived value, never Neon's. */
@@ -255,7 +322,10 @@ export function themeTokens(t) {
     ...terminalTokens(c, ok, light),
     'color-scheme': light ? 'light' : 'dark'
   };
-  return { ...tok, ...(t.v || {}) };
+  // 1.5.139: page and card have their own ink: the root carries the page ink (cards get theirs from utils/themeInk.js)
+  const page = t.card ? inkTokens(c, c.bg, t.ok) : null;
+  if (page) delete page['color-scheme'];
+  return { ...tok, ...(page || {}), ...(t.v || {}) };
 }
 
 /** Attributes on <html> for the style variants of a theme. */

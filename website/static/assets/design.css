@@ -115,6 +115,11 @@ html[data-fx="off"] .themer-cmd .caret { animation: none; }
    --fill, --r-card, --r-control, fonts, --pattern). The controls look like the editor in the portal. */
 .te { --field: var(--bg); color: var(--text); font-family: var(--f-sans); font-size: 15px; line-height: 1.4; }
 .te * { box-sizing: border-box; }
+/* the card areas of the portal copy (side bar, open lists) take the text colours for the card colour; they differ
+   from the page only when page and card differ in brightness */
+.pr :is(.pr-side, .te-list) { --heading: var(--card-heading); --text: var(--card-text); --text-soft: var(--card-text-soft); --line-strong: var(--card-line-strong);
+  --neon: var(--card-neon); --neon-line: var(--card-neon-line); --on-neon: var(--card-on-neon); --ok: var(--card-ok); --warn: var(--card-warn); --danger: var(--card-danger);
+  color: var(--text); color-scheme: var(--card-scheme); }
 .te button, .te input { font: inherit; color: inherit; margin: 0; }
 /* the controls of the parts stay in the website's own look (Neon): square, neon green, kit fonts */
 .te-neon { --field: var(--bg); --text-soft: var(--soft); --fill: var(--neon); --on-fill: var(--on-neon); --r-card: 0px; --r-control: 0px; --r-pill: 0px;

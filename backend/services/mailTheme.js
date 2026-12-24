@@ -36,6 +36,25 @@ function customPalette(custom) {
   const light = lum(k.bg) > 0.5;
   // text in the accent or a status colour stays readable on the card (WCAG 4.5:1), as in the portal
   const readable = (color) => { let c = color; for (let i = 0; i < 14 && ratio(c, k.surface) < 4.5; i += 1) c = mix(c, light ? BLACK : WHITE, 0.15); return c; };
+  // 1.5.139: page and card of different brightness (or a text that fails on the card): the mail text takes the
+  // card ink of the portal (chosen text, else turned toward black or white, 7:1)
+  const extreme = (g) => (ratio(g, BLACK) >= ratio(g, WHITE) ? BLACK : WHITE);
+  const twoInks = extreme(k.bg) !== extreme(k.surface) || ratio(k.text, k.bg) < 4.5 || ratio(k.text, k.surface) < 4.5;
+  if (twoInks) {
+    const toward = extreme(k.surface);
+    let text = k.text;
+    if (ratio(text, k.surface) < 4.5) for (let i = 0; i < 14 && ratio(text, k.surface) < 7; i += 1) text = mix(text, toward, 0.15);
+    const heading = mix(text, toward, 0.45);
+    let muted = mix(text, k.surface, 0.38);
+    for (let i = 0; i < 14 && ratio(muted, k.surface) < 4.6; i += 1) muted = mix(muted, text, 0.15);
+    const onCard = (color) => { let c = color; for (let i = 0; i < 14 && ratio(c, k.surface) < 4.5; i += 1) c = mix(c, heading, 0.15); return c; };
+    // brand line and footer stand outside the card: the mail keeps one ground (the card colour) so they read too
+    return {
+      bg: k.surface, surface: k.surface, line: k.line, strong: mix(k.line, text, 0.3), heading, text, muted, accent: onCard(k.accent), fill: k.accent,
+      on: lum(k.accent) > 0.45 ? mix(k.accent, BLACK, 0.82) : WHITE, ok: onCard(k.ok), warn: onCard(k.warn), danger: onCard(k.danger), caps: false, deco: 'none',
+      radius: custom.radius, buttonRadius: custom.buttonRadius, fonts: [custom.fonts.heading, custom.fonts.text, custom.fonts.numbers], light: toward === BLACK
+    };
+  }
   return {
     bg: k.bg, surface: k.surface, line: k.line, strong: mix(k.line, k.text, 0.3), heading: mix(k.text, light ? BLACK : WHITE, 0.45),
     text: k.text, muted: mix(k.text, k.bg, 0.38), accent: readable(k.accent), fill: k.accent, on: lum(k.accent) > 0.45 ? mix(k.accent, BLACK, 0.82) : WHITE,

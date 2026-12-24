@@ -1,6 +1,7 @@
 // UPC website, Design page: the theme editor as real controls, and a live copy of the portal page "Custom theme".
 // One draft drives everything: the controls in the editor parts, the portal copy (which has the same controls)
-// and the theme file under "Share it as a file". Colours are derived the same way the portal does it.
+// and the theme file under "Share it as a file". Colours are derived the same way the portal does it, also the
+// text per ground when page and card differ in brightness (--card-* tokens, design.css).
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -28,18 +29,41 @@
   const readable = (c, bg, fg, min = 4.5) => { let o = c; for (let i = 0; i < 14 && contrast(o, bg) < min; i += 1) o = mix(o, fg, 0.15); return o; };
   const rgba = (h, a) => `rgba(${parts(h).join(', ')}, ${a})`;
 
+  // Page and card can differ in brightness: then each ground gets its own text colours (ink), like in the portal.
+  // The chosen text stays where it reads (4.5:1), else it turns toward black or white until it reads well (7:1).
+  const extreme = (g) => (contrast(g, '#000000') >= contrast(g, '#ffffff') ? '#000000' : '#ffffff');
+  const inkOn = (text, g) => (contrast(text, g) >= 4.5 ? text : readable(text, g, extreme(g), 7));
+  const twoInks = (k) => extreme(k.bg) !== extreme(k.surface) || contrast(k.text, k.bg) < 4.5 || contrast(k.text, k.surface) < 4.5;
+  function ink(k, g, one) {
+    const light = lum(k.bg) > 0.45;
+    const text = one ? k.text : inkOn(k.text, g);
+    const heading = one ? mix(k.text, light ? '#000000' : '#ffffff', 0.45) : mix(text, extreme(g), 0.45);
+    const strong = one ? readable(mix(k.line, k.text, 0.3), k.bg, k.text, 3) : readable(mix(k.line, text, 0.3), g, text, 3);
+    const soft = one ? readable(mix(k.text, k.bg, 0.38), k.bg, k.text, 4.6) : readable(mix(text, g, 0.38), g, text, 4.6);
+    if (one) {
+      // page and card alike: the values as before (readable on both)
+      const accentText = readable(k.accent, k.surface, heading, 4.5);
+      const accent = readable(readable(accentText, mix(k.surface, accentText, 0.16), heading, 4.5), mix(k.bg, accentText, 0.16), heading, 4.5);
+      const onSoft = (c) => readable(c, mix(k.surface, c, 0.12), heading, 4.5);
+      return { heading, text, accent, strong: readable(readable(strong, k.surface, heading, 3), k.bg, heading, 3), soft: readable(soft, mix(k.surface, accent, 0.12), heading, 4.5), ok: onSoft(k.ok), warn: onSoft(k.warn), danger: onSoft(k.danger) };
+    }
+    const accent = readable(readable(readable(k.accent, g, heading, 4.5), mix(g, k.accent, 0.16), heading, 4.5), g, heading, 4.5);
+    const onSoft = (c) => readable(c, mix(g, c, 0.12), heading, 4.5);
+    return { heading, text, accent, strong: readable(strong, g, heading, 3), soft: readable(soft, mix(g, accent, 0.12), heading, 4.5), ok: onSoft(k.ok), warn: onSoft(k.warn), danger: onSoft(k.danger) };
+  }
+  const inkVars = (i, prefix) => ({
+    [`--${prefix}heading`]: i.heading, [`--${prefix}text`]: i.text, [`--${prefix}text-soft`]: i.soft, [`--${prefix}line-strong`]: i.strong,
+    [`--${prefix}neon`]: i.accent, [`--${prefix}neon-line`]: rgba(i.accent, 0.5), [`--${prefix}on-neon`]: contrast(i.accent, '#ffffff') >= 4.5 ? '#ffffff' : mix(i.accent, '#000000', 0.85),
+    [`--${prefix}ok`]: i.ok, [`--${prefix}warn`]: i.warn, [`--${prefix}danger`]: i.danger
+  });
+
   function tokens(d) {
     const k = d.colors;
     const light = lum(k.bg) > 0.45;
-    const toward = light ? '#000000' : '#ffffff';
-    const heading = mix(k.text, toward, 0.45);
-    const strong = readable(mix(k.line, k.text, 0.3), k.bg, k.text, 3);
-    const soft = readable(mix(k.text, k.bg, 0.38), k.bg, k.text, 4.6);
-    const accentText = readable(k.accent, k.surface, heading, 4.5);
-    const accent = readable(readable(accentText, mix(k.surface, accentText, 0.16), heading, 4.5), mix(k.bg, accentText, 0.16), heading, 4.5);
-    const onAccent = contrast(accent, '#ffffff') >= 4.5 ? '#ffffff' : mix(accent, '#000000', 0.85);
+    const one = !twoInks(k);
+    const page = ink(k, k.bg, one);
+    const card = one ? page : ink(k, k.surface, false);
     const onFill = contrast(k.accent, '#ffffff') >= 4.5 ? '#ffffff' : mix(k.accent, '#000000', 0.82);
-    const onSoft = (c) => readable(c, mix(k.surface, c, 0.12), heading, 4.5);
     const r = d.radius; const rb = r ? Math.min(d.buttonRadius, r) : d.buttonRadius;
     let pattern = ['none', 'auto'];
     if (d.background === 'noise') pattern = [NOISE, '180px 180px'];
@@ -53,14 +77,11 @@
     if (d.background === 'scanlines') pattern = [`repeating-linear-gradient(0deg, ${light ? 'rgba(0, 0, 0, 0.06)' : 'rgba(0, 0, 0, 0.32)'} 0 1px, transparent 1px 4px)`, 'auto'];
     return {
       '--bg': k.bg, '--surface': k.surface, '--field': k.bg, '--line': k.line,
-      '--line-strong': readable(readable(strong, k.surface, heading, 3), k.bg, heading, 3),
-      '--heading': heading, '--text': k.text, '--text-soft': readable(soft, mix(k.surface, accent, 0.12), heading, 4.5),
-      '--neon': accent, '--neon-line': rgba(accent, 0.5), '--on-neon': onAccent,
+      ...inkVars(page, ''), ...inkVars(card, 'card-'),
       '--fill': k.accent, '--on-fill': onFill, '--line-off': k.line,
-      '--ok': onSoft(k.ok), '--warn': onSoft(k.warn), '--danger': onSoft(k.danger),
       '--r-card': `${r}px`, '--r-control': `${rb}px`, '--r-pill': r || rb ? '999px' : '0px',
       '--f-display': `"${d.fonts.heading}", sans-serif`, '--f-sans': `"${d.fonts.text}", sans-serif`, '--f-mono': `"${d.fonts.numbers}", monospace`,
-      '--pattern': pattern[0], '--pattern-size': pattern[1], 'color-scheme': light ? 'light' : 'dark'
+      '--pattern': pattern[0], '--pattern-size': pattern[1], 'color-scheme': light ? 'light' : 'dark', '--card-scheme': extreme(k.surface) === '#000000' ? 'light' : 'dark'
     };
   }
   const bgSample = (id, bg) => {
@@ -259,7 +280,10 @@
   const page = $('.pr-page', pr);
   [['name', 'Name and base', 'Starts as a copy of an existing theme.'], ['colors', 'Colours', 'Page and card are the only backgrounds.'], ['fonts', 'Fonts', 'Only fonts that ship with UPC.'], ['corners', 'Corners', '0 is square like Neon.'], ['bars', 'Bars', 'Shape of the segments in every bar.'], ['background', 'Background', 'Pattern on the page colour, always subtle.'], ['effect', 'Effect', 'Instead of glitch. Off: soft fades.']].forEach(([kind, title, text]) => {
     const control = h('div', { class: 'pr-control' });
-    page.append(h('div', { class: 'pr-row' }, h('div', { class: 'pr-label' }, h('strong', { text: title }), h('small', { text })), control));
+    const small = h('small', { text });
+    page.append(h('div', { class: 'pr-row' }, h('div', { class: 'pr-label' }, h('strong', { text: title }), small), control));
+    // as in the portal: the colours say when the text adapts to page and card
+    if (kind === 'colors') listeners.push((d) => { small.textContent = twoInks(d.colors) ? `${text} One is light, the other dark: the text adapts on each so it stays readable.` : text; });
     mount(kind, control);
   });
 

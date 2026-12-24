@@ -619,6 +619,7 @@ export const HELP_ARTICLES = [
         ] },
         { type: 'h', text: 'Dateien' },
         { type: 'p', text: '„Dateien“ auf der Detailseite öffnet den Dateimanager. Container laufen über den Tiks, VMs über den QEMU Guest Agent oder ohne Agent per SFTP mit der hinterlegten SSH-Anmeldung.' },
+        { type: 'p', text: 'Ein Doppelklick öffnet eine Datei direkt im Portal, ohne Download: Textdateien wie .txt, .log, .conf, .yml, .json, .sh oder .env im Editor, Markdown (.md) und SVG als Vorschau mit Umschalter „Bearbeiten“, dazu Bilder, PDF, Audio und Video bis 25 MB. Große Logs zeigen ihr Ende.' },
         { type: 'p', text: 'Mehrere Einträge wählst du mit den Kästchen aus, „Alle auswählen“ steht im Kopf der Liste. Am Computer gehen auch Strg Klick, Umschalt Klick, Umschalt mit den Pfeiltasten, Leertaste und Strg A, Esc hebt die Auswahl auf.' },
         { type: 'tip', text: 'Jede Konsolensitzung wird protokolliert und erscheint unter Logs bei „Konsolensitzungen“.' }
       ]
@@ -634,6 +635,7 @@ export const HELP_ARTICLES = [
         ] },
         { type: 'h', text: 'Files' },
         { type: 'p', text: '"Files" on the detail page opens the file manager. Containers go through the Tiks, VMs through the QEMU Guest Agent or, without an agent, via SFTP with the stored SSH login.' },
+        { type: 'p', text: 'A double click opens a file right in the portal, without a download: text files such as .txt, .log, .conf, .yml, .json, .sh or .env in the editor, Markdown (.md) and SVG as a preview with an "Edit" switch, plus images, PDF, audio and video up to 25 MB. Large logs show their end.' },
         { type: 'p', text: 'Select several entries with the boxes; "Select all" is in the head of the list. On a computer, Ctrl click, Shift click, Shift with the arrow keys, Space and Ctrl A work too, and Esc clears the selection.' },
         { type: 'tip', text: 'Every console session is logged and shows up under Logs in "Console sessions".' }
       ]

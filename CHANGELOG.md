@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 (2026-12-24)
+
+- File manager: Markdown and SVG as preview with a switch to edit, PDFs with zoom, audio and video with a player, directly in the panel (up to 25 MB).
+- Custom themes: with a dark page and a light card (or the other way round) every surface gets its own readable text colour; theme editor, mails and the website design editor follow.
+
 ## 1.0.0 (2026-12-24)
 
 First release of UPC · Ultimate Private Cloud for Proxmox VE.

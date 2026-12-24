@@ -50,7 +50,7 @@ Click the tile **Custom theme** in the theme picker. The editor opens over the w
 | Part | What you set |
 | --- | --- |
 | Name and base | A name and the theme to start from. The editor copies all values of that theme. |
-| Colours | Page, card, line, text, accent, OK, warning and error. UPC keeps text readable and derives every other shade from these eight. |
+| Colours | Page, card, line, text, accent, OK, warning and error. UPC keeps text readable and derives every other shade from these eight. Page and card may differ in brightness, for example a dark page with light cards: the text then adapts on each of the two, so it stays readable everywhere. |
 | Fonts | One font each for headings, text and numbers, from the fonts that ship with UPC. |
 | Corners | Rounding of cards and of buttons and fields, from 0 (square like Neon) to 24 px. |
 | Bars | Shape of the segments in every bar: squares, dots, lines, diamonds, centre line or solid. |
