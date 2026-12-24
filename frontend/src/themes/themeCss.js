@@ -52,7 +52,7 @@ const NAMES_EN = { neon: 'Neon', klar: 'Clear', nordlicht: 'Northern Light', cri
 export function themeLabel(id, language = 'en') {
   const t = THEMES.find((item) => item.id === id);
   if (!t) return 'Neon';
-  return language === 'de' ? t.name : (NAMES_EN[t.id] || t.name);
+  return language === 'de' ? t.name : (NAMES_EN[t.id] || t.nameEn || t.name); // 1.5.141: nameEn of edition themes
 }
 
 export function themeById(id) {

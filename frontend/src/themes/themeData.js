@@ -399,3 +399,12 @@ export const THEMES = [
   "pattern": "scanlines"
  }
 ];
+
+/**
+ * 1.5.141: an edition adds its own fixed themes (in front of the UPC themes). They carry `edition: '<id>'`
+ * and are only offered while that edition runs (ThemePicker); plain UPC adds none.
+ */
+export function addThemes(list = []) {
+  const fresh = list.filter((t) => t && typeof t.id === 'string' && !THEMES.some((item) => item.id === t.id));
+  THEMES.unshift(...fresh);
+}

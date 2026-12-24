@@ -3,6 +3,7 @@
 import React from 'react';
 import { THEMES, EFFECTS, themeById, themeLabel } from '../themes/themeCss';
 import { NOISE, PAPER } from '../themes/themeData';
+import { useAuth } from '../context/AuthContext';
 
 const TEXT = {
   de: { custom: 'Eigenes', customTile: 'Eigenes Theme', active: 'Aktiv', edit: 'Bearbeiten', isNew: 'Neu' },
@@ -61,9 +62,12 @@ export function ThemeMini({ theme }) {
  */
 export default function ThemePicker({ value, custom, onSelect, onCustom, language = 'en', disabled = false, rounded = false }) {
   const text = TEXT[language] || TEXT.en;
+  const { user } = useAuth();
+  // 1.5.141: themes of an edition only while that edition runs
+  const list = THEMES.filter((t) => !t.edition || t.edition === user?.edition?.id);
   return (
     <div className={`upc-theme-grid${rounded ? ' is-rounded' : ''}`} role="radiogroup" aria-label="Theme">
-      {THEMES.map((t) => (
+      {list.map((t) => (
         <button key={t.id} type="button" role="radio" aria-checked={value === t.id} disabled={disabled} className={`upc-tt${value === t.id ? ' active' : ''}`} onClick={() => onSelect(t.id)}>
           <ThemeMini theme={t.id} />
           <span className="upc-tt-name">{themeLabel(t.id, language)}{value === t.id ? <small>{text.active}</small> : null}</span>

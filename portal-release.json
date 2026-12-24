@@ -1,5 +1,5 @@
 {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "line": 2,
-  "description": "UPC 1.0.2: IP addresses grouped by network, sidebar badges, node updates per cluster, better device names"
+  "description": "UPC 1.0.3: straight network marker and full-width occupancy map, readable sidebar badges, theme kept after reload"
 }

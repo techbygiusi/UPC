@@ -5,6 +5,7 @@ import Avatar from './Avatar';
 import GlobalSearch from './GlobalSearch';
 import MaintenanceBanner from './MaintenanceBanner';
 import WebsiteRocket from './WebsiteRocket';
+import { EditionSlot, editionBrand } from '../editions'; // 1.5.141
 import { glitch } from '../utils/motion';
 import { MenuIcon, CloseIcon, LogoutIcon, SettingsIcon, HomeIcon, ChevronDownIcon, SidebarIcon } from './Icons';
 
@@ -253,7 +254,7 @@ export default function PortalShell({
           {renderNavigation(false)}
         </div>
         {/* 1.5.125: the rocket opens the UPC website */}
-        <div className="portal-sidebar-footer"><WebsiteRocket language={language} /></div>
+        <div className="portal-sidebar-footer">{editionBrand()?.hideRocket ? null : <WebsiteRocket language={language} />}<EditionSlot name="sidebarFooter" user={user} language={language} /></div>
       </aside>
 
       <div className="portal-main-area">
@@ -270,6 +271,7 @@ export default function PortalShell({
           <div className="portal-topbar-actions">
             {actions}
             <div className="portal-mobile-account mobile-only">
+              <EditionSlot name="topbar" user={user} language={language} />
                             <AccountMenu user={user} language={language} onOpenSettings={onOpenSettings ? openSettings : null} onLogout={onLogout} />
             </div>
           </div>
@@ -292,6 +294,7 @@ export default function PortalShell({
       </div>
 
       <div className="portal-fixed-account" aria-label={language === 'de' ? 'Festes Kontomenü' : 'Fixed account menu'}>
+        <EditionSlot name="topbar" user={user} language={language} />
                 <AccountMenu user={user} language={language} onOpenSettings={onOpenSettings ? openSettings : null} onLogout={onLogout} />
       </div>
 
@@ -322,7 +325,8 @@ export default function PortalShell({
             <button type="button" className="mobile-account-action danger" onClick={onLogout}>
               <LogoutIcon size={18} /><span>{logoutLabel}</span>
             </button>
-            <WebsiteRocket language={language} />
+            {editionBrand()?.hideRocket ? null : <WebsiteRocket language={language} />}
+            <EditionSlot name="sidebarFooter" user={user} language={language} onDone={() => setMobileOpen(false)} />
           </div>
         </div>
       </div>

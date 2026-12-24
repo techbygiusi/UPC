@@ -615,7 +615,9 @@ html body .portal-nav-item.active .nav-count-clean { color: var(--nav-active-fg)
     border: 1px solid var(--line) !important;
     pointer-events: none;
   }
-  html body .portal-shell.is-rail .portal-nav-item:is(.active, [aria-current="page"]) .nav-count-clean { color: var(--nav-active-fg) !important; border-color: var(--nav-active-line, var(--line-strong)) !important; }
+  /* 1.5.141: the badge keeps its own (sidebar) background on the active item too, so its number keeps
+     the heading colour and its --line frame; --nav-active-fg is made for the active fill and was dark on dark in filled themes. */
+  html body .portal-shell.is-rail .portal-nav-item:is(.active, [aria-current="page"]) .nav-count-clean { color: var(--heading, var(--text)) !important; border-color: var(--line) !important; }
 }
 html body .portal-nav-section-toggle { font-family: var(--font-mono); letter-spacing: calc(.14em * var(--label-spacing)); text-transform: var(--label-transform); }
 
@@ -1466,9 +1468,10 @@ html body .ipam-net-main { flex: 999 1 560px; min-width: 0; display: flex; flex-
 html body .ipam-net-main > * { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
 html body .ipam-net-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--label-spacing, .14em); text-transform: var(--label-transform, uppercase); color: var(--text-soft); }
 html body .ipam-net-nav > .ipam-net-label { padding: 0 20px 8px; }
-html body .ipam-net-item { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 20px 12px 18px; border: 0; border-left: 2px solid transparent; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+html body .ipam-net-item { position: relative; display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 20px 12px 20px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 html body .ipam-net-item:hover .ipam-net-cidr { color: var(--neon); }
-html body .ipam-net-item.active { border-left-color: var(--neon); }
+/* 1.5.141: the mark of the chosen network is its own straight bar; a left border bent along the rounded corners of round themes */
+html body .ipam-net-item.active::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; background: var(--neon); }
 html body .ipam-net-item.active .ipam-net-cidr { color: var(--neon); }
 html body .ipam-net-item-head { display: flex; align-items: center; gap: 8px; }
 html body .ipam-net-cidr { font-family: var(--font-mono); font-size: 14px; font-weight: 600; color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1483,19 +1486,21 @@ html body .ipam-map-block { display: flex; flex-direction: column; gap: 10px; }
 html body .ipam-map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
 html body .ipam-map-key { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-soft); }
 html body .ipam-map-key i { display: inline-block; width: 10px; height: 10px; border-radius: min(var(--r-seg, 2px), 3px); }
-html body .ipam-map { display: grid; grid-template-columns: repeat(var(--ipam-cols, 32), minmax(0, 1fr)); gap: 3px; max-width: 960px; }
+/* 1.5.141: the map uses the whole width of the card; the number of columns follows the width */
+html body .ipam-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(22px, 1fr)); gap: 4px; width: 100%; }
 html body .ipam-cell { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: min(var(--r-seg, 2px), 4px); cursor: pointer; }
 html body :is(.ipam-cell, .ipam-map-key i).is-free { background: var(--seg-off); box-shadow: inset 0 0 0 1px var(--seg-off-line, transparent); }
 html body :is(.ipam-cell, .ipam-map-key i).is-used { background: var(--seg-on); }
-html body :is(.ipam-cell, .ipam-map-key i).is-gateway { background: var(--info); }
-html body .ipam-cell.is-reserved { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); cursor: default; }
+/* 1.5.141: the gateway is a ring, so it differs from used addresses in every theme (in some themes --info is close to the accent) */
+html body :is(.ipam-cell, .ipam-map-key i).is-gateway { box-sizing: border-box; background: transparent; border: 2px solid var(--heading) !important; }
+html body .ipam-cell.is-reserved { box-sizing: border-box; background: transparent; border: 1px dashed var(--line-strong) !important; cursor: default; }
 html body .ipam-cell:hover { outline: 1px solid var(--neon); outline-offset: 1px; }
 html body .ipam-cell.is-picked { outline: 2px solid var(--heading); outline-offset: 1px; }
 html body .ipam-map-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 32px; font-size: 14px; color: var(--text); }
 html body .ipam-net-actions { display: flex; justify-content: flex-end; }
 @media (max-width: 760px) {
   html body .ipam-net-nav { max-width: none; flex-basis: 100%; }
-  html body .ipam-map { grid-template-columns: repeat(var(--ipam-cols-s, 16), minmax(0, 1fr)); }
+  html body .ipam-map { grid-template-columns: repeat(auto-fill, minmax(16px, 1fr)); gap: 3px; }
 }
 
 /* 1.5.67: logo buttons of the app editor look the same and are as high as the URL field next to them */

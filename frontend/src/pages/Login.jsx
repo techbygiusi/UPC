@@ -7,8 +7,11 @@ import { authApi, getErrorMessage } from '../services/api';
 import MaintenanceBanner from '../components/MaintenanceBanner';
 import { InlineNotice } from '../components/UiBits';
 import { readStoredLanguage } from '../components/LanguageSwitch';
+import { editionBrand, useEditionRefresh } from '../editions'; // 1.5.141: brand of an edition
 
 export default function Login() {
+  useEditionRefresh();
+  const LoginBrand = editionBrand()?.Login || null;
   const navigate = useNavigate();
   const { login, verifyMfaLogin, completeSsoLogin, error: authError } = useAuth();
   // 1.4.0: second step with an authenticator code or recovery code.
@@ -118,7 +121,7 @@ export default function Login() {
         <MaintenanceBanner language={language} />
         <section className="nx-login-card">
           <div className="login-form-card-v4">
-            <div className="nx-login-brand"><strong>UPC<em>.</em></strong><span>Ultimate Private Cloud</span><small>for Proxmox VE</small></div>
+            {LoginBrand ? <LoginBrand /> : <div className="nx-login-brand"><strong>UPC<em>.</em></strong><span>Ultimate Private Cloud</span><small>for Proxmox VE</small></div>}
             {/* 1.5.62: the reset view has its own heading instead of "Sign in" */}
             {forgotOpen
               ? <div className="auth-card-head"><h2>{L('Reset password', 'Passwort zurücksetzen')}</h2><p>{L('We will send a reset link to your email address.', 'Wir senden dir einen Link zum Zurücksetzen an deine E-Mail-Adresse.')}</p></div>

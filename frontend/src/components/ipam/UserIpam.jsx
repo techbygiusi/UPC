@@ -270,7 +270,7 @@ export default function UserIpam({ resources = [], language = 'en' }) {
                       <span className="ipam-map-key"><i className="is-gateway" />Gateway</span>
                       <span className="ipam-map-key"><i className="is-free" />{L('frei', 'free')}</span>
                     </div>
-                    <div className="ipam-map" style={{ '--ipam-cols': Math.min(32, cells.length), '--ipam-cols-s': Math.min(16, cells.length) }}>
+                    <div className="ipam-map">
                       {cells.map((item) => (
                         <button key={item.ip} type="button" className={`ipam-cell is-${item.kind} ${cell === item.ip ? 'is-picked' : ''}`} title={`${item.ip}${item.name ? ` · ${item.name}` : ''}`} aria-label={`${item.ip} ${item.kind === 'used' ? item.name : item.kind}`} onClick={() => setCell(item.ip)} />
                       ))}

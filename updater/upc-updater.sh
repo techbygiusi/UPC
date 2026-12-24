@@ -4,6 +4,8 @@
 # this script checks it, downloads the release from GitHub, verifies the SHA-256, keeps the
 # current version for a rollback (the last 5), backs up the database, rebuilds and checks the
 # health of the backend. A failed update returns to the version before by itself.
+# 1.5.141 (updater 1.1.0): with UPC_UPDATE_FEED_URL set, the release comes from a signed update feed
+# (latest.json with Ed25519 signature, a ZIP package) instead of GitHub, see feed.sh.
 set -u
 
 REPO="${UPC_UPDATE_REPO:-techbygiusi/UPC}"
@@ -12,9 +14,17 @@ ROOT=/upc
 STATE="$ROOT/backend/data/updater"
 STORE="$ROOT/.upc-update"
 LOG="$STATE/update.log"
-UPDATER_VERSION="1.0.0"
+UPDATER_VERSION="1.1.0"
+FEED_URL_CONF="${UPC_UPDATE_FEED_URL:-}"
 
 mkdir -p "$STATE" "$STORE/versions" "$STORE/db"
+# 1.5.141: public key of the signed feed. Kept where the portal cannot write; taken once from .env
+# (UPC_UPDATE_FEED_KEY) or from backend/data/update-feed-public.pem.
+FEED_KEY="$STORE/feed-public.pem"
+if [ -n "$FEED_URL_CONF" ] && [ ! -s "$FEED_KEY" ]; then
+  if [ -n "${UPC_UPDATE_FEED_KEY:-}" ]; then printf '%b\n' "$UPC_UPDATE_FEED_KEY" > "$FEED_KEY"
+  elif [ -s "$ROOT/backend/data/update-feed-public.pem" ]; then cp "$ROOT/backend/data/update-feed-public.pem" "$FEED_KEY"; fi
+fi
 chmod 0777 "$STATE" 2>/dev/null || true   # the portal (user node) writes its request here
 
 now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
@@ -124,8 +134,33 @@ finish() {
   log "$1: $2"; write_status
 }
 
+# 1.5.141: download from the signed feed into /tmp/upc-dl/stage (ZIP with one folder)
+fetch_feed() {
+  target="$1"
+  step "Checking the update feed"
+  msg="$(sh /usr/local/bin/feed.sh "$FEED_URL_CONF" "$FEED_KEY" /tmp/upc-dl/feed 2>&1)" || { finish failed "${msg:-The update feed could not be checked.} Nothing was changed."; return 1; }
+  fv="$(sed -n 's/^FEED_VERSION=//p' /tmp/upc-dl/feed/release.env)"
+  fu="$(sed -n 's/^FEED_URL=//p' /tmp/upc-dl/feed/release.env)"
+  fs="$(sed -n 's/^FEED_SHA256=//p' /tmp/upc-dl/feed/release.env)"
+  [ "$fv" = "$target" ] || { finish failed "The update feed offers $fv, not $target. Nothing was changed."; return 1; }
+  step "Downloading $target"
+  curl -fsSL --retry 3 -o /tmp/upc-dl/package.zip "$fu" || { finish failed "The package $target could not be downloaded. Nothing was changed."; return 1; }
+  have="$(sha256sum /tmp/upc-dl/package.zip | cut -d ' ' -f 1)"
+  [ "$fs" = "$have" ] || { finish failed "The SHA-256 of the download does not match the update feed. Nothing was changed."; return 1; }
+  step "Unpacking"
+  unzip -q /tmp/upc-dl/package.zip -d /tmp/upc-dl/stage || { finish failed "The download could not be unpacked. Nothing was changed."; return 1; }
+  return 0
+}
+
 run_update() {
   target="$1"; cur="$(current_version)"
+  if [ -n "$FEED_URL_CONF" ]; then
+    rm -rf /tmp/upc-dl && mkdir -p /tmp/upc-dl/stage
+    fetch_feed "$target" || return
+    src="$(find /tmp/upc-dl/stage -mindepth 1 -maxdepth 1 -type d ! -name __MACOSX | head -n 1)"
+    install_stage "$target" "$cur" "$src"
+    return
+  fi
   base="https://github.com/$REPO/releases/download/v$target"
   rm -rf /tmp/upc-dl && mkdir -p /tmp/upc-dl/stage
   step "Downloading UPC $target"
@@ -136,14 +171,20 @@ run_update() {
   step "Unpacking"
   tar xzf /tmp/upc-dl/upc.tar.gz -C /tmp/upc-dl/stage || { finish failed "The download could not be unpacked. Nothing was changed."; return; }
   src="/tmp/upc-dl/stage/upc-$target"; [ -d "$src" ] || src="$(find /tmp/upc-dl/stage -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+  install_stage "$target" "$cur" "$src"
+}
+
+# 1.5.141: shared by GitHub and feed: check the unpacked version, save, back up, install, check health
+install_stage() {
+  target="$1"; cur="$2"; src="$3"
   got="$(sed -n 's/.*"version"[^"]*"\([^"]*\)".*/\1/p' "$src/portal-release.json" 2>/dev/null | head -n 1)"
-  [ -f "$src/docker-compose.yml" ] && [ "$got" = "$target" ] || { finish failed "The download is not UPC $target. Nothing was changed."; return; }
+  [ -f "$src/docker-compose.yml" ] && [ "$got" = "$target" ] || { finish failed "The download is not version $target. Nothing was changed."; return; }
   save_version "$cur" || { finish failed "The current version could not be saved. Nothing was changed."; return; }
   backup_db "before-$target" || { finish failed "The database could not be backed up. Nothing was changed."; return; }
   if apply_tree "$src" && build_and_check; then
-    rm -rf /tmp/upc-dl; finish done "UPC $target is installed."; refresh_self; return
+    rm -rf /tmp/upc-dl; finish done "Version $target is installed."; refresh_self; return
   fi
-  if restore_previous "$cur"; then finish failed "UPC $target did not start. UPC returned to $cur by itself. Details are in the update log.";
+  if restore_previous "$cur"; then finish failed "Version $target did not start. The portal returned to $cur by itself. Details are in the update log.";
   else finish failed "UPC $target did not start and returning to $cur failed too. See the update log."; fi
 }
 

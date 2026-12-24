@@ -12,11 +12,16 @@
  *     id: 'hosting',
  *     navItems({ where, user, language }) -> [{ key, label, icon, section? }],   where = 'admin' | 'user'
  *     renderTab({ where, tab, user, language, selectTab }) -> element | null,     null = not mine
- *     Shell?: component({ where, user, fallback })                                 replaces the whole page
+ *     Shell?: component({ where, user, shell, fallback })                          replaces the whole page (1.5.141: shell = data of the dashboard)
+ *     tabAliases?: { oldKey: 'newKey' }                                         1.5.141: old links
+ *     slots?: { topbar, sidebarFooter, accountMenu, appStoreFoot }: component({ user, language, where })  1.5.141: places
+ *     brand?: { title, favicon, Logo, Login, Mark, hideRocket, manifest, appName }  1.5.141: name and logo
  *   }
  * Every key is optional. Keys of edition pages start with the edition id ("hosting-billing"),
  * so they never collide with core pages.
  */
+import { requestEditionRefresh } from './refresh';
+
 const found = import.meta.glob('./*/index.jsx', { eager: true });
 
 const MODULES = Object.fromEntries(
@@ -64,9 +69,70 @@ export function renderEditionTab(ctx) {
   }
 }
 
-export function EditionShell({ where, user, children }) {
+// 1.5.141: old page names of the edition (e.g. links in older mails) lead to its own pages
+export function editionTabAlias(user, key) {
+  const edition = activeEdition(user);
+  const alias = edition?.tabAliases?.[key];
+  return typeof alias === 'string' && alias.startsWith(`${edition.id}-`) ? alias : key;
+}
+
+// 1.5.141: places in the shell an edition can fill (topbar: next to the account menu,
+// sidebarFooter: next to the rocket). Empty in UPC.
+export function EditionSlot({ name, user, ...rest }) {
+  const edition = activeEdition(user);
+  const Slot = edition?.slots?.[name];
+  return Slot ? <Slot user={user} {...rest} /> : null;
+}
+
+export { useEditionRefresh } from './refresh';
+
+/* 1.5.141: brand of the running edition, also before anyone signs in (login page, tab title, icon).
+   Only builds that contain an edition folder ask the backend (GET /api/edition); plain UPC never does. */
+let runningId = null;
+let detection = null;
+export function detectEdition() {
+  if (detection || !Object.keys(MODULES).length || typeof window === 'undefined') return detection;
+  detection = fetch('/api/edition', { credentials: 'same-origin' })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => {
+      const id = data?.id && MODULES[data.id] ? data.id : null;
+      if (id === runningId) return;
+      runningId = id;
+      applyEditionHead();
+      requestEditionRefresh();
+    })
+    .catch(() => {});
+  return detection;
+}
+export function editionBrand() {
+  const brand = runningId ? MODULES[runningId]?.brand : null;
+  return brand && typeof brand === 'object' ? brand : null;
+}
+function applyEditionHead() {
+  const brand = editionBrand();
+  if (!brand) return;
+  if (brand.title) document.title = brand.title;
+  if (brand.favicon) {
+    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
+      link.setAttribute('href', brand.favicon);
+      link.removeAttribute('sizes');
+      if (link.getAttribute('type') === 'image/svg+xml') link.setAttribute('type', 'image/png');
+    });
+  }
+  // 1.5.141: own app name and icons when the portal is installed on a phone
+  if (brand.manifest) document.querySelector('link[rel="manifest"]')?.setAttribute('href', brand.manifest);
+  if (brand.appName) {
+    let meta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (!meta) { meta = document.createElement('meta'); meta.setAttribute('name', 'apple-mobile-web-app-title'); document.head.appendChild(meta); }
+    meta.setAttribute('content', brand.appName);
+  }
+}
+
+// 1.5.141: shell = what the dashboard offers an own shell (desktop look): { language, navItems, renderPage(key),
+// activeKey, selectTab(key), resources, installed, loading, searchItems, onLogout, openDetails, openConsole, openInstalled, admin }
+export function EditionShell({ where, user, shell = null, children }) {
   const edition = activeEdition(user);
   const Shell = edition?.Shell;
   if (!Shell) return children;
-  return <Shell where={where} user={user} fallback={children} />;
+  return <Shell where={where} user={user} shell={shell} fallback={children} />;
 }

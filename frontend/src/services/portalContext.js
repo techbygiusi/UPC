@@ -31,7 +31,16 @@ export function userStorageKey() {
 // Opens a portal page in a new tab. From the admin mode tab the new tab keeps
 // the admin mode: the browser copies sessionStorage into a tab opened with an
 // opener, which is removed right after opening.
+// 1.5.141: an edition can show a portal page somewhere else (e.g. as a
+// window). The handler returns true when it took the page; otherwise the page opens in a new tab as before.
+let tabHandler = null;
+export function setPortalTabHandler(fn) {
+  tabHandler = typeof fn === 'function' ? fn : null;
+  return () => { if (tabHandler === fn) tabHandler = null; };
+}
+
 export function openPortalTab(url) {
+  try { if (tabHandler && tabHandler(String(url || ''))) return null; } catch (_) { /* open as a tab */ }
   if (!isAdminContext()) return window.open(url, '_blank', 'noopener,noreferrer');
   const opened = window.open(url, '_blank');
   try { if (opened) opened.opener = null; } catch (_) { /* cross origin */ }

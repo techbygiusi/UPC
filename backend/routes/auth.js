@@ -474,7 +474,7 @@ router.get('/verify', authMiddleware, async (req, res, next) => {
   try {
     const setupState = await getSetupState();
     if (req.user.role === ROLES.ADMIN) rememberPortalUrl(req);
-    const storedUser = await get('SELECT id, email, name, role, preferred_language, preferred_theme, custom_theme, nav_style, motion_style, ipam_enabled, racks_enabled, avatar_mime, avatar_data, avatar_updated_at FROM users WHERE id = ?', [req.user.id]);
+    const storedUser = await get('SELECT id, email, name, role, preferred_language, preferred_theme, custom_theme, custom_themes, nav_style, motion_style, ipam_enabled, racks_enabled, avatar_mime, avatar_data, avatar_updated_at FROM users WHERE id = ?', [req.user.id]);
     res.json({
       valid: true,
       user: storedUser ? {

@@ -77,6 +77,22 @@ async function initializeEmailService() {
 /**
  * Send email
  */
+async function recipientThemed(to, html) {
+  const { mailForRecipient, RECIPIENT_MARK } = require('./emailTemplates');
+  if (typeof html !== 'string' || !html.startsWith(RECIPIENT_MARK)) return html;
+  let theme = null;
+  const list = (Array.isArray(to) ? to : String(to || '').split(',')).map((v) => String(v?.address || v || '').trim()).filter(Boolean);
+  if (list.length === 1) {
+    try {
+      const row = await get('SELECT * FROM users WHERE lower(email) = lower(?) LIMIT 1', [list[0]]);
+      if (row) theme = require('./themeService').themeOfUser(row);
+    } catch (_) {
+      theme = null;
+    }
+  }
+  return mailForRecipient(html, theme);
+}
+
 async function sendEmail(to, subject, text, html = null, extra = {}) {
   try {
     if (!transporter) {
@@ -93,6 +109,9 @@ async function sendEmail(to, subject, text, html = null, extra = {}) {
     const senderEmail = String(process.env.SMTP_FROM || storedFromEmail || storedSmtpUser || 'noreply@hosting-portal.local').trim();
     const senderName = String(storedFromName || '').trim();
     const sender = senderName ? { name: senderName, address: senderEmail } : senderEmail;
+
+    // 1.5.141: theme of the recipient's account (edition with a theme per account)
+    if (html) html = await recipientThemed(to, html);
 
     const mailOptions = {
       from: sender,

@@ -51,12 +51,31 @@ function editionId() { return loadEdition().id; }
 function isEdition(id) { return editionId() === id; }
 
 // What the frontend may know: id, name and the switched-on features. No paths, no secrets.
+// 1.5.141: themes of the edition: { ids: [...], defaultId, perUser, customOfUser(userRow, key), aliases } or null
+function themes() {
+  const t = loadEdition().module?.themes;
+  if (!t || typeof t !== 'object') return null;
+  return {
+    ids: Array.isArray(t.ids) ? t.ids.filter((id) => typeof id === 'string' && /^[a-z0-9-]{1,30}$/.test(id)) : [],
+    defaultId: typeof t.defaultId === 'string' ? t.defaultId : null,
+    perUser: !!t.perUser,
+    customOfUser: typeof t.customOfUser === 'function' ? t.customOfUser : null,
+    // 1.5.141: mail colours of the edition's own themes (same fields as services/mailTokens.json)
+    mailPalettes: t.mailPalettes && typeof t.mailPalettes === 'object' ? t.mailPalettes : {},
+    // old stored names -> theme id
+    aliases: t.aliases && typeof t.aliases === 'object' ? Object.fromEntries(Object.entries(t.aliases).filter(([k, v]) => /^[a-z0-9-]{1,30}$/.test(k) && typeof v === 'string')) : {}
+  };
+}
+
 function publicEdition() {
   const ed = loadEdition();
+  const t = themes();
   return {
     id: ed.id,
     name: ed.module?.name || 'UPC',
-    features: Array.isArray(ed.module?.features) ? ed.module.features.filter((f) => typeof f === 'string') : []
+    features: Array.isArray(ed.module?.features) ? ed.module.features.filter((f) => typeof f === 'string') : [],
+    // 1.5.141: start theme and whether every account chooses its own theme in "Share with friends"
+    ...(t ? { defaultTheme: t.defaultId, themePerUser: t.perUser } : {})
   };
 }
 
@@ -77,6 +96,7 @@ module.exports = {
   editionId,
   isEdition,
   publicEdition,
+  themes,
   // database schema of the edition, after the core schema
   migrate: (db) => runHook('migrate', db),
   // routes of the edition, before the 404 handler; ctx = { authMiddleware }
@@ -86,5 +106,14 @@ module.exports = {
     try { ed.module.routes(app, ctx); } catch (err) { console.error(`✗ Edition ${ed.id} routes() failed:`, err.message); }
   },
   // background jobs of the edition, after the core jobs
-  start: (ctx) => runHook('start', ctx)
+  start: (ctx) => runHook('start', ctx),
+  // 1.5.141: events of the core for the edition (module.hooks.<name>), never throws, plain UPC does nothing:
+  //   clusterSample(cluster, liveResources)   after every monitoring round of a cluster
+  //   resourceTransferred({ resourceId, provisionedId, previousOwnerId, newOwnerId })   after an ownership transfer
+  hook: async (name, ...args) => {
+    const ed = loadEdition();
+    const fn = ed.module?.hooks && ed.module.hooks[name];
+    if (typeof fn !== 'function') return;
+    try { await fn(...args); } catch (err) { console.error(`✗ Edition ${ed.id} hook ${name} failed:`, err.message); }
+  }
 };
