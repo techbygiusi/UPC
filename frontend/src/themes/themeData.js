@@ -405,6 +405,7 @@ export const THEMES = [
    "--bk-size": "10px",
    "--bk-w": "1px",
    "--card-line-top": "var(--neon)",
+   "--modal-line-top": "var(--neon)",
    "--seg-off": "transparent",
    "--seg-off-line": "var(--line)",
    "--heading-spacing": ".06em",

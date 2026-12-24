@@ -27,7 +27,7 @@ const {
   updatePublicationTargetIp,
   deletePublication
 } = require('../services/pangolinService');
-const { syncClusterTemplates, ensureClusterTemplates, listClusterTemplates } = require('../services/templateService');
+const { syncClusterTemplates, ensureClusterTemplates, listClusterTemplates, parseSourceNodes } = require('../services/templateService');
 const { getClusterHealthDisplayConfig, saveClusterHealthDisplayConfig } = require('../services/clusterHealthDisplayService');
 const { getHermesConfig, saveHermesConfig, regeneratePortalToken, buildConnectionCommand, testHermesConnection } = require('../services/hermesService');
 const { registerHermesChatRoutes } = require('../services/hermesChatRoutes');
@@ -2064,6 +2064,18 @@ router.post('/backup-center/:clusterId/guests/:vmid/snapshots/:name/rollback', b
 router.delete('/backup-center/:clusterId/guests/:vmid/snapshots/:name', bcRoute(async (req) => bcSvc().deleteSnapshot(req.params.clusterId, req.params.vmid, req.params.name), 'snapshot.delete'));
 router.post('/backup-center/:clusterId/attach-pbs', bcRoute(async (req) => bcSvc().attachPbs(req.params.clusterId, req.body || {}), 'pbs.attach'));
 router.get('/backup-center/:clusterId/tasks/:node/:upid', bcRoute(async (req) => bcSvc().taskLog(req.params.clusterId, req.params.node, req.params.upid)));
+// 1.5.146: "Install all" for one list (node, linux, windows, lxc), one system after another
+router.post('/patches/install-all/:group', async (req, res, next) => {
+  try {
+    if (process.env.PATCH_MANAGEMENT === '0') return res.status(404).json({ message: 'Patch management is switched off.' });
+    const result = await require('../services/patchService').installAll(String(req.params.group || ''));
+    await logAudit(req, 'patches.install_all', `${req.params.group}:${result.count}`);
+    res.json(result);
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ message: err.message });
+    next(err);
+  }
+});
 router.post('/patches/:kind/:clusterId/:target/:action', async (req, res, next) => {
   try {
     if (process.env.PATCH_MANAGEMENT === '0') return res.status(404).json({ message: 'Patch management is switched off.' });
@@ -2967,7 +2979,12 @@ router.get('/templates', async (req, res, next) => {
     if (!clusterId) throw new AppError('Cluster is required', HTTP_STATUS.BAD_REQUEST);
     const cluster = await get('SELECT id FROM proxmox_clusters WHERE id = ?', [clusterId]);
     if (!cluster) throw new AppError('Cluster not found', HTTP_STATUS.NOT_FOUND);
-    const templates = await ensureClusterTemplates(clusterId);
+    let templates = await ensureClusterTemplates(clusterId);
+    // 1.5.146: rows from older versions do not know on which nodes a
+    // node-local image lies yet; one scan fills that in.
+    if (templates.some(item => item.present && item.sourceType !== 'lxc-template' && !item.sourceNodes)) {
+      templates = await syncClusterTemplates(clusterId).catch(() => templates);
+    }
     res.json({ templates });
   } catch (err) { next(err); }
 });
@@ -3014,8 +3031,10 @@ router.put('/templates/:id', async (req, res, next) => {
     const updated = await get(`SELECT id, cluster_id AS clusterId, volid, storage, display_name AS displayName,
       os_family AS osFamily, os_version AS osVersion, description, tags, enabled, present,
       source_type AS sourceType, source_node AS sourceNode, source_vmid AS sourceVmid, min_disk_gb AS minDiskGb, os_kind AS osKind,
+      source_nodes AS sourceNodes,
       CASE WHEN COALESCE(logo, '') <> '' THEN '/app-store/logos/template/' || id || '?v=' || logo_version ELSE '' END AS logoUrl
       FROM template_profiles WHERE id = ?`, [req.params.id]);
+    if (updated) updated.sourceNodes = parseSourceNodes(updated.sourceNodes);
     require('../services/resourceService').invalidateFamilyLogos();
     await logAudit(req, 'template.update', `template:${req.params.id}`, displayName);
     res.json({ template: updated });

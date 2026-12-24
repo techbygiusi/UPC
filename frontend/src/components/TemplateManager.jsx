@@ -20,6 +20,49 @@ export const typeLabel = (item) => {
   return item.sourceType === 'lxc-template' ? 'LXC template' : 'CT archive';
 };
 
+/*
+ * 1.5.146: a node-local image (e.g. on "local") only exists on the nodes it
+ * was uploaded to. sourceNodes = { on, missing, unknown, offline, shared }
+ * from the last scan; null for prepared LXC templates.
+ */
+export const imageNodes = (item) => {
+  const info = item?.sourceNodes;
+  if (!info || item.sourceType === 'lxc-template') return null;
+  const total = info.on.length + info.missing.length + info.unknown.length;
+  return { ...info, total, partial: info.missing.length > 0 };
+};
+
+function NodeAvailability({ item }) {
+  const info = imageNodes(item);
+  if (!info) return null;
+  const rows = [
+    ...info.on.map((name) => [name, 'ok', 'Image present']),
+    ...info.missing.map((name) => [name, 'warn', 'Missing']),
+    ...info.unknown.map((name) => [name, 'off', 'Not checked']),
+    ...info.offline.map((name) => [name, 'off', 'Offline'])
+  ];
+  return (
+    <fieldset className="tpl-editor-group tpl-nodes">
+      <legend>Nodes</legend>
+      <dl className="nx-kv tpl-node-list">
+        {rows.map(([name, tone, label]) => (
+          <React.Fragment key={name}>
+            <dt>{name}</dt>
+            <dd><span className={`nx-status ${tone}`}>{label}</span></dd>
+          </React.Fragment>
+        ))}
+      </dl>
+      {info.partial ? (
+        <small className="hint-text tpl-node-hint is-warn">{`Servers from this image are only placed on ${info.on.join(', ')}. Upload the image to ${info.missing.join(', ')} as well or put it on a shared storage.`}</small>
+      ) : info.shared ? (
+        <small className="hint-text tpl-node-hint">{`On the shared storage ${item.storage || 'local'}, available on every node.`}</small>
+      ) : (
+        <small className="hint-text tpl-node-hint">Available on every online node.</small>
+      )}
+    </fieldset>
+  );
+}
+
 export default function TemplateManager({ clusters = [] }) {
   const [clusterId, setClusterId] = useState(String(clusters[0]?.id || ''));
   const [templates, setTemplates] = useState([]);
@@ -217,6 +260,7 @@ export default function TemplateManager({ clusters = [] }) {
                         <div className="admin-service-list-title">
                           <strong title={item.displayName || item.name || item.volid}>{item.displayName || item.name || item.volid}</strong>
                           {!item.present ? <span className="status-badge danger">Missing</span> : item.enabled ? <span className="status-badge success">Offered</span> : <span className="status-badge neutral">Not offered</span>}
+                          {item.present && imageNodes(item)?.partial ? <span className="status-badge warning" title={`Missing on ${imageNodes(item).missing.join(', ')}`}>Not on all nodes</span> : null}
                         </div>
                         <span className="mono" title={item.volid}>{item.volid}</span>
                       </div>
@@ -231,6 +275,7 @@ export default function TemplateManager({ clusters = [] }) {
                     <div className="admin-service-list-assignment">
                       <div><span>Storage</span><strong title={item.storage || 'local'}>{item.storage || 'local'}</strong></div>
                       <div><span>Cluster</span><strong>{selectedClusterRow?.name || '—'}</strong></div>
+                      {imageNodes(item) ? <div><span>Nodes</span><strong title={imageNodes(item).on.join(', ')}>{`${imageNodes(item).on.length} of ${imageNodes(item).total}`}</strong></div> : null}
                       {needsMoreDisk(item) ? <small className="tpl-warn" title={`Users can request at most ${clusterDiskLimit} GB on this cluster.`}>Needs more disk than the self-service limit ({clusterDiskLimit} GB)</small> : null}
                     </div>
 
@@ -260,6 +305,8 @@ export default function TemplateManager({ clusters = [] }) {
                 <span className="tpl-type">{typeLabel(editing)}{editing.sourceType === 'lxc-template' ? ` · VMID ${editing.sourceVmid}` : ''}</span>
               </div>
             </div>
+
+            <NodeAvailability item={editing} />
 
             <fieldset className="tpl-editor-group">
               <legend>Logo</legend>

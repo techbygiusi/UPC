@@ -17,6 +17,27 @@ export function apiAssetUrl(path) {
 }
 
 const MESSAGE_TRANSLATIONS = {
+  // 1.5.146: network, node, CT ID and options while creating a container
+  "Proxmox API capabilities could not be verified": "Die Rechte des Proxmox-API-Tokens konnten nicht geprüft werden",
+  "The Proxmox API token is missing required self-service permissions": "Dem Proxmox-API-Token fehlen Rechte für den Self-Service",
+  "Self-service VMID limits are not configured": "Für den Self-Service ist kein VMID-Bereich eingetragen",
+  "Self-service RAM limit must allow at least 1 GB": "Das RAM-Limit des Self-Service muss mindestens 1 GB erlauben",
+  "Bridge: letters, numbers, dot, dash or underscore, up to 15 characters.": "Bridge: Buchstaben, Zahlen, Punkt, Bindestrich oder Unterstrich, höchstens 15 Zeichen.",
+  "VLAN ID must be a number between 1 and 4094.": "Die VLAN-ID muss eine Zahl zwischen 1 und 4094 sein.",
+  "MTU must be a number between 576 and 65520.": "Die MTU muss eine Zahl zwischen 576 und 65520 sein.",
+  "Enter up to 3 DNS servers.": "Gib höchstens 3 DNS-Server an.",
+  "DNS servers must be IPv4 addresses.": "DNS-Server müssen IPv4-Adressen sein.",
+  "Search domain is invalid.": "Die Suchdomäne ist ungültig.",
+  "Please enter the IP address as IPv4, for example 192.168.20.50.": "Bitte gib die IP-Adresse als IPv4 an, zum Beispiel 192.168.20.50.",
+  "Please enter the subnet mask as 255.255.255.0 or /24.": "Bitte gib die Subnetzmaske als 255.255.255.0 oder /24 an.",
+  "Please enter the gateway as an IP address.": "Bitte gib das Gateway als IP-Adresse an.",
+  "IP address and gateway must be different.": "IP-Adresse und Gateway müssen verschieden sein.",
+  "The gateway is not in the same subnet as the IP address.": "Das Gateway liegt nicht im selben Subnetz wie die IP-Adresse.",
+  "The IP address is the network or broadcast address of this subnet.": "Die IP-Adresse ist die Netz- oder Broadcast-Adresse dieses Subnetzes.",
+  "CT ID must be a number between 100 and 999999999.": "Die CT-ID muss eine Zahl zwischen 100 und 999999999 sein.",
+  "Node name is invalid.": "Der Node-Name ist ungültig.",
+  "DHCP is not possible while the container firewall isolation is on (PERSONAL_FIREWALL=1).": "DHCP geht nicht, solange die Firewall-Isolation der Container an ist (PERSONAL_FIREWALL=1).",
+  "Private DNS servers are not possible while the container firewall isolation is on (PERSONAL_FIREWALL=1).": "Private DNS-Server gehen nicht, solange die Firewall-Isolation der Container an ist (PERSONAL_FIREWALL=1).",
   "Another system update is already running": "Es läuft bereits eine andere System-Aktualisierung.",
   "Invalid host timezone": "Ungültige Host-Zeitzone.",
   "Upload a portal package before starting the portal update": "Lade zuerst ein Portal-Paket hoch.",
@@ -306,6 +327,15 @@ export function translateMessage(message) {
   }
 
   if (MESSAGE_TRANSLATIONS[message]) return MESSAGE_TRANSLATIONS[message];
+  // 1.5.146: messages with a value inside
+  let match = message.match(/^CT ID (\d+) is already in use$/);
+  if (match) return `Die CT-ID ${match[1]} ist bereits belegt.`;
+  match = message.match(/^IP address ([0-9.]+) is already in use$/);
+  if (match) return `Die IP-Adresse ${match[1]} ist bereits belegt.`;
+  match = message.match(/^The selected image is not on node (\S+)$/);
+  if (match) return `Das gewählte Image liegt nicht auf der Node ${match[1]}.`;
+  match = message.match(/^Node (\S+) is not online$/);
+  if (match) return `Die Node ${match[1]} ist nicht online.`;
 
   if (message.startsWith('The App Store Server is not reachable (')) return message.replace('The App Store Server is not reachable', 'Der App Store Server ist nicht erreichbar');
   if (message.startsWith('The App Store Server answered with ')) return message.replace('The App Store Server answered with ', 'Der App Store Server antwortete mit ') + '.';
@@ -526,6 +556,7 @@ export const adminApi = {
   guestSnapshotDelete: (clusterId, vmid, name) => apiClient.delete(`/admin/backup-center/${clusterId}/guests/${vmid}/snapshots/${encodeURIComponent(name)}`),
   attachPbs: (clusterId, input) => apiClient.post(`/admin/backup-center/${clusterId}/attach-pbs`, input),
   backupTaskLog: (clusterId, node, upid) => apiClient.get(`/admin/backup-center/${clusterId}/tasks/${encodeURIComponent(node)}/${encodeURIComponent(upid)}`),
+  patchInstallAll: (group) => apiClient.post(`/admin/patches/install-all/${encodeURIComponent(group)}`, {}), // 1.5.146
   patchAction: (kind, clusterId, id, action) => apiClient.post(`/admin/patches/${encodeURIComponent(kind)}/${encodeURIComponent(clusterId)}/${encodeURIComponent(id)}/${encodeURIComponent(action)}`, {}),
   getUsers: () => apiClient.get('/admin/users'),
   createUser: (data) => apiClient.post('/admin/users', data),

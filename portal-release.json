@@ -1,5 +1,5 @@
 {
-  "version": "1.0.6",
+  "version": "1.0.7",
   "line": 2,
-  "description": "UPC 1.0.6: themes only through tokens, background strength for custom themes, rack page without a card"
+  "description": "UPC 1.0.7: container network, node and CT ID in Only for me, local images per node, Install all on the Updates page, sticky IP page header"
 }

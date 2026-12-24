@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.7 (2026-12-24)
+
+- Create container in "Only for me": node, CT ID, network (static IP, DHCP, VLAN, DNS) and container options (`LXC_CUSTOM_NETWORK=0` to turn off).
+- Templates and ISOs on node-local storage are detected per node; provisioning only picks nodes that have the image.
+- Updates: *Install all* for each list, one system after another, never a restart (`PATCH_INSTALL_ALL=0` to turn off).
+- IP addresses: network list and header stay visible while scrolling. Popup frame on top, cleaner loading view of the collapsed sidebar.
+
 ## 1.0.6 (2026-12-24)
 
 - Racks: front and rear without a card, popups to install, edit, move and remove components, height chips, the rack scales with the window (18 U without scrolling).

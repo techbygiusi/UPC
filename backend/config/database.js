@@ -598,6 +598,9 @@ async function initDatabase() {
       database.run(`ALTER TABLE template_profiles ADD COLUMN min_disk_gb INTEGER NOT NULL DEFAULT 4`, () => {});
       // 1.4.0: operating system of ISO templates (linux, win11, win10).
       database.run(`ALTER TABLE template_profiles ADD COLUMN os_kind TEXT`, () => {});
+      // 1.5.146: nodes on which a node-local image (CT archive or ISO) was found
+      // during the last scan, as JSON { on, missing, unknown, offline, shared }.
+      database.run(`ALTER TABLE template_profiles ADD COLUMN source_nodes TEXT`, () => {});
       // 1.4.12: logo uploaded by the admin (data URL) and a cache-busting version.
       database.run(`ALTER TABLE template_profiles ADD COLUMN logo TEXT`, () => {});
       database.run(`ALTER TABLE template_profiles ADD COLUMN logo_version INTEGER NOT NULL DEFAULT 0`, () => {});
@@ -654,6 +657,8 @@ async function initDatabase() {
       database.run(`ALTER TABLE provisioning_jobs ADD COLUMN app_os_version TEXT`, () => {});
       // 1.5.27: "Server klonen" – the job copies an existing container of the user.
       database.run(`ALTER TABLE provisioning_jobs ADD COLUMN clone_source_resource_id INTEGER`, () => {});
+      // 1.5.146: network, node, CT ID and features chosen in the form ("Only for me", UPC only)
+      database.run(`ALTER TABLE provisioning_jobs ADD COLUMN custom_json TEXT`, () => {});
 
       // v3.0: per-user notification preferences
       database.run(`ALTER TABLE users ADD COLUMN notify_resource_down INTEGER DEFAULT 0`, () => {});

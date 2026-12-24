@@ -1044,6 +1044,12 @@ html body .nx-status { display: inline-flex; align-items: center; gap: 8px; heig
 html body .nx-status::before { content: ""; width: 7px; height: 7px; background: currentColor; }
 html body .nx-status.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
 html body .nx-status.ok::before { box-shadow: var(--status-light-glow); animation: nx-blink 2.4s steps(2, end) infinite; }
+/* 1.5.146: further states of the status light (image per node in the template editor). */
+html body .nx-status.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+html body .nx-status.warn::before { box-shadow: var(--status-light-glow); }
+html body .nx-status.off { color: var(--text-soft); }
+html body .tpl-node-list dd { display: flex; justify-content: flex-end; }
+html body .tpl-node-hint.is-warn { color: var(--warn); }
 html body .nx-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; }
 html body .nx-kv dt, html body .nx-kv dd { margin: 0; padding: 10px 0; border-top: 1px solid var(--line); }
 html body .nx-kv dt:first-of-type, html body .nx-kv dd:first-of-type { border-top: 0; }
@@ -1459,6 +1465,17 @@ html body .ipam-net-main { flex: 999 1 560px; min-width: 0; display: flex; flex-
 html body .ipam-net-main > * { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
 html body .ipam-net-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--label-spacing, .14em); text-transform: var(--label-transform, uppercase); color: var(--text-soft); }
 html body .ipam-net-nav > .ipam-net-label { padding: 0 20px 8px; }
+/* 1.5.146: the network list and the head of the chosen network (heading, map, search, filters) stay in view while the
+   addresses scroll. --ipam-sticky-top clears the sticky top bar; only on screens tall and wide enough. */
+/* fallback; UserIpam measures the real value below the sticky top bar (themes have different bar heights) */
+html body .ipam-net-layout { --ipam-sticky-top: 59px; }
+html body .ipam-net-sticky { display: flex; flex-direction: column; align-items: stretch !important; gap: 18px; }
+html body .ipam-net-sticky > * { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
+@media (min-width: 761px) and (min-height: 760px) {
+  html body .ipam-net-nav { position: sticky; top: var(--ipam-sticky-top); max-height: calc(100vh - var(--ipam-sticky-top) - 40px); overflow-y: auto; scrollbar-width: thin; }
+  html body .ipam-net-main > .ipam-net-sticky { position: sticky; top: var(--ipam-sticky-top); z-index: 4; align-self: stretch !important; width: auto !important; padding: 12px 0 14px; margin-top: -12px; background: var(--surface); }
+  html[data-cards="rule"] body .ipam-net-main > .ipam-net-sticky { background: var(--bg); }
+}
 html body .ipam-net-item { position: relative; display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 20px 12px 20px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 html body .ipam-net-item:hover .ipam-net-cidr { color: var(--neon); }
 /* 1.5.141: the mark of the chosen network is its own straight bar; a left border bent along the rounded corners of round themes */
@@ -2338,6 +2355,9 @@ html[data-shape="round"] body:not(#upc-r1) :is(.svd-state i, .cd-live i, .cdw-do
 /* Shapes and lines of the shared parts */
 html body :is(.task-modal, .portal-confirm) { background: var(--surface) !important; border: var(--bw-card) solid var(--line-strong) !important; }
 html body :is(.panel-card, .section-card, .settings-section-card, .stat-card, .service-tile, .app-store-card, .modal-card, .settings-v8-card, .nx-card, .cluster-card) { border-width: var(--bw-card) !important; border-top-color: var(--card-line-top) !important; }
+/* Popups with the strong frame (task-modal, portal-confirm) draw the top line like the other three sides; the card rule above
+   gave them the weak card line on top. A theme with an accent line on top sets --modal-line-top. */
+html body :is(.modal-card.task-modal, .modal-card.portal-confirm) { border-top-color: var(--modal-line-top, var(--line-strong)) !important; }
 /* the status stripe on the left is Neon only (as in 1.5.129); other themes draw the normal card line */
 html:not([data-deco="neon"]) body .coh-band { border-left: 1px solid var(--line); }
 html body .portal-nav-item.active::before, html body .portal-nav-item[aria-current="page"]::before { display: var(--nav-marker); }

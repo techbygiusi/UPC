@@ -7,7 +7,7 @@ const {
   getAllContainers, getContainerIps, getCapabilities, getClusterFirewallStatus,
   getClusterNodeAddresses, getOnlineNodes, getNodeTemplates, getPreparedLxcTemplates, getNodeStorages,
   getNextVmidInRange, createLxcContainer, clonePreparedLxcTemplate, getNodeIsos, createIsolatedIsoVm, normalizeDnsServers,
-  createLxcSnapshot, deleteLxcSnapshot
+  createLxcSnapshot, deleteLxcSnapshot, getClusterResources
 } = require('./proxmoxService');
 
 let workerRunning = false;
@@ -72,6 +72,24 @@ function rankProvisioningNodes(nodes, requestedMemoryMb, { appJob = false } = {}
 
 function nodeCapacitySummary(nodes) {
   return (nodes || []).map(node => `${node.node}: ${formatPercent(node.currentRatio)} -> ${formatPercent(node.projectedRatio)} RAM, ${formatGiB(node.freeCommitted)} not allocated`).join('; ');
+}
+
+// 1.5.146: a node-local image (CT archive or ISO on "local") only exists on
+// the nodes it was uploaded to. Placement checks every online node first and
+// then only uses nodes that have the image, with a clear error otherwise.
+async function findImageNodes(nodes, volid, listImages) {
+  const found = new Set();
+  for (const node of nodes || []) {
+    const items = await listImages(node.node).catch(() => []);
+    if (items.some(item => item.volid === volid)) found.add(node.node);
+  }
+  return found;
+}
+
+function imageNodeError(volid, imageNodes, rankedNodes, requestedMemoryMb) {
+  const names = Array.from(imageNodes).join(', ');
+  const summary = nodeCapacitySummary(rankedNodes.filter(item => imageNodes.has(item.node)));
+  return new Error(`The image ${volid} is only on ${names}, and there is not enough free RAM for ${requestedMemoryMb} MB. Copy the image to more nodes or use a shared storage. ${summary}`);
 }
 
 function stripCidr(ip) { return String(ip || '').split('/')[0].trim(); }
@@ -184,13 +202,50 @@ async function listJobsForUser(userId, limit = 20) {
   return Promise.all(rows.map(row => getJob(row.id, userId)));
 }
 
-async function createJob({ userId, clusterId, templateProfileId, hostname, cores, memoryMb, diskGb, rootPassword, appDeploymentId = null, appOsVersion = null, cloneSourceResourceId = null }) {
+async function createJob({ userId, clusterId, templateProfileId, hostname, cores, memoryMb, diskGb, rootPassword, appDeploymentId = null, appOsVersion = null, cloneSourceResourceId = null, custom = null }) {
+  // 1.5.146: custom = network, node, CT ID and features from the form ("Only for me", UPC only)
   const result = await run(`INSERT INTO provisioning_jobs
-    (user_id, cluster_id, template_profile_id, hostname, requested_cores, requested_memory_mb, requested_disk_gb, root_password_encrypted, app_deployment_id, app_os_version, clone_source_resource_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [userId, clusterId, templateProfileId, hostname, cores, memoryMb, diskGb, encrypt(rootPassword), appDeploymentId, appOsVersion, cloneSourceResourceId]);
+    (user_id, cluster_id, template_profile_id, hostname, requested_cores, requested_memory_mb, requested_disk_gb, root_password_encrypted, app_deployment_id, app_os_version, clone_source_resource_id, custom_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [userId, clusterId, templateProfileId, hostname, cores, memoryMb, diskGb, encrypt(rootPassword), appDeploymentId, appOsVersion, cloneSourceResourceId, custom ? JSON.stringify(custom) : null]);
   await addEvent(result.lastID, 'queued', 'Provisioning job queued.', 'Bereitstellungsauftrag wurde eingereiht.', '', 'info', 0);
   queueWorker();
   return getJob(result.lastID, userId);
+}
+
+function parseCustom(value) {
+  if (!value) return null;
+  try { const parsed = JSON.parse(value); return parsed && typeof parsed === 'object' ? parsed : null; } catch (_) { return null; }
+}
+
+// 1.5.146: CT ID from the form; taken anywhere in the cluster (or by a queued job) = error
+async function checkChosenVmid(clusterUrl, apiToken, vmid, reservedIds = []) {
+  const resources = await getClusterResources(clusterUrl, apiToken);
+  const used = new Set(resources.map(item => Number(item.vmid)).filter(Boolean));
+  reservedIds.forEach(id => used.add(Number(id)));
+  if (used.has(Number(vmid))) throw new Error(`CT ID ${vmid} is already in use`);
+  return Number(vmid);
+}
+
+function customProvisionOptions(custom) {
+  const out = { customNetwork: custom.mode !== 'pool', features: custom.features || null, onboot: !!custom.onboot };
+  if (custom.mode === 'static' || custom.mode === 'dhcp') {
+    Object.assign(out, {
+      bridge: custom.bridge || 'vmbr0', vlan: custom.vlan || null, mtu: custom.mtu || null,
+      dnsServers: custom.dns || [], searchDomain: custom.searchDomain || '', dhcp: custom.mode === 'dhcp'
+    });
+  }
+  if (custom.mode === 'static') Object.assign(out, { ip: custom.ip, ipPrefix: custom.prefix, gateway: custom.gateway || '' });
+  return out;
+}
+
+async function waitForDhcpIp(clusterUrl, apiToken, node, vmid, attempts = 10) {
+  for (let i = 0; i < attempts; i += 1) {
+    const ips = await getContainerIps(clusterUrl, apiToken, node, 'lxc', vmid, 'running').catch(() => []);
+    const found = ips.map(entry => stripCidr(entry.ipv4 || entry.ip || '')).find(Boolean);
+    if (found) return found;
+    await new Promise(resolve => setTimeout(resolve, 3000));
+  }
+  return null;
 }
 
 function queueWorker() {
@@ -256,7 +311,10 @@ async function executeJob(jobId) {
   await addEvent(jobId, 'reserve', 'Reserving VMID and checking IP availability in the portal pool…', 'VMID wird reserviert und die IP-Verfügbarkeit im Portal-Pool geprüft…', '', 'info', 18);
   const reservedMachines = await all('SELECT vmid FROM provisioned_machines WHERE cluster_id = ?', [job.cluster_id]);
   const reservedJobs = await all(`SELECT vmid FROM provisioning_jobs WHERE cluster_id = ? AND id != ? AND status IN ('queued','running') AND vmid IS NOT NULL`, [job.cluster_id, jobId]);
-  const vmid = await getNextVmidInRange(job.url, apiToken, job.vmid_min, job.vmid_max, [...reservedMachines, ...reservedJobs].map(r => r.vmid));
+  const custom = parseCustom(job.custom_json);
+  const vmid = custom?.vmid
+    ? await checkChosenVmid(job.url, apiToken, custom.vmid, [...reservedMachines, ...reservedJobs].map(r => r.vmid))
+    : await getNextVmidInRange(job.url, apiToken, job.vmid_min, job.vmid_max, [...reservedMachines, ...reservedJobs].map(r => r.vmid));
   const usedIps = new Set((await all('SELECT ip FROM provisioned_machines WHERE cluster_id = ? AND ip IS NOT NULL', [job.cluster_id])).map(r => stripCidr(r.ip)).filter(Boolean));
   const activeJobIps = await all(`SELECT ip FROM provisioning_jobs WHERE cluster_id = ? AND id != ? AND status IN ('queued','running') AND ip IS NOT NULL`, [job.cluster_id, jobId]);
   activeJobIps.forEach(r => usedIps.add(stripCidr(r.ip)));
@@ -267,9 +325,19 @@ async function executeJob(jobId) {
     ips.forEach(entry => { const ipv4 = stripCidr(entry.ipv4 || entry.ip || ''); if (ipv4) { usedIps.add(ipv4); lateralDestinations.add(ipv4); } });
   }
   (await getClusterNodeAddresses(job.url, apiToken).catch(() => [])).forEach(address => lateralDestinations.add(address));
-  const ipReservation = await allocateIp(job.ip_start, job.ip_end, usedIps);
+  // 1.5.146: a static IP from the form is checked like a pool address (known guests and ping), DHCP has none yet
+  let ipReservation;
+  if (custom?.mode === 'static') {
+    if (usedIps.has(custom.ip) || lateralDestinations.has(custom.ip)) throw new Error(`IP address ${custom.ip} is already in use`);
+    if (await pingIp(custom.ip).catch(() => false)) throw new Error(`IP address ${custom.ip} is already in use`);
+    ipReservation = { ip: custom.ip, checkedByPing: 1, pingResponses: 0 };
+  } else if (custom?.mode === 'dhcp') {
+    ipReservation = { ip: null, checkedByPing: 0, pingResponses: 0 };
+  } else {
+    ipReservation = await allocateIp(job.ip_start, job.ip_end, usedIps);
+  }
   if (!ipReservation) throw new Error('No free IP address available in the configured range');
-  const ip = ipReservation.ip;
+  let ip = ipReservation.ip;
 
   const nodes = await getOnlineNodes(job.url, apiToken);
   if (!nodes.length) throw new Error('No online node available');
@@ -284,8 +352,25 @@ async function executeJob(jobId) {
     if (!exists) throw new Error('Prepared LXC template is no longer present on Proxmox');
   }
 
+  let imageNodes = null;
+  if (!isAppJob && sourceType !== 'lxc-template') {
+    imageNodes = await findImageNodes(nodes, job.volid, (nodeName) => getNodeTemplates(job.url, apiToken, nodeName, job.template_storage || 'local'));
+    if (!imageNodes.size) throw new Error(`The image ${job.volid} is on no online node. Upload it again and use Sync from Proxmox.`);
+    if (imageNodes.size < nodes.length) {
+      await addEvent(jobId, 'reserve', `The image is only on ${Array.from(imageNodes).join(', ')}.`, `Das Image liegt nur auf ${Array.from(imageNodes).join(', ')}.`, `volid=${job.volid}`, 'info', 20);
+    }
+  }
+
   const rankedNodes = rankProvisioningNodes(nodes, job.requested_memory_mb, { appJob: isAppJob });
-  const memoryCandidates = rankedNodes.filter(item => item.fitsMemory);
+  // 1.5.146: a node chosen in the form is used even when the RAM headroom rule would skip it
+  if (custom?.node && !onlineNodes.has(custom.node)) throw new Error(`Node ${custom.node} is not online`);
+  if (custom?.node && imageNodes && !imageNodes.has(custom.node)) throw new Error(`The selected image is not on node ${custom.node}`);
+  const memoryCandidates = custom?.node
+    ? rankedNodes.filter(item => item.node === custom.node)
+    : rankedNodes.filter(item => item.fitsMemory && (!imageNodes || imageNodes.has(item.node)));
+  if (!memoryCandidates.length && imageNodes && imageNodes.size < nodes.length) {
+    throw imageNodeError(job.volid, imageNodes, rankedNodes, job.requested_memory_mb);
+  }
   if (!memoryCandidates.length) {
     throw new Error(isAppJob
       ? `No online node has ${job.requested_memory_mb} MB RAM that is not already allocated to running servers. ${nodeCapacitySummary(rankedNodes)}`
@@ -305,12 +390,9 @@ async function executeJob(jobId) {
         rejectedTargets.push(`${candidate.node}: ${String(error.message || error).slice(0, 300)}`);
         continue;
       }
-    } else if (sourceType !== 'lxc-template') {
-      const templates = await getNodeTemplates(job.url, apiToken, candidate.node, job.template_storage || 'local').catch(() => []);
-      if (!templates.some(item => item.volid === job.volid)) {
-        rejectedTargets.push(`${candidate.node}: template unavailable`);
-        continue;
-      }
+    } else if (imageNodes && !imageNodes.has(candidate.node)) {
+      rejectedTargets.push(`${candidate.node}: template unavailable`);
+      continue;
     }
 
     const storages = await getNodeStorages(job.url, apiToken, candidate.node, 'rootdir').catch(() => []);
@@ -336,8 +418,8 @@ async function executeJob(jobId) {
   await addEvent(
     jobId,
     'reserve',
-    `Reserved VMID ${vmid} and IP ${ip}.`,
-    `VMID ${vmid} und IP ${ip} wurden reserviert.`,
+    ip ? `Reserved VMID ${vmid} and IP ${ip}.` : `Reserved VMID ${vmid}. The IP comes from DHCP.`,
+    ip ? `VMID ${vmid} und IP ${ip} wurden reserviert.` : `VMID ${vmid} wurde reserviert. Die IP kommt per DHCP.`,
     `vmid=${vmid} ip=${ip} storage=${selectedStorage} pingChecks=${ipReservation.checkedByPing} pingResponses=${ipReservation.pingResponses}`,
     'info',
     28
@@ -346,6 +428,7 @@ async function executeJob(jobId) {
   const progressMap = {
     create: [42, 'Creating the LXC container from the CT archive…', 'LXC-Container wird aus dem CT-Archiv erstellt…', `template=${ostemplate}`],
     features: [43, 'The Proxmox token may only set nesting – creating the container with nesting enabled…', 'Der Proxmox-Token darf nur Nesting setzen – Container wird mit Nesting erstellt…', 'keyctl=1 requires root@pam; retried with nesting=1'],
+    featuresDropped: [43, 'The Proxmox token may not set keyctl or FUSE – creating the container without these options…', 'Der Proxmox-Token darf keyctl und FUSE nicht setzen – Container wird ohne diese Optionen erstellt…', 'keyctl/fuse require root@pam; retried without features'],
     clone: [42, 'Creating a full clone of the prepared LXC template…', 'Vorbereitetes LXC-Template wird als Full Clone erstellt…', `source=${job.template_source_node}/${job.template_source_vmid}`],
     migrate: [48, 'Moving the cloned container to the selected node…', 'Geklonter Container wird auf die ausgewählte Node verschoben…', 'placement migration'],
     configure: [52, 'Applying hostname, CPU, RAM and network settings…', 'Hostname, CPU, RAM und Netzwerk werden neu gesetzt…', `hostname=${job.hostname}`],
@@ -376,6 +459,7 @@ async function executeJob(jobId) {
       if (item) await addEvent(jobId, phase, item[1], item[2], item[3] || '', 'info', item[0]);
     }
   };
+  if (custom) Object.assign(provisionOptions, customProvisionOptions(custom));
 
   // 1.4.171: SSH keys marked "new servers" go straight into containers created from a CT archive
   const sshPublicKeys = !isAppJob && sourceType !== 'lxc-template' ? await require('./sshKeyService').autoKeysFor(job.user_id) : '';
@@ -383,6 +467,11 @@ async function executeJob(jobId) {
     await clonePreparedLxcTemplate(job.url, apiToken, job.template_source_node, job.template_source_vmid, provisionOptions);
   } else {
     await createLxcContainer(job.url, apiToken, node, { ...provisionOptions, ostemplate, sshPublicKeys });
+  }
+  // 1.5.146: with DHCP the address is known only once the container runs
+  if (!ip && custom?.mode === 'dhcp') {
+    ip = await waitForDhcpIp(job.url, apiToken, node, vmid);
+    if (ip) await run('UPDATE provisioning_jobs SET ip = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [ip, jobId]);
   }
 
   const templateLabel = isAppJob ? `Debian ${appOsVersion}` : (job.display_name || 'LXC');
@@ -398,7 +487,7 @@ async function executeJob(jobId) {
   await run(`INSERT INTO resource_credentials
     (resource_id, label, username, secret_encrypted, url, notes, created_by, created_by_role, purpose)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, [resourceResult.lastID, 'Root-Passwort', 'root', encrypt(password), '', 'Automatisch beim Erstellen des Containers gespeichert.', job.user_id, 'user', 'general']);
-  await run(`INSERT INTO audit_log (user_id, user_email, action, target, details, ip) VALUES (?, ?, ?, ?, ?, '')`, [job.user_id, job.user_email, 'machine.create', `resource:${resourceResult.lastID}`, `LXC ${job.hostname} (VMID ${vmid}, ${ip}, ${templateLabel})`]);
+  await run(`INSERT INTO audit_log (user_id, user_email, action, target, details, ip) VALUES (?, ?, ?, ?, ?, '')`, [job.user_id, job.user_email, 'machine.create', `resource:${resourceResult.lastID}`, `LXC ${job.hostname} (VMID ${vmid}, ${ip || 'DHCP'}, ${templateLabel})`]);
   await addEvent(jobId, 'complete', 'Container is ready.', 'Container ist bereit.', `resource_id=${resourceResult.lastID} node=${node} vmid=${vmid}`, 'success', 100);
   await run(`UPDATE provisioning_jobs SET status = 'success', phase = 'complete', progress = 100, resource_id = ?, finished_at = CURRENT_TIMESTAMP, root_password_encrypted = '', updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [resourceResult.lastID, jobId]);
   if (isAppJob) appStore.onProvisioningSucceeded(job.app_deployment_id, resourceResult.lastID);
@@ -564,17 +653,35 @@ async function executeVmJob(jobId, job) {
 
   const nodes = await getOnlineNodes(job.url, apiToken);
   if (!nodes.length) throw new Error('No online node available');
+  const isoStorage = String(job.volid || '').split(':')[0] || job.iso_storage || 'local';
+  const imageNodes = await findImageNodes(nodes, job.volid, (nodeName) => getNodeIsos(job.url, apiToken, nodeName, isoStorage));
+  if (!imageNodes.size) throw new Error(`The image ${job.volid} is on no online node. Upload it again and use Sync from Proxmox.`);
+  if (imageNodes.size < nodes.length) {
+    await addEvent(jobId, 'reserve', `The ISO is only on ${Array.from(imageNodes).join(', ')}.`, `Das ISO liegt nur auf ${Array.from(imageNodes).join(', ')}.`, `volid=${job.volid}`, 'info', 20);
+  }
   const rankedNodes = rankProvisioningNodes(nodes, job.requested_memory_mb, { appJob: true });
-  const memoryCandidates = rankedNodes.filter(item => item.fitsMemory);
+  const memoryCandidates = rankedNodes.filter(item => item.fitsMemory && imageNodes.has(item.node));
+  if (!memoryCandidates.length && imageNodes.size < nodes.length) throw imageNodeError(job.volid, imageNodes, rankedNodes, job.requested_memory_mb);
   if (!memoryCandidates.length) throw new Error(`No online node has ${job.requested_memory_mb} MB RAM that is not already allocated to running servers. ${nodeCapacitySummary(rankedNodes)}`);
 
-  const isoStorage = String(job.volid || '').split(':')[0] || job.iso_storage || 'local';
+  // Windows: prefer a node that also has the VirtIO driver ISO.
+  const osKindEarly = String(job.template_os_kind || 'linux');
+  if (/^win/.test(osKindEarly) && memoryCandidates.length > 1) {
+    const withDrivers = new Set();
+    for (const candidate of memoryCandidates) {
+      const isoStorages = await getNodeStorages(job.url, apiToken, candidate.node, 'iso').catch(() => []);
+      for (const storage of isoStorages) {
+        const isos = await getNodeIsos(job.url, apiToken, candidate.node, storage.storage).catch(() => []);
+        if (isos.some(item => /virtio-win/i.test(String(item.name || item.volid || '')))) { withDrivers.add(candidate.node); break; }
+      }
+    }
+    memoryCandidates.sort((a, b) => Number(withDrivers.has(b.node)) - Number(withDrivers.has(a.node)));
+  }
+
   let selectedNode = null;
   let selectedStorage = '';
   const rejectedTargets = [];
   for (const candidate of memoryCandidates) {
-    const isos = await getNodeIsos(job.url, apiToken, candidate.node, isoStorage).catch(() => []);
-    if (!isos.some(item => item.volid === job.volid)) { rejectedTargets.push(`${candidate.node}: ISO not on this node`); continue; }
     const storages = await getNodeStorages(job.url, apiToken, candidate.node, 'images').catch(() => []);
     const names = storages.map(item => item.storage);
     const preferred = job.storage || 'local-lvm';
@@ -698,4 +805,4 @@ async function resumeProvisioningJobs() {
   }
 }
 
-module.exports = { createJob, getJob, listJobsForUser, queueWorker, resumeProvisioningJobs, rankProvisioningNodes };
+module.exports = { createJob, getJob, listJobsForUser, queueWorker, resumeProvisioningJobs, rankProvisioningNodes, checkChosenVmid };

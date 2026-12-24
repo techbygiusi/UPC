@@ -26,6 +26,7 @@ function formatWhen(value, de) {
 function stateInfo(target, de) {
   if (target.action === 'install') return { tone: 'info', label: de ? 'Wird installiert' : 'Installing' };
   if (target.action === 'rebooting' || target.action === 'reboot') return { tone: 'info', label: de ? 'Startet neu' : 'Restarting' };
+  if (target.action === 'queued') return { tone: 'info', label: de ? 'Wartet' : 'Queued' }; // 1.5.146: Install all
   if (target.action === 'check') return { tone: 'info', label: de ? 'Wird geprüft' : 'Checking' };
   if (!target.online) return { tone: 'neutral', label: target.kind === 'node' ? 'Offline' : (de ? 'Gestoppt' : 'Stopped') };
   switch (target.state) {
@@ -366,6 +367,43 @@ export default function PatchManagement({ language = 'en' }) {
     } finally { setBusy(false); }
   };
 
+  // 1.5.146: "Install all" at the top right of each list: installs every system with updates, one after another
+  const installable = (target) => target.online && target.state === 'updates' && target.updates.length > 0 && !target.action && (target.kind !== 'node' || target.agent === 'ready');
+  const allText = (group, n) => {
+    const list = de ? { node: `${n} ${n === 1 ? 'Node' : 'Nodes'}`, linux: `${n} Linux ${n === 1 ? 'VM' : 'VMs'}`, windows: `${n} Windows ${n === 1 ? 'VM' : 'VMs'}`, lxc: `${n} Container` }
+      : { node: `${n} node${n === 1 ? '' : 's'}`, linux: `${n} Linux VM${n === 1 ? '' : 's'}`, windows: `${n} Windows VM${n === 1 ? '' : 's'}`, lxc: `${n} container${n === 1 ? '' : 's'}` };
+    if (group === 'node') return de ? `Die Updates werden auf ${list.node} nacheinander installiert. Laufende Server bleiben an. Ein Node startet nie selbst neu; ist danach ein Neustart nötig, siehst du es hier.` : `The updates are installed on ${list.node}, one after another. Running servers stay on. No node restarts by itself; if a restart is needed afterwards, it shows here.`;
+    if (group === 'windows') return de ? `Die Updates werden über Windows Update in ${list.windows} nacheinander installiert. Das kann mehrere Stunden dauern. Windows startet dabei nicht neu.` : `The updates are installed through Windows Update in ${list.windows}, one after another. This can take several hours. Windows does not restart.`;
+    return de ? `Die Updates werden in ${list[group]} nacheinander installiert. Dienste können kurz neu starten, neu gestartet wird nichts.` : `The updates are installed in ${list[group]}, one after another. Services may restart briefly, nothing is restarted.`;
+  };
+  const installAll = async (group, list) => {
+    const ready = list.filter(installable);
+    if (!ready.length) return;
+    const confirmed = await portalConfirm(allText(group, ready.length), {
+      title: de ? 'Alle Updates installieren?' : 'Install all updates?',
+      confirmLabel: de ? 'Alle installieren' : 'Install all',
+      cancelLabel: de ? 'Abbrechen' : 'Cancel'
+    });
+    if (!confirmed) return;
+    setBusy(true); setNotice(''); setError('');
+    try {
+      const response = await adminApi.patchInstallAll(group);
+      const n = response?.data?.count || ready.length;
+      setNotice(de ? `Installation auf ${n} ${n === 1 ? 'System' : 'Systemen'} gestartet, eins nach dem anderen.` : `Installation started on ${n} system${n === 1 ? '' : 's'}, one after another.`);
+      await load();
+    } catch (err) {
+      setError(getErrorMessage(err, de ? 'Die Installation konnte nicht gestartet werden.' : 'The installation could not be started.'));
+      await load();
+    } finally { setBusy(false); }
+  };
+  const allButton = (group, list) => {
+    if (!data || data.installAllDisabled) return null;
+    const runningAll = (data.installAllRunning || []).includes(group);
+    const count = list.filter(installable).length;
+    if (!runningAll && !count) return null;
+    return <button type="button" className="btn-primary" disabled={busy || runningAll} onClick={() => installAll(group, list)}>{runningAll ? (de ? 'Installiert…' : 'Installing…') : (de ? 'Alle installieren' : 'Install all')}</button>;
+  };
+
   if (!data) return <PageSkeleton variant="backups" />;
   if (data.disabled) return <SectionCard><EmptyState title={de ? 'Patchmanagement ist aus' : 'Patch management is off'} text={de ? 'Es wurde mit PATCH_MANAGEMENT=0 abgeschaltet.' : 'It was switched off with PATCH_MANAGEMENT=0.'} /></SectionCard>;
 
@@ -393,7 +431,7 @@ export default function PatchManagement({ language = 'en' }) {
         </div>
       </div>
 
-      <SectionCard title={de ? 'Proxmox Nodes' : 'Proxmox nodes'} subtitle={de ? 'Updates werden über den Tik installiert. Pro Cluster startet immer nur ein Node neu, und nur wenn alle anderen online sind.' : 'Updates are installed through the Tik. Per cluster only one node restarts at a time, and only while all other nodes are online.'}>
+      <SectionCard title={de ? 'Proxmox Nodes' : 'Proxmox nodes'} action={allButton('node', nodes)} subtitle={de ? 'Updates werden über den Tik installiert. Pro Cluster startet immer nur ein Node neu, und nur wenn alle anderen online sind.' : 'Updates are installed through the Tik. Per cluster only one node restarts at a time, and only while all other nodes are online.'}>
         <div className="patch-list">{nodes.length ? rowsFor(nodes) : <EmptyState title={de ? 'Keine Nodes' : 'No nodes'} text={de ? 'Es ist noch kein Cluster verbunden.' : 'No cluster is connected yet.'} />}</div>
       </SectionCard>
 
@@ -401,18 +439,18 @@ export default function PatchManagement({ language = 'en' }) {
         <div className="patch-list">{rowsFor(pbsTargets)}</div>
       </SectionCard> : null}
 
-      {data.nodesOnly ? null : <SectionCard title={de ? 'Linux VMs' : 'Linux VMs'} subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent (apt oder dnf).' : 'Checked and installed through the QEMU guest agent (apt or dnf).'}>
+      {data.nodesOnly ? null : <SectionCard title={de ? 'Linux VMs' : 'Linux VMs'} action={allButton('linux', vms)} subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent (apt oder dnf).' : 'Checked and installed through the QEMU guest agent (apt or dnf).'}>
         <div className="patch-list">{vms.length ? rowsFor(vms) : <EmptyState title={de ? 'Keine Linux VMs' : 'No Linux VMs'} text={allVms.some((item) => !item.windows) ? (de ? 'Alle Linux VMs stehen unter „Agent fehlt“.' : 'All Linux VMs are listed under "Agent missing".') : (de ? 'Es wurden keine laufenden Linux VMs gefunden.' : 'No Linux VMs were found.')} />}</div>
       </SectionCard>}
 
-      {data.nodesOnly || data.windowsDisabled || !winVms.length ? null : <SectionCard title={de ? 'Windows VMs' : 'Windows VMs'} subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent mit Windows Update (oder dem WSUS der VM). Nur Software-Updates, keine Treiber. Windows startet nie automatisch neu.' : 'Checked and installed through the QEMU guest agent with Windows Update (or the WSUS of the VM). Software updates only, no drivers. Windows never restarts automatically.'}>
+      {data.nodesOnly || data.windowsDisabled || !winVms.length ? null : <SectionCard title={de ? 'Windows VMs' : 'Windows VMs'} action={allButton('windows', winVms)} subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent mit Windows Update (oder dem WSUS der VM). Nur Software-Updates, keine Treiber. Windows startet nie automatisch neu.' : 'Checked and installed through the QEMU guest agent with Windows Update (or the WSUS of the VM). Software updates only, no drivers. Windows never restarts automatically.'}>
         {winRestart.length ? <InlineNotice tone="warning" persistent>{de
           ? `${winRestart.length === 1 ? `${winRestart[0].name} braucht` : `${winRestart.length} Windows VMs brauchen`} einen Neustart, damit die Updates wirken. UPC startet Windows nie selbst neu; die Administratoren bekommen dazu eine Mail.`
           : `${winRestart.length === 1 ? `${winRestart[0].name} needs` : `${winRestart.length} Windows VMs need`} a restart for the updates to take effect. UPC never restarts Windows by itself; the administrators get a mail about it.`}</InlineNotice> : null}
         <div className="patch-list">{rowsFor(winVms)}</div>
       </SectionCard>}
 
-      {data.nodesOnly || data.lxcDisabled ? null : <SectionCard title={de ? 'Container (LXC)' : 'Containers (LXC)'} subtitle={de ? 'Geprüft und installiert über den Tik des Nodes (Tik 1.7.0 oder neuer, apt oder dnf). Ein Neustart startet nur den Container neu.' : 'Checked and installed through the Tik of the node (Tik 1.7.0 or newer, apt or dnf). A restart only restarts the container.'}>
+      {data.nodesOnly || data.lxcDisabled ? null : <SectionCard title={de ? 'Container (LXC)' : 'Containers (LXC)'} action={allButton('lxc', lxcs)} subtitle={de ? 'Geprüft und installiert über den Tik des Nodes (Tik 1.7.0 oder neuer, apt oder dnf). Ein Neustart startet nur den Container neu.' : 'Checked and installed through the Tik of the node (Tik 1.7.0 or newer, apt or dnf). A restart only restarts the container.'}>
         <div className="patch-list">{lxcs.length ? rowsFor(lxcs) : <EmptyState title={de ? 'Keine Container' : 'No containers'} text={allLxcs.length ? (de ? 'Alle Container stehen unter „Agent fehlt“.' : 'All containers are listed under "Agent missing".') : (de ? 'Es wurden keine LXC Container gefunden.' : 'No LXC containers were found.')} />}</div>
       </SectionCard>}
 

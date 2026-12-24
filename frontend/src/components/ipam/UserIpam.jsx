@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { userApi, getErrorMessage } from '../../services/api';
 import { ActionMenu, EmptyState, InlineNotice, SectionCard } from '../UiBits';
 import Modal from '../Modal';
@@ -86,6 +86,7 @@ export default function UserIpam({ resources = [], language = 'en' }) {
   const [networksOn, setNetworksOn] = useState(false);
   const [selectedNet, setSelectedNet] = useState('');
   const [cell, setCell] = useState(null);
+  const layoutRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
@@ -145,6 +146,24 @@ export default function UserIpam({ resources = [], language = 'en' }) {
   }, [group]);
   const picked = cell && group && cells.find((item) => item.ip === cell) ? cells.find((item) => item.ip === cell) : null;
   const pickNet = (key) => { setSelectedNet(key); setCell(null); };
+
+  // 1.5.146: sticky offset below the sticky top bar, measured, because the bar height differs per theme and screen
+  useLayoutEffect(() => {
+    const layout = layoutRef.current;
+    if (!layout) return undefined;
+    const measure = () => {
+      const scroller = layout.closest('.portal-main-area');
+      const bar = scroller?.querySelector(':scope > .portal-topbar');
+      if (!scroller || !bar) return;
+      const padTop = parseFloat(window.getComputedStyle(scroller).paddingTop) || 0;
+      const barBottom = bar.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top;
+      const top = Math.max(0, Math.round(barBottom - padTop));
+      layout.style.setProperty('--ipam-sticky-top', `${top}px`);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [grouped]);
 
   // a search for a full address that is not in the list says it is free
   const looksLikeIp = /^[0-9a-f.:]+$/i.test(query.trim()) && (query.trim().split('.').length === 4 || query.includes(':'));
@@ -237,7 +256,7 @@ export default function UserIpam({ resources = [], language = 'en' }) {
 
       {grouped ? (
         // 1.5.140: networks on the left, the chosen network with occupancy map and its addresses on the right
-        <div className="ipam-net-layout">
+        <div className="ipam-net-layout" ref={layoutRef}>
           <section className="section-card ipam-net-nav" aria-label={L('Netzwerke', 'Networks')}>
             <span className="ipam-net-label">{L('Netzwerke', 'Networks')} · {groups.length}</span>
             {groups.map((item) => (
@@ -249,75 +268,77 @@ export default function UserIpam({ resources = [], language = 'en' }) {
             ))}
           </section>
           <SectionCard className="admin-services-list-card ipam-net-main">
-            {searching ? (
-              <div className="ipam-net-head"><span className="ipam-net-title">{L('Suche in allen Netzwerken', 'Search in all networks')}</span></div>
-            ) : (
-              <>
-                <div className="ipam-net-head">
-                  <span className="ipam-net-title">{group.cidr || (group.family === 6 ? 'IPv6' : L('Ohne Netz', 'No network'))}</span>
-                  <span className="ipam-net-facts">
-                    {group.family === 4 ? <span>Gateway <b>{group.gateway || L('nicht bekannt', 'not known')}</b></span> : null}
-                    {group.family === 4 ? <span>{L('Maske', 'Mask')} <b>{group.mask}</b></span> : null}
-                    {group.bridge ? <span>{group.bridge}{group.vlan ? ` · VLAN ${group.vlan}` : ` · ${L('ohne VLAN', 'untagged')}`}</span> : null}
-                  </span>
-                  <span className={`status-badge ${group.assumed ? 'warning' : 'neutral'} ipam-net-source`}>{sourceLabel(group)}</span>
-                </div>
-                {cells.length ? (
-                  <div className="ipam-map-block">
-                    <div className="ipam-map-legend">
+            {/* 1.5.146: network heading, occupancy map, search and filters stay in view while the list scrolls */}
+            <div className="ipam-net-sticky">
+              {searching ? (
+                <div className="ipam-net-head"><span className="ipam-net-title">{L('Suche in allen Netzwerken', 'Search in all networks')}</span></div>
+              ) : (
+                <>
+                  <div className="ipam-net-head">
+                    <span className="ipam-net-title">{group.cidr || (group.family === 6 ? 'IPv6' : L('Ohne Netz', 'No network'))}</span>
+                    <span className="ipam-net-facts">
+                      {group.family === 4 ? <span>Gateway <b>{group.gateway || L('nicht bekannt', 'not known')}</b></span> : null}
+                      {group.family === 4 ? <span>{L('Maske', 'Mask')} <b>{group.mask}</b></span> : null}
+                      {group.bridge ? <span>{group.bridge}{group.vlan ? ` · VLAN ${group.vlan}` : ` · ${L('ohne VLAN', 'untagged')}`}</span> : null}
+                    </span>
+                    <span className={`status-badge ${group.assumed ? 'warning' : 'neutral'} ipam-net-source`}>{sourceLabel(group)}</span>
+                  </div>
+                  {cells.length ? (
+                    <div className="ipam-map-block">
+                      <div className="ipam-map-legend">
+                        <span className="ipam-net-label">{L('Belegung', 'Occupancy')} · {L(`${group.entries.length} von ${group.hosts} belegt`, `${group.entries.length} of ${group.hosts} used`)}</span>
+                        <span className="ipam-map-key"><i className="is-used" />{L('belegt', 'used')}</span>
+                        <span className="ipam-map-key"><i className="is-gateway" />Gateway</span>
+                        <span className="ipam-map-key"><i className="is-free" />{L('frei', 'free')}</span>
+                      </div>
+                      <div className="ipam-map">
+                        {cells.map((item) => (
+                          <button key={item.ip} type="button" className={`ipam-cell is-${item.kind} ${cell === item.ip ? 'is-picked' : ''}`} title={`${item.ip}${item.name ? ` · ${item.name}` : ''}`} aria-label={`${item.ip} ${item.kind === 'used' ? item.name : item.kind}`} onClick={() => setCell(item.ip)} />
+                        ))}
+                      </div>
+                      <div className="ipam-map-pick">
+                        <span>{!picked ? L('Klicke auf ein Feld, um die Adresse zu sehen. Freie Adressen kannst du direkt eintragen.', 'Click a square to see the address. A free one can be added right away.')
+                          : picked.kind === 'reserved' ? L(`${picked.ip} ist für das Netz reserviert.`, `${picked.ip} is reserved for the network.`)
+                            : picked.kind === 'gateway' ? L(`${picked.ip} ist das Gateway.`, `${picked.ip} is the gateway.`)
+                              : picked.kind === 'used' ? L(`${picked.ip} ist belegt von ${picked.name}.`, `${picked.ip} is used by ${picked.name}.`)
+                                : L(`${picked.ip} ist frei.`, `${picked.ip} is free.`)}</span>
+                        {picked && picked.kind === 'free' ? <button type="button" className="btn-secondary btn-small" onClick={() => openNew(picked.ip)}>{L(`${picked.ip} eintragen`, `Add ${picked.ip}`)}</button> : null}
+                      </div>
+                    </div>
+                  ) : group.hosts ? (
+                    <div className="ipam-map-block">
                       <span className="ipam-net-label">{L('Belegung', 'Occupancy')} · {L(`${group.entries.length} von ${group.hosts} belegt`, `${group.entries.length} of ${group.hosts} used`)}</span>
-                      <span className="ipam-map-key"><i className="is-used" />{L('belegt', 'used')}</span>
-                      <span className="ipam-map-key"><i className="is-gateway" />Gateway</span>
-                      <span className="ipam-map-key"><i className="is-free" />{L('frei', 'free')}</span>
+                      <SegmentBar value={(group.entries.length / group.hosts) * 100} size="small" />
                     </div>
-                    <div className="ipam-map">
-                      {cells.map((item) => (
-                        <button key={item.ip} type="button" className={`ipam-cell is-${item.kind} ${cell === item.ip ? 'is-picked' : ''}`} title={`${item.ip}${item.name ? ` · ${item.name}` : ''}`} aria-label={`${item.ip} ${item.kind === 'used' ? item.name : item.kind}`} onClick={() => setCell(item.ip)} />
-                      ))}
-                    </div>
-                    <div className="ipam-map-pick">
-                      <span>{!picked ? L('Klicke auf ein Feld, um die Adresse zu sehen. Freie Adressen kannst du direkt eintragen.', 'Click a square to see the address. A free one can be added right away.')
-                        : picked.kind === 'reserved' ? L(`${picked.ip} ist für das Netz reserviert.`, `${picked.ip} is reserved for the network.`)
-                          : picked.kind === 'gateway' ? L(`${picked.ip} ist das Gateway.`, `${picked.ip} is the gateway.`)
-                            : picked.kind === 'used' ? L(`${picked.ip} ist belegt von ${picked.name}.`, `${picked.ip} is used by ${picked.name}.`)
-                              : L(`${picked.ip} ist frei.`, `${picked.ip} is free.`)}</span>
-                      {picked && picked.kind === 'free' ? <button type="button" className="btn-secondary btn-small" onClick={() => openNew(picked.ip)}>{L(`${picked.ip} eintragen`, `Add ${picked.ip}`)}</button> : null}
-                    </div>
-                  </div>
-                ) : group.hosts ? (
-                  <div className="ipam-map-block">
-                    <span className="ipam-net-label">{L('Belegung', 'Occupancy')} · {L(`${group.entries.length} von ${group.hosts} belegt`, `${group.entries.length} of ${group.hosts} used`)}</span>
-                    <SegmentBar value={(group.entries.length / group.hosts) * 100} size="small" />
-                  </div>
-                ) : null}
-              </>
-            )}
-            {!loading && withoutIp.length ? (
-              <p className="hint-text ipam-missing-hint">{withoutIp.length === 1
-                ? L(`Die IP von ${withoutIp[0].link.name} konnte nicht ermittelt werden. Trage sie über „IP eintragen“ ein.`, `The IP of ${withoutIp[0].link.name} could not be detected. Enter it with "Add IP".`)
-                : L(`Bei ${withoutIp.length} Servern konnte die IP nicht ermittelt werden. Trage sie über „IP eintragen“ ein.`, `The IP of ${withoutIp.length} servers could not be detected. Enter them with "Add IP".`)}</p>
-            ) : null}
-            <div className="app-store-toolbar app-store-admin-toolbar">
-              <label className="app-store-search">
-                <SearchIcon size={16} />
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={L('IP, Name oder Notiz suchen…', 'Search IP, name or note…')} />
-              </label>
-              <div className="app-store-categories">
-                {[['all', L('Alle', 'All')], ['linked', L('Verknüpft', 'Linked')], ['manual', L('Von Hand', 'Manual')]]
-                  .filter(([key]) => key === 'all' || counts[key] > 0)
-                  .map(([key, label]) => (
-                    <button key={key} type="button" className={`app-store-chip ${filter === key ? 'active' : ''}`} onClick={() => setFilter(key)}>{label} <span className="admin-filter-count">{counts[key]}</span></button>
-                  ))}
+                  ) : null}
+                </>
+              )}
+              {!loading && withoutIp.length ? (
+                <p className="hint-text ipam-missing-hint">{withoutIp.length === 1
+                  ? L(`Die IP von ${withoutIp[0].link.name} konnte nicht ermittelt werden. Trage sie über „IP eintragen“ ein.`, `The IP of ${withoutIp[0].link.name} could not be detected. Enter it with "Add IP".`)
+                  : L(`Bei ${withoutIp.length} Servern konnte die IP nicht ermittelt werden. Trage sie über „IP eintragen“ ein.`, `The IP of ${withoutIp.length} servers could not be detected. Enter them with "Add IP".`)}</p>
+              ) : null}
+              <div className="app-store-toolbar app-store-admin-toolbar">
+                <label className="app-store-search">
+                  <SearchIcon size={16} />
+                  <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={L('IP, Name oder Notiz suchen…', 'Search IP, name or note…')} />
+                </label>
+                <div className="app-store-categories">
+                  {[['all', L('Alle', 'All')], ['linked', L('Verknüpft', 'Linked')], ['manual', L('Von Hand', 'Manual')]]
+                    .filter(([key]) => key === 'all' || counts[key] > 0)
+                    .map(([key, label]) => (
+                      <button key={key} type="button" className={`app-store-chip ${filter === key ? 'active' : ''}`} onClick={() => setFilter(key)}>{label} <span className="admin-filter-count">{counts[key]}</span></button>
+                    ))}
+                </div>
               </div>
+
+              {freeHint ? (
+                <div className="ipam-free-hint">
+                  <span><CheckIcon size={16} />{L(`${query.trim()} ist in deiner Liste noch frei.`, `${query.trim()} is not in your list yet.`)}</span>
+                  <button type="button" className="btn-secondary btn-small" onClick={() => openNew(query.trim())}>{L('Eintragen', 'Add')}</button>
+                </div>
+              ) : null}
             </div>
-
-            {freeHint ? (
-              <div className="ipam-free-hint">
-                <span><CheckIcon size={16} />{L(`${query.trim()} ist in deiner Liste noch frei.`, `${query.trim()} is not in your list yet.`)}</span>
-                <button type="button" className="btn-secondary btn-small" onClick={() => openNew(query.trim())}>{L('Eintragen', 'Add')}</button>
-              </div>
-            ) : null}
-
             {loading ? <div className="page-state-clean compact-state">{L('Wird geladen…', 'Loading…')}</div> : null}
             {!loading && !entries.length ? (
               <EmptyState

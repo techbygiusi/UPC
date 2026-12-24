@@ -1,6 +1,6 @@
 const { get, run, all } = require('../config/database');
 const { decrypt } = require('./cryptoService');
-const { getOnlineNodes, getNodeTemplates, getPreparedLxcTemplates, getNodeIsos, getNodeStorages } = require('./proxmoxService');
+const { getOnlineNodes, getNodeTemplates, getPreparedLxcTemplates, getNodeIsos, getNodeStorages, getClusterResources } = require('./proxmoxService');
 
 function parseAllowedTemplates(value) {
   try {
@@ -64,8 +64,8 @@ async function upsertTemplate(clusterId, item, allowed) {
   await run(`
     INSERT INTO template_profiles
       (cluster_id, volid, storage, display_name, os_family, os_version, profile_type,
-       description, tags, enabled, present, source_type, source_node, source_vmid, min_disk_gb, os_kind)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)
+       description, tags, enabled, present, source_type, source_node, source_vmid, min_disk_gb, os_kind, source_nodes)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(cluster_id, volid) DO UPDATE SET
       storage = excluded.storage,
       source_type = excluded.source_type,
@@ -73,12 +73,14 @@ async function upsertTemplate(clusterId, item, allowed) {
       source_vmid = excluded.source_vmid,
       min_disk_gb = CASE WHEN excluded.source_type = 'iso' AND template_profiles.source_type = 'iso' THEN template_profiles.min_disk_gb ELSE excluded.min_disk_gb END,
       os_kind = COALESCE(template_profiles.os_kind, excluded.os_kind),
+      source_nodes = excluded.source_nodes,
       present = 1,
       updated_at = CURRENT_TIMESTAMP
   `, [
     clusterId, item.volid, item.storage || '', displayName, osFamily, osVersion, profileType,
     item.description || '', item.tags || '', enabled, item.sourceType || 'archive', item.sourceNode || '',
-    item.sourceVmid || null, Math.max(Number(item.minDiskGb) || 4, 4), inferOsKind(item)
+    item.sourceVmid || null, Math.max(Number(item.minDiskGb) || 4, 4), inferOsKind(item),
+    item.nodeInfo ? JSON.stringify(item.nodeInfo) : null
   ]);
 }
 
@@ -108,10 +110,27 @@ async function syncClusterTemplatesNow(clusterId) {
   // Orphaned templates are only removed after a complete scan, so a node or
   // storage that is briefly unreachable never deletes template settings.
   let completeScan = true;
+  // 1.5.146: node-local images (e.g. on "local") exist only on the nodes they
+  // were uploaded to. Every node an image was found on is recorded, so the
+  // admin sees where it is missing and placement only uses those nodes.
+  const foundOn = new Map();
+  const failedArchiveNodes = new Set();
+  const failedIsoNodes = new Set();
+  const sharedStorages = new Set();
+  const markFound = (volid, nodeName) => {
+    if (!foundOn.has(volid)) foundOn.set(volid, new Set());
+    foundOn.get(volid).add(nodeName);
+  };
+  const offlineNodes = await getClusterResources(cluster.url, token)
+    .then(items => items.filter(item => item.type === 'node' && item.status !== 'online').map(item => String(item.node || '')).filter(Boolean))
+    .catch(() => []);
+  const archiveStorageInfo = await getNodeStorages(cluster.url, token, nodes[0].node).catch(() => []);
+  if (archiveStorageInfo.some(item => item.storage === storage && item.shared)) sharedStorages.add(storage);
 
   for (const node of nodes) {
-    const archives = await getNodeTemplates(cluster.url, token, node.node, storage).catch(() => { completeScan = false; return []; });
+    const archives = await getNodeTemplates(cluster.url, token, node.node, storage).catch(() => { completeScan = false; failedArchiveNodes.add(node.node); return []; });
     for (const archive of archives) {
+      markFound(archive.volid, node.node);
       if (discovered.has(archive.volid)) continue;
       discovered.set(archive.volid, {
         ...archive,
@@ -126,10 +145,12 @@ async function syncClusterTemplatesNow(clusterId) {
 
   // 1.3.166: ISO images on every ISO storage of every node become VM templates.
   for (const node of nodes) {
-    const isoStorages = await getNodeStorages(cluster.url, token, node.node, 'iso', { strict: true }).catch(() => { completeScan = false; return []; });
+    const isoStorages = await getNodeStorages(cluster.url, token, node.node, 'iso', { strict: true }).catch(() => { completeScan = false; failedIsoNodes.add(node.node); return []; });
     for (const isoStorage of isoStorages) {
-      const isos = await getNodeIsos(cluster.url, token, node.node, isoStorage.storage, { strict: true }).catch(() => { completeScan = false; return []; });
+      if (isoStorage.shared) sharedStorages.add(isoStorage.storage);
+      const isos = await getNodeIsos(cluster.url, token, node.node, isoStorage.storage, { strict: true }).catch(() => { completeScan = false; failedIsoNodes.add(node.node); return []; });
       for (const iso of isos) {
+        markFound(iso.volid, node.node);
         if (discovered.has(iso.volid)) continue;
         const windows = /win/i.test(String(iso.name || iso.volid || '')) && !/virtio-win/i.test(String(iso.name || ''));
         discovered.set(iso.volid, {
@@ -143,6 +164,21 @@ async function syncClusterTemplatesNow(clusterId) {
         });
       }
     }
+  }
+
+  const onlineNames = nodes.map(item => item.node).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  for (const item of discovered.values()) {
+    const on = onlineNames.filter(name => foundOn.get(item.volid)?.has(name));
+    const failed = item.sourceType === 'iso' ? failedIsoNodes : failedArchiveNodes;
+    item.nodeInfo = {
+      on,
+      missing: onlineNames.filter(name => !on.includes(name) && !failed.has(name)),
+      unknown: onlineNames.filter(name => !on.includes(name) && failed.has(name)),
+      offline: offlineNodes.slice().sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+      shared: sharedStorages.has(item.storage)
+    };
+    // The first node that has the image stays the source node (older code).
+    if (on.length) item.sourceNode = on[0];
   }
 
   const preparedTemplates = await getPreparedLxcTemplates(cluster.url, token).catch(() => { completeScan = false; return []; });
@@ -181,17 +217,32 @@ async function ensureClusterTemplates(clusterId) {
 }
 
 async function listClusterTemplates(clusterId) {
-  return all(`
+  const rows = await all(`
     SELECT id, cluster_id AS clusterId, volid, storage, display_name AS displayName,
       os_family AS osFamily, os_version AS osVersion, profile_type AS profileType,
       description, tags, enabled, present, source_type AS sourceType,
       source_node AS sourceNode, source_vmid AS sourceVmid, min_disk_gb AS minDiskGb, os_kind AS osKind,
+      source_nodes AS sourceNodes,
       CASE WHEN COALESCE(logo, '') <> '' THEN '/app-store/logos/template/' || id || '?v=' || logo_version ELSE '' END AS logoUrl,
       created_at AS createdAt, updated_at AS updatedAt
     FROM template_profiles
     WHERE cluster_id = ?
     ORDER BY present DESC, enabled DESC, source_type DESC, display_name COLLATE NOCASE
   `, [clusterId]);
+  return rows.map(row => ({ ...row, sourceNodes: parseSourceNodes(row.sourceNodes) }));
 }
 
-module.exports = { inferTemplateMetadata, syncClusterTemplates, getClusterTemplatesCached, ensureClusterTemplates, listClusterTemplates };
+// 1.5.146: { on, missing, unknown, offline, shared } or null (prepared LXC
+// templates and rows from before the first scan of this version).
+function parseSourceNodes(value) {
+  if (!value) return null;
+  try {
+    const data = typeof value === 'string' ? JSON.parse(value) : value;
+    const list = (key) => (Array.isArray(data?.[key]) ? data[key].map(String) : []);
+    return { on: list('on'), missing: list('missing'), unknown: list('unknown'), offline: list('offline'), shared: !!data?.shared };
+  } catch (_) {
+    return null;
+  }
+}
+
+module.exports = { parseSourceNodes, inferTemplateMetadata, syncClusterTemplates, getClusterTemplatesCached, ensureClusterTemplates, listClusterTemplates };

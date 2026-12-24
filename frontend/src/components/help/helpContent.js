@@ -339,6 +339,13 @@ export const HELP_ARTICLES = [
           'Größe mit den Reglern einstellen und das Root-Passwort festlegen.',
           'Unten rechts „Container erstellen“ klicken. Der Fortschritt erscheint auf der Seite, du kannst währenddessen weiterarbeiten.'
         ] },
+        { type: 'h', text: 'Platzierung, Netzwerk und Optionen (Only for me)' },
+        { type: 'list', items: [
+          'Platzierung: Node selbst wählen oder „Automatisch“, CT-ID frei wählen (leer = nächste freie ID). Eine belegte ID meldet der Dialog sofort.',
+          'Netzwerk: Portal-Pool (nächste freie Adresse des Clusters), Statische IP mit Subnetzmaske und Gateway oder DHCP. Dazu Bridge der Node, VLAN-ID, MTU, DNS-Server und Suchdomäne. Eine statische IP wird gegen bekannte Server und per Ping geprüft.',
+          'Container-Optionen: Nesting, keyctl, FUSE und Beim Booten starten. keyctl und FUSE erlaubt Proxmox nur root@pam; fehlt das Recht, lässt UPC sie mit Hinweis im Protokoll weg.',
+          'Liegt ein Template nur auf einzelnen Nodes, nimmt UPC nur diese Nodes und nennt den Grund, wenn dort kein Platz ist.'
+        ] },
         { type: 'tip', text: 'Installiere in VMs danach den QEMU Guest Agent (Windows: VirtIO Guest Tools). Er wird für Aufgaben, Datei-Upload und die Speicheranzeige gebraucht.' }
       ]
     },
@@ -366,6 +373,13 @@ export const HELP_ARTICLES = [
           'Enter the hostname and choose the template.',
           'Set the size with the sliders and choose the root password.',
           'Click "Create container" at the bottom right. The progress shows on the page, you can keep working meanwhile.'
+        ] },
+        { type: 'h', text: 'Placement, network and options (Only for me)' },
+        { type: 'list', items: [
+          'Placement: choose the node yourself or "Automatic", and pick the CT ID (empty = next free ID). The dialog reports an ID in use right away.',
+          'Network: Portal pool (next free address of the cluster), Static IP with subnet mask and gateway, or DHCP. Plus the bridge of the node, VLAN ID, MTU, DNS servers and search domain. A static IP is checked against known servers and by ping.',
+          'Container options: Nesting, keyctl, FUSE and Start on boot. Proxmox allows keyctl and FUSE only for root@pam; without that right UPC leaves them out with a note in the log.',
+          'If a template is only on some nodes, UPC uses only those nodes and names the reason when there is no room there.'
         ] },
         { type: 'tip', text: 'Install the QEMU Guest Agent in VMs afterwards (Windows: VirtIO Guest Tools). It is needed for tasks, file upload and the storage display.' }
       ]
@@ -883,6 +897,7 @@ export const HELP_ARTICLES = [
           '„Installieren“ klicken und im Fenster in der Mitte mit „Jetzt installieren“ bestätigen.',
           'Während der Installation steht „Wird installiert“ an der Zeile. Danach zeigt „Log der letzten Installation“ die Ausgabe.'
         ] },
+        { type: 'p', text: '„Alle installieren“ oben rechts in jeder Liste (Proxmox Nodes, Linux VMs, Windows VMs, Container LXC) installiert nach einer Bestätigung alle installierbaren Systeme der Liste nacheinander. Wartende Systeme zeigen „Wartet“. Ein Fehler bei einem System hält die anderen nicht auf, er steht an dessen Zeile. Neu gestartet wird dabei nie.' },
         { type: 'list', items: [
           'Nodes: installiert wird über den Tik auf dem Node (ab Version 1.5.0). Fehlt er oder ist er älter, steht der Hinweis direkt an der Zeile.',
           'Linux VMs: geprüft und installiert über den QEMU Guest Agent mit apt oder dnf. Windows VMs: über den Guest Agent mit Windows Update (nur Software-Updates, keine Treiber); Windows startet nie automatisch neu, stattdessen gibt es eine Warnung und eine Mail. Bei „Share with friends“ gehören die VMs den Benutzern: dort heißt die Seite im Adminbereich „Node Updates“ und der Administrator patcht nur die Nodes.'
@@ -909,6 +924,7 @@ export const HELP_ARTICLES = [
           'Click "Install" and confirm with "Install now" in the dialog in the middle.',
           'While it runs the row shows "Installing". Afterwards "Log of the last installation" shows the output.'
         ] },
+        { type: 'p', text: '"Install all" at the top right of each list (Proxmox nodes, Linux VMs, Windows VMs, LXC containers) installs all installable systems of the list one after another after a confirmation. Waiting systems show "Queued". An error on one system does not stop the others, it shows at its row. Nothing is ever restarted.' },
         { type: 'list', items: [
           'Nodes: updates are installed through the Tik on the node (version 1.5.0 or later). If it is missing or older, the row says so.',
           'Linux VMs: checked and installed through the QEMU guest agent with apt or dnf. Windows VMs: through the guest agent with Windows Update (software updates only, no drivers); Windows never restarts automatically, there is a warning and a mail instead. In "Share with friends" the VMs belong to the users: there the page in the admin area is called "Node updates" and the administrator patches only the nodes.'

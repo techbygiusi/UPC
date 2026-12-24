@@ -55,10 +55,12 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `PORTAL_TIMEZONE` | `Europe/Berlin` | Time zone for schedules. |
 | `VULN_CHECK` | `1` | `0` stops the comparison with [OSV](https://osv.dev) (only package names and versions are sent). |
 | `PATCH_AUTO_INSTALL` | `1` | `0` locks "Install security updates automatically". Nothing is ever restarted automatically. |
+| `PATCH_INSTALL_ALL` | `1` | `0` removes "Install all" from the lists of the Updates page; each system is installed on its own. |
 | `CLUSTER_HEALTH` | `1` | `0` hides the cluster health on the overview of "Only for me". |
 | `IPAM` | `1` | `0` removes the IP addresses page. |
 | `IP_NETWORKS` | `1` | `0`: *IP addresses* shows one list without networks; UPC no longer reads subnet, gateway, bridge and VLAN from Proxmox. |
 | `IPAM_AUTO_ADD` | `1` | `0`: opening *IP addresses* no longer adds the servers of the cluster automatically. Removed entries are never added again. |
+| `LXC_CUSTOM_NETWORK` | `1` | `0`: "Create new container" no longer offers node, CT ID, network (static IP, DHCP, VLAN, DNS) and container options in "Only for me"; containers get the next address from the portal pool. |
 | `VM_GUEST_IPS` | `1` | `0`: UPC does not ask the QEMU guest agent for the IP addresses of VMs. Cloud-init and the entry under *IP addresses* still count. |
 | `RACKS` | `1` | `0` removes the Racks page. |
 | `BACKUP_CENTER` | `1` | `0` brings back the simple backups page (no Proxmox Backup Server, no backup jobs, no restore from the portal) and hides the Snapshots section in the details. |
