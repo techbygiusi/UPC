@@ -15,8 +15,7 @@ const CACHE_MS = 30 * 60 * 1000;
 const HEARTBEAT_MS = 30 * 1000;
 const VERSION = /^\d+\.\d+\.\d+$/;
 // 1.5.137: release lines. A release whose notes carry <!-- upc-line: N --> belongs to line N (no mark = line 1).
-// A newer line wins over any version of an older line, so a restart of the numbers (1.0.25 -> 1.0.0) is offered
-// as an update. UPC_UPDATE_LINES=false compares the plain version numbers again (as before 1.5.137).
+// A newer line wins over any version of an older line. UPC_UPDATE_LINES=false compares plain version numbers only.
 const LINE_MARK = /<!--\s*upc-line:\s*(\d{1,3})\s*-->/i;
 
 let cache = { at: 0, releases: [], error: '' };
@@ -39,7 +38,7 @@ function compareRelease(a, b) {
 }
 
 // The line of the running version is the line of its release on GitHub. A version that is no longer
-// on GitHub (for example after a restart of the numbers) belongs to line 1.
+// on GitHub belongs to line 1.
 function installedRelease(current, list) {
   const own = list.find((release) => release.version === current);
   return { version: current, line: own ? own.line : 1 };
