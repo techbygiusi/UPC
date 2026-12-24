@@ -15,7 +15,7 @@ import { API_BASE_URL } from '../services/api';
 import { inkScopeCss, watchStylesheets } from './themeInk';
 
 const STORAGE_KEY = 'portal-theme-v1';
-const ATTRS = ['deco', 'shape', 'cards', 'bars', 'bg', 'labels'];
+const ATTRS = ['deco', 'shape', 'cards', 'bars', 'bg', 'labels', 'logos'];
 let legacyCss = false;
 let lastApplied = null;
 // 1.5.141: counts applied themes, so a late answer for the sign-in page cannot replace the theme of the account

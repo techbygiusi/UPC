@@ -10,7 +10,7 @@ import MarkdownView from './MarkdownView';
 // "contain" so a logo is never cut off while the check is pending. Results are
 // cached per URL for this page and in sessionStorage across reloads.
 const logoFitCache = new Map();
-const FIT_STORAGE_KEY = 'app-store-logo-fit-v2';
+const FIT_STORAGE_KEY = 'app-store-logo-fit-v3'; // 1.5.142: v3, rounded logos with their own ground fill the tile
 
 function readStoredFits() {
   try { return JSON.parse(window.sessionStorage.getItem(FIT_STORAGE_KEY) || '{}') || {}; } catch (_) { return {}; }
@@ -49,11 +49,21 @@ function detectLogoFit(img) {
     if (!context) return 'contain';
     context.drawImage(img, 0, 0, size, size);
     const { data } = context.getImageData(0, 0, size, size);
-    let transparent = 0;
-    for (let index = 3; index < data.length; index += 4) {
-      if (data[index] < 250) transparent += 1;
+    // 1.5.142: a logo with its own ground (square or with rounded corners) fills the tile: the edges outside
+    // the corners are opaque. A free-standing mark (transparent edges) stays centred with room around it.
+    const corner = 7;
+    let edge = 0;
+    let open = 0;
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const onEdge = x < 2 || y < 2 || x >= size - 2 || y >= size - 2;
+        const inCorner = (x < corner || x >= size - corner) && (y < corner || y >= size - corner);
+        if (!onEdge || inCorner) continue;
+        edge += 1;
+        if (data[(y * size + x) * 4 + 3] < 250) open += 1;
+      }
     }
-    return transparent / (size * size) > 0.02 ? 'contain' : 'cover';
+    return edge && open / edge <= 0.05 ? 'cover' : 'contain';
   } catch (_) {
     return 'contain';
   }
@@ -71,8 +81,25 @@ export function appMonogram(name) {
   return pick.toUpperCase();
 }
 
+// 1.5.142: a theme can show the real app logos on the tiles too (html data-logos="real", set by utils/theme.js);
+// every other theme keeps the monogram tiles
+function readRealLogos() {
+  try { return document.documentElement.getAttribute('data-logos') === 'real'; } catch (_) { return false; }
+}
+function useRealLogos() {
+  const [real, setReal] = useState(readRealLogos);
+  useEffect(() => {
+    const update = () => setReal(readRealLogos());
+    window.addEventListener('upc-theme-change', update);
+    update();
+    return () => window.removeEventListener('upc-theme-change', update);
+  }, []);
+  return real;
+}
+
 /** App icon. `logo` shows the uploaded logo unchanged (app details, logo editors); otherwise the monogram tile. */
 export function AppIcon({ src, name, size = 48, logo = false }) {
+  const realLogos = useRealLogos();
   const [failed, setFailed] = useState(false);
   const imgRef = useRef(null);
   const value = String(src || '').trim();
@@ -103,7 +130,8 @@ export function AppIcon({ src, name, size = 48, logo = false }) {
   }, [url]);
 
   const style = { width: size, height: size, fontSize: Math.round(size * 0.46) };
-  if (!logo) return <span className="app-store-icon is-monogram" style={{ ...style, fontSize: Math.round(size * 0.36) }} aria-hidden="true">{appMonogram(name)}</span>;
+  // a theme with real logos still shows the monogram where an app has no logo or it does not load
+  if (!logo && !(realLogos && value && !failed)) return <span className="app-store-icon is-monogram" style={{ ...style, fontSize: Math.round(size * 0.36) }} aria-hidden="true">{appMonogram(name)}</span>;
   if (value && !failed) {
     return (
       <span className={`app-store-icon has-image fit-${fit}`} style={style}>

@@ -2,7 +2,8 @@
    1.5.130: only values. Every theme gives its colours (c), fonts (d, s, m), corners (r cards, rb buttons and
    fields), capitals (caps), segment rounding (seg), effect (fx) and, where it differs from the defaults that
    themeCss.js derives, single token values (v). deco: neon | brackets | none, cards: box | rule,
-   pattern: plain | grid | noise | paper | scanlines | dots. No CSS rules here. */
+   pattern: plain | grid | noise | paper | scanlines | dots. No CSS rules here.
+   1.5.142: logos: real = app tiles show the real logo (unchanged, no filter) instead of the monogram. */
 export const NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .2 0 0 0 0 .2 0 0 0 -.55 .36'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 export const PAPER = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .5' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .32 0 0 0 0 .25 0 0 0 -.9 .33'/%3E%3C/filter%3E%3Cpattern id='d' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Ccircle cx='3' cy='3' r='.8' fill='%2314170f' fill-opacity='.05'/%3E%3C/pattern%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3Crect width='100%25' height='100%25' fill='url(%23d)'/%3E%3C/svg%3E\")";
 export const THEMES = [
@@ -25,6 +26,7 @@ export const THEMES = [
  },
  {
   "id": "klar",
+  "logos": "real",
   "name": "Klar",
   "mood": "Hell und ruhig: Pastellfarben, weiche Ecken",
   "fonts": "Figtree",
@@ -118,6 +120,7 @@ export const THEMES = [
  },
  {
   "id": "nordlicht",
+  "logos": "real",
   "name": "Nordlicht",
   "mood": "Polarnacht: Nachtblau, Pastell-Hellblau, runde Formen",
   "fonts": "Lexend",
@@ -148,6 +151,7 @@ export const THEMES = [
  },
  {
   "id": "crimson",
+  "logos": "real",
   "name": "Crimson",
   "mood": "Dunkelgrau mit Pastellrot, kräftige Rahmen",
   "fonts": "Space Mono, Inter",
@@ -318,6 +322,7 @@ export const THEMES = [
  },
  {
   "id": "tiefsee",
+  "logos": "real",
   "name": "Tiefsee",
   "mood": "Unter Wasser: dunkles Petrol, Korallenrot, weiche Formen",
   "fonts": "Barlow, DM Mono",
