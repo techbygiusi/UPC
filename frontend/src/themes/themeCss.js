@@ -136,7 +136,7 @@ function customToDefinition(custom) {
     seg: 0, d: n.fonts.heading, s: n.fonts.text, m: n.fonts.numbers, ok: k.ok, fx: n.effect,
     deco: 'none', cards: 'box', pattern: n.background, bars: n.bars,
     // 1.5.135: the grid background is drawing paper too (fine lines, a stronger line every 5 cells)
-    grid: rgba(k.line, 0.4), gridMajor: rgba(k.line, 0.45), gridSize: 24, gridEvery: 5,
+    grid: rgba(k.line, 0.35), gridMajor: rgba(k.line, 0.8), gridSize: 24, gridEvery: 5,
     c: {
       bg: k.bg, surface: k.surface, line: k.line, strong: readable(mix(k.line, k.text, 0.3), k.bg, k.text, 3), heading: mix(k.text, toward, 0.45),
       text: k.text, soft: readable(mix(k.text, k.bg, 0.38), k.bg, k.text, 4.6), accent: accentText, on: onAccentText, warn: k.warn, danger: k.danger
