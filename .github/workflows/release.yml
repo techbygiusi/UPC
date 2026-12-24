@@ -48,8 +48,8 @@ jobs:
           tag="${{ steps.v.outputs.tag }}"
           notes=".github/release-notes/$tag.md"
           [ -f "$notes" ] || notes="CHANGELOG.md"
-          # release line (portal-release.json "line", default 1): the portal offers a newer line as an update
-          # even when its version number is lower (restart of the numbers). The mark is hidden in the notes.
+          # release line (portal-release.json "line", default 1): the portal orders releases by line first,
+          # then by version. The mark is hidden in the notes.
           line="$(node -p "Number(require('./portal-release.json').line || 1)")"
           cp "$notes" release-notes.md
           if [ "$line" -gt 1 ]; then printf '\n<!-- upc-line: %s -->\n' "$line" >> release-notes.md; fi
