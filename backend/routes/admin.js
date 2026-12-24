@@ -838,7 +838,7 @@ function safeParseList(json) {
   }
 }
 
-function normalizeProvisioning(body, existing = {}) {
+function normalizeProvisioning(body, existing = {}, { optionalPools = false } = {}) {
   const toInt = (value, fallback = null) => {
     const parsed = parseInt(value, 10);
     return Number.isInteger(parsed) ? parsed : fallback;
@@ -856,11 +856,15 @@ function normalizeProvisioning(body, existing = {}) {
   const ipEnd = body.ipEnd ?? existing.ip_end;
   const gateway = body.gateway ?? existing.gateway;
 
+  // 1.5.147: in "Only for me" (UPC) both are optional: empty VMID range = next free ID, empty pool = static IP or DHCP per container
+  const blank = (value) => value === null || value === undefined || String(value).trim() === '';
+  const noVmidRange = optionalPools && blank(vmidMin) && blank(vmidMax);
+  const noIpPool = optionalPools && blank(ipStart) && blank(ipEnd) && blank(gateway);
   if (allowProvisioning) {
-    if (!vmidMin || !vmidMax || vmidMin < 100 || vmidMax < vmidMin) {
+    if (!noVmidRange && (!vmidMin || !vmidMax || vmidMin < 100 || vmidMax < vmidMin)) {
       throw new AppError('VMID range is invalid', HTTP_STATUS.BAD_REQUEST);
     }
-    if (!isIp(ipStart) || !isIp(ipEnd) || !isIp(gateway)) {
+    if (!noIpPool && (!isIp(ipStart) || !isIp(ipEnd) || !isIp(gateway))) {
       throw new AppError('IP range or gateway is invalid', HTTP_STATUS.BAD_REQUEST);
     }
   }
@@ -1040,7 +1044,8 @@ router.put('/clusters/:id/provisioning', async (req, res, next) => {
       throw new AppError('Self-service is disabled for this cluster. Enable it in Cluster settings first.', HTTP_STATUS.BAD_REQUEST);
     }
 
-    const provisioning = normalizeProvisioning({ ...req.body, allowProvisioning: true }, cluster);
+    const optionalPools = await require('../services/lxcCustomOptions').personalUpc(); // 1.5.147
+    const provisioning = normalizeProvisioning({ ...req.body, allowProvisioning: true }, cluster, { optionalPools });
     const effectiveAllowProvisioning = 1;
     const activationWarning = null;
 

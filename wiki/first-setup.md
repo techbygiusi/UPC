@@ -34,6 +34,8 @@ Prefer fewer rights? Create your own user under *Permissions › Users* and give
 
 In a cluster the address of any node is enough; UPC finds the other nodes itself.
 
+In "Only for me" the VMID range and the IP pool of a cluster are optional (*Admin › Clusters › Containers*). Without a range UPC takes the next free ID from 100, without a pool new containers and clones get a static IP or DHCP. Apps from the App Store need an IP pool.
+
 ## SMTP
 
 Your mail provider lists the details under *SMTP*, *outgoing mail* or *mail client setup*. Port `587` with STARTTLS is the usual choice, `465` uses SSL. The user is mostly the full e-mail address of the mailbox.

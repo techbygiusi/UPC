@@ -9,6 +9,12 @@ function customLxcSwitchedOn() {
   return String(process.env.LXC_CUSTOM_NETWORK ?? '1').trim() !== '0';
 }
 
+// 1.5.147: UPC (core edition) in "Only for me": VMID range and IP pool of a cluster are optional
+async function personalUpc() {
+  if (require('../editions').editionId() !== 'upc') return false;
+  return (await getPortalMode()) === 'personal';
+}
+
 async function customLxcAllowed() {
   if (!customLxcSwitchedOn()) return false;
   if (require('../editions').editionId() !== 'upc') return false;
@@ -163,4 +169,4 @@ function buildLxcFeatures(features) {
   return parts.join(',');
 }
 
-module.exports = { customLxcAllowed, customLxcSwitchedOn, normalizeCustomLxc, buildLxcNet0, buildLxcFeatures, isPrivateIpv4, ipToLong, maskFromPrefix };
+module.exports = { personalUpc, customLxcAllowed, customLxcSwitchedOn, normalizeCustomLxc, buildLxcNet0, buildLxcFeatures, isPrivateIpv4, ipToLong, maskFromPrefix };

@@ -10,7 +10,8 @@ With "Clone" you turn one of your containers into a complete copy, e.g. web-01 i
 2. Check the name of the copy. The next free name is suggested, e.g. web-02.
 3. Set CPU cores, RAM and disk. The disk is at least as large as the original, the cluster limit is the maximum.
 4. Optionally enter a new root password. Left empty, the copy keeps the password of the original.
-5. Click "Create copy". You follow the progress like when creating a new server.
+5. In "Only for me" choose under "Network" Static IP (IP, subnet, gateway, DNS), DHCP or, when an IP pool is set, Portal pool. Bridge and VLAN stay those of the original.
+6. Click "Create copy". You follow the progress like when creating a new server.
 
 ## Good to know
 

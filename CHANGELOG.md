@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.8 (2026-12-24)
+
+- "Only for me": VMID range and IP pool of a cluster are optional and set under *Admin › Clusters › Containers*; without a range the next free ID from 100 is used, without a pool Static IP is preselected.
+- App Store: own CT ID in the install dialog, an ID in use is reported at once.
+- Clone a server: section *Network* with static IP or DHCP, no IP pool needed; bridge and VLAN stay those of the original.
+
 ## 1.0.7 (2026-12-24)
 
 - Create container in "Only for me": node, CT ID, network (static IP, DHCP, VLAN, DNS) and container options (`LXC_CUSTOM_NETWORK=0` to turn off).

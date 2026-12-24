@@ -60,8 +60,8 @@ const {
   pangolinStateForPublications
 } = require('../services/pangolinService');
 const { ensureClusterTemplates, getClusterTemplatesCached } = require('../services/templateService');
-const { createJob, getJob: getProvisioningJob, listJobsForUser, checkChosenVmid } = require('../services/provisioningJobService');
-const { customLxcAllowed, normalizeCustomLxc, isPrivateIpv4 } = require('../services/lxcCustomOptions'); // 1.5.146
+const { createJob, getJob: getProvisioningJob, listJobsForUser, checkChosenVmid, vmidQueued } = require('../services/provisioningJobService');
+const { personalUpc, customLxcAllowed, normalizeCustomLxc, isPrivateIpv4 } = require('../services/lxcCustomOptions'); // 1.5.146, 1.5.147
 const { buildAvatarUrl, saveAvatarForUser, deleteAvatarForUser } = require('../services/avatarService');
 const { generateToken, revokeUserSessions } = require('../middleware/auth');
 const { sendEmail } = require('../services/emailService');
@@ -139,6 +139,7 @@ async function getResourceRowsForUser(userId, resourceId = null) {
       COALESCE(pc.max_cores, 2) as max_cores,
       COALESCE(pc.max_memory_mb, 2048) as max_memory_mb,
       COALESCE(pc.max_disk_gb, 20) as max_disk_gb,
+      CASE WHEN pc.ip_start IS NOT NULL AND pc.ip_end IS NOT NULL AND pc.gateway IS NOT NULL THEN 1 ELSE 0 END as pool_configured,
       rs_access.role as share_role,
       (
         SELECT COUNT(*)
@@ -232,7 +233,8 @@ function selfServiceLimitsForRow(row) {
   return {
     maxCores: Math.max(Number(row?.max_cores || 2), 1),
     maxMemoryMb: Math.max(Number(row?.max_memory_mb || 2048), 256),
-    maxDiskGb: Math.min(Math.max(Number(row?.max_disk_gb || 20), 4), 128)
+    maxDiskGb: Math.min(Math.max(Number(row?.max_disk_gb || 20), 4), 128),
+    poolConfigured: row?.pool_configured === undefined ? true : Number(row.pool_configured) === 1 // 1.5.147: clone without pool needs an own IP
   };
 }
 
@@ -3559,6 +3561,7 @@ router.get('/provisioning/options', async (req, res, next) => {
   try {
     const clusters = await all("SELECT * FROM proxmox_clusters WHERE allow_provisioning = 1");
     const customAllowed = await customLxcAllowed(); // 1.5.146
+    const vmidOptional = await personalUpc(); // 1.5.147: no VMID range needed in "Only for me" (UPC)
     const portalFirewallOffNow = await require('../services/portalFirewallService').firewallOff().catch(() => false);
     const customFirewallOff = customAllowed ? await require('../services/portalFirewallService').firewallOff() : true;
     // 1.4.1: clusters are checked in parallel instead of one after another.
@@ -3575,7 +3578,7 @@ router.get('/provisioning/options', async (req, res, next) => {
       if (!unavailableReason && (!caps.canProvision || !caps.canManageFirewall || !caps.canVerifyFirewall)) {
         unavailableReason = 'The Proxmox API token is missing required self-service permissions';
       }
-      if (!unavailableReason && (cluster.vmid_min === null || cluster.vmid_max === null)) {
+      if (!unavailableReason && !vmidOptional && (cluster.vmid_min === null || cluster.vmid_max === null)) {
         unavailableReason = 'Self-service VMID limits are not configured';
       }
 
@@ -3631,7 +3634,8 @@ router.get('/provisioning/options', async (req, res, next) => {
           nodes: nodes.sort((a, b) => a.node.localeCompare(b.node, undefined, { numeric: true })),
           bridge: cluster.bridge || 'vmbr0', gateway: cluster.gateway || '', prefix: Number(cluster.ip_prefix) || 24,
           dns: String(process.env.SELF_SERVICE_DNS_SERVERS || '1.1.1.1 1.0.0.1').trim(),
-          isolation: !customFirewallOff
+          isolation: !customFirewallOff,
+          poolConfigured: !!(cluster.ip_start && cluster.ip_end && cluster.gateway) // 1.5.147: without a pool the form starts with a static IP
         };
       }
       return {
@@ -3840,7 +3844,7 @@ router.post('/provisioning/create', async (req, res, next) => {
       if (isolation && (custom.dns || []).some(isPrivateIpv4)) throw new AppError('Private DNS servers are not possible while the container firewall isolation is on (PERSONAL_FIREWALL=1).', HTTP_STATUS.BAD_REQUEST);
       if (custom.vmid) {
         const reserved = (await all(`SELECT vmid FROM provisioned_machines WHERE cluster_id = ? UNION SELECT vmid FROM provisioning_jobs WHERE cluster_id = ? AND status IN ('queued','running') AND vmid IS NOT NULL`, [cluster.id, cluster.id])).map(r => r.vmid);
-        const queuedSame = await get(`SELECT id FROM provisioning_jobs WHERE cluster_id = ? AND status IN ('queued','running') AND custom_json LIKE ?`, [cluster.id, `%"vmid":${custom.vmid},%`]);
+        const queuedSame = await vmidQueued(cluster.id, custom.vmid);
         if (queuedSame) throw new AppError(`CT ID ${custom.vmid} is already in use`, HTTP_STATUS.CONFLICT || 409);
         try { await checkChosenVmid(cluster.url, decrypt(cluster.api_token), custom.vmid, reserved); }
         catch (err) { throw new AppError(err.message, /already in use/.test(err.message) ? (HTTP_STATUS.CONFLICT || 409) : HTTP_STATUS.BAD_REQUEST); }
@@ -3849,6 +3853,10 @@ router.post('/provisioning/create', async (req, res, next) => {
         const online = await getOnlineNodes(cluster.url, decrypt(cluster.api_token)).catch(() => []);
         if (!online.some(item => item.node === custom.node)) throw new AppError(`Node ${custom.node} is not online`, HTTP_STATUS.BAD_REQUEST);
       }
+    }
+    // 1.5.147: the portal pool is optional in "Only for me" (UPC); without one a container needs a static IP or DHCP
+    if (!isIsoVm && (!custom || custom.mode === 'pool') && !(cluster.ip_start && cluster.ip_end && cluster.gateway)) {
+      throw new AppError('No IP pool is set for this cluster. Choose a static IP or DHCP, or set a pool under Clusters.', HTTP_STATUS.BAD_REQUEST);
     }
     const job = await createJob({ userId: req.user.id, clusterId: cluster.id, templateProfileId: profile.id, hostname: cleanHostname, cores: safeCores, memoryMb: safeMemory, diskGb: safeDisk, rootPassword: password, custom });
     await logAudit(req, 'provisioning.queue', `job:${job.id}`, `${cleanHostname} · ${profile.display_name}`);
@@ -3892,9 +3900,28 @@ router.post('/resources/:id/clone', async (req, res, next) => {
     }
     const diskGb = Math.min(Math.max(parseInt(req.body?.diskGb, 10) || diskNowGb, diskNowGb), maxDiskGb);
 
+    // 1.5.147: "Only for me" (UPC): the copy can get its own IP (static or DHCP) instead of one from the pool
+    let custom = null;
+    if (req.body?.network && await customLxcAllowed()) {
+      let parsed;
+      try { parsed = normalizeCustomLxc({ network: req.body.network }); }
+      catch (err) { throw new AppError(err.message, HTTP_STATUS.BAD_REQUEST); }
+      if (parsed.mode !== 'pool') {
+        const isolation = !(await require('../services/portalFirewallService').firewallOff());
+        if (isolation && parsed.mode === 'dhcp') throw new AppError('DHCP is not possible while the container firewall isolation is on (PERSONAL_FIREWALL=1).', HTTP_STATUS.BAD_REQUEST);
+        if (isolation && (parsed.dns || []).some(isPrivateIpv4)) throw new AppError('Private DNS servers are not possible while the container firewall isolation is on (PERSONAL_FIREWALL=1).', HTTP_STATUS.BAD_REQUEST);
+        const { features, onboot, ...network } = parsed;
+        // bridge and VLAN stay those of the original unless the form sends them
+        custom = { ...network, keepSourceBridge: !String(req.body.network.bridge || '').trim() };
+      }
+    }
+    if ((!custom || custom.mode === 'pool') && !(cluster.ip_start && cluster.ip_end && cluster.gateway)) {
+      throw new AppError('No IP pool is set for this cluster. Choose a static IP or DHCP, or set a pool under Clusters.', HTTP_STATUS.BAD_REQUEST);
+    }
+
     const job = await createJob({
       userId: req.user.id, clusterId: cluster.id, templateProfileId: null, hostname: cleanHostname,
-      cores, memoryMb, diskGb, rootPassword: password, cloneSourceResourceId: Number(target.row.id)
+      cores, memoryMb, diskGb, rootPassword: password, cloneSourceResourceId: Number(target.row.id), custom
     });
     await logAudit(req, 'provisioning.clone', `resource:${target.row.id}`, `${target.name} -> ${cleanHostname}`);
     res.status(202).json({ message: 'Clone queued', job });

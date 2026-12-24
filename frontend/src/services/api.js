@@ -18,6 +18,8 @@ export function apiAssetUrl(path) {
 
 const MESSAGE_TRANSLATIONS = {
   // 1.5.146: network, node, CT ID and options while creating a container
+  "Self-service network range is not configured": "Für den Self-Service ist kein IP-Bereich eingetragen",
+  "No IP pool is set for this cluster. Choose a static IP or DHCP, or set a pool under Clusters.": "Für diesen Cluster ist kein IP-Pool eingetragen. Wähle eine statische IP oder DHCP, oder trage unter Cluster einen Pool ein.",
   "Proxmox API capabilities could not be verified": "Die Rechte des Proxmox-API-Tokens konnten nicht geprüft werden",
   "The Proxmox API token is missing required self-service permissions": "Dem Proxmox-API-Token fehlen Rechte für den Self-Service",
   "Self-service VMID limits are not configured": "Für den Self-Service ist kein VMID-Bereich eingetragen",

@@ -506,7 +506,7 @@ export function suggestHostname(slug, taken = []) {
  * Cluster, hostname, resource sliders and recipe variables. Shared by the user
  * install dialog and the administrator test installation.
  */
-export function AppDeployFields({ app, clusters, form, setForm, language, PortalSelect, hideExport = false }) {
+export function AppDeployFields({ app, clusters, form, setForm, language, PortalSelect, hideExport = false, vmidChoice = false }) {
   const de = language === 'de';
   const cluster = clusters.find((item) => String(item.clusterId) === String(form.clusterId)) || null;
   const maxCores = Math.max(cluster?.maxCores || app.minCores, app.minCores);
@@ -537,6 +537,12 @@ export function AppDeployFields({ app, clusters, form, setForm, language, Portal
         <input value={form.hostname} onChange={(event) => set('hostname', event.target.value.toLowerCase())} placeholder={app.slug} autoComplete="off" />
         <small className="hint-text">{de ? 'Wird auch für die öffentliche Subdomain verwendet.' : 'Also used for the public subdomain.'}</small>
       </label>
+      {/* 1.5.147: own CT ID in "Only for me" (UPC); empty = next free ID */}
+      {vmidChoice ? (
+        <label className="form-group"><span>{de ? 'CT-ID' : 'CT ID'}</span>
+          <input value={form.vmid || ''} inputMode="numeric" onChange={(event) => set('vmid', String(event.target.value || '').replace(/\D+/g, '').slice(0, 9))} placeholder={de ? 'Leer = nächste freie ID' : 'Empty = next free ID'} autoComplete="off" />
+        </label>
+      ) : null}
       {cluster ? (
         // The sliders start at 0 so the filled part shows the share of the
         // cluster limit; values below the app minimum snap back to it.
