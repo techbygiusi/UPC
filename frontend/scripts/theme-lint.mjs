@@ -14,7 +14,14 @@
       (outside src/themes/, utils/theme.js and the theme previews ThemePicker/ThemeEditor).
    9. Every theme (themeData.js) yields every kit token that has a literal value in selfhosted.css,
       so no theme falls back to a Neon value; custom themes too.
-  10. backend/services/mailTokens.json is current (npm run theme-mail-tokens). */
+  10. backend/services/mailTokens.json is current (npm run theme-mail-tokens).
+  11. (1.5.145) No old theme classes in selectors: body.theme-dark, .theme-light, :not(.theme-dark). <body> always
+      carries theme-dark, so such a rule only adds weight and beats the kit and the themes (cause of many
+      "theme does not apply" bugs). Write the rule without the class; the look comes from tokens.
+  12. (1.5.145) No catch-all rules (subject *, also *::before/*::after) that set a look property (shadow, background,
+      colour, border, outline, rounding, filter): they swallow the rules of every theme.
+  13. (1.5.145) No !important on the background of <body>: it wipes the page pattern of the themes (--page-pattern).
+      Rules 11 to 13 have no "theme-fest:" exception. */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -81,6 +88,21 @@ function declarations(text) {
 }
 
 const NEON_DECO = /\[data-deco="neon"\]/;
+const OLD_THEME_CLASS = /\.theme-(dark|light)(?![\w-])/;
+const LOOK = /^(box-shadow|text-shadow|background(-color|-image)?|color|border(-(top|right|bottom|left))?(-color|-style|-width)?|border-radius|outline(-color)?|filter|backdrop-filter|-webkit-backdrop-filter)$/;
+const splitList = (sel) => { const out = []; let depth = 0; let cur = ''; for (const ch of sel) { if (ch === '(') depth += 1; if (ch === ')') depth -= 1; if (ch === ',' && !depth) { out.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) out.push(cur.trim()); return out; };
+const subject = (sel) => { let depth = 0; let last = 0; for (let i = 0; i < sel.length; i += 1) { const ch = sel[i]; if (ch === '(') depth += 1; if (ch === ')') depth -= 1; if (!depth && /[\s>+~]/.test(ch)) last = i + 1; } return sel.slice(last).trim(); };
+// a catch-all: the subject is * and everything before it is only html / body / :root (a page-wide rule).
+// Rules that hang on a theme attribute (html[data-shape=…], [data-deco=…]) belong to the themes and stay allowed.
+const isCatchAll = (sel) => splitList(sel).some((one) => {
+  const subj = subject(one);
+  if (!/^\*(:not\((?:[^()]|\([^()]*\))*\))*(::?(before|after))?$/.test(subj)) return false;
+  const prefix = one.slice(0, one.length - subj.length).trim();
+  if (/\[data-(shape|deco|cards|bars|bg|labels|fx|motion|theme)/.test(prefix)) return false;
+  return prefix.split(/[\s>+~]+/).filter(Boolean).every((part) => /^(html|body|:root)([.#:[][^\s]*)?$/.test(part));
+});
+const isBody = (sel) => splitList(sel).some((one) => /^body([.#:][\w-]+(\([^)]*\))?)*$/.test(subject(one)) && !/::/.test(subject(one)));
+const seenSelectors = new Set();
 const ANY_DECO = /\[data-deco=/;
 
 for (const file of files) {
@@ -90,6 +112,13 @@ for (const file of files) {
   const lines = raw.split('\n');
   if (file.endsWith('.css')) {
     for (const d of declarations(raw)) {
+      const where = `${rel}:${d.line}`;
+      if (d.selector && OLD_THEME_CLASS.test(d.selector) && !/@keyframes/.test(d.at) && !seenSelectors.has(`${rel}:${d.selector}`)) {
+        seenSelectors.add(`${rel}:${d.selector}`);
+        errors.push(`${where}  old theme class in "${d.selector.slice(0, 80)}" (body always has theme-dark; the rule only gains weight over the kit and the themes)`);
+      }
+      if (d.selector && LOOK.test(d.prop) && isCatchAll(d.selector) && !/@keyframes/.test(d.at)) errors.push(`${where}  catch-all rule "${d.selector.slice(0, 60)}" sets ${d.prop} (swallows the rules of every theme)`);
+      if (d.selector && /^background(-color|-image)?$/.test(d.prop) && /!important/.test(d.value) && isBody(d.selector)) errors.push(`${where}  ${d.prop} of <body> with !important (wipes the page pattern of the themes)`);
       if (d.prop.startsWith('--') || lines.slice(d.line - 1, d.end).some((l) => /theme-fest:/.test(l))) continue;
       if (/@font-face/.test(d.at)) continue;
       const at = `${rel}:${d.line}`;
@@ -137,7 +166,7 @@ export async function resolve(spec, ctx, next) {
 // the same in every theme: layout and timing, not look
 const STRUCTURE = ['--cut-sm', '--cut-md', '--dur-fast', '--dur-slow', '--portal-sidebar', '--control-height', '--control-height-small'];
 const kit = readFileSync(join(src, 'styles', 'selfhosted.css'), 'utf8');
-const blockStart = kit.indexOf(':root,\nhtml body,');
+const blockStart = kit.search(/:root,\s*html body\s*[,{]/);
 const block = kit.slice(blockStart, kit.indexOf('\n}', blockStart)).replace(/\/\*[\s\S]*?\*\//g, '');
 const literal = [...block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)]
   .filter(([, , value]) => /[#\d"']|url\(|gradient|rgba?\(/.test(dropFallbacks(value).replace(/VAR/g, '')))

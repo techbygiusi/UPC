@@ -59,6 +59,7 @@ Click the tile **Custom theme** in the theme picker. The editor opens over the w
 | Corners | Rounding of cards and of buttons and fields, from 0 (square like Neon) to 24 px. |
 | Bars | Shape of the segments in every bar: squares, dots, lines, diamonds, centre line or solid. |
 | Background | A subtle pattern on the page colour: plain, noise, paper, grid, scanlines or dots. |
+| Background strength | How strong the pattern is, from 0 % (off) to 200 %. 100 % is the pattern as designed. |
 | Effect | One of the effects of the themes, or Focus or Fade. |
 | App logos | Real app logos on the app tiles instead of the monogram. |
 
@@ -89,6 +90,7 @@ A theme file holds only values, no code and no pictures. UPC checks every value 
   "buttonRadius": 12,
   "bars": "squares",
   "background": "plain",
+  "backgroundStrength": 100,
   "effect": "pulse"
 }
 ```
@@ -102,6 +104,7 @@ A theme file holds only values, no code and no pictures. UPC checks every value 
 | `radius`, `buttonRadius` | 0 to 24. |
 | `bars` | `squares`, `dots`, `lines`, `diamonds`, `center` or `solid`. |
 | `background` | `plain`, `noise`, `paper`, `grid`, `scanlines` or `dots`. |
+| `backgroundStrength` | 0 to 200 (per cent). Missing means 100. |
 | `effect` | `glitch`, `bloom`, `aurora`, `type`, `draw`, `press`, `level`, `wave`, `tube`, `focus`, `pulse` or `fade`. |
 
 Try it with the sample file [My Crimson](../website/static/themes/my-crimson.upc-theme.json): Crimson as a theme file, ready to change.

@@ -51,7 +51,7 @@
   --shadow-md: var(--portal-shadow);
 }
 
-body.theme-dark {
+body {
   --portal-bg: var(--surface);
   --portal-bg-soft: color-mix(in srgb, var(--bg) 88%, transparent);
   --portal-surface: color-mix(in srgb, var(--surface) 92%, transparent);
@@ -122,7 +122,7 @@ img { max-width: 100%; display: block; }
   animation: appBootMarkIn 220ms ease-out both;
 }
 
-body.theme-dark .app-boot-mark {
+body .app-boot-mark {
   box-shadow: none;
 }
 
@@ -194,7 +194,6 @@ body.theme-dark .app-boot-mark {
   border-radius: var(--r-card);
   backdrop-filter: blur(16px);
   background: var(--portal-surface);
-  box-shadow: var(--portal-shadow);
   padding: 28px;
   overflow: hidden;
   position: relative;
@@ -254,7 +253,6 @@ body.theme-dark .app-boot-mark {
   border-radius: var(--r-card);
   border: 1px solid var(--portal-border);
   padding: 28px;
-  box-shadow: var(--portal-shadow-soft);
 }
 .auth-card-clean.wide { width: min(920px, 100%); }
 .auth-panel-form,
@@ -334,7 +332,6 @@ body.theme-dark .app-boot-mark {
 .setup-section textarea:focus,
 .search-clean:focus {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 12%, transparent);
 }
 .auth-divider {
   text-align: center;
@@ -444,7 +441,6 @@ button:disabled { opacity: 0.65; cursor: not-allowed; transform: none !important
 .stat-card {
   background: var(--portal-surface);
   border: 1px solid var(--portal-border);
-  box-shadow: var(--portal-shadow-soft);
   backdrop-filter: blur(16px);
 }
 .portal-sidebar,
@@ -883,7 +879,6 @@ button:disabled { opacity: 0.65; cursor: not-allowed; transform: none !important
   background: var(--portal-surface);
   border: 1px solid var(--portal-border);
   border-radius: var(--portal-radius-lg);
-  box-shadow: var(--portal-shadow-soft);
   color: var(--portal-text);
 }
 .panel-card,
@@ -932,7 +927,6 @@ button:disabled { opacity: 0.65; cursor: not-allowed; transform: none !important
 .panel-card select:focus,
 .panel-card textarea:focus {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 12%, transparent);
 }
 .form-row-2,
 .form-row-3,
@@ -1329,7 +1323,6 @@ button:disabled { opacity: 0.65; cursor: not-allowed; transform: none !important
   color: var(--portal-text);
   border: 1px solid var(--portal-border);
   border-radius: var(--r-card);
-  box-shadow: var(--portal-shadow);
   padding: 22px;
 }
 .modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
@@ -1356,7 +1349,6 @@ body.console-route-active #root { height: 100%; min-height: 100%; }
   border: 1px solid var(--portal-border);
   border-radius: var(--r-card);
   background: var(--portal-surface);
-  box-shadow: var(--portal-shadow-soft);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1372,7 +1364,7 @@ body.console-route-active #root { height: 100%; min-height: 100%; }
 .console-header-controls { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
 .console-page-actions { display: flex; gap: 8px; }
 .console-page-main { min-height: 0; padding: 14px; display: grid; }
-.console-page-card-terminal-only { min-height: 0; height: 100%; border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--portal-border); background: var(--surface); box-shadow: var(--portal-shadow-soft); }
+.console-page-card-terminal-only { min-height: 0; height: 100%; border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--portal-border); background: var(--surface); }
 .console-page-message { align-self: center; justify-self: center; width: min(560px,100%); text-align: center; }
 .console-page-message h2 { margin: 0 0 8px; color: var(--portal-heading); }
 .console-page-message p { color: var(--portal-text-soft); }
@@ -1533,13 +1525,13 @@ body.console-route-active #root { height: 100%; min-height: 100%; }
   background: color-mix(in srgb, var(--text) 82%, transparent);
   box-shadow: none;
 }
-body.theme-dark .account-menu-trigger {
+body .account-menu-trigger {
   border-color: color-mix(in srgb, var(--info) 16%, transparent);
   background: color-mix(in srgb, var(--line) 82%, transparent);
   box-shadow: none;
 }
-body.theme-dark .account-menu-trigger:hover,
-body.theme-dark .account-menu.open .account-menu-trigger {
+body .account-menu-trigger:hover,
+body .account-menu.open .account-menu-trigger {
   border-color: color-mix(in srgb, var(--info) 24%, transparent);
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   box-shadow: none;
@@ -1565,13 +1557,13 @@ body.theme-dark .account-menu.open .account-menu-trigger {
   gap: 10px;
   z-index: 500;
 }
-body.theme-dark .account-menu-panel {
+body .account-menu-panel {
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   border-color: color-mix(in srgb, var(--info) 14%, transparent);
   box-shadow: none;
 }
 .account-menu-head { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 12px; padding: 2px 2px 12px; border-bottom: 1px solid color-mix(in srgb, var(--info) 14%, transparent); }
-body.theme-dark .account-menu-head { border-bottom-color: color-mix(in srgb, var(--info) 10%, transparent); }
+body .account-menu-head { border-bottom-color: color-mix(in srgb, var(--info) 10%, transparent); }
 .account-menu-head strong { display: block; color: var(--portal-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-menu-head small { display: block; margin-top: 2px; color: var(--portal-text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-menu-label { color: var(--portal-text-soft); font-size: .76rem; font-weight: 700; }
@@ -1596,8 +1588,8 @@ body.theme-dark .account-menu-head { border-bottom-color: color-mix(in srgb, var
 .account-menu-item { width: 100%; justify-content: flex-start; }
 .account-menu-item:hover { border-color: var(--portal-primary); color: var(--portal-primary); }
 .account-menu-item-danger { color: var(--portal-danger); }
-body.theme-dark .account-menu-theme-switch button,
-body.theme-dark .account-menu-item {
+body .account-menu-theme-switch button,
+body .account-menu-item {
   border-color: color-mix(in srgb, var(--info) 10%, transparent);
   background: color-mix(in srgb, var(--text) 4%, transparent);
 }
@@ -1812,17 +1804,17 @@ html {
 
 /* 1.4.32: standard scrollbar properties only where ::-webkit-scrollbar is unsupported (Firefox) – in Chrome/Edge they disable the custom styling and bring back the arrows. */
 @supports not selector(::-webkit-scrollbar) {
-body.theme-dark * {
+body * {
   scrollbar-color: color-mix(in srgb, var(--info) 72%, transparent) color-mix(in srgb, var(--info) 8%, transparent);
 }
 }
 
-body.theme-dark *::-webkit-scrollbar-thumb {
+body *::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--info) 56%, transparent);
   background-clip: padding-box;
 }
 
-body.theme-dark *::-webkit-scrollbar-thumb:hover {
+body *::-webkit-scrollbar-thumb:hover {
   background: color-mix(in srgb, var(--info) 90%, transparent);
   background-clip: padding-box;
 }
@@ -1922,7 +1914,6 @@ body.theme-dark *::-webkit-scrollbar-thumb:hover {
 .global-search-trigger:hover,
 .global-search-trigger:focus-visible {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px var(--portal-primary-soft);
   outline: none;
 }
 
@@ -2504,7 +2495,6 @@ body.theme-dark *::-webkit-scrollbar-thumb:hover {
   border: 1px solid var(--portal-border);
   border-radius: var(--r-card);
   background: var(--portal-surface);
-  box-shadow: var(--portal-shadow-soft);
   overflow: hidden;
 }
 
@@ -3277,7 +3267,6 @@ body.theme-dark *::-webkit-scrollbar-thumb:hover {
   border-radius: var(--r-control);
   border: 1px solid var(--portal-border);
   background: var(--portal-surface-strong);
-  box-shadow: var(--portal-shadow-soft);
   max-height: 220px;
   overflow: auto;
   z-index: 30;
@@ -3934,7 +3923,7 @@ select {
   background: var(--portal-text-soft);
 }
 
-.system-update-step.running .system-update-step-dot { background: var(--portal-warning); box-shadow: 0 0 0 5px var(--portal-warning-soft); }
+.system-update-step.running .system-update-step-dot { background: var(--portal-warning); }
 .system-update-step.done .system-update-step-dot { background: var(--portal-success); }
 .system-update-step.failed .system-update-step-dot { background: var(--portal-danger); }
 .system-update-step > div { display: grid; gap: 3px; }
@@ -4080,7 +4069,6 @@ select {
 .account-menu-item:hover:not(:disabled),
 .icon-button:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: var(--control-shadow-hover);
 }
 
 .btn-primary:active:not(:disabled),
@@ -4103,7 +4091,6 @@ select {
 .toggle-clean:focus-visible,
 .toggle-switch:focus-within {
   outline: none;
-  box-shadow: var(--control-focus-ring);
 }
 
 .btn-secondary:hover:not(:disabled),
@@ -4374,7 +4361,6 @@ button:disabled,
 .segmented-clean button:focus-visible,
 .login-text-button-v4:focus-visible {
   outline: none;
-  box-shadow: var(--control-focus-ring);
 }
 
 .resource-range {
@@ -4490,7 +4476,6 @@ button:disabled,
   border-radius: var(--r-control);
   background: var(--portal-primary-soft);
   color: var(--portal-text);
-  box-shadow: var(--portal-shadow-soft);
 }
 .maintenance-banner-main {
   display: grid;
@@ -5111,7 +5096,6 @@ button:disabled,
   border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
   border-radius: var(--r-card);
   background: var(--portal-surface);
-  box-shadow: var(--portal-shadow-soft);
 }
 
 .service-danger-zone-copy {
@@ -5170,7 +5154,6 @@ button:disabled,
 
 .service-danger-zone-confirm input:focus {
   border-color: var(--portal-danger);
-  box-shadow: 0 0 0 3px var(--portal-danger-soft);
 }
 
 .service-danger-zone-actions {
@@ -5248,7 +5231,6 @@ button:disabled,
   border: 1px solid var(--portal-border);
   border-radius: var(--portal-radius-card);
   background: var(--portal-card);
-  box-shadow: var(--portal-shadow-soft);
 }
 
 .public-access-resource-card {
@@ -5415,7 +5397,6 @@ button:disabled,
 .public-access-protocol-option.active {
   border-color: var(--portal-primary);
   background: var(--portal-primary-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--info) 6%, transparent);
 }
 
 .public-access-protocol-option:disabled {
@@ -5456,7 +5437,6 @@ button:disabled,
 
 .public-access-domain-input:focus-within {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 2px var(--portal-primary-soft);
 }
 
 .public-access-domain-input input {
@@ -5632,7 +5612,6 @@ button:disabled,
   background: var(--portal-surface);
   border: 1px solid var(--portal-border);
   border-radius: var(--portal-radius-lg);
-  box-shadow: var(--portal-shadow-soft);
   color: var(--portal-text);
 }
 .panel-card,
@@ -5681,7 +5660,6 @@ button:disabled,
 .panel-card select:focus,
 .panel-card textarea:focus {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 12%, transparent);
 }
 .form-row-2,
 .form-row-3,
@@ -6078,7 +6056,6 @@ button:disabled,
   color: var(--portal-text);
   border: 1px solid var(--portal-border);
   border-radius: var(--r-card);
-  box-shadow: var(--portal-shadow);
   padding: 22px;
 }
 .modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
@@ -6105,7 +6082,6 @@ body.console-route-active #root { height: 100%; min-height: 100%; }
   border: 1px solid var(--portal-border);
   border-radius: var(--r-card);
   background: var(--portal-surface);
-  box-shadow: var(--portal-shadow-soft);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -6121,7 +6097,7 @@ body.console-route-active #root { height: 100%; min-height: 100%; }
 .console-header-controls { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
 .console-page-actions { display: flex; gap: 8px; }
 .console-page-main { min-height: 0; padding: 14px; display: grid; }
-.console-page-card-terminal-only { min-height: 0; height: 100%; border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--portal-border); background: var(--surface); box-shadow: var(--portal-shadow-soft); }
+.console-page-card-terminal-only { min-height: 0; height: 100%; border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--portal-border); background: var(--surface); }
 .console-page-message { align-self: center; justify-self: center; width: min(560px,100%); text-align: center; }
 .console-page-message h2 { margin: 0 0 8px; color: var(--portal-heading); }
 .console-page-message p { color: var(--portal-text-soft); }
@@ -6282,13 +6258,13 @@ body.console-route-active #root { height: 100%; min-height: 100%; }
   background: color-mix(in srgb, var(--text) 82%, transparent);
   box-shadow: none;
 }
-body.theme-dark .account-menu-trigger {
+body .account-menu-trigger {
   border-color: color-mix(in srgb, var(--info) 16%, transparent);
   background: color-mix(in srgb, var(--line) 82%, transparent);
   box-shadow: none;
 }
-body.theme-dark .account-menu-trigger:hover,
-body.theme-dark .account-menu.open .account-menu-trigger {
+body .account-menu-trigger:hover,
+body .account-menu.open .account-menu-trigger {
   border-color: color-mix(in srgb, var(--info) 24%, transparent);
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   box-shadow: none;
@@ -6314,13 +6290,13 @@ body.theme-dark .account-menu.open .account-menu-trigger {
   gap: 10px;
   z-index: 500;
 }
-body.theme-dark .account-menu-panel {
+body .account-menu-panel {
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   border-color: color-mix(in srgb, var(--info) 14%, transparent);
   box-shadow: none;
 }
 .account-menu-head { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 12px; padding: 2px 2px 12px; border-bottom: 1px solid color-mix(in srgb, var(--info) 14%, transparent); }
-body.theme-dark .account-menu-head { border-bottom-color: color-mix(in srgb, var(--info) 10%, transparent); }
+body .account-menu-head { border-bottom-color: color-mix(in srgb, var(--info) 10%, transparent); }
 .account-menu-head strong { display: block; color: var(--portal-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-menu-head small { display: block; margin-top: 2px; color: var(--portal-text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-menu-label { color: var(--portal-text-soft); font-size: .76rem; font-weight: 700; }
@@ -6345,8 +6321,8 @@ body.theme-dark .account-menu-head { border-bottom-color: color-mix(in srgb, var
 .account-menu-item { width: 100%; justify-content: flex-start; }
 .account-menu-item:hover { border-color: var(--portal-primary); color: var(--portal-primary); }
 .account-menu-item-danger { color: var(--portal-danger); }
-body.theme-dark .account-menu-theme-switch button,
-body.theme-dark .account-menu-item {
+body .account-menu-theme-switch button,
+body .account-menu-item {
   border-color: color-mix(in srgb, var(--info) 10%, transparent);
   background: color-mix(in srgb, var(--text) 4%, transparent);
 }
@@ -6561,17 +6537,17 @@ html {
 
 /* 1.4.32: standard scrollbar properties only where ::-webkit-scrollbar is unsupported (Firefox) – in Chrome/Edge they disable the custom styling and bring back the arrows. */
 @supports not selector(::-webkit-scrollbar) {
-body.theme-dark * {
+body * {
   scrollbar-color: color-mix(in srgb, var(--info) 72%, transparent) color-mix(in srgb, var(--info) 8%, transparent);
 }
 }
 
-body.theme-dark *::-webkit-scrollbar-thumb {
+body *::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--info) 56%, transparent);
   background-clip: padding-box;
 }
 
-body.theme-dark *::-webkit-scrollbar-thumb:hover {
+body *::-webkit-scrollbar-thumb:hover {
   background: color-mix(in srgb, var(--info) 90%, transparent);
   background-clip: padding-box;
 }
@@ -6671,7 +6647,6 @@ body.theme-dark *::-webkit-scrollbar-thumb:hover {
 .global-search-trigger:hover,
 .global-search-trigger:focus-visible {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px var(--portal-primary-soft);
   outline: none;
 }
 
@@ -7253,7 +7228,6 @@ body.theme-dark *::-webkit-scrollbar-thumb:hover {
   border: 1px solid var(--portal-border);
   border-radius: var(--r-card);
   background: var(--portal-surface);
-  box-shadow: var(--portal-shadow-soft);
   overflow: hidden;
 }
 
@@ -8026,7 +8000,6 @@ body.theme-dark *::-webkit-scrollbar-thumb:hover {
   border-radius: var(--r-control);
   border: 1px solid var(--portal-border);
   background: var(--portal-surface-strong);
-  box-shadow: var(--portal-shadow-soft);
   max-height: 220px;
   overflow: auto;
   z-index: 30;
@@ -8683,7 +8656,7 @@ select {
   background: var(--portal-text-soft);
 }
 
-.system-update-step.running .system-update-step-dot { background: var(--portal-warning); box-shadow: 0 0 0 5px var(--portal-warning-soft); }
+.system-update-step.running .system-update-step-dot { background: var(--portal-warning); }
 .system-update-step.done .system-update-step-dot { background: var(--portal-success); }
 .system-update-step.failed .system-update-step-dot { background: var(--portal-danger); }
 .system-update-step > div { display: grid; gap: 3px; }
@@ -8829,7 +8802,6 @@ select {
 .account-menu-item:hover:not(:disabled),
 .icon-button:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: var(--control-shadow-hover);
 }
 
 .btn-primary:active:not(:disabled),
@@ -8852,7 +8824,6 @@ select {
 .toggle-clean:focus-visible,
 .toggle-switch:focus-within {
   outline: none;
-  box-shadow: var(--control-focus-ring);
 }
 
 .btn-secondary:hover:not(:disabled),
@@ -9123,7 +9094,6 @@ button:disabled,
 .segmented-clean button:focus-visible,
 .login-text-button-v4:focus-visible {
   outline: none;
-  box-shadow: var(--control-focus-ring);
 }
 
 .resource-range {
@@ -9239,7 +9209,6 @@ button:disabled,
   border-radius: var(--r-control);
   background: var(--portal-primary-soft);
   color: var(--portal-text);
-  box-shadow: var(--portal-shadow-soft);
 }
 .maintenance-banner-main {
   display: grid;
@@ -9860,7 +9829,6 @@ button:disabled,
   border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
   border-radius: var(--r-card);
   background: var(--portal-surface);
-  box-shadow: var(--portal-shadow-soft);
 }
 
 .service-danger-zone-copy {
@@ -9919,7 +9887,6 @@ button:disabled,
 
 .service-danger-zone-confirm input:focus {
   border-color: var(--portal-danger);
-  box-shadow: 0 0 0 3px var(--portal-danger-soft);
 }
 
 .service-danger-zone-actions {
@@ -10048,7 +10015,6 @@ button:disabled,
 .public-access-form select:focus,
 .public-access-domain-input:focus-within {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--neon) 10%, transparent);
   outline: none;
 }
 
@@ -10540,14 +10506,12 @@ button:disabled,
   border: 1px solid var(--portal-border-strong);
   border-radius: var(--r-card);
   background: var(--portal-input-bg);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 35%, transparent);
 }
 
 .public-access-service-select select:focus,
 .public-access-form input:focus,
 .public-access-form select:focus {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 12%, transparent);
   outline: none;
 }
 
@@ -10557,7 +10521,6 @@ button:disabled,
   border-radius: var(--r-control);
   border: 1px solid var(--portal-border-strong);
   background: var(--portal-input-bg);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 35%, transparent);
 }
 
 .public-access-resource-meta strong {
@@ -10580,7 +10543,6 @@ button:disabled,
 .public-access-edit-note,
 .public-access-count {
   border-radius: var(--r-pill);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 30%, transparent);
 }
 
 .public-access-protocol-picker {
@@ -10626,7 +10588,6 @@ button:disabled,
   border: 1px solid var(--portal-border-strong);
   border-radius: var(--r-card);
   background: var(--portal-input-bg);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 35%, transparent);
 }
 
 .public-access-domain-input > span {
@@ -10639,7 +10600,6 @@ button:disabled,
   border: 1px solid var(--portal-border-strong);
   border-radius: var(--r-control);
   background: var(--portal-bg-soft);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 28%, transparent);
 }
 
 .public-access-form-actions {
@@ -10656,7 +10616,6 @@ button:disabled,
 .public-access-row-icon {
   border-radius: var(--r-card);
   background: var(--portal-surface-strong);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 35%, transparent);
 }
 
 .public-access-row-actions {
@@ -10812,7 +10771,6 @@ button:disabled,
   border: 1px solid var(--portal-border);
   border-radius: var(--r-card);
   background: var(--portal-surface);
-  box-shadow: var(--portal-shadow-soft);
 }
 
 .cluster-health-builder-settings,
@@ -10969,7 +10927,6 @@ button:disabled,
   background: var(--surface);
   box-shadow: none;
 }
-.cluster-health-layout-canvas.theme-light { background: var(--surface); }
 .cluster-health-grid-lines {
   position: absolute;
   inset: 8px;
@@ -10992,7 +10949,6 @@ button:disabled,
   box-shadow: none;
   cursor: move;
 }
-.cluster-health-layout-canvas.theme-light .cluster-health-layout-widget { background: color-mix(in srgb, var(--text) 82%, transparent); border-color: color-mix(in srgb, var(--info) 13%, transparent); color: var(--text); }
 .cluster-health-layout-widget.selected { border-color: var(--info); box-shadow: none; }
 
 .cluster-health-widget-editor-grid {
@@ -11035,10 +10991,10 @@ button:disabled,
 .health-display-cluster-copy > span { opacity: .65; font-size: .62rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .health-display-cluster-copy > strong { font-size: clamp(.8rem, 2vw, 1.25rem); }
 .health-display-cluster-copy > small { opacity: .66; font-size: .58rem; }
-.health-display-state-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); box-shadow: 0 0 0 4px color-mix(in srgb, var(--bg) 10%, transparent); }
-.health-display-state-dot.success { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 12%, transparent); }
-.health-display-state-dot.warning { background: var(--warn); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 12%, transparent); }
-.health-display-state-dot.danger { background: var(--danger); box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 12%, transparent); }
+.health-display-state-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+.health-display-state-dot.success { background: var(--ok); }
+.health-display-state-dot.warning { background: var(--warn); }
+.health-display-state-dot.danger { background: var(--danger); }
 .health-display-clock-widget { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .health-display-clock-widget > div { display: grid; }
 .health-display-clock-widget strong { font-size: clamp(1rem, 3vw, 1.7rem); line-height: 1; }
@@ -11072,7 +11028,6 @@ button:disabled,
   color: var(--heading);
   font-family: var(--font-sans);
 }
-.health-kiosk-viewport.theme-light { background: var(--surface); color: var(--text); }
 .health-kiosk-stage {
   position: absolute;
   left: 50%;
@@ -11092,10 +11047,9 @@ button:disabled,
 .health-kiosk-header span { opacity: .58; font-size: 10px; font-weight: 700; letter-spacing: calc(.04em * var(--label-spacing)); }
 .health-kiosk-header strong { font-size: 21px; line-height: 1; letter-spacing: -.025em; }
 .health-kiosk-live { display: inline-flex !important; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid color-mix(in srgb, var(--info) 16%, transparent); border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 4%, transparent); }
-.health-kiosk-live i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 10%, transparent); }
+.health-kiosk-live i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
 .health-kiosk-grid { min-height: 0; display: grid; grid-template-columns: repeat(8, minmax(0,1fr)); grid-template-rows: repeat(4, minmax(0,1fr)); gap: 8px; }
 .health-kiosk-card { min-width: 0; min-height: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--line-strong) 10%, transparent); border-radius: var(--r-control); background: color-mix(in srgb, var(--text) 6%, transparent); box-shadow: none; backdrop-filter: blur(14px); }
-.health-kiosk-viewport.theme-light .health-kiosk-card { border-color: color-mix(in srgb, var(--info) 10%, transparent); background: color-mix(in srgb, var(--text) 76%, transparent); box-shadow: none; }
 .health-kiosk-error { position: absolute; z-index: 10; top: 57px; left: 17px; right: 17px; padding: 7px 10px; border-radius: var(--r-control); background: color-mix(in srgb, var(--danger) 88%, transparent); color: var(--heading); font-size: 10px; }
 .health-kiosk-boot { position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 12px; background: var(--surface); color: var(--heading); font-family: var(--font-sans); }
 .health-kiosk-pulse { width: 28px; height: 28px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--info) 22%, transparent); border-top-color: var(--info); animation: health-kiosk-spin .8s linear infinite; }
@@ -11183,7 +11137,6 @@ button:disabled,
 
 .resource-service-links-grid input:focus {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 12%, transparent);
 }
 
 .resource-link-remove {
@@ -11272,12 +11225,6 @@ button:disabled,
   border: 2px dashed color-mix(in srgb, var(--info) 82%, transparent);
   border-radius: var(--r-card);
   background: color-mix(in srgb, var(--info) 12%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent);
-}
-
-.cluster-health-layout-canvas.theme-light .cluster-health-drop-preview {
-  border-color: color-mix(in srgb, var(--info) 72%, transparent);
-  background: color-mix(in srgb, var(--info) 10%, transparent);
 }
 
 .health-display-logo-widget,
@@ -11714,7 +11661,6 @@ body.portal-shell-active .admin-side-editor {
 
 .admin-self-service-ip-form input:focus {
   border-color: var(--portal-primary);
-  box-shadow: var(--control-focus-ring);
 }
 
 .admin-self-service-ip-form input:disabled {
@@ -11788,7 +11734,7 @@ body.portal-shell-active .admin-side-editor {
   outline: none;
 }
 .hermes-command-field textarea:focus,
-.hermes-connection-command:focus { border-color: var(--portal-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--portal-primary) 13%, transparent); }
+.hermes-connection-command:focus { border-color: var(--portal-primary); }
 .hermes-connection-command { min-height: 220px; font-family: var(--font-mono); font-size: .78rem; }
 .hermes-permission-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .hermes-permission-card {
@@ -11874,7 +11820,7 @@ body.portal-shell-active .admin-side-editor {
 .hermes-chat-error { padding: 9px 10px; border: 1px solid color-mix(in srgb, var(--portal-danger) 30%, transparent); border-radius: var(--r-card); background: color-mix(in srgb, var(--portal-danger) 8%, transparent); color: var(--portal-danger); font-size: .72rem; }
 .hermes-chat-compose { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 9px; padding: 12px; border-top: 1px solid var(--portal-border); background: color-mix(in srgb, var(--portal-surface-strong) 94%, transparent); }
 .hermes-chat-compose textarea { min-width: 0; width: 100%; max-height: 120px; resize: none; border: 1px solid var(--portal-border); border-radius: var(--r-card); background: var(--portal-bg-soft); color: var(--portal-text); padding: 10px 11px; font: inherit; font-size: .78rem; line-height: 1.4; outline: none; }
-.hermes-chat-compose textarea:focus { border-color: var(--portal-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--portal-primary) 12%, transparent); }
+.hermes-chat-compose textarea:focus { border-color: var(--portal-primary); }
 .hermes-chat-send { width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: var(--r-card); background: var(--portal-primary); color: var(--heading); cursor: pointer; }
 .hermes-chat-send:disabled { opacity: .45; cursor: not-allowed; }
 
@@ -12262,7 +12208,6 @@ body.portal-shell-active .admin-side-editor {
 .host-timezone-control select.host-timezone-select:focus {
   outline: none;
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--portal-primary) 12%, transparent);
 }
 
 /* v231: keep every release description on one shared vertical line. */
@@ -12917,7 +12862,6 @@ body.portal-shell-active .admin-side-editor {
 }
 .user-logs-service-picker > select.user-logs-service-select:focus {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 12%, transparent);
 }
 
 /* v246: make the host timezone selector use the standard portal select styling. */
@@ -12947,7 +12891,6 @@ body.portal-shell-active .admin-side-editor {
 }
 .host-timezone-control select.host-timezone-select:focus {
   border-color: var(--portal-primary);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--neon) 12%, transparent);
 }
 
 
@@ -13172,7 +13115,7 @@ body.portal-shell-active .admin-side-editor {
 }
 
 /* v261: neutral dark mode surfaces; blue is reserved for accents. */
-body.theme-dark {
+body {
   --portal-bg: var(--surface);
   --portal-bg-soft: var(--surface);
   --portal-surface: var(--surface);
@@ -13192,67 +13135,63 @@ body.theme-dark {
   --portal-shadow-soft: none;
 }
 
-body.theme-dark {
-  background: var(--portal-bg) !important;
-}
-
 /* Remove the milky/white rim and glow from dark-mode panels. */
-body.theme-dark .portal-sidebar,
-body.theme-dark .portal-main-area,
-body.theme-dark .section-card,
-body.theme-dark .hero-card-clean,
-body.theme-dark .modal-clean,
-body.theme-dark .cluster-stat-card,
-body.theme-dark .stat-card,
-body.theme-dark [class*="-card"] {
+body .portal-sidebar,
+body .portal-main-area,
+body .section-card,
+body .hero-card-clean,
+body .modal-clean,
+body .cluster-stat-card,
+body .stat-card,
+body [class*="-card"] {
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-body.theme-dark .portal-sidebar,
-body.theme-dark .portal-main-area,
-body.theme-dark .section-card,
-body.theme-dark .hero-card-clean,
-body.theme-dark .modal-clean,
-body.theme-dark .cluster-stat-card,
-body.theme-dark .stat-card {
+body .portal-sidebar,
+body .portal-main-area,
+body .section-card,
+body .hero-card-clean,
+body .modal-clean,
+body .cluster-stat-card,
+body .stat-card {
   background: var(--portal-surface) !important;
   border-color: var(--portal-border) !important;
 }
 
-body.theme-dark .panel-inset,
-body.theme-dark .topbar-user-chip,
-body.theme-dark .backup-item-row,
-body.theme-dark .backup-policy-note,
-body.theme-dark .backup-schedule-choice,
-body.theme-dark .self-service-template-loader,
-body.theme-dark .provisioning-source-card,
-body.theme-dark .provisioning-event {
+body .panel-inset,
+body .topbar-user-chip,
+body .backup-item-row,
+body .backup-policy-note,
+body .backup-schedule-choice,
+body .self-service-template-loader,
+body .provisioning-source-card,
+body .provisioning-event {
   background: var(--portal-bg-soft) !important;
   border-color: var(--portal-border) !important;
   box-shadow: none !important;
 }
 
-body.theme-dark input,
-body.theme-dark select,
-body.theme-dark textarea {
+body input,
+body select,
+body textarea {
   background-color: var(--portal-input-bg);
   border-color: var(--portal-border);
 }
 
 /* Keep only purposeful blue interaction accents. */
-body.theme-dark .portal-nav-item:hover:not(.active),
-body.theme-dark .backup-schedule-choice.active { /* 1.5.130: the active nav item comes from the kit (--nav-active-*) */
+body .portal-nav-item:hover:not(.active),
+body .backup-schedule-choice.active { /* 1.5.130: the active nav item comes from the kit (--nav-active-*) */
   background: var(--portal-primary-soft) !important;
   border-color: color-mix(in srgb, var(--portal-primary) 28%, var(--portal-border)) !important;
 }
 
 /* Account menu follows the same neutral dark surfaces without inset white highlights. */
-body.theme-dark .account-menu-trigger,
-body.theme-dark .account-menu-trigger:hover,
-body.theme-dark .account-menu.open .account-menu-trigger,
-body.theme-dark .account-menu-panel {
+body .account-menu-trigger,
+body .account-menu-trigger:hover,
+body .account-menu.open .account-menu-trigger,
+body .account-menu-panel {
   background: var(--portal-surface-strong) !important;
   border-color: var(--portal-border) !important;
   box-shadow: none !important;
@@ -13262,7 +13201,7 @@ body.theme-dark .account-menu-panel {
 
 
 /* v262: fully flat neutral dark mode; remove the remaining bright rim/shimmer. */
-body.theme-dark {
+body {
   --portal-border: var(--line);
   --portal-border-strong: var(--line);
   --portal-shadow: none;
@@ -13271,26 +13210,19 @@ body.theme-dark {
   --control-focus-ring: none;
 }
 
-/* Old component-specific inset highlights were still producing a white top edge.
-   Dark mode is intentionally shadowless; blue remains an interaction accent. */
-body.theme-dark * {
-  box-shadow: none !important;
-  text-shadow: none !important;
-}
-
-body.theme-dark input,
-body.theme-dark select,
-body.theme-dark textarea,
-body.theme-dark .public-access-resource-meta,
-body.theme-dark .public-access-domain-input,
-body.theme-dark .public-access-preview,
-body.theme-dark .public-access-protocol-option,
-body.theme-dark .public-access-row {
+body input,
+body select,
+body textarea,
+body .public-access-resource-meta,
+body .public-access-domain-input,
+body .public-access-preview,
+body .public-access-protocol-option,
+body .public-access-row {
   border-color: var(--portal-border-strong) !important;
 }
 
 /* Keep keyboard focus visible without bringing the glow back. */
-body.theme-dark :is(input, select, textarea, button, a):focus-visible {
+body :is(input, select, textarea, button, a):focus-visible {
   outline: 2px solid var(--portal-primary) !important;
   outline-offset: 2px;
 }
@@ -13362,7 +13294,6 @@ body.theme-dark :is(input, select, textarea, button, a):focus-visible {
   border-radius: var(--r-card);
   background: var(--portal-surface-strong);
   color: var(--portal-text);
-  box-shadow: var(--portal-shadow-soft);
   overscroll-behavior: contain;
 }
 .portal-select-option {
@@ -13437,17 +13368,17 @@ body.theme-dark :is(input, select, textarea, button, a):focus-visible {
 }
 
 /* Dark mode uses the same custom menu with flat neutral surfaces and blue only as an accent. */
-body.theme-dark .portal-select-trigger,
-body.theme-dark .portal-select-menu {
+body .portal-select-trigger,
+body .portal-select-menu {
   background: var(--portal-input-bg) !important;
   border-color: var(--portal-border-strong) !important;
   box-shadow: none !important;
 }
-body.theme-dark .portal-select-option:hover:not(:disabled),
-body.theme-dark .portal-select-option.active:not(:disabled) {
+body .portal-select-option:hover:not(:disabled),
+body .portal-select-option.active:not(:disabled) {
   background: color-mix(in srgb, var(--portal-primary) 12%, var(--portal-bg-soft)) !important;
 }
-body.theme-dark .portal-select-option.selected {
+body .portal-select-option.selected {
   background: color-mix(in srgb, var(--portal-primary) 16%, var(--portal-bg-soft)) !important;
 }
 
@@ -13510,21 +13441,21 @@ body.theme-dark .portal-select-option.selected {
   background: var(--surface) !important;
   box-shadow: none !important;
 }
-body.theme-dark .markdown-code-block {
+body .markdown-code-block {
   border-color: var(--portal-border-strong);
   background: var(--surface);
 }
-body.theme-dark .markdown-code-toolbar {
+body .markdown-code-toolbar {
   background: var(--portal-surface-strong);
   border-bottom-color: var(--portal-border);
 }
-body.theme-dark .markdown-copy-btn {
+body .markdown-copy-btn {
   background: var(--portal-input-bg);
   border-color: var(--portal-border-strong);
   color: var(--portal-text);
 }
-body.theme-dark .markdown-copy-btn:hover,
-body.theme-dark .markdown-copy-btn:focus-visible {
+body .markdown-copy-btn:hover,
+body .markdown-copy-btn:focus-visible {
   background: color-mix(in srgb, var(--portal-primary) 14%, var(--portal-input-bg));
   border-color: var(--portal-primary);
   color: var(--portal-primary);
@@ -13538,7 +13469,7 @@ body.theme-dark .markdown-copy-btn:focus-visible {
   background: var(--portal-input-bg);
 }
 .global-search-input-row input,
-body.theme-dark .global-search-input-row input {
+body .global-search-input-row input {
   height: 44px;
   padding: 0 2px;
   border: 0 !important;
@@ -13550,7 +13481,7 @@ body.theme-dark .global-search-input-row input {
 .global-search-input-row:focus-within {
   border-color: var(--portal-primary);
 }
-body.theme-dark .global-search-input-row {
+body .global-search-input-row {
   border-color: var(--portal-border-strong) !important;
   background: var(--portal-input-bg) !important;
 }
@@ -13791,11 +13722,6 @@ body.theme-dark .global-search-input-row {
 .health-display-nodes-widget.tall .health-display-node-resource > div { font-size: .52rem; }
 .health-display-nodes-widget.tall .health-display-node-resource > div > strong { font-size: .54rem; }
 .health-display-nodes-widget.tall .health-display-node-resource .health-display-meter { height: 4px; }
-.cluster-health-layout-canvas.theme-light .health-display-node-card,
-.health-kiosk-viewport.theme-light .health-display-node-card {
-  background: color-mix(in srgb, var(--info) 4%, transparent);
-  border-color: color-mix(in srgb, var(--info) 7%, transparent);
-}
 
 
 
@@ -13813,8 +13739,8 @@ body.theme-dark .global-search-input-row {
 .tiks-version-pill { white-space: nowrap; border: 1px solid var(--portal-border); border-radius: var(--r-pill); padding: 7px 10px; background: var(--portal-surface); font-weight: 700; font-size: .82rem; }
 .tiks-update-list { display: grid; gap: 8px; }
 .tiks-update-row { display: grid; grid-template-columns: 10px minmax(130px, 1.25fr) minmax(86px, .7fr) minmax(86px, .7fr) minmax(130px, 1fr) auto; gap: 12px; align-items: center; border: 1px solid var(--portal-border); border-radius: var(--r-control); padding: 11px 12px; background: var(--portal-surface); }
-.tiks-update-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 12%, transparent); }
-.tiks-update-dot.online { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 12%, transparent); }
+.tiks-update-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+.tiks-update-dot.online { background: var(--ok); }
 .tiks-update-node, .tiks-update-version, .tiks-update-state { min-width: 0; display: grid; gap: 2px; }
 .tiks-update-node span, .tiks-update-version span, .tiks-update-state span { color: var(--portal-text-soft); font-size: .8rem; }
 .tiks-update-version strong { font-size: .9rem; }
@@ -13844,11 +13770,6 @@ body.theme-dark .global-search-input-row {
   background: color-mix(in srgb, var(--text) 2%, transparent);
   padding-inline: 7px;
 }
-.cluster-health-layout-canvas.theme-light .health-display-nodes-widget.wide.compact-height.node-count-4 .health-display-node-card,
-.health-kiosk-viewport.theme-light .health-display-nodes-widget.wide.compact-height.node-count-4 .health-display-node-card {
-  border-color: color-mix(in srgb, var(--info) 4%, transparent);
-  background: color-mix(in srgb, var(--info) 2%, transparent);
-}
 
 /* Keep the compact 4x1 Nodes variant centered and visually lighter. */
 .health-display-nodes-widget.compact-width.compact-height .health-display-node-list {
@@ -13859,11 +13780,6 @@ body.theme-dark .global-search-input-row {
   border-color: color-mix(in srgb, var(--info) 4%, transparent);
   background: color-mix(in srgb, var(--text) 2%, transparent);
   padding: 3px 5px;
-}
-.cluster-health-layout-canvas.theme-light .health-display-nodes-widget.compact-width.compact-height .health-display-node-card,
-.health-kiosk-viewport.theme-light .health-display-nodes-widget.compact-width.compact-height .health-display-node-card {
-  border-color: color-mix(in srgb, var(--info) 4%, transparent);
-  background: color-mix(in srgb, var(--info) 2%, transparent);
 }
 
 /* v1.1.0 responsive dashboard alignment and signed update-feed UI */
@@ -15632,33 +15548,33 @@ body.theme-dark .global-search-input-row {
 }
 
 /* 1.2.103: Hermes-style ice-blue accent. In dark mode the accent is light, so content on solid accent surfaces uses dark text (as in Hermes Desktop Pet). */
-body.theme-dark .app-boot-dots span,
-body.theme-dark .btn-primary,
-body.theme-dark .tint-sage,
-body.theme-dark .tint-moss,
-body.theme-dark .tint-clay,
-body.theme-dark .tint-slate,
-body.theme-dark .tint-sand,
-body.theme-dark .tint-fern,
-body.theme-dark .segmented-clean button.active,
-body.theme-dark .toggle-clean.active > span,
-body.theme-dark .toggle-switch.is-on .toggle-knob,
-body.theme-dark .progress-bar > span,
-body.theme-dark .provisioning-event-dot,
-body.theme-dark .account-menu-theme-switch button.active,
-body.theme-dark .mobile-segmented-control button.active,
-body.theme-dark .resource-usage-stat-track > span,
-body.theme-dark .service-tile-metrics i b,
-body.theme-dark .preference-slider-thumb,
-body.theme-dark .preference-slider-option.active,
-body.theme-dark .admin-cluster-load-track > span,
-body.theme-dark .group-member-picker.selected .group-member-check,
-body.theme-dark .system-update-upload-track > span,
-body.theme-dark .system-update-progress-track > span,
-body.theme-dark .hermes-chat-fab,
-body.theme-dark .hermes-chat-message.user span,
-body.theme-dark .hermes-chat-send,
-body.theme-dark .tiks-tutorial nav button.active {
+body .app-boot-dots span,
+body .btn-primary,
+body .tint-sage,
+body .tint-moss,
+body .tint-clay,
+body .tint-slate,
+body .tint-sand,
+body .tint-fern,
+body .segmented-clean button.active,
+body .toggle-clean.active > span,
+body .toggle-switch.is-on .toggle-knob,
+body .progress-bar > span,
+body .provisioning-event-dot,
+body .account-menu-theme-switch button.active,
+body .mobile-segmented-control button.active,
+body .resource-usage-stat-track > span,
+body .service-tile-metrics i b,
+body .preference-slider-thumb,
+body .preference-slider-option.active,
+body .admin-cluster-load-track > span,
+body .group-member-picker.selected .group-member-check,
+body .system-update-upload-track > span,
+body .system-update-progress-track > span,
+body .hermes-chat-fab,
+body .hermes-chat-message.user span,
+body .hermes-chat-send,
+body .tiks-tutorial nav button.active {
   color: var(--button-primary-text) !important;
 }
 
@@ -15688,7 +15604,7 @@ body.theme-dark .tiks-tutorial nav button.active {
   color: var(--portal-text);
 }
 
-body.theme-dark .settings-v8 {
+body .settings-v8 {
   --sv-panel: var(--surface);
   --sv-border: var(--line-strong);
   --sv-divider: var(--line);
@@ -15754,10 +15670,9 @@ body.theme-dark .settings-v8 {
   background: var(--sv-panel);
   border: 1px solid var(--sv-border);
   border-radius: var(--r-control);
-  box-shadow: var(--sv-shadow);
   overflow: hidden;
 }
-body.theme-dark .settings-v8 .settings-v8-panel {
+body .settings-v8 .settings-v8-panel {
   box-shadow: var(--sv-shadow) !important;
 }
 .settings-v8 .settings-v8-body {
@@ -15866,7 +15781,7 @@ body.theme-dark .settings-v8 .settings-v8-panel {
   outline: none;
   transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
 }
-body.theme-dark .settings-v8 .settings-v8-field input {
+body .settings-v8 .settings-v8-field input {
   background: var(--sv-input-bg);
   border-color: var(--sv-input-border) !important;
 }
@@ -15877,11 +15792,11 @@ body.theme-dark .settings-v8 .settings-v8-field input {
 .settings-v8 .settings-v8-field input:hover:not(:disabled) {
   border-color: var(--sv-input-border-hover);
 }
-body.theme-dark .settings-v8 .settings-v8-field input:hover:not(:disabled) {
+body .settings-v8 .settings-v8-field input:hover:not(:disabled) {
   border-color: var(--sv-input-border-hover) !important;
 }
 .settings-v8 .settings-v8-field input:focus,
-body.theme-dark .settings-v8 .settings-v8-field input:focus {
+body .settings-v8 .settings-v8-field input:focus {
   border-color: var(--portal-primary) !important;
   box-shadow: 0 0 0 3px var(--portal-primary-soft) !important;
   outline: none !important;
@@ -15892,8 +15807,8 @@ body.theme-dark .settings-v8 .settings-v8-field input:focus {
   color: var(--portal-text-soft);
   cursor: not-allowed;
 }
-body.theme-dark .settings-v8 .settings-v8-field input:disabled,
-body.theme-dark .settings-v8 .settings-v8-field input[readonly] {
+body .settings-v8 .settings-v8-field input:disabled,
+body .settings-v8 .settings-v8-field input[readonly] {
   background: var(--sv-footer);
 }
 
@@ -15967,7 +15882,7 @@ body.theme-dark .settings-v8 .settings-v8-field input[readonly] {
   box-shadow: none;
   transform: none;
 }
-body.theme-dark .settings-v8 .toggle-switch.settings-v8-switch .toggle-knob {
+body .settings-v8 .toggle-switch.settings-v8-switch .toggle-knob {
   box-shadow: none !important;
 }
 .settings-v8 .toggle-switch.settings-v8-switch.is-on {
@@ -16001,7 +15916,7 @@ body.theme-dark .settings-v8 .toggle-switch.settings-v8-switch .toggle-knob {
   background: var(--portal-primary);
   box-shadow: none;
 }
-body.theme-dark .settings-v8 .settings-v8-segmented .preference-slider-thumb {
+body .settings-v8 .settings-v8-segmented .preference-slider-thumb {
   box-shadow: none !important;
 }
 .settings-v8 .settings-v8-segmented .preference-slider-option {
@@ -16201,7 +16116,7 @@ body.ui-elevated-panels {
   --elev-panel-radius: var(--r-card);
   --elev-tile-radius: var(--r-control);
 }
-body.theme-dark.ui-elevated-panels {
+body.ui-elevated-panels {
   --elev-bg: var(--surface);
   --elev-border: var(--line-strong);
   --elev-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 4%, transparent), 0 12px 32px color-mix(in srgb, var(--bg) 45%, transparent), 0 2px 6px color-mix(in srgb, var(--bg) 35%, transparent);
@@ -16312,7 +16227,7 @@ body.ui-elevated-panels {
   --elev-separator: color-mix(in srgb, var(--text) 13%, transparent);
   --elev-inset: var(--heading);
 }
-body.theme-dark.ui-elevated-panels {
+body.ui-elevated-panels {
   --elev-separator: var(--text-soft);
   --elev-inset: var(--text);
 }
@@ -16368,8 +16283,8 @@ html body.ui-elevated-panels .portal-content .section-card.has-header > .section
 /* 1.2.124: wiki menu highlight like the main portal navigation (no blue bar in front). */
 
 /* 1.2.125: range sliders must not get the dark input box behind their track (looked doubled). */
-body.theme-dark input[type="range"],
-html body.theme-dark .portal-content input[type="range"] {
+body input[type="range"],
+html body .portal-content input[type="range"] {
   background-color: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -16387,7 +16302,7 @@ html body.theme-dark .portal-content input[type="range"] {
   --sw-knob: var(--heading);
   --sw-knob-on: var(--heading);
 }
-body.theme-dark {
+body {
   /* 1.5.130: Neon values as before (#35393a, #c9d1d8, #1c2021) from tokens; themes set their own --sw-* */
   --sw-off: color-mix(in srgb, var(--text) 10%, var(--line));
   --sw-knob: var(--text);
@@ -16477,7 +16392,7 @@ html body.ui-elevated-panels .portal-content.portal-content :is(.admin-operation
   text-align: center;
   background: var(--portal-surface);
 }
-body.theme-dark .login-brand-panel-v4.login-brand-panel-textonly {
+body .login-brand-panel-v4.login-brand-panel-textonly {
   background: var(--portal-surface);
 }
 .login-brand-panel-textonly .login-brand-copy-v4 {
@@ -16550,7 +16465,7 @@ html body .portal-content.portal-content :is(.public-access-resource-card, .publ
   border-radius: var(--r-card) !important;
   overflow: visible !important;
 }
-html body.theme-dark .portal-content.portal-content :is(.public-access-resource-card, .public-access-form-card, .public-access-list-card) {
+html body .portal-content.portal-content :is(.public-access-resource-card, .public-access-form-card, .public-access-list-card) {
   background: var(--surface) !important;
   border-color: var(--line-strong) !important;
   box-shadow: none !important;
@@ -17081,46 +16996,17 @@ html body .portal-content .pangolin-empty-publications {
 }
 
 /* Light mode: slightly bluer background, milky translucent surfaces. */
-body:not(.theme-dark) {
-  --portal-bg: var(--surface);
-}
-body:not(.theme-dark),
-body:not(.theme-dark).portal-shell-active {
-  background: var(--bg) !important;
-  background-attachment: fixed !important;
-}
-html body:not(.theme-dark) :is(.portal-sidebar, .portal-main-area) {
-  background: color-mix(in srgb, var(--text) 55%, transparent) !important;
-  border-color: color-mix(in srgb, var(--line-strong) 70%, transparent) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-}
-body.ui-elevated-panels:not(.theme-dark) {
-  --elev-bg: color-mix(in srgb, var(--text) 74%, transparent);
-  --elev-border: color-mix(in srgb, var(--line-strong) 85%, transparent);
-  --elev-shadow: 0 1px 2px color-mix(in srgb, var(--info) 6%, transparent), 0 10px 28px color-mix(in srgb, var(--info) 8%, transparent);
-  --elev-input-bg: color-mix(in srgb, var(--text) 85%, transparent);
-}
-html body.ui-elevated-panels:not(.theme-dark) .portal-content :is(.section-card, .stat-card, .hero-card-clean:not(.user-dashboard-hero-v4), .panel-card, .section-card-content) {
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
 .settings-v8 {
   --sv-panel: color-mix(in srgb, var(--text) 74%, transparent);
   --sv-border: color-mix(in srgb, var(--line-strong) 85%, transparent);
   --sv-footer: color-mix(in srgb, var(--heading) 70%, transparent);
 }
-body.theme-dark .settings-v8 {
+body .settings-v8 {
   --sv-panel: var(--surface);
   --sv-border: var(--line-strong);
   --sv-footer: var(--text);
 }
 @media (prefers-reduced-transparency: reduce) {
-  html body:not(.theme-dark) :is(.portal-sidebar, .portal-main-area) {
-    background: var(--surface) !important;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 @media (max-width: 900px) {
   html body .portal-topbar > .portal-topbar-mobile-brand {
@@ -17487,7 +17373,7 @@ html body .portal-content .audit-entries-section .empty-state-clean { margin: 20
   background: color-mix(in srgb, var(--bg) 6%, transparent);
   color: var(--portal-text-soft);
 }
-body.theme-dark .app-store-technical { background: color-mix(in srgb, var(--bg) 28%, transparent); }
+body .app-store-technical { background: color-mix(in srgb, var(--bg) 28%, transparent); }
 .app-store-event-list { max-height: 340px; }
 .app-store-base-image { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 18px; padding: 14px 16px; border-radius: var(--r-control); border: 1px solid var(--portal-border); background: var(--portal-bg-soft); }
 .app-store-base-image > div { display: grid; gap: 4px; min-width: 0; }
@@ -17548,7 +17434,7 @@ body.theme-dark .app-store-technical { background: color-mix(in srgb, var(--bg) 
   font: inherit;
   text-align: right;
 }
-.app-store-small-input:focus { outline: none; border-color: var(--portal-primary); box-shadow: 0 0 0 3px var(--portal-primary-soft); }
+.app-store-small-input:focus { outline: none; border-color: var(--portal-primary); }
 .app-store-subsection { display: grid; gap: 12px; margin-top: 22px; }
 .app-store-subsection-head { display: grid; gap: 3px; }
 .app-store-subsection-head strong { color: var(--portal-heading); font-size: .98rem; }
@@ -17571,7 +17457,7 @@ body.theme-dark .app-store-technical { background: color-mix(in srgb, var(--bg) 
 }
 .app-store-select-card:hover:not(:disabled) { border-color: var(--portal-border-strong); }
 .app-store-select-card.selected { border-color: var(--portal-primary); background: var(--portal-primary-soft); }
-.app-store-select-card:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--portal-primary-soft); border-color: var(--portal-primary); }
+.app-store-select-card:focus-visible { outline: none; border-color: var(--portal-primary); }
 .app-store-select-card:disabled { cursor: not-allowed; opacity: .55; }
 .app-store-select-mark {
   flex: 0 0 auto;
@@ -17661,7 +17547,6 @@ html body.ui-elevated-panels .portal-content .section-card.has-header:has(.app-s
 .app-store-deployment {
   background: var(--elev-bg, var(--portal-surface));
   border: 1px solid var(--elev-border, var(--portal-border));
-  box-shadow: var(--elev-shadow, var(--portal-shadow-soft));
 }
 .app-store-card { border-radius: var(--elev-tile-radius, var(--r-card)); padding: 18px; }
 .app-store-deployment { border-radius: var(--elev-tile-radius, var(--r-control)); padding: 14px 16px; }
@@ -17678,7 +17563,6 @@ html body.ui-elevated-panels .portal-content .section-card.has-header:has(.app-s
   background: var(--elev-bg, var(--portal-surface));
   border: 1px solid var(--elev-border, var(--portal-border));
   border-radius: var(--elev-panel-radius, var(--r-card));
-  box-shadow: var(--elev-shadow, var(--portal-shadow-soft));
 }
 
 /* 1.3.6: App updates inside an installation tile. */
@@ -17847,10 +17731,9 @@ html body.ui-elevated-panels .portal-content .section-card.has-header:has(.app-s
 /* "Tested & approved" badge in the top right of an app tile */
 .app-store-card-head .app-store-verified { align-self: flex-start; }
 .app-store-verified { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); cursor: help; outline: none; }
-.app-store-verified:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 35%, transparent); }
 .app-store-verified::after { content: attr(data-tooltip); position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; padding: 6px 10px; border-radius: var(--r-control); background: var(--surface); color: var(--heading); font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: none; opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity .15s ease, transform .15s ease; }
 .app-store-verified:hover::after, .app-store-verified:focus-visible::after { opacity: 1; transform: translateY(0); }
-body.theme-dark .app-store-verified { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+body .app-store-verified { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
 .app-store-verified svg { display: block; flex: none; }
 
 /* App editor: configuration tabs */
@@ -17889,11 +17772,9 @@ html body.ui-elevated-panels .portal-content .section-card.has-header.app-store-
 .app-store-editor-tabs { background: var(--portal-surface); border: 1px solid var(--portal-border); }
 .app-store-editor-tab.active { background: var(--portal-surface-strong); box-shadow: none; }
 .app-store-editor-tab-count { background: var(--portal-surface-strong); border: 1px solid var(--portal-border); }
-body.ui-elevated-panels .app-store-editor-tabs { background: var(--elev-bg); border-color: var(--elev-border); box-shadow: var(--elev-shadow); }
-body.ui-elevated-panels .app-store-editor-tab.active { background: var(--elev-input-bg); box-shadow: inset 0 0 0 1px var(--elev-inner-border); }
+body.ui-elevated-panels .app-store-editor-tabs { background: var(--elev-bg); border-color: var(--elev-border); }
+body.ui-elevated-panels .app-store-editor-tab.active { background: var(--elev-input-bg); }
 body.ui-elevated-panels .app-store-editor-tab-count { background: var(--elev-input-bg); border-color: var(--elev-inner-border); }
-body.theme-dark .app-store-editor-tab.active { box-shadow: inset 0 0 0 1px var(--portal-border); }
-body.theme-dark.ui-elevated-panels .app-store-editor-tab.active { box-shadow: inset 0 0 0 1px var(--elev-inner-border); }
 
 /* Billing widget uses the same layout, type and bars as "Resource usage" */
 
@@ -17928,11 +17809,11 @@ html body.ui-elevated-panels .portal-content .hero-card-clean.user-dashboard-her
 .month-picker { position: relative; display: inline-block; }
 .month-picker-trigger { display: inline-flex; align-items: center; gap: 12px; min-height: 42px; padding: 8px 14px; border: 1px solid var(--portal-border-strong); border-radius: var(--r-control); background: var(--portal-input-bg, var(--portal-surface-strong)); color: var(--portal-text); font: inherit; font-weight: 700; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
 .month-picker-trigger:hover, .month-picker.open .month-picker-trigger { border-color: var(--portal-primary); }
-.month-picker-trigger:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--portal-primary-soft); }
+.month-picker-trigger:focus-visible { outline: none; }
 .month-picker-trigger svg { color: var(--portal-text-soft); flex: none; }
 .month-picker-popover { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 272px; padding: 14px; border: 1px solid var(--portal-border); border-radius: var(--r-card); background: var(--portal-surface-strong); box-shadow: none; font-weight: 400; color: var(--portal-text); }
 body.ui-elevated-panels .month-picker-popover { background: var(--elev-bg); border-color: var(--elev-border); }
-body.theme-dark .month-picker-popover { box-shadow: none; }
+body .month-picker-popover { box-shadow: none; }
 .month-picker-year { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .month-picker-year strong { font-size: 1rem; color: var(--portal-heading, var(--portal-text)); }
 .month-picker-nav { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--r-control); background: transparent; color: var(--portal-text-soft); cursor: pointer; }
@@ -17962,8 +17843,8 @@ body.theme-dark .month-picker-popover { box-shadow: none; }
 .svc-identity { display: grid; gap: 8px; min-width: 0; }
 .svc-title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
 .svc-title-row h2 { margin: 0; font-size: 1.7rem; line-height: 1.15; color: var(--portal-heading); overflow-wrap: anywhere; }
-.svc-status-dot { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--portal-danger); box-shadow: 0 0 0 4px var(--portal-danger-soft); }
-.svc-status-dot.on { background: var(--portal-success, #22a06b); box-shadow: 0 0 0 4px var(--portal-success-soft, rgba(34, 160, 107, 0.16)); }
+.svc-status-dot { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--portal-danger); }
+.svc-status-dot.on { background: var(--portal-success, #22a06b); }
 .svc-chip { padding: 3px 10px; border-radius: var(--r-pill); border: 1px solid var(--portal-border-strong); color: var(--portal-text-soft); font-size: .78rem; font-weight: 600; }
 .svc-id { color: var(--portal-text-soft); font-size: .88rem; font-variant-numeric: tabular-nums; }
 .svc-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 0; color: var(--portal-text-soft); font-size: .9rem; }
@@ -17985,7 +17866,7 @@ body.theme-dark .month-picker-popover { box-shadow: none; }
 .svc-tab.is-danger.active::after { background: var(--portal-danger); }
 .svc-tab:focus-visible { outline: 2px solid var(--portal-primary); outline-offset: -2px; border-radius: var(--r-control); }
 
-.svc-panel { padding: var(--elev-panel-padding, 20px); border: 1px solid var(--elev-border, var(--portal-border)); border-radius: var(--elev-panel-radius, var(--r-card)); background: var(--elev-bg, var(--portal-surface)); box-shadow: var(--elev-shadow, none); min-width: 0; }
+.svc-panel { padding: var(--elev-panel-padding, 20px); border: 1px solid var(--elev-border, var(--portal-border)); border-radius: var(--elev-panel-radius, var(--r-card)); background: var(--elev-bg, var(--portal-surface)); min-width: 0; }
 .svc-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .svc-panel-head h3 { margin: 0; font-size: .82rem; letter-spacing: calc(.08em * var(--label-spacing)); text-transform: var(--label-transform); color: var(--portal-heading); }
 .svc-panel-head small { color: var(--portal-text-soft); }
@@ -18061,7 +17942,7 @@ body.theme-dark .month-picker-popover { box-shadow: none; }
 }
 .svc-flat-form { margin: 0; }
 .svc-flat-grid :is(input:not([type="checkbox"]), textarea) { width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--portal-border-strong); border-radius: var(--r-card); background: var(--elev-input-bg, var(--portal-input-bg)); color: var(--portal-text); font: inherit; box-sizing: border-box; }
-.svc-flat-grid :is(input, textarea):focus { outline: none; border-color: var(--portal-primary); box-shadow: 0 0 0 3px var(--portal-primary-soft); }
+.svc-flat-grid :is(input, textarea):focus { outline: none; border-color: var(--portal-primary); }
 .svc-flat-grid :is(input, textarea):disabled { opacity: .6; }
 .svc-panel > :last-child, .svc-flat-form > :last-child { margin-bottom: 0; }
 
@@ -18129,7 +18010,7 @@ body.theme-dark .month-picker-popover { box-shadow: none; }
 .pa-form > label > span { font-size: .86rem; font-weight: 600; color: var(--portal-text-soft); }
 .pa-form > label > small { color: var(--portal-text-soft); font-size: .8rem; }
 .pa-form > label > input { width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--portal-border-strong); border-radius: var(--r-card); background: var(--elev-input-bg, var(--portal-input-bg)); color: var(--portal-text); font: inherit; box-sizing: border-box; }
-.pa-form > label > input:focus { outline: none; border-color: var(--portal-primary); box-shadow: 0 0 0 3px var(--portal-primary-soft); }
+.pa-form > label > input:focus { outline: none; border-color: var(--portal-primary); }
 .pa-form-footer { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--elev-inner-border, var(--portal-border)); }
 .pa-preview { display: grid; gap: 3px; min-width: 0; }
 .pa-preview span { font-size: .74rem; letter-spacing: calc(.08em * var(--label-spacing)); text-transform: var(--label-transform); color: var(--portal-text-soft); }
@@ -18165,7 +18046,7 @@ body.theme-dark .month-picker-popover { box-shadow: none; }
 html body .portal-content .pa-form .public-access-domain-input { display: flex !important; align-items: center; min-height: 44px; height: auto; border: 1px solid var(--portal-border-strong) !important; border-radius: var(--r-card) !important; background: var(--elev-input-bg, var(--portal-input-bg)) !important; overflow: hidden; }
 html body .portal-content .pa-form .public-access-domain-input > input { flex: 1; min-width: 0; min-height: 42px; padding: 10px 6px 10px 14px !important; border: 0 !important; background: transparent !important; color: var(--portal-text); font: inherit; box-shadow: none !important; outline: none; }
 html body .portal-content .pa-form .public-access-domain-input > span { flex: none; padding: 0 14px 0 0 !important; color: var(--portal-text-soft); font-size: .88rem; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html body .portal-content .pa-form .public-access-domain-input:focus-within { border-color: var(--portal-primary) !important; box-shadow: 0 0 0 3px var(--portal-primary-soft); }
+html body .portal-content .pa-form .public-access-domain-input:focus-within { border-color: var(--portal-primary) !important; }
 
 /* ---- Services: view switch (tiles / table) and table layout ---- */
 .svc-view-toggle { display: inline-flex; flex: none; padding: 3px; border: 1px solid var(--portal-border-strong); border-radius: var(--r-card); background: var(--portal-input-bg, var(--portal-surface-strong)); }
@@ -18236,7 +18117,7 @@ html body.ui-elevated-panels .portal-content .section-card:has(.svc-table-wrap) 
   padding: 0 !important;
 }
 .svc-table { row-gap: 8px; }
-.svc-table-row { padding: 12px 18px; border: 1px solid var(--elev-border, var(--portal-border)); border-radius: var(--r-control); background: var(--elev-bg, var(--portal-surface)); box-shadow: var(--elev-shadow, none); }
+.svc-table-row { padding: 12px 18px; border: 1px solid var(--elev-border, var(--portal-border)); border-radius: var(--r-control); background: var(--elev-bg, var(--portal-surface)); }
 .svc-table-row:not(.svc-table-head):hover { background: var(--elev-bg, var(--portal-surface)); border-color: var(--portal-primary); }
 .svc-table-row.svc-table-head { padding: 0 18px 2px; border-color: transparent; background: transparent; box-shadow: none; }
 @container svctable (max-width: 560px) {
@@ -18248,14 +18129,12 @@ html body.ui-elevated-panels .portal-content .section-card:has(.svc-table-wrap) 
 /* Row cards sit close together: a tight shadow that fits into the gap, so the
    next row never cuts it off. */
 .svc-table-row { box-shadow: none; }
-body.theme-dark .svc-table-row { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 4%, transparent); }
-.svc-table-row.svc-table-head, body.theme-dark .svc-table-row.svc-table-head { box-shadow: none; }
-.svc-table-row:not(.svc-table-head):hover { box-shadow: 0 0 0 1px var(--portal-primary); }
+.svc-table-row.svc-table-head, body .svc-table-row.svc-table-head { box-shadow: none; }
 
 /* Hover/focus ring is drawn inside the row, so no ancestor can clip it. */
 .svc-table-row:not(.svc-table-head):hover,
-body.theme-dark .svc-table-row:not(.svc-table-head):hover { border-color: var(--portal-primary); box-shadow: inset 0 0 0 1px var(--portal-primary); }
-.svc-table-row:not(.svc-table-head):focus-visible { outline: none; border-color: var(--portal-primary); box-shadow: inset 0 0 0 2px var(--portal-primary); }
+body .svc-table-row:not(.svc-table-head):hover { border-color: var(--portal-primary); }
+.svc-table-row:not(.svc-table-head):focus-visible { outline: none; border-color: var(--portal-primary); }
 
 /* Events after the installation (updates, settings changes) */
 .app-store-later-events { margin-top: 12px; }
@@ -18306,8 +18185,8 @@ body.theme-dark .svc-table-row:not(.svc-table-head):hover { border-color: var(--
 }
 /* Solid surface: the glass tile background would let the next tile shine through. */
 body.ui-elevated-panels .action-menu-panel { border-color: var(--elev-border, var(--portal-border)); }
-body.theme-dark.ui-elevated-panels .action-menu-panel { background: var(--elev-bg, var(--portal-surface-strong)); }
-body.theme-dark .action-menu-panel { box-shadow: none; }
+body.ui-elevated-panels .action-menu-panel { background: var(--elev-bg, var(--portal-surface-strong)); }
+body .action-menu-panel { box-shadow: none; }
 .action-menu-item {
   display: flex;
   align-items: center;
@@ -18461,9 +18340,8 @@ html body.ui-elevated-panels .portal-content .section-card.has-header:has(.app-a
   cursor: pointer;
   min-width: 0;
 }
-body.theme-dark .app-admin-row { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 4%, transparent); }
-.app-admin-row:hover { border-color: var(--portal-primary); box-shadow: inset 0 0 0 1px var(--portal-primary); }
-.app-admin-row:focus-visible { outline: none; border-color: var(--portal-primary); box-shadow: inset 0 0 0 2px var(--portal-primary); }
+.app-admin-row:hover { border-color: var(--portal-primary); }
+.app-admin-row:focus-visible { outline: none; border-color: var(--portal-primary); }
 .app-admin-row:has(.action-menu.open) { position: relative; z-index: 5; }
 .app-admin-row.is-disabled .app-admin-main,
 .app-admin-row.is-disabled > .app-store-icon { opacity: .55; }
@@ -18473,7 +18351,7 @@ body.theme-dark .app-admin-row { box-shadow: inset 0 1px 0 color-mix(in srgb, va
 .app-admin-title .status-badge { flex: none; padding: 1px 8px; font-size: .72rem; }
 .app-admin-main small { color: var(--portal-text-soft); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-admin-approved { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; color: var(--portal-success); background: color-mix(in srgb, var(--ok) 12%, transparent); }
-body.theme-dark .app-admin-approved { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+body .app-admin-approved { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
 .app-admin-installs { color: var(--portal-text-soft); font-size: .84rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .app-admin-installs.has-installs { color: var(--portal-text); font-weight: 600; }
 .app-admin-controls { display: flex; align-items: center; gap: 10px; cursor: default; }
@@ -18530,7 +18408,6 @@ html body.ui-elevated-panels .portal-content .section-card:is(.audit-filter-sect
   box-shadow: none;
   min-width: 0;
 }
-body.theme-dark .audit-log-v2-row { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 4%, transparent); }
 .audit-log-v2-row + .audit-log-v2-row { border-top: 1px solid var(--elev-border, var(--portal-border)); }
 .audit-log-v2-row:hover { background: var(--elev-bg, var(--portal-surface)); border-color: var(--portal-primary); }
 .audit-log-v2-main { min-width: 0; display: grid; gap: 4px; justify-items: start; }
@@ -18711,14 +18588,7 @@ html body .modal-card :is(.form-actions, .svc-panel-actions, .modal-actions) > *
 /* 1.3.75: Popups – frosted glass like the account menu, no close X when the footer has buttons,
    one clean 2-column grid so every field lines up. */
 html body .modal-overlay { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-html body:not(.theme-dark) .modal-card {
-  background: color-mix(in srgb, var(--surface) 93%, transparent) !important;
-  border: 1px solid color-mix(in srgb, var(--line-strong) 62%, transparent) !important;
-  box-shadow: none !important;
-  backdrop-filter: blur(24px) saturate(1.35);
-  -webkit-backdrop-filter: blur(24px) saturate(1.35);
-}
-body.theme-dark .modal-card {
+body .modal-card {
   background: var(--portal-surface-strong) !important;
   border: 1px solid var(--portal-border) !important;
   box-shadow: none !important;
@@ -18862,7 +18732,6 @@ html body.ui-elevated-panels .portal-content .ubill-services-section > .section-
   box-shadow: none;
   min-width: 0;
 }
-body.theme-dark .ubill-row { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 4%, transparent); }
 .ubill-row:hover { border-color: var(--portal-primary); }
 .ubill-row-head {
   width: 100%;
@@ -18955,7 +18824,6 @@ html body.ui-elevated-panels .portal-content.portal-content .section-card.has-he
   box-shadow: none;
   min-width: 0;
 }
-body.theme-dark :is(.ubill-plan, .ubill-rate-list) { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 4%, transparent); }
 .ubill-plan-price { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
 .ubill-plan-price strong { font-size: 1.3rem; font-weight: 800; color: var(--portal-heading); font-variant-numeric: tabular-nums; }
 .ubill-plan-price span { font-size: .76rem; color: var(--portal-text-soft); }
@@ -19056,7 +18924,7 @@ html body .modal-card.user-log-modal .user-service-log-output { max-height: min(
   background: var(--portal-footer-tint);
   border-radius: 0 0 calc(var(--elev-tile-radius, var(--r-card)) - 1px) calc(var(--elev-tile-radius, var(--r-card)) - 1px);
 }
-body.theme-dark .app-store-deployment > .app-store-update-bar { background: var(--surface); }
+body .app-store-deployment > .app-store-update-bar { background: var(--surface); }
 @media (max-width: 420px) {
   .app-store-deployment { --dep-px: 12px; --dep-py: 12px; }
 }
@@ -19094,7 +18962,7 @@ html body .portal-content .section-card-content .pa-form-footer {
   background: var(--portal-footer-tint);
   border-radius: 0 0 calc(var(--elev-panel-radius, var(--r-card)) - 1px) calc(var(--elev-panel-radius, var(--r-card)) - 1px);
 }
-body.theme-dark .portal-content .section-card-content .pa-form-footer { background: var(--surface); }
+body .portal-content .section-card-content .pa-form-footer { background: var(--surface); }
 .app-store-settings-actions { border-top: 0 !important; padding-top: 4px; }
 
 /* 1.3.87: admin edit pages – same clean layout as the popups: 2-column grid,
@@ -19136,7 +19004,7 @@ html body .portal-content .section-card-content form.admin-editor-form > .form-a
   background: var(--portal-footer-tint);
   border-radius: 0 0 calc(var(--elev-panel-radius, var(--r-card)) - 1px) calc(var(--elev-panel-radius, var(--r-card)) - 1px);
 }
-body.theme-dark .portal-content .section-card-content form.admin-editor-form > .form-actions { background: var(--surface); }
+body .portal-content .section-card-content form.admin-editor-form > .form-actions { background: var(--surface); }
 @media (max-width: 760px) {
   html body .portal-content .section-card-content form.admin-editor-form { grid-template-columns: 1fr !important; }
   html body .portal-content .section-card-content form.admin-editor-form > .form-actions button { width: auto !important; }
@@ -19157,7 +19025,7 @@ html body .portal-content .section-card-content form.admin-editor-form > .form-a
 
 /* 1.3.88: one footer tint for all split panels – exactly the user settings footer colour. */
 :root { --portal-footer-tint: color-mix(in srgb, var(--text) 70%, transparent); }
-body.theme-dark { --portal-footer-tint: var(--surface); }
+body { --portal-footer-tint: var(--surface); }
 
 /* 1.3.89: App file manager (opens in its own tab). */
 .app-files-page {
@@ -19198,11 +19066,10 @@ body.theme-dark { --portal-footer-tint: var(--surface); }
   border: 1px solid var(--elev-border, var(--portal-border));
   border-radius: var(--elev-panel-radius, var(--r-card));
   background: var(--elev-bg, var(--portal-surface));
-  box-shadow: var(--elev-shadow, var(--portal-shadow-soft));
   overflow: visible;
   min-height: 160px;
 }
-body.theme-dark .app-files-list { background: var(--portal-surface-strong); border-color: var(--portal-border); box-shadow: none; }
+body .app-files-list { background: var(--portal-surface-strong); border-color: var(--portal-border); box-shadow: none; }
 .app-files-list > .page-state-clean,
 .app-files-list > .empty-state-clean { margin: 24px; background: transparent !important; border: 0 !important; box-shadow: none !important; }
 .app-files-head,
@@ -19279,7 +19146,7 @@ html body .modal-card .app-files-editor textarea {
   font: .88rem var(--font-mono);
   box-sizing: border-box;
 }
-.app-store-path-input:focus { outline: none; border-color: var(--portal-primary); box-shadow: 0 0 0 3px var(--portal-primary-soft); }
+.app-store-path-input:focus { outline: none; border-color: var(--portal-primary); }
 .app-store-path-input::placeholder { color: var(--portal-text-soft); opacity: .7; }
 @media (max-width: 760px) { .app-store-path-input { width: 100%; } }
 
@@ -19311,14 +19178,14 @@ html body .modal-card .app-files-editor textarea {
 .app-files-name:disabled { opacity: 1; cursor: default; }
 .app-files-row.dir .app-files-name > span { color: var(--portal-heading); }
 .app-files-size, .app-files-date { color: var(--portal-text-soft) !important; }
-body.theme-dark .app-files-row:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
-body.theme-dark .app-files-list { background: var(--portal-surface-strong); }
+body .app-files-row:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+body .app-files-list { background: var(--portal-surface-strong); }
 html body .modal-card .app-files-editor textarea {
   color: var(--portal-text) !important;
   background: var(--portal-input-bg, var(--portal-bg-soft)) !important;
   caret-color: var(--portal-primary);
 }
-body.theme-dark .modal-card .app-files-editor textarea { background: var(--portal-input-bg) !important; color: var(--portal-heading) !important; }
+body .modal-card .app-files-editor textarea { background: var(--portal-input-bg) !important; color: var(--portal-heading) !important; }
 .app-files-list.is-loading .app-files-row { opacity: .85; }
 @media (max-width: 760px) {
   .app-files-main { padding: 14px 10px 24px; }
@@ -19399,7 +19266,7 @@ html body .portal-content .hermes-permission-card {
   background: var(--elev-bg, var(--portal-surface)) !important;
   box-shadow: none !important;
 }
-body.theme-dark .portal-content .hermes-permission-card { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 4%, transparent) !important; }
+body .portal-content .hermes-permission-card { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 4%, transparent) !important; }
 html body .portal-content .hermes-permission-card.enabled { border-color: color-mix(in srgb, var(--portal-primary) 35%, var(--elev-border, var(--portal-border))) !important; }
 html body .portal-content .hermes-permission-card.critical { border-color: color-mix(in srgb, var(--portal-danger, #c95b67) 30%, var(--elev-border, var(--portal-border))) !important; }
 html body .portal-content .hermes-permission-copy strong { font-size: .9rem; }
@@ -19421,34 +19288,10 @@ html body :is(.btn-success, .btn-primary.success, .btn-secondary.success):focus-
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 28%, transparent) !important;
 }
 /* Dark mode keeps buttons flat like everywhere else; only the focus ring is coloured. */
-html body.theme-dark :is(.btn-danger, .account-menu-item-danger, .btn-success, .btn-primary.success, .btn-secondary.success):hover:not(:disabled) { box-shadow: none !important; }
+html body :is(.btn-danger, .account-menu-item-danger, .btn-success, .btn-primary.success, .btn-secondary.success):hover:not(:disabled) { box-shadow: none !important; }
 html body .modal-card .btn-danger:hover:not(:disabled) { box-shadow: none !important; }
 
 /* 1.3.103: Hermes chat as frosted glass like the account menu (light); dark stays flat. */
-html body:not(.theme-dark) .hermes-chat-panel {
-  background: color-mix(in srgb, var(--text) 78%, transparent) !important;
-  border: 1px solid color-mix(in srgb, var(--line-strong) 62%, transparent) !important;
-  box-shadow: none !important;
-  backdrop-filter: blur(24px) saturate(1.35);
-  -webkit-backdrop-filter: blur(24px) saturate(1.35);
-}
-html body:not(.theme-dark) .hermes-chat-panel :is(.hermes-chat-header, .hermes-chat-compose) {
-  background: transparent !important;
-  border-color: color-mix(in srgb, var(--line) 8%, transparent) !important;
-}
-html body:not(.theme-dark) .hermes-chat-panel .hermes-chat-messages { background: transparent !important; }
-html body:not(.theme-dark) .hermes-chat-panel .hermes-chat-compose textarea {
-  background: color-mix(in srgb, var(--text) 70%, transparent) !important;
-  border-color: color-mix(in srgb, var(--line) 12%, transparent) !important;
-}
-html body:not(.theme-dark) .hermes-chat-panel .hermes-chat-message.assistant > span {
-  background: color-mix(in srgb, var(--text) 72%, transparent);
-  border-color: color-mix(in srgb, var(--line) 8%, transparent);
-}
-html body:not(.theme-dark) .hermes-chat-panel .hermes-chat-header .icon-button {
-  background: color-mix(in srgb, var(--text) 60%, transparent) !important;
-  border-color: color-mix(in srgb, var(--line) 10%, transparent) !important;
-}
 
 /* 1.3.104: Audit log view switch + App installations (moved from the App Store admin page). */
 html body .portal-content .audit-filter-section .audit-view-switch { margin: 0 0 12px; }
@@ -19463,7 +19306,7 @@ html body .portal-content .audit-filter-section .audit-view-switch { margin: 0 0
 .service-tile-icon.service-logo-app { background: transparent; overflow: visible; }
 .service-tile-icon.service-logo-app .app-store-icon { border-radius: var(--r-card); }
 .service-tile-icon.service-logo-debian { background: var(--surface); border: 1px solid var(--elev-divider, var(--portal-border)); }
-body.theme-dark .service-tile-icon.service-logo-debian { background: var(--surface); }
+body .service-tile-icon.service-logo-debian { background: var(--surface); }
 .service-tile-icon.service-logo-ubuntu { background: var(--danger); }
 
 /* 1.3.106: list view – service logo in front, status dot as a small badge on the logo. */
@@ -19473,7 +19316,6 @@ body.theme-dark .service-tile-icon.service-logo-debian { background: var(--surfa
 html body .svc-table-name .svc-table-logo .svc-status-dot {
   position: absolute; right: 0; bottom: 0;
   width: 10px; height: 10px;
-  box-shadow: 0 0 0 2px var(--elev-bg, var(--portal-surface, #fff));
 }
 html body .svc-table .svc-table-row > .svc-table-mobile-meta { padding-left: 43px; }
 
@@ -19610,7 +19452,7 @@ html body .console-v2 .console-page-main.console-v2-main { flex: 1; min-height: 
   border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--portal-border-strong);
   box-shadow: none;
 }
-body.theme-dark .console-v2-window { border-color: color-mix(in srgb, var(--line-strong) 10%, transparent); box-shadow: none; }
+body .console-v2-window { border-color: color-mix(in srgb, var(--line-strong) 10%, transparent); box-shadow: none; }
 .console-v2-window-head, .console-v2-window-foot {
   display: flex; align-items: center; gap: 14px; padding: 7px 12px; background: var(--surface); color: var(--text-soft); font-size: .74rem; min-width: 0;
 }
@@ -19669,7 +19511,7 @@ html body .files-v2-search input { flex: 1; min-width: 0; height: auto; border: 
 .files-v2-rows { flex: 1; min-height: 0; overflow: auto; }
 .files-v2-row { min-height: 44px; border-bottom: 1px solid var(--portal-border); font-size: .86rem; }
 .files-v2-row:hover { background: var(--portal-primary-soft); }
-.files-v2-row.is-selected { background: var(--portal-primary-soft); box-shadow: inset 3px 0 0 var(--portal-primary); }
+.files-v2-row.is-selected { background: var(--portal-primary-soft); }
 .files-v2-list.is-loading .files-v2-row { opacity: .7; }
 html body .files-v2-name { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 0; height: 44px; padding: 0; border: 0; background: none; color: var(--portal-heading); font: inherit; font-weight: 600; text-align: left; cursor: pointer; box-shadow: none; }
 .files-v2-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -19716,7 +19558,6 @@ html body .files-v2-code textarea {
 html body .console-v2-status .terminal-toolbar-actions .btn-small { min-height: 30px; height: 30px; padding: 0 10px; font-size: .78rem; background: transparent; box-shadow: none; white-space: nowrap; }
 .console-v2-status { flex: 0 1 auto; overflow: hidden; }
 html body .files-v2-code textarea:focus, html body .files-v2-code textarea:focus-visible { outline: none !important; border: 0 !important; box-shadow: none !important; }
-.files-v2-code:focus-within { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--info) 30%, transparent); }
 @media (max-width: 560px) {
   .console-v2-status .terminal-status-open + .terminal-toolbar-actions > .btn-small { display: none; }
   .console-v2-crumb strong { max-width: 40vw; }
@@ -19890,7 +19731,7 @@ html body .portal-content .backup-schedule-form .backup-schedule-actions { grid-
 }
 
 /* 1.3.149: own chat bubble in dark mode – calm tint instead of bright cyan. */
-body.theme-dark .hermes-chat-message.user span {
+body .hermes-chat-message.user span {
   background: var(--portal-primary-soft) !important;
   border: 1px solid color-mix(in srgb, var(--portal-primary) 26%, transparent);
   color: var(--portal-text) !important;
@@ -19899,8 +19740,7 @@ body.theme-dark .hermes-chat-message.user span {
 /* 1.3.152: notification dot on the chat button (approval = pulsing, answer = static) and sound toggle */
 .hermes-chat-dot {
   position: absolute; top: -4px; right: -4px; width: 14px; height: 14px; border-radius: 50%;
-  background: var(--portal-danger); border: 2px solid var(--portal-surface-strong);
-  box-shadow: 0 0 0 0 transparent; pointer-events: none;
+  background: var(--portal-danger); border: 2px solid var(--portal-surface-strong); pointer-events: none;
 }
 .hermes-chat-dot.is-approval {
   background: var(--portal-warning);
@@ -19974,9 +19814,7 @@ html body .modal-card.custom-app-modal .custom-app-env textarea { height: 120px 
 /* 1.3.164: a one-row nodes widget has no frame of its own – the node cards
    are the boxes and share the full width (no box inside a box). */
 .health-kiosk-card.is-bare,
-.cluster-health-layout-widget.is-bare,
-.cluster-health-layout-canvas.theme-light .cluster-health-layout-widget.is-bare,
-.health-kiosk-viewport.theme-light .health-kiosk-card.is-bare {
+.cluster-health-layout-widget.is-bare {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
@@ -20002,14 +19840,12 @@ html body .modal-card.custom-app-modal .custom-app-env textarea { height: 120px 
   box-shadow: none;
   backdrop-filter: blur(14px);
 }
-.health-kiosk-viewport.theme-light .health-kiosk-card.is-bare .health-display-node-card { border-color: color-mix(in srgb, var(--info) 10%, transparent) !important; background: color-mix(in srgb, var(--text) 76%, transparent) !important; box-shadow: none; }
 .cluster-health-layout-widget.is-bare .health-display-node-card {
   border: 1px solid color-mix(in srgb, var(--line-strong) 12%, transparent) !important;
   border-radius: var(--r-card) !important;
   background: color-mix(in srgb, var(--text) 8%, transparent) !important;
   box-shadow: none;
 }
-.cluster-health-layout-canvas.theme-light .cluster-health-layout-widget.is-bare .health-display-node-card { background: color-mix(in srgb, var(--text) 82%, transparent) !important; border-color: color-mix(in srgb, var(--info) 13%, transparent) !important; }
 .cluster-health-layout-widget.is-bare.selected,
 .cluster-health-layout-widget.is-bare.dragging { box-shadow: none !important; outline: 2px dashed color-mix(in srgb, var(--info) 70%, transparent); outline-offset: 2px; }
 .cluster-health-layout-widget.is-bare.selected .health-display-node-card { border-color: color-mix(in srgb, var(--info) 55%, transparent) !important; }
@@ -20018,7 +19854,7 @@ html body .modal-card.custom-app-modal .custom-app-env textarea { height: 120px 
 .create-machine-type { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--r-card); background: var(--portal-primary-soft); }
 .create-machine-type button { border: 0; border-radius: var(--r-control); padding: 9px 12px; background: transparent; color: var(--portal-text-soft); font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
 .create-machine-type button.active { background: var(--portal-surface-strong, #fff); color: var(--portal-primary); box-shadow: none; }
-body.theme-dark .create-machine-type button.active { background: var(--portal-surface); }
+body .create-machine-type button.active { background: var(--portal-surface); }
 /* 1.4.3: all filters/switches use the chip style (app-store-chip). */
 .template-kind-switch, .console-recordings-scope { flex: none; }
 .create-machine-type-chips { margin-bottom: 4px; }
@@ -20438,7 +20274,7 @@ html body .vm-upload-close:hover { background: var(--portal-primary-soft); color
 .svc-header-logo-wrap { position: relative; flex: none; width: 56px; height: 56px; }
 html body .svc-header-logo-wrap .service-tile-icon.svc-header-logo { width: 56px; height: 56px; border-radius: var(--r-card); }
 html body .svc-header-logo-wrap .service-logo-app .app-store-icon { border-radius: var(--r-card); }
-html body .svc-header-logo-wrap .svc-logo-status { position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; box-shadow: 0 0 0 3px var(--portal-bg, var(--portal-surface)); }
+html body .svc-header-logo-wrap .svc-logo-status { position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; }
 .svc-identity-wrap .svc-identity { gap: 6px; }
 .svc-stats { padding-block: 16px; }
 .svc-stat { display: flex; align-items: center; gap: 14px; }
@@ -20710,7 +20546,7 @@ html body .modal-card.tpl-editor-modal { width: min(720px, calc(100vw - 24px)); 
 
 /* 1.4.62: logo URL field in the template editor looks like the other fields */
 html body .tpl-logo-controls input { flex: 1 1 260px; min-width: 0; min-height: 44px; padding: 10px 14px; border: 1px solid var(--portal-border-strong); border-radius: var(--r-card); background: var(--elev-input-bg, var(--portal-input-bg)); color: var(--portal-text); font: inherit; box-sizing: border-box; box-shadow: none; }
-html body .tpl-logo-controls input:focus { outline: none; border-color: var(--portal-primary); box-shadow: 0 0 0 3px var(--portal-primary-soft); }
+html body .tpl-logo-controls input:focus { outline: none; border-color: var(--portal-primary); }
 html body .tpl-logo-controls .btn-small { min-height: 44px; padding: 0 16px; }
 
 /* 1.4.64: Self-service as admin cards – overview and a two-column grid */
@@ -20758,10 +20594,10 @@ html body .modal-card.task-modal { width: min(700px, calc(100vw - 24px)); }
 .task-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 40px; padding: 0 10px; border: 0; border-radius: var(--r-control); background: transparent; color: var(--portal-text-soft); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; transition: background .15s ease, color .15s ease, box-shadow .15s ease; }
 .task-seg button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-seg button:hover:not(.active) { color: var(--portal-heading); background: color-mix(in srgb, var(--portal-text-soft) 8%, transparent); }
-.task-seg button.active { background: var(--portal-surface-strong); color: var(--portal-primary); box-shadow: 0 0 0 1px var(--elev-inner-border, var(--portal-border)); }
+.task-seg button.active { background: var(--portal-surface-strong); color: var(--portal-primary); }
 .task-seg button:focus-visible, .task-weekdays button:focus-visible { outline: 2px solid var(--portal-primary); outline-offset: 1px; }
-body.theme-dark .task-seg { background: color-mix(in srgb, var(--text) 3%, transparent); }
-body.theme-dark .task-seg button.active { background: var(--portal-primary-soft); color: var(--portal-primary); box-shadow: 0 0 0 1px color-mix(in srgb, var(--portal-primary) 45%, transparent); }
+body .task-seg { background: color-mix(in srgb, var(--text) 3%, transparent); }
+body .task-seg button.active { background: var(--portal-primary-soft); color: var(--portal-primary); }
 .task-method { display: inline-flex; align-items: center; gap: 8px; justify-self: start; max-width: 100%; padding: 5px 11px; border-radius: var(--r-card); background: var(--portal-primary-soft); color: var(--portal-text); font-size: .8rem; line-height: 1.35; }
 .task-method svg { flex: none; color: var(--portal-primary); }
 .task-method.is-loading { background: transparent; color: var(--portal-text-soft); padding-left: 0; }
@@ -20819,9 +20655,8 @@ html body .portal-content .section-card.cluster-cards-section { background: tran
 html body .portal-content .section-card.cluster-cards-section > .section-card-content { background: transparent !important; border-color: transparent !important; box-shadow: none !important; padding: 0 !important; overflow: visible !important; }
 .cluster-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 16px; margin-top: 4px; }
 .cluster-card { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 18px; border: 1px solid var(--elev-border, var(--portal-border)); border-radius: var(--r-card); background: var(--elev-bg, var(--portal-surface)); box-shadow: none; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
-body.theme-dark .cluster-card { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 4%, transparent); }
-.cluster-card:hover { border-color: var(--portal-primary); box-shadow: inset 0 0 0 1px var(--portal-primary); }
-.cluster-card:focus-visible { outline: none; border-color: var(--portal-primary); box-shadow: inset 0 0 0 2px var(--portal-primary); }
+.cluster-card:hover { border-color: var(--portal-primary); }
+.cluster-card:focus-visible { outline: none; border-color: var(--portal-primary); }
 .cluster-card:has(.action-menu.open) { position: relative; z-index: 5; }
 .cluster-card-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .cluster-card-title { display: grid; gap: 3px; min-width: 0; }
@@ -20966,7 +20801,7 @@ html body .modal-card.app-store-modal.custom-app-modal { width: min(1240px, 95vw
 .cam-field > span { font-size: .84rem; font-weight: 600; color: var(--portal-text-soft); }
 .cam-field > small { color: var(--portal-text-soft); font-size: .78rem; line-height: 1.45; }
 .cam-field input { width: 100%; min-height: 42px; padding: 9px 13px; border: 1px solid var(--portal-border-strong); border-radius: var(--r-card); background: var(--elev-input-bg, var(--portal-input-bg, var(--portal-surface-strong))); color: var(--portal-text); font: inherit; box-sizing: border-box; }
-.cam-field input:focus { outline: none; border-color: var(--portal-primary); box-shadow: 0 0 0 3px var(--portal-primary-soft); }
+.cam-field input:focus { outline: none; border-color: var(--portal-primary); }
 .cam-toggles { display: grid; gap: 4px; }
 .cam-toggles .app-store-switch { width: 100%; justify-content: space-between; flex-direction: row-reverse; padding: 6px 0; }
 .cam-section .clean-form-grid, .cam-section .app-deploy-fields { gap: 12px; }
@@ -20976,8 +20811,7 @@ html body .modal-card.app-store-modal.custom-app-modal { width: min(1240px, 95vw
 .cam-tabs button.active { background: var(--portal-primary-soft); color: var(--portal-primary); }
 .cam-tabs em { font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--r-pill); display: inline-grid; place-items: center; font-size: .7rem; background: var(--portal-primary); color: var(--heading); font-family: inherit; }
 html body .modal-card.custom-app-modal .cam-code { flex: 1 1 auto; width: 100%; min-height: 440px; height: 100%; resize: none; box-sizing: border-box; padding: 14px 16px; border-radius: var(--r-card); border: 1px solid var(--portal-border-strong); background: var(--surface); color: var(--heading); font-family: var(--font-mono); font-size: .84rem; line-height: 1.55; tab-size: 2; }
-html body:not(.theme-dark) .modal-card.custom-app-modal .cam-code { background: var(--surface); color: var(--text); }
-.cam-code:focus { outline: none; border-color: var(--portal-primary) !important; box-shadow: 0 0 0 3px var(--portal-primary-soft); }
+.cam-code:focus { outline: none; border-color: var(--portal-primary) !important; }
 .cam-editor-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 26px; color: var(--portal-text-soft); font-size: .8rem; }
 .cam-chip { padding: 2px 9px; border-radius: var(--r-pill); border: 1px solid var(--elev-inner-border, var(--portal-border)); color: var(--portal-heading); font-size: .76rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .custom-app-modal .form-actions { margin-top: 0; padding-top: 14px; border-top: 1px solid var(--elev-divider, var(--portal-border)); }
@@ -21055,15 +20889,15 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 input[type="number"]:hover::-webkit-inner-spin-button { background-color: color-mix(in srgb, var(--line) 24%, transparent); }
 input[type="number"]:disabled::-webkit-inner-spin-button { opacity: .4; cursor: default; }
-body.theme-dark input[type="number"]::-webkit-inner-spin-button {
+body input[type="number"]::-webkit-inner-spin-button {
   background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='24' viewBox='0 0 18 24' fill='none' stroke='%23b4bfcc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10 9 6.5 12.5 10'/%3E%3Cpath d='M5.5 14 9 17.5 12.5 14'/%3E%3C/svg%3E");
   background-color: color-mix(in srgb, var(--text) 7%, transparent);
 }
-body.theme-dark input[type="number"]:hover::-webkit-inner-spin-button { background-color: color-mix(in srgb, var(--text) 13%, transparent); }
+body input[type="number"]:hover::-webkit-inner-spin-button { background-color: color-mix(in srgb, var(--text) 13%, transparent); }
 /* 1.4.121: date/time picker icon readable in dark mode */
 input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .7; border-radius: var(--r-small); }
 input::-webkit-calendar-picker-indicator:hover { opacity: 1; }
-body.theme-dark input::-webkit-calendar-picker-indicator { filter: invert(.85); }
+body input::-webkit-calendar-picker-indicator { filter: invert(.85); }
 
 /* 1.4.122: one focus look everywhere. Fields never get a square or thick ring:
    a thin ring that follows the field's own rounding. Inputs that sit inside a
@@ -21102,8 +20936,7 @@ html body :is(.toggle-switch, .toggle-clean):focus-within:not(:focus-visible) { 
 /* 1.4.142: the field in the portal search dialog has no frame or focus ring of its own; you just type. */
 html body .global-search-dialog .global-search-input-row input,
 html body .global-search-dialog .global-search-input-row input:focus,
-html body .global-search-dialog .global-search-input-row input:focus-visible,
-html body.theme-dark .global-search-dialog .global-search-input-row input:focus-visible {
+html body .global-search-dialog .global-search-input-row input:focus-visible {
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -21113,7 +20946,7 @@ html body .global-search-dialog .global-search-input-row:focus-within { box-shad
 
 /* 1.4.143: two-factor setup as three steps next to the QR code. */
 html body .mfa-setup.mfa-setup-steps { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: start; padding: 14px 0; background: transparent !important; border: 0 !important; }
-html body .mfa-setup-steps .mfa-setup-qr { display: grid; place-items: center; padding: 10px; border-radius: var(--r-card); background: var(--surface); box-shadow: 0 0 0 1px var(--elev-border, var(--portal-border)); }
+html body .mfa-setup-steps .mfa-setup-qr { display: grid; place-items: center; padding: 10px; border-radius: var(--r-card); background: var(--surface); }
 html body .mfa-setup-steps .mfa-qr { width: 168px; height: 168px; padding: 0; border-radius: 0; background: var(--surface); }
 html body .mfa-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; min-width: 0; }
 html body .mfa-steps > li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; padding: 12px 0; }
@@ -21142,7 +20975,6 @@ html body .mfa-steps input.mfa-code-input::placeholder { letter-spacing: calc(.4
 /* 1.4.148: every log / command output looks like the console (same dark Nord scheme as the
    xterm console, TerminalView), in light and dark mode. */
 html body :is(.mac-log-output, pre.app-store-logs),
-html body.theme-dark :is(.mac-log-output, pre.app-store-logs),
 html body .mac-app :is(.mac-log-output, pre.app-store-logs) {
   background: var(--surface) !important;
   color: var(--heading) !important;
@@ -21365,24 +21197,13 @@ html body .console-page.console-v2.is-embedded .console-v2-window { border-radiu
    stays, only text and filled buttons use the darker step of the same colour.
    The accent itself (icons, lines, focus rings) is unchanged.
    =================================================================== */
-body.theme-light {
-  --portal-primary-text: var(--info);   /* text on white and on the soft blue of secondary buttons */
-  --portal-danger-text: var(--danger-text);    /* text on white and on the soft red of danger buttons */
-}
-body.theme-dark {
+body {
   --portal-primary-text: var(--portal-primary);
   --portal-danger-text: var(--portal-danger);
 }
-body.theme-light .btn-primary { background: var(--info); }
-body.theme-light .btn-secondary,
-body.theme-light .login-text-button-v4 { color: var(--portal-primary-text) !important; }
-body.theme-light .btn-danger { color: var(--portal-danger-text) !important; }
-body.theme-light .btn-danger.is-solid,
-body.theme-light .portal-confirm .btn-danger { background: var(--danger); color: var(--heading) !important; border-color: var(--danger); }
 /* 1.5.125: selfhosted.css keeps .btn-danger transparent, so the label has to be pink (it was dark on dark) */
-body.theme-dark .portal-confirm .btn-danger { color: var(--portal-danger) !important; border-color: var(--portal-danger); }
-body.theme-light .mac-app { --mac-soft: var(--text-soft); --mac-accent: var(--portal-primary-strong, #0b76a3); }
-body.theme-dark .metric-sparkline-axis { color: var(--portal-text-soft); opacity: 1; }
+body .portal-confirm .btn-danger { color: var(--portal-danger) !important; border-color: var(--portal-danger); }
+body .metric-sparkline-axis { color: var(--portal-text-soft); opacity: 1; }
 /* An offline cluster stays dimmed, but its labels remain readable. */
 .cluster-card.is-offline .cluster-card-metrics { opacity: .82; }
 
@@ -21404,7 +21225,7 @@ body.theme-dark .metric-sparkline-axis { color: var(--portal-text-soft); opacity
   display: inline-flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px);
   padding: 10px 16px; border-radius: var(--r-pill); font-size: .88rem; font-weight: 600;
   color: var(--portal-heading); background: var(--portal-surface-strong);
-  border: 1px solid color-mix(in srgb, var(--portal-warning) 55%, var(--portal-border)); box-shadow: var(--portal-shadow-soft);
+  border: 1px solid color-mix(in srgb, var(--portal-warning) 55%, var(--portal-border));
 }
 .connection-banner-dot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--portal-warning); animation: connectionPulse 1.4s ease-in-out infinite; }
 @keyframes connectionPulse { 50% { opacity: .35; } }
@@ -21413,8 +21234,7 @@ body.theme-dark .metric-sparkline-axis { color: var(--portal-text-soft); opacity
 /* 1.5.5: search fields draw their frame and focus ring only on the outer field. The input
    inside has no border, background, ring or outline of its own (square or rounded). */
 html body :is(.mac-search, .app-store-search, .global-search-input-row, .fm-search, .portal-topbar-search-wrap, [class*="search"]:has(> svg)) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-html body :is(.mac-search, .app-store-search, .global-search-input-row, .fm-search, .portal-topbar-search-wrap, [class*="search"]:has(> svg)) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):is(:focus, :focus-visible, :hover),
-html body.theme-dark :is(.mac-search, .app-store-search, .global-search-input-row, .fm-search, .portal-topbar-search-wrap, [class*="search"]:has(> svg)) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):is(:focus, :focus-visible, :hover) {
+html body :is(.mac-search, .app-store-search, .global-search-input-row, .fm-search, .portal-topbar-search-wrap, [class*="search"]:has(> svg)) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):is(:focus, :focus-visible, :hover) {
   border: 0 !important;
   border-radius: 0 !important;
   background: transparent !important;
@@ -21435,8 +21255,7 @@ html body .backup-limit-grid.is-two { grid-template-columns: repeat(2, minmax(0,
 @media (max-width: 700px) { html body .backup-limit-grid.is-two { grid-template-columns: 1fr; } }
 
 /* 1.5.5: SSH keys in the settings – text field like the other fields, keys as plain rows (no box in a box). */
-html body .settings-v8 .settings-v8-field textarea,
-html body.theme-dark .settings-v8 .settings-v8-field textarea {
+html body .settings-v8 .settings-v8-field textarea {
   width: 100%;
   min-height: 92px;
   padding: 11px 13px;
@@ -21521,7 +21340,7 @@ html body .portal-sidebar.desktop-only > .portal-sidebar-footer { margin-top: au
   background: var(--portal-surface, var(--portal-bg)); color: var(--portal-heading); font: inherit; outline: none;
 }
 .bug-field textarea { resize: vertical; min-height: 130px; line-height: 1.5; }
-.bug-field input:focus, .bug-field textarea:focus { border-color: var(--portal-primary); box-shadow: 0 0 0 3px var(--portal-primary-soft); }
+.bug-field input:focus, .bug-field textarea:focus { border-color: var(--portal-primary); }
 .bug-count { justify-self: end; color: var(--portal-text-soft); font-size: .75rem; }
 .bug-drop {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 10px;
@@ -21646,7 +21465,7 @@ html body .bug-admin-settings label.bug-user-search input { flex: 1 1 auto; min-
 }
 .pg-row-control input { width: 260px; max-width: 100%; }
 .pg-row-control input.pg-input-short { width: 140px; }
-.pg-field input:focus, .pg-row-control input:focus { border-color: var(--portal-primary); box-shadow: 0 0 0 3px var(--portal-primary-soft); }
+.pg-field input:focus, .pg-row-control input:focus { border-color: var(--portal-primary); }
 .pg-note { margin: 0; color: var(--portal-text-soft); line-height: 1.55; font-size: .9rem; }
 .pg-pill { padding: 5px 12px; border-radius: var(--r-pill); background: var(--portal-primary-soft); color: var(--portal-primary); font-weight: 700; font-size: .85rem; }
 .pg-site-list, .pg-pub-list { display: grid; }
@@ -21672,8 +21491,8 @@ html body .bug-admin-settings label.bug-user-search input { flex: 1 1 auto; min-
 .bug-area { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: var(--r-pill); font-size: .72rem; font-weight: 800; vertical-align: 1px; background: var(--portal-bg-soft); color: var(--portal-text-soft); }
 .bug-area-classic { background: color-mix(in srgb, var(--info) 14%, transparent); color: var(--info); }
 .bug-area-desktop { background: color-mix(in srgb, var(--info) 16%, transparent); color: var(--info); }
-body.theme-dark .bug-area-classic { color: var(--info); }
-body.theme-dark .bug-area-desktop { color: var(--info); }
+body .bug-area-classic { color: var(--info); }
+body .bug-area-desktop { color: var(--info); }
 .bug-tags { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .bug-tags .bug-area { margin-right: 0; }
 .bug-area-choice { margin: 0; }
@@ -21981,7 +21800,7 @@ html body .portal-content .rdp-gateway-card .svc-panel-actions { flex-wrap: wrap
   outline: none;
 }
 .setup-field input.mono { font-family: var(--font-mono); font-size: .92rem; }
-.setup-field input:focus { border-color: var(--portal-primary); box-shadow: 0 0 0 4px var(--portal-primary-soft); }
+.setup-field input:focus { border-color: var(--portal-primary); }
 .setup-field small { font-size: .84rem; line-height: 1.45; color: var(--portal-text-soft); }
 .setup-field.invalid input { border-color: var(--portal-danger); }
 .setup-field .setup-field-error { color: var(--portal-danger-text, var(--portal-danger)); }

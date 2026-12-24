@@ -60,8 +60,16 @@ function normalizeCustomTheme(input) {
     background: BACKGROUNDS.includes(src.background) ? src.background : 'plain',
     effect: EFFECTS.includes(src.effect) ? src.effect : 'glitch',
     // 1.5.142: app tiles with the real logo instead of the monogram
-    logos: src.logos === true
+    logos: src.logos === true,
+    // 1.5.145: strength of the background pattern in per cent (0 to 200); missing = 100 as before
+    backgroundStrength: strengthOf(src.backgroundStrength)
   };
+}
+
+function strengthOf(value) {
+  const n = Number(value);
+  if (value === undefined || value === null || value === '' || !Number.isFinite(n)) return 100;
+  return Math.max(0, Math.min(200, Math.round(n)));
 }
 
 /** { id, custom } of an account row (users.preferred_theme, users.custom_theme). */

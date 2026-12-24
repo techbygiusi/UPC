@@ -78,6 +78,7 @@ html body .upc-te-color-field input[type="color"]::-moz-color-swatch { border: 0
 html body .upc-te-color-field input[type="text"] { flex: 1; min-width: 0; font-family: var(--font-mono, "JetBrains Mono"), monospace; font-size: .76rem; color: var(--text); text-transform: uppercase; /* theme-fest: colour codes */ }
 html body .upc-te-slider { display: grid; grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 12px; align-items: center; font-size: .82rem; margin: 2px 0 10px; }
 html body .upc-te-slider:last-child { margin-bottom: 0; }
+html body .upc-te-slider input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 html body .upc-te-slider output { border-radius: var(--r-control); height: 30px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line-strong); background: var(--field, var(--bg)); font-family: var(--font-mono, "JetBrains Mono"), monospace; font-size: .76rem; }
 html body .upc-te-slider input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; cursor: pointer; }
 html body .upc-te-slider input[type="range"]::-webkit-slider-runnable-track { border-radius: var(--r-pill); height: 6px; background: linear-gradient(90deg, var(--neon) 0 var(--pct), var(--line) var(--pct) 100%); } /* theme-fest: Füllstand des Reglers */

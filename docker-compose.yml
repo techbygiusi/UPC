@@ -118,6 +118,7 @@ services:
       # creates no firewall rules, switching to it deletes the rules UPC created, switching to "Share with friends" creates them again.
       PERSONAL_FIREWALL: ${PERSONAL_FIREWALL:-0}
       # 1.5.130 UPC_THEMES_LEGACY_CSS=true: themes use the old CSS layer of 1.5.129 (way back if the new token layer looks wrong). Default false.
+      # 1.5.145: true also restores the old catch-all rules for body.theme-dark (no shadows, fixed body background).
       UPC_THEMES_LEGACY_CSS: ${UPC_THEMES_LEGACY_CSS:-false}
       # 1.5.112 TIKS_NEED_SELF_SERVICE=1: Tiks only on clusters with Self-service again (as before 1.5.112).
       TIKS_NEED_SELF_SERVICE: ${TIKS_NEED_SELF_SERVICE:-0}

@@ -3,7 +3,7 @@
 // theme that was active before. Export and import use a .upc-theme.json file with values only.
 import React, { useEffect, useRef, useState } from 'react';
 import PortalSelect from './PortalSelect';
-import { THEMES, EFFECTS, BACKGROUNDS, BAR_STYLES, FONTS, COLOR_KEYS, customFromTheme, needsTwoInks, normalizeCustom, themeLabel } from '../themes/themeCss';
+import { THEMES, EFFECTS, BACKGROUNDS, BG_STRENGTH, BAR_STYLES, FONTS, COLOR_KEYS, customFromTheme, needsTwoInks, normalizeCustom, themeLabel } from '../themes/themeCss';
 import { NOISE, PAPER } from '../themes/themeData';
 import { applyTheme } from '../utils/theme';
 
@@ -19,6 +19,7 @@ const TEXT = {
     radiusTitle: 'Rundung', radiusText: '0 ist eckig wie Neon.', cards: 'Karten', buttons: 'Knöpfe',
     barsTitle: 'Leisten', barsText: 'Form der Segmente in allen Balken.',
     bgTitle: 'Hintergrund', bgText: 'Muster auf der Seitenfarbe, immer dezent.',
+    strengthTitle: 'Stärke Hintergrund', strengthText: 'Wie kräftig das Muster ist. 100 % wie vorgesehen, 0 % aus.', strengthPlain: 'Bei „Glatt“ gibt es kein Muster.', strength: 'Stärke',
     fxTitle: 'Effekt', fxText: 'Statt Glitch. Aus: sanfte Übergänge.', logosTitle: 'App-Logos', logosText: 'An: App-Kacheln zeigen das echte Logo. Aus: Monogramm.',
     file: 'Datei', import: 'Importieren', export: 'Exportieren', cancel: 'Abbrechen', save: 'Speichern', saving: 'Speichert…',
     badFile: 'Die Datei ist kein UPC-Theme.',
@@ -37,6 +38,7 @@ const TEXT = {
     radiusTitle: 'Corners', radiusText: '0 is square like Neon.', cards: 'Cards', buttons: 'Buttons',
     barsTitle: 'Bars', barsText: 'Shape of the segments in every bar.',
     bgTitle: 'Background', bgText: 'Pattern on the page colour, always subtle.',
+    strengthTitle: 'Background strength', strengthText: 'How strong the pattern is. 100 % as designed, 0 % off.', strengthPlain: 'Plain has no pattern.', strength: 'Strength',
     fxTitle: 'Effect', fxText: 'Instead of glitch. Off: soft fades.', logosTitle: 'App logos', logosText: 'On: app tiles show the real logo. Off: monogram.',
     file: 'File', import: 'Import', export: 'Export', cancel: 'Cancel', save: 'Save', saving: 'Saving…',
     badFile: 'This file is not a UPC theme.',
@@ -95,8 +97,8 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
   const setFont = (key, value) => setDraft((current) => normalizeCustom({ ...current, fonts: { ...current.fonts, [key]: value } }));
 
   const exportFile = () => {
-    const { name, base, colors, fonts, radius, buttonRadius, bars, background, effect, logos } = draft;
-    const blob = new Blob([JSON.stringify({ upcTheme: 1, name, base, colors, fonts, radius, buttonRadius, bars, background, effect, logos }, null, 2)], { type: 'application/json' });
+    const { name, base, colors, fonts, radius, buttonRadius, bars, background, backgroundStrength, effect, logos } = draft;
+    const blob = new Blob([JSON.stringify({ upcTheme: 1, name, base, colors, fonts, radius, buttonRadius, bars, background, backgroundStrength, effect, logos }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -179,7 +181,7 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
         <>
           <label className="upc-te-field"><span>{text.name}</span><input value={draft.name} maxLength={40} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value.replace(/[<>]/g, '') }))} onBlur={() => set({})} /></label>
           <label className="upc-te-field"><span>{text.base}</span>
-            <PortalSelect value={draft.base} onChange={(event) => setDraft(normalizeCustom({ ...customFromTheme(event.target.value, draft.name), effect: draft.effect, logos: draft.logos }))}>
+            <PortalSelect value={draft.base} onChange={(event) => setDraft(normalizeCustom({ ...customFromTheme(event.target.value, draft.name), effect: draft.effect, logos: draft.logos, backgroundStrength: draft.backgroundStrength }))}>
               {THEMES.map((t) => <option key={t.id} value={t.id}>{themeLabel(t.id, language)}</option>)}
             </PortalSelect>
           </label>
@@ -225,6 +227,15 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
           <span>{de ? bg.de : bg.en}</span>
         </button>
       )), 'options')}
+
+      {/* 1.5.145: strength of the background pattern (grid, noise, paper, scanlines, dots) */}
+      {row(text.strengthTitle, draft.background === 'plain' ? `${text.strengthText} ${text.strengthPlain}` : text.strengthText, (
+        <div className="upc-te-slider upc-te-strength">
+          <span>{text.strength}</span>
+          <input type="range" min={BG_STRENGTH.min} max={BG_STRENGTH.max} step={BG_STRENGTH.step} value={draft.backgroundStrength} aria-label={text.strengthTitle} disabled={draft.background === 'plain'} style={{ '--pct': `${((draft.backgroundStrength - BG_STRENGTH.min) / (BG_STRENGTH.max - BG_STRENGTH.min)) * 100}%` }} onChange={(event) => set({ backgroundStrength: Number(event.target.value) })} />
+          <output>{draft.backgroundStrength} %</output>
+        </div>
+      ))}
 
       {row(text.fxTitle, text.fxText, (
         <div className="upc-te-seg" role="radiogroup" aria-label={text.fxTitle}>

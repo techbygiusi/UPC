@@ -16,6 +16,9 @@
   const BGS = [['plain', 'Plain'], ['noise', 'Noise'], ['paper', 'Paper'], ['grid', 'Grid'], ['scanlines', 'Scanlines'], ['dots', 'Dots']];
   const EFFECTS = [['glitch', 'Glitch'], ['bloom', 'Bloom'], ['aurora', 'Aurora'], ['type', 'Typewriter'], ['draw', 'Sketch'], ['press', 'Press'], ['level', 'Level'], ['wave', 'Wave'], ['tube', 'Tube'], ['focus', 'Focus'], ['pulse', 'Pulse'], ['fade', 'Fade']];
   const FX_TEXT = { glitch: 'Stripes shift, colours split for a moment.', bloom: 'Windows grow in softly, a ring spreads around switches.', aurora: 'Content rises softly and glows for a moment.', type: 'Content appears from left to right as if typed.', draw: 'The frame appears first, then the content.', press: 'Content is printed from top to bottom.', level: 'Content swings like a VU meter and snaps in.', wave: 'A soft wave reveals content from below.', tube: 'Content switches on like an old screen.', focus: 'Content comes into focus from a slight blur.', pulse: 'Windows open with a short heartbeat, switches pulse twice.', fade: 'Content simply fades in.' };
+  // the strength of the background pattern in per cent (100 = as designed), as in the portal
+  const STRENGTH = { min: 0, max: 200, step: 5, start: 100 };
+  const strengthOf = (d) => { const n = Number(d.backgroundStrength); return d.backgroundStrength == null || d.backgroundStrength === '' || !Number.isFinite(n) ? STRENGTH.start : Math.max(STRENGTH.min, Math.min(STRENGTH.max, Math.round(n))); };
   const NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .2 0 0 0 0 .2 0 0 0 -.55 .36'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
   const PAPER = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .5' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .32 0 0 0 0 .25 0 0 0 -.9 .33'/%3E%3C/filter%3E%3Cpattern id='d' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Ccircle cx='3' cy='3' r='.8' fill='%2314170f' fill-opacity='.05'/%3E%3C/pattern%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3Crect width='100%25' height='100%25' fill='url(%23d)'/%3E%3C/svg%3E\")";
 
@@ -28,6 +31,10 @@
   const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const readable = (c, bg, fg, min = 4.5) => { let o = c; for (let i = 0; i < 14 && contrast(o, bg) < min; i += 1) o = mix(o, fg, 0.15); return o; };
   const rgba = (h, a) => `rgba(${parts(h).join(', ')}, ${a})`;
+  const f3 = (x) => String(Number(x.toFixed(3))).replace(/^0\./, '.').replace(/^-0\./, '-.');
+  const a3 = (x) => Number(Math.min(1, x).toFixed(3));
+  const noiseImage = (k) => (k === 1 ? NOISE : NOISE.replace('0 0 0 -.55 .36', `0 0 0 ${f3(-0.55 * k)} ${f3(0.36 * k)}`));
+  const paperImage = (k) => (k === 1 ? PAPER : PAPER.replace('0 0 0 -.9 .33', `0 0 0 ${f3(-0.9 * k)} ${f3(0.33 * k)}`).replace("fill-opacity='.05'", `fill-opacity='${f3(Math.min(1, 0.05 * k))}'`));
 
   // Page and card can differ in brightness: then each ground gets its own text colours (ink), like in the portal.
   // The chosen text stays where it reads (4.5:1), else it turns toward black or white until it reads well (7:1).
@@ -66,15 +73,18 @@
     const onFill = contrast(k.accent, '#ffffff') >= 4.5 ? '#ffffff' : mix(k.accent, '#000000', 0.82);
     const r = d.radius; const rb = r ? Math.min(d.buttonRadius, r) : d.buttonRadius;
     let pattern = ['none', 'auto'];
-    if (d.background === 'noise') pattern = [NOISE, '180px 180px'];
-    if (d.background === 'paper') pattern = [PAPER, '240px 240px'];
+    const f = strengthOf(d) / 100;
+    if (!f) d = { ...d, background: 'plain' };
+    if (d.background === 'noise') pattern = [noiseImage(f), '180px 180px'];
+    if (d.background === 'paper') pattern = [paperImage(f), '240px 240px'];
     if (d.background === 'grid') {
-      const fine = rgba(k.line, 0.35); const major = rgba(k.line, 0.8);
+      const fine = rgba(k.line, a3(0.35 * f)); const major = rgba(k.line, a3(0.8 * f));
       const lines = (c) => `linear-gradient(${c} 1px, transparent 1px), linear-gradient(90deg, ${c} 1px, transparent 1px)`;
       pattern = [`${lines(major)}, ${lines(fine)}`, '120px 120px, 120px 120px, 24px 24px, 24px 24px'];
     }
-    if (d.background === 'dots') pattern = [`radial-gradient(${k.line} 1.2px, transparent 1.6px)`, '14px 14px'];
-    if (d.background === 'scanlines') pattern = [`repeating-linear-gradient(0deg, ${light ? 'rgba(0, 0, 0, 0.06)' : 'rgba(0, 0, 0, 0.32)'} 0 1px, transparent 1px 4px)`, 'auto'];
+    // dots: below 100 % the line colour fades, above it moves toward the text colour
+    if (d.background === 'dots') pattern = [`radial-gradient(${f === 1 ? k.line : f < 1 ? rgba(k.line, a3(f)) : mix(k.line, k.text, Math.min(1, (f - 1) * 0.6))} 1.2px, transparent 1.6px)`, '14px 14px'];
+    if (d.background === 'scanlines') pattern = [`repeating-linear-gradient(0deg, rgba(0, 0, 0, ${f === 1 ? (light ? '0.06' : '0.32') : a3((light ? 0.06 : 0.32) * f)}) 0 1px, transparent 1px 4px)`, 'auto'];
     return {
       '--bg': k.bg, '--surface': k.surface, '--field': k.bg, '--line': k.line,
       ...inkVars(page, ''), ...inkVars(card, 'card-'),
@@ -158,7 +168,7 @@
       const input = h('input', { type: 'text', maxlength: '40', spellcheck: 'false', 'aria-label': 'Name' });
       input.addEventListener('input', () => set({ name: input.value.replace(/[<>]/g, '') }, 'name'));
       input.addEventListener('blur', () => { if (!draft.name.trim()) set({ name: 'Custom' }); });
-      const base = select('Based on', THEMES.map((t) => [t.id, t.name]), () => draft.base, (v) => set({ ...fromTheme(v, draft.name), effect: draft.effect, logos: draft.logos }, 'base'));
+      const base = select('Based on', THEMES.map((t) => [t.id, t.name]), () => draft.base, (v) => set({ ...fromTheme(v, draft.name), effect: draft.effect, logos: draft.logos, backgroundStrength: strengthOf(draft) }, 'base'));
       const el = h('div', { class: 'te-two' }, field('Name', input), h('div', { class: 'te-field' }, h('span', { text: 'Based on' }), base.el));
       return { el, sync: (d, why) => { if (why !== 'name') input.value = d.name; base.sync(); } };
     },
@@ -202,6 +212,13 @@
     background() {
       const buttons = BGS.map(([id, label]) => h('button', { type: 'button', role: 'radio', class: 'te-option', 'data-v': id, onclick: () => set({ background: id }) }, h('span', { class: 'te-bg' }), h('span', { text: label })));
       return { el: h('div', { class: 'te-options', role: 'radiogroup', 'aria-label': 'Background' }, buttons), sync: (d) => buttons.forEach((b) => { const on = b.dataset.v === d.background; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); Object.assign($('.te-bg', b).style, bgSample(b.dataset.v, d.colors.bg)); }) };
+    },
+    strength() {
+      const range = h('input', { type: 'range', min: String(STRENGTH.min), max: String(STRENGTH.max), step: String(STRENGTH.step), 'aria-label': 'Background strength' });
+      const out = h('output');
+      range.addEventListener('input', () => set({ backgroundStrength: Number(range.value) }));
+      const el = h('div', { class: 'te-sliders' }, h('div', { class: 'te-slider' }, h('span', { text: 'Strength' }), range, out));
+      return { el, sync: (d) => { const v = strengthOf(d); range.value = v; range.disabled = d.background === 'plain'; range.style.setProperty('--pct', `${((v - STRENGTH.min) / (STRENGTH.max - STRENGTH.min)) * 100}%`); out.textContent = `${v} %`; } };
     },
     logos() {
       const input = h('input', { type: 'checkbox', role: 'switch', 'aria-label': 'App logos' });
@@ -284,11 +301,12 @@
   stage.append(pr);
   scopes.push(pr);
   const page = $('.pr-page', pr);
-  [['name', 'Name and base', 'Starts as a copy of an existing theme.'], ['colors', 'Colours', 'Page and card are the only backgrounds.'], ['fonts', 'Fonts', 'Only fonts that ship with UPC.'], ['corners', 'Corners', '0 is square like Neon.'], ['bars', 'Bars', 'Shape of the segments in every bar.'], ['background', 'Background', 'Pattern on the page colour, always subtle.'], ['effect', 'Effect', 'Instead of glitch. Off: soft fades.'], ['logos', 'App logos', 'Off: tiles show the monogram.']].forEach(([kind, title, text]) => {
+  [['name', 'Name and base', 'Starts as a copy of an existing theme.'], ['colors', 'Colours', 'Page and card are the only backgrounds.'], ['fonts', 'Fonts', 'Only fonts that ship with UPC.'], ['corners', 'Corners', '0 is square like Neon.'], ['bars', 'Bars', 'Shape of the segments in every bar.'], ['background', 'Background', 'Pattern on the page colour, always subtle.'], ['strength', 'Background strength', 'How strong the pattern is. 100 % as designed, 0 % off.'], ['effect', 'Effect', 'Instead of glitch. Off: soft fades.'], ['logos', 'App logos', 'Off: tiles show the monogram.']].forEach(([kind, title, text]) => {
     const control = h('div', { class: 'pr-control' });
     const small = h('small', { text });
     page.append(h('div', { class: 'pr-row' }, h('div', { class: 'pr-label' }, h('strong', { text: title }), small), control));
     // as in the portal: the colours say when the text adapts to page and card
+    if (kind === 'strength') listeners.push((d) => { small.textContent = d.background === 'plain' ? `${text} Plain has no pattern.` : text; });
     if (kind === 'colors') listeners.push((d) => { small.textContent = twoInks(d.colors) ? `${text} One is light, the other dark: the text adapts on each so it stays readable.` : text; });
     mount(kind, control);
   });
@@ -321,7 +339,7 @@
   /* ------------------------------------------------------------ the theme file of the draft */
   const PORTAL_ID = { clear: 'klar', 'northern-light': 'nordlicht', blueprint: 'blaupause', newsprint: 'zeitung', 'deep-sea': 'tiefsee' };
   const fileName = (n) => `${String(n || 'theme').toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-+|-+$/g, '') || 'theme'}.upc-theme.json`;
-  const themeFile = (d) => ({ upcTheme: 1, name: d.name.trim() || 'Custom', base: PORTAL_ID[d.base] || d.base, colors: d.colors, fonts: d.fonts, radius: d.radius, buttonRadius: d.buttonRadius, bars: d.bars, background: d.background, effect: d.effect, logos: !!d.logos });
+  const themeFile = (d) => ({ upcTheme: 1, name: d.name.trim() || 'Custom', base: PORTAL_ID[d.base] || d.base, colors: d.colors, fonts: d.fonts, radius: d.radius, buttonRadius: d.buttonRadius, bars: d.bars, background: d.background, backgroundStrength: strengthOf(d), effect: d.effect, logos: !!d.logos });
   const code = $('#theme-json code'); const fileLabel = $('[data-file-name]'); const download = $('[data-download]');
   const card = download ? { name: $('[data-card-name]', download), text: $('[data-card-text]', download), sw: $('.file-sw', download) } : null;
   const fontList = (f) => [...new Set([f.heading, f.text, f.numbers])].join(', ');

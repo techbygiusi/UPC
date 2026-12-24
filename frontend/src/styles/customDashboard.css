@@ -51,7 +51,6 @@ html:where([data-deco="neon"],[data-deco="brackets"]) body .cd-card { background
 .cdw-detail { font-size: clamp(9px, min(9cqh, 6cqw), 17px); color: var(--text-soft, #8b9895); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cdw-meter { flex: none; height: clamp(3px, 4cqh, 9px); background: color-mix(in srgb, var(--line-strong) 28%, transparent); overflow: hidden; }
 .cdw-meter span { display: block; height: 100%; background: var(--seg-on); transition: width .6s ease; }
-html:where([data-deco="neon"]) body .cdw-meter span { box-shadow: 0 0 10px color-mix(in srgb, var(--neon) 45%, transparent); }
 .cdw-meter.warning span { background: var(--warn, #ffe500); box-shadow: none; }
 .cdw-meter.danger span { background: var(--danger, #ff2d95); box-shadow: none; }
 .cdw-dot { flex: none; width: clamp(7px, 7cqh, 12px); height: clamp(7px, 7cqh, 12px); background: var(--line-strong, #56676a); }

@@ -2,7 +2,7 @@
 // tile "Custom" that opens the theme editor. Tiles take the corners of the active theme.
 import React from 'react';
 import { THEMES, EFFECTS, themeById, themeLabel } from '../themes/themeCss';
-import { NOISE, PAPER } from '../themes/themeData';
+import { noiseImage, paperImage } from '../themes/themeData';
 import { useAuth } from '../context/AuthContext';
 
 const TEXT = {
@@ -38,7 +38,9 @@ export function ThemeMini({ theme }) {
   const card = (content) => (
     <span className="upc-tt-card" style={{ background: c.surface, border: flat ? 0 : `1px solid ${c.line}`, borderTop: flat ? `2px solid ${c.heading}` : undefined, '--r': `${r}px`, paddingLeft: flat ? 0 : undefined }}>{content}</span>
   );
-  const pattern = background === 'noise' ? { backgroundImage: NOISE, backgroundSize: '120px' } : background === 'paper' ? { backgroundImage: PAPER, backgroundSize: '160px' } : {};
+  // 1.5.145: a custom tile shows its background at the chosen strength
+  const k = custom && Number.isFinite(Number(custom.backgroundStrength)) ? Number(custom.backgroundStrength) / 100 : 1;
+  const pattern = !k ? {} : background === 'noise' ? { backgroundImage: noiseImage(k), backgroundSize: '120px' } : background === 'paper' ? { backgroundImage: paperImage(k), backgroundSize: '160px' } : {};
   return (
     <span className="upc-tt-view" style={{ background: c.bg, ...pattern }} aria-hidden="true">
       <span className="upc-tt-side" style={{ background: c.surface, border: flat ? 0 : `1px solid ${c.line}`, borderRight: `1px solid ${c.line}`, '--r': `${r}px` }}>
