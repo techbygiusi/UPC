@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.25 (2026-12-24)
+
+- **Improved:** the main lines of the Blueprint grid (every fifth cell) clearly stand out from the fine lines; the custom theme background *Grid* uses the same contrast.
+
 ## 1.0.24 (2026-12-23)
 
 - **Improved:** the Blueprint grid looks like drawing paper (fine lines every 24px, a main line every fifth); the custom theme background *Grid* follows the same layout.
