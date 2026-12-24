@@ -18,13 +18,18 @@ const STORAGE_KEY = 'portal-theme-v1';
 const ATTRS = ['deco', 'shape', 'cards', 'bars', 'bg', 'labels'];
 let legacyCss = false;
 let lastApplied = null;
+// 1.5.141: counts applied themes, so a late answer for the sign-in page cannot replace the theme of the account
+let generation = 0;
 
 /** Theme that applies to this account: in "Share with friends" the portal theme, else its own. */
 export function effectiveTheme(user) {
   if (!user) return { id: 'neon', custom: null };
   legacyCss = !!user.themesLegacyCss;
-  const source = user.portalMode === 'personal' ? user.ownTheme : user.portalTheme;
-  const id = source?.id === 'custom' && source?.custom ? 'custom' : (themeById(source?.id) ? source.id : 'neon');
+  // 1.5.141: an edition can let every account keep its own theme in "Share with friends" too
+  const own = user.portalMode === 'personal' || !!user.edition?.themePerUser;
+  const source = own ? user.ownTheme : user.portalTheme;
+  const fallback = themeById(user.edition?.defaultTheme) ? user.edition.defaultTheme : 'neon';
+  const id = source?.id === 'custom' && source?.custom ? 'custom' : (themeById(source?.id) ? source.id : fallback);
   return { id, custom: source?.custom ? normalizeCustom(source.custom) : null };
 }
 
@@ -67,6 +72,7 @@ export function applyTheme(theme, { remember = true } = {}) {
   const attrs = legacyCss ? { ...themeAttrs(selection), deco: 'neon', shape: id === 'neon' ? 'square' : 'legacy' } : themeAttrs(selection);
   const bg = typeof selection === 'object' ? selection.colors.bg : (themeById(id)?.c?.bg || '#070909');
   const state = { id, fx, css, bg, attrs };
+  generation += 1;
   paint(state);
   if (remember) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) { /* storage full or unavailable */ }
@@ -80,10 +86,13 @@ export function applyTheme(theme, { remember = true } = {}) {
  */
 export async function applyPublicTheme() {
   if (typeof window === 'undefined' || /^\/setup/.test(window.location.pathname)) return;
+  const started = generation;
   try {
     const response = await fetch(`${API_BASE_URL}/auth/theme`, { credentials: 'same-origin' });
     if (!response.ok) return;
     const data = await response.json();
+    // 1.5.141: someone signed in meanwhile (their theme is applied already)
+    if (generation !== started) return;
     legacyCss = !!data.themesLegacyCss;
     if (data.theme && !/^\/setup/.test(window.location.pathname)) applyTheme(data.theme);
   } catch (_) { /* offline: keep the theme from the last visit */ }

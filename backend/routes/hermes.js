@@ -253,7 +253,11 @@ function runOwnershipTransferTransaction({ resourceId, provisionedId, previousOw
   `;
   return new Promise((resolve, reject) => {
     database.exec(sql, (error) => {
-      if (!error) return resolve();
+      if (!error) {
+        // 1.5.141: editions move their own data along
+        require('../editions').hook('resourceTransferred', { resourceId: rid, provisionedId: pid, previousOwnerId: oldId, newOwnerId: nextId }).finally(resolve);
+        return;
+      }
       database.exec('ROLLBACK;', () => reject(error));
     });
   });

@@ -272,6 +272,8 @@ async function pollCluster(cluster) {
   }
 
   await processNodeHealth(cluster, apiToken);
+  // 1.5.141: editions get the live list of every round
+  await require('../editions').hook('clusterSample', cluster, resources);
 
   let state = stateByCluster.get(cluster.id);
   const firstRun = !state;

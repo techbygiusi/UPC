@@ -96,6 +96,11 @@ services:
       SYSTEM_UPDATES: ${SYSTEM_UPDATES:-1}
       # 1.5.113 repository whose releases the portal offers (same value as for the updater service).
       UPC_UPDATE_REPO: ${UPC_UPDATE_REPO:-techbygiusi/UPC}
+      # 1.5.141 signed update feed instead of GitHub (only for editions with their own update server; same values
+      # as for the updater service): address of latest.json, and optionally the Ed25519 public key (PEM, \n for line
+      # breaks; otherwise backend/data/update-feed-public.pem). Empty = GitHub releases.
+      UPC_UPDATE_FEED_URL: ${UPC_UPDATE_FEED_URL:-}
+      UPC_UPDATE_FEED_KEY: ${UPC_UPDATE_FEED_KEY:-}
       # UPC_UPDATE_LINES=false: compare plain version numbers only. Default true: releases are ordered by their
       # release line first (mark <!-- upc-line: N --> in the release notes), then by version.
       UPC_UPDATE_LINES: ${UPC_UPDATE_LINES:-true}
@@ -240,6 +245,9 @@ services:
       # Repository with the releases (assets upc-X.Y.Z.tar.gz and .sha256) and how many versions are kept.
       UPC_UPDATE_REPO: ${UPC_UPDATE_REPO:-techbygiusi/UPC}
       UPC_UPDATE_KEEP: ${UPC_UPDATE_KEEP:-5}
+      # 1.5.141 signed update feed instead of GitHub (see the backend service); empty = GitHub releases.
+      UPC_UPDATE_FEED_URL: ${UPC_UPDATE_FEED_URL:-}
+      UPC_UPDATE_FEED_KEY: ${UPC_UPDATE_FEED_KEY:-}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - .:/upc

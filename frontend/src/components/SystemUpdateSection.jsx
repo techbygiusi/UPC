@@ -137,7 +137,10 @@ export default function SystemUpdateSection({ language = 'en' }) {
       id="settings-system-update"
       icon={DownloadIcon}
       title={de ? 'System-Update' : 'System update'}
-      description={de
+      description={data?.edition && data.edition !== 'upc' ? (de
+        // 1.5.141: an edition updates from its own signed update server, never from GitHub
+        ? `Neue Versionen kommen signiert vom Update-Server dieser Edition. Vor jedem Update werden die laufende Version und die Datenbank gesichert. Zu den letzten ${updater.keep || 5} Versionen kannst du zurückkehren.`
+        : `New versions come signed from the update server of this edition. Before every update the running version and the database are saved. You can return to the last ${updater.keep || 5} versions.`) : de
         ? `Neue Versionen von UPC kommen als Releases auf GitHub (${data?.repo || 'techbygiusi/UPC'}). Vor jedem Update werden die laufende Version und die Datenbank gesichert. Zu den letzten ${updater.keep || 5} Versionen kannst du zurückkehren.`
         : `New versions of UPC come as releases on GitHub (${data?.repo || 'techbygiusi/UPC'}). Before every update the running version and the database are saved. You can return to the last ${updater.keep || 5} versions.`}
       footer={footer}

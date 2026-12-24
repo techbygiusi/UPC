@@ -70,7 +70,8 @@ async function releases(force = false) {
       const list = (await own()) || [];
       cache = { at: Date.now(), releases: list.filter((release) => VERSION.test(String(release.version || ''))).sort((a, b) => compareRelease(b, a)), error: '' };
     } catch (err) {
-      cache = { at: Date.now(), releases: cache.releases, error: 'The update server of this edition could not be reached.' };
+      // 1.5.141: the edition may name the reason (missing key, bad signature, feed not set)
+      cache = { at: Date.now(), releases: [], error: err?.editionMessage || 'The update server of this edition could not be reached.' };
     }
     return cache;
   }

@@ -4,6 +4,7 @@ import { ChevronDownIcon, LogoutIcon, SettingsIcon, LockIcon } from './Icons';
 import { authApi, getErrorMessage } from '../services/api';
 import { isAdminContext } from '../services/portalContext';
 import AdminModeSwitch from './AdminModeSwitch';
+import { EditionSlot } from '../editions'; // 1.5.141: place for an edition (empty in UPC)
 
 const TEXT = {
   en: {
@@ -101,6 +102,7 @@ export default function AccountMenu({ user, language = 'en', onOpenSettings, onL
 
           {/* 1.5.57: "Only for me": switch between user view and administration */}
           <AdminModeSwitch user={user} language={language} onChange={() => setOpen(false)} />
+          <EditionSlot name="accountMenu" user={user} language={language} onDone={() => setOpen(false)} />
 
           {/* 1.5.49: only the dark theme exists, so the menu has no theme switch. */}
           {onOpenSettings ? (

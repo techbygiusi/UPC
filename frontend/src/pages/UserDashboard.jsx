@@ -51,7 +51,7 @@ import HermesChatBubble from '../components/HermesChatBubble';
 import HelpApp from '../components/help/HelpApp';
 import Modal from '../components/Modal';
 import { CopyIcon } from '../components/Icons';
-import { editionNavItems, renderEditionTab, isEditionTab } from '../editions'; // 1.5.140
+import { editionNavItems, renderEditionTab, isEditionTab, useEditionRefresh, EditionShell } from '../editions'; // 1.5.140, 1.5.141: refresh
 import { openPortalTab } from '../services/portalContext';
 
 const USER_DASHBOARD_TABS = new Set([
@@ -1048,6 +1048,7 @@ export default function UserDashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate(); // 1.5.102
   const requestedTabParam = searchParams.get('tab');
+  useEditionRefresh(); // 1.5.141: an edition can update its menu (counts)
   const requestedTab = USER_DASHBOARD_TABS.has(requestedTabParam) || isEditionTab(user, requestedTabParam) ? requestedTabParam : 'dashboard';
   const requestedServiceId = searchParams.get('service') || '';
   const [activeTab, setActiveTab] = useState(requestedTab);
@@ -1475,8 +1476,21 @@ export default function UserDashboard() {
 
   let content = loading ? <PageSkeleton variant={activeTab} /> : renderTab(activeTab);
 
+  // 1.5.141: what an edition shell may use; unused in UPC
+  const editionShell = {
+    language, navItems, renderPage: renderTab, activeKey: appDetailOpen ? 'apps' : activeTab, selectTab, resources, loading, searchItems,
+    installed: appStoreEnabled ? resources.filter(isAppResource) : [],
+    onLogout: logout, openDetails: openServiceDetails, openConsole,
+    openInstalled: (resource) => {
+      const url = servicePrimaryUrl(resource);
+      if (url) window.open(url, '_blank', 'noopener,noreferrer');
+      else openServiceDetails(resource.id);
+    }
+  };
+
   return (
     <>
+      <EditionShell where="user" user={user} shell={editionShell}>
       <PortalShell
         user={user}
         title={activeTitle}
@@ -1494,6 +1508,7 @@ export default function UserDashboard() {
         {error && activeTab !== 'settings' ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
         {content}
       </PortalShell>
+      </EditionShell>
       <HermesChatBubble language={language} mode="user" />
 
       {cloneSource ? (

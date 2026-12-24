@@ -848,7 +848,9 @@ router.put('/language', async (req, res, next) => {
 router.put('/theme', async (req, res, next) => {
   try {
     const themes = require('../services/themeService');
-    if ((await getPortalMode()) !== 'personal') throw new AppError('The theme is set by the administrator', HTTP_STATUS.FORBIDDEN);
+    const personal = (await getPortalMode()) === 'personal';
+    // 1.5.141: an edition can let every account choose its own theme in "Share with friends" too
+    if (!personal && !themes.themePerUser()) throw new AppError('The theme is set by the administrator', HTTP_STATUS.FORBIDDEN);
     const id = themes.normalizeThemeId(req.body?.theme);
     const custom = req.body?.custom === undefined ? undefined : themes.normalizeCustomTheme(req.body.custom);
     if (id === 'custom' && !custom) {
@@ -863,7 +865,7 @@ router.put('/theme', async (req, res, next) => {
     const row = await get('SELECT preferred_theme, custom_theme FROM users WHERE id = ?', [req.user.id]);
     const theme = themes.themeOfUser(row);
     // "Only for me": e-mails follow the owner's theme
-    await themes.setPortalTheme(theme);
+    if (personal) await themes.setPortalTheme(theme);
     res.json({ preferredTheme: theme.id, ownTheme: theme });
   } catch (err) {
     next(err);
@@ -1771,7 +1773,11 @@ function runOwnershipTransferTransaction({ resourceId, provisionedId, previousOw
   `;
   return new Promise((resolve, reject) => {
     database.exec(sql, (error) => {
-      if (!error) return resolve();
+      if (!error) {
+        // 1.5.141: editions move their own data along
+        require('../editions').hook('resourceTransferred', { resourceId: rid, provisionedId: pid, previousOwnerId: oldId, newOwnerId: nextId }).finally(resolve);
+        return;
+      }
       database.exec('ROLLBACK;', () => reject(error));
     });
   });

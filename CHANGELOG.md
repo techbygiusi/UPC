@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3 (2026-12-24)
+
+- IP addresses: straight marker for the chosen network, occupancy map over the whole card width, gateway as a ring in every theme.
+- Collapsed sidebar: readable badge number on the active item; the account theme stays after a reload.
+
 ## 1.0.2 (2026-12-24)
 
 - IP addresses grouped by network with gateway, mask, bridge/VLAN and an occupancy map; detected from Proxmox (`IP_NETWORKS=0` for one list).

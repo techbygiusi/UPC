@@ -150,15 +150,16 @@ export function ThemeRows({ language = 'en' }) {
   const { user, applyUserPatch } = useAuth();
   const theme = effectiveTheme(user);
   const personal = user?.portalMode === 'personal';
+  const perUser = !personal && !!user?.edition?.themePerUser; // 1.5.141: edition with one theme per account
   const save = async ({ id, custom }) => {
     const response = await userApi.updateTheme(id, custom);
     const own = response.data?.ownTheme || { id, custom: custom || null };
-    applyUserPatch({ ownTheme: own, preferredTheme: own.id, portalTheme: own });
+    applyUserPatch(perUser ? { ownTheme: own, preferredTheme: own.id } : { ownTheme: own, preferredTheme: own.id, portalTheme: own });
     return own;
   };
   return (
     <>
-      {personal ? (
+      {personal || perUser ? (
         <ThemeChooser language={language} theme={theme} save={save} description={text.themeText} />
       ) : (
         <SettingsRow title={`${text.theme}: ${themeName(theme, language)}`} description={user?.role === 'admin' ? text.byAdminSelf : text.byAdmin}>

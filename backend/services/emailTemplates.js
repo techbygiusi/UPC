@@ -8,7 +8,8 @@
 
 // 1.5.50: the self-hosting edition names itself and links to the own portal address
 // (FRONTEND_URL or the learned address), not to a fixed host name.
-const BRAND_NAME = process.env.BRAND_NAME || 'UPC';
+// an edition can bring its own name; BRAND_NAME in .env still wins
+const BRAND_NAME = process.env.BRAND_NAME || (() => { try { return require('../editions').loadEdition().module?.brandName || ''; } catch (_) { return ''; } })() || 'UPC';
 function portalAddress() {
   try {
     const { getTrustedPortalUrl } = require('../utils/publicUrl');
@@ -50,13 +51,30 @@ const KIT = {
 const THEMES = { light: KIT, dark: KIT };
 
 // 1.5.127: the theme param of the templates stays for compatibility; the look comes from the portal theme.
+// 1.5.141: when every account has its own theme (edition), the mail stays in the kit with a marker and
+// emailService.sendEmail gives it the theme of the recipient (mailForRecipient)
+const RECIPIENT_MARK = '<!--upc-mail-theme:recipient-->';
 function themedMail(html) {
   try {
-    const { getMailTheme } = require('./themeService');
+    const { getMailTheme, themePerUser } = require('./themeService');
+    if (themePerUser()) return `${RECIPIENT_MARK}${html}`;
     const { applyMailTheme } = require('./mailTheme');
     return applyMailTheme(html, getMailTheme(), KIT, { sans: FONT_SANS, display: FONT_DISPLAY, mono: FONT_MONO });
   } catch (_) {
     return html;
+  }
+}
+
+/** html with the marker: the theme ({ id, custom }) of the recipient, else the portal theme. */
+function mailForRecipient(html, theme) {
+  if (typeof html !== 'string' || !html.startsWith(RECIPIENT_MARK)) return html;
+  const plain = html.slice(RECIPIENT_MARK.length);
+  try {
+    const { getMailTheme } = require('./themeService');
+    const { applyMailTheme } = require('./mailTheme');
+    return applyMailTheme(plain, theme || getMailTheme(), KIT, { sans: FONT_SANS, display: FONT_DISPLAY, mono: FONT_MONO });
+  } catch (_) {
+    return plain;
   }
 }
 
@@ -218,7 +236,7 @@ function inviteTemplate({ name, email, inviteLink, loginUrl, days = 7, language 
     ${paragraph(de ? `Der Link ist <strong>${days} Tage</strong> gültig und funktioniert nur einmal.` : `The link is valid for <strong>${days} days</strong> and works only once.`, theme)}
     <p style="margin:14px 0 0;font-size:12px;line-height:1.6;color:${THEMES[normalizeTheme(theme)].muted};word-break:break-all;">${de ? 'Falls der Button nicht funktioniert' : 'If the button does not work'}: ${escapeHtml(inviteLink)}</p>` });
   const text = de
-    ? `Hallo ${name || ''},\n\nfür dich wurde ein Zugang zur UPC eingerichtet.\n\nBenutzername: ${email}\nPasswort festlegen (${days} Tage gültig):\n${inviteLink}\n\n${BRAND_NAME}`
+    ? `Hallo ${name || ''},\n\nfür dich wurde ein Zugang zu ${BRAND_NAME} eingerichtet.\n\nBenutzername: ${email}\nPasswort festlegen (${days} Tage gültig):\n${inviteLink}\n\n${BRAND_NAME}`
     : `Hello ${name || ''},\n\nan account has been created for you.\n\nUsername: ${email}\nSet your password (valid for ${days} days):\n${inviteLink}\n\n${BRAND_NAME}`;
   return { subject, text, html };
 }
@@ -252,7 +270,7 @@ function welcomeTemplate({ name, email, loginUrl, language = 'en', theme = 'ligh
     ${button(loginUrl, de ? 'Zum Portal' : 'Open portal', theme)}` });
   const text = de ? `Hallo ${name || ''},
 
-für dich wurde ein Zugang zur UPC eingerichtet.
+für dich wurde ein Zugang zu ${BRAND_NAME} eingerichtet.
 
 Benutzername: ${email}
 Portal: ${loginUrl}
@@ -634,4 +652,4 @@ function windowsRestartTemplate({ name, vms = [], path = 'dashboard?tab=updates'
   return { subject, text, html };
 }
 
-module.exports = { securityAlertTemplate, windowsRestartTemplate, loginAlertTemplate, passwordResetTemplate, welcomeTemplate, inviteTemplate, resourceDownTemplate, resourceRecoveredTemplate, maintenanceTemplate, infrastructureDownTemplate, serviceShareTemplate, serviceOwnershipTransferTemplate, testMailTemplate, bugReportTemplate };
+module.exports = { securityAlertTemplate, windowsRestartTemplate, loginAlertTemplate, passwordResetTemplate, welcomeTemplate, inviteTemplate, resourceDownTemplate, resourceRecoveredTemplate, maintenanceTemplate, infrastructureDownTemplate, serviceShareTemplate, serviceOwnershipTransferTemplate, testMailTemplate, bugReportTemplate, mailForRecipient, RECIPIENT_MARK };

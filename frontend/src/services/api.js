@@ -872,6 +872,15 @@ export const userApi = {
   restartAppFromFiles: (id) => apiClient.post(`/user/app-store/deployments/${id}/files/restart`, {}, { headers: fileHeaders() })
 };
 
+// 1.5.141: requests of an edition (frontend/src/editions/<id>) with the same session, headers and
+// error handling as the core; paths below /edition/<id>/.
+export const editionApi = {
+  get: (path, config) => apiClient.get(path, config),
+  post: (path, data, config) => apiClient.post(path, data, config),
+  put: (path, data, config) => apiClient.put(path, data, config),
+  delete: (path, config) => apiClient.delete(path, config)
+};
+
 export const publicApi = {
   getAnnouncements: () => apiClient.get('/announcements')
 };

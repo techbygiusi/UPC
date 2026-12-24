@@ -6,6 +6,7 @@ import SegmentBar from '../components/SegmentBar';
 import { portalConfirm, portalAlert } from '../services/confirm';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import PortalShell from '../components/PortalShell';
+import { openPortalTab } from '../services/portalContext'; // 1.5.141: console from the desktop look
 import PageSkeleton from '../components/PageSkeleton';
 import {
   DashboardIcon,
@@ -57,7 +58,7 @@ import PortalSelect from '../components/PortalSelect';
 import Modal from '../components/Modal';
 import ServiceLogo from '../components/ServiceLogo';
 import ResourceIconPicker from '../components/ResourceIconPicker'; // 1.5.120
-import { editionNavItems, renderEditionTab } from '../editions'; // 1.5.140
+import { editionNavItems, renderEditionTab, editionTabAlias, useEditionRefresh, EditionShell } from '../editions'; // 1.5.140, 1.5.141: aliases, refresh
 import AppLinkWarnings from '../components/AppLinkWarnings'; // 1.5.130
 
 function formatPercent(value) {
@@ -720,8 +721,9 @@ export default function AdminDashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const requestedTab = searchParams.get('tab') || 'overview';
+  const requestedTab = editionTabAlias(user, searchParams.get('tab')) || 'overview'; // 1.5.141: old edition links
   const [activeTab, setActiveTab] = useState(requestedTab);
+  useEditionRefresh(); // 1.5.141: an edition can update its menu (counts)
   useEffect(() => {
     // Raised dark-mode panels (same look as the Settings page) on all admin pages except Settings and the Health Display editor.
     document.body.classList.toggle('ui-elevated-panels', activeTab !== 'settings' && activeTab !== 'portalsettings');
@@ -834,12 +836,12 @@ export default function AdminDashboard() {
   }, [editor?.type, editor?.mode, editor?.data?.id, editor?.data?.isSelfService, editor?.data?.source]);
 
   useEffect(() => {
-    const requested = searchParams.get('tab');
+    const requested = editionTabAlias(user, searchParams.get('tab'));
     if (requested && requested !== activeTab) {
       setActiveTab(requested);
       setEditor(null);
     }
-  }, [searchParams, activeTab]);
+  }, [searchParams, activeTab, user]);
 
   const navItemsRef = useRef([]);
   const selectTab = (key) => {
@@ -1743,8 +1745,18 @@ export default function AdminDashboard() {
   const activeItem = navItems.find((item) => item.key === activeTab);
   const activeSubtitle = '';
 
+  // 1.5.141: what an edition shell may use; unused in UPC
+  const editionShell = {
+    language, navItems, renderPage: renderTabContent, activeKey: activeTab, selectTab, resources, loading, searchItems,
+    installed: [], onLogout: logout,
+    openDetails: (id) => { const resource = resources.find((item) => String(item.id) === String(id)); if (resource) { selectTab(isAppResource(resource) ? 'apps' : 'services'); } },
+    openConsole: (id) => openPortalTab(`/console/${id}`),
+    admin: { users, groups, clusters, clusterStats, overview: overviewData, openCluster: () => selectTab('clusters') }
+  };
+
   return (
     <>
+      <EditionShell where="admin" user={user} shell={editionShell}>
       <PortalShell
         user={user}
         title={activeItem?.label || (activeTab === 'help' ? (language === 'de' ? 'Hilfe' : 'Help') : 'Overview')}
@@ -1763,6 +1775,7 @@ export default function AdminDashboard() {
         {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
         {content}
       </PortalShell>
+      </EditionShell>
       <HermesChatBubble language={language} />
     </>
   );

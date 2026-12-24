@@ -66,7 +66,9 @@ function customPalette(custom) {
 function paletteOf(theme) {
   if (!theme) return null;
   if (theme.id === 'custom' && theme.custom) return customPalette(theme.custom);
-  return PALETTES[theme.id] || null;
+  if (PALETTES[theme.id]) return PALETTES[theme.id];
+  // 1.5.141: themes of an edition bring their own mail values
+  try { return require('../editions').themes()?.mailPalettes?.[theme.id] || null; } catch (_) { return null; }
 }
 
 /**

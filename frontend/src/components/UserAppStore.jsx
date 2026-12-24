@@ -18,6 +18,8 @@ import {
 import { AppOutputValues, AppSettingsPanel, AppLogsPanel } from './AppStoreManage';
 import CustomAppModal from './CustomAppModal';
 import { openPortalTab } from '../services/portalContext';
+import { useAuth } from '../context/AuthContext';
+import { EditionSlot } from '../editions'; // 1.5.141: place for an edition below the store (empty in UPC)
 
 const TEXT = {
   en: {
@@ -275,6 +277,7 @@ function catalogSections(apps, language) {
 
 // 1.3.128: view = 'mine' (Apps: installed apps) or 'store' (App Store catalog).
 export default function UserAppStore({ language = 'en', resources = [], onOpenService, onOpenPublicAccess, onChanged, view = 'mine', onOpenStore, onOpenApps, onInstallStarted, openDeploymentOnLoad = null, onDeploymentOpened, customAppsEnabled = false }) {
+  const { user: authUser } = useAuth();
   const t = TEXT[language] || TEXT.en;
   const [apps, setApps] = useState([]);
   const [deployments, setDeployments] = useState([]);
@@ -665,6 +668,7 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
             </div>
           </div>
         ))}
+        <EditionSlot name="appStoreFoot" user={authUser} language={language} />
       </SectionCard>
       ) : null}
 
