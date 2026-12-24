@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4 (2026-12-24)
+
+- Real app logos on the app tiles in Clear, Northern Light, Crimson and Deep Sea; logos with their own background fill the tile.
+- Theme editor and website design editor: switch *App logos* for custom themes, carried by export and import.
+
 ## 1.0.3 (2026-12-24)
 
 - IP addresses: straight marker for the chosen network, occupancy map over the whole card width, gateway as a ring in every theme.

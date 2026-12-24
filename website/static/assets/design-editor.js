@@ -158,7 +158,7 @@
       const input = h('input', { type: 'text', maxlength: '40', spellcheck: 'false', 'aria-label': 'Name' });
       input.addEventListener('input', () => set({ name: input.value.replace(/[<>]/g, '') }, 'name'));
       input.addEventListener('blur', () => { if (!draft.name.trim()) set({ name: 'Custom' }); });
-      const base = select('Based on', THEMES.map((t) => [t.id, t.name]), () => draft.base, (v) => set({ ...fromTheme(v, draft.name), effect: draft.effect }, 'base'));
+      const base = select('Based on', THEMES.map((t) => [t.id, t.name]), () => draft.base, (v) => set({ ...fromTheme(v, draft.name), effect: draft.effect, logos: draft.logos }, 'base'));
       const el = h('div', { class: 'te-two' }, field('Name', input), h('div', { class: 'te-field' }, h('span', { text: 'Based on' }), base.el));
       return { el, sync: (d, why) => { if (why !== 'name') input.value = d.name; base.sync(); } };
     },
@@ -202,6 +202,12 @@
     background() {
       const buttons = BGS.map(([id, label]) => h('button', { type: 'button', role: 'radio', class: 'te-option', 'data-v': id, onclick: () => set({ background: id }) }, h('span', { class: 'te-bg' }), h('span', { text: label })));
       return { el: h('div', { class: 'te-options', role: 'radiogroup', 'aria-label': 'Background' }, buttons), sync: (d) => buttons.forEach((b) => { const on = b.dataset.v === d.background; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); Object.assign($('.te-bg', b).style, bgSample(b.dataset.v, d.colors.bg)); }) };
+    },
+    logos() {
+      const input = h('input', { type: 'checkbox', role: 'switch', 'aria-label': 'App logos' });
+      input.addEventListener('change', () => set({ logos: input.checked }, 'logos'));
+      const el = h('label', { class: 'te-switch' }, input, h('span', { class: 'te-switch-track', 'aria-hidden': 'true' }), h('span', { text: 'Real app logos on the tiles' }));
+      return { el, sync: (d) => { input.checked = !!d.logos; } };
     },
     effect() {
       const buttons = EFFECTS.map(([id, label]) => h('button', { type: 'button', role: 'radio', 'data-v': id, title: FX_TEXT[id], text: label, onclick: () => set({ effect: id }, 'effect') }));
@@ -278,7 +284,7 @@
   stage.append(pr);
   scopes.push(pr);
   const page = $('.pr-page', pr);
-  [['name', 'Name and base', 'Starts as a copy of an existing theme.'], ['colors', 'Colours', 'Page and card are the only backgrounds.'], ['fonts', 'Fonts', 'Only fonts that ship with UPC.'], ['corners', 'Corners', '0 is square like Neon.'], ['bars', 'Bars', 'Shape of the segments in every bar.'], ['background', 'Background', 'Pattern on the page colour, always subtle.'], ['effect', 'Effect', 'Instead of glitch. Off: soft fades.']].forEach(([kind, title, text]) => {
+  [['name', 'Name and base', 'Starts as a copy of an existing theme.'], ['colors', 'Colours', 'Page and card are the only backgrounds.'], ['fonts', 'Fonts', 'Only fonts that ship with UPC.'], ['corners', 'Corners', '0 is square like Neon.'], ['bars', 'Bars', 'Shape of the segments in every bar.'], ['background', 'Background', 'Pattern on the page colour, always subtle.'], ['effect', 'Effect', 'Instead of glitch. Off: soft fades.'], ['logos', 'App logos', 'Off: tiles show the monogram.']].forEach(([kind, title, text]) => {
     const control = h('div', { class: 'pr-control' });
     const small = h('small', { text });
     page.append(h('div', { class: 'pr-row' }, h('div', { class: 'pr-label' }, h('strong', { text: title }), small), control));
@@ -315,7 +321,7 @@
   /* ------------------------------------------------------------ the theme file of the draft */
   const PORTAL_ID = { clear: 'klar', 'northern-light': 'nordlicht', blueprint: 'blaupause', newsprint: 'zeitung', 'deep-sea': 'tiefsee' };
   const fileName = (n) => `${String(n || 'theme').toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-+|-+$/g, '') || 'theme'}.upc-theme.json`;
-  const themeFile = (d) => ({ upcTheme: 1, name: d.name.trim() || 'Custom', base: PORTAL_ID[d.base] || d.base, colors: d.colors, fonts: d.fonts, radius: d.radius, buttonRadius: d.buttonRadius, bars: d.bars, background: d.background, effect: d.effect });
+  const themeFile = (d) => ({ upcTheme: 1, name: d.name.trim() || 'Custom', base: PORTAL_ID[d.base] || d.base, colors: d.colors, fonts: d.fonts, radius: d.radius, buttonRadius: d.buttonRadius, bars: d.bars, background: d.background, effect: d.effect, logos: !!d.logos });
   const code = $('#theme-json code'); const fileLabel = $('[data-file-name]'); const download = $('[data-download]');
   const card = download ? { name: $('[data-card-name]', download), text: $('[data-card-text]', download), sw: $('.file-sw', download) } : null;
   const fontList = (f) => [...new Set([f.heading, f.text, f.numbers])].join(', ');

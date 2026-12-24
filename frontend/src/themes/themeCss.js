@@ -91,7 +91,8 @@ export function customFromTheme(id, name = '') {
     buttonRadius: t.rb || 0,
     bars: t.seg >= 8 ? 'dots' : 'squares',
     background: t.id === 'studio' ? 'noise' : t.id === 'zeitung' ? 'paper' : t.id === 'phosphor' ? 'scanlines' : 'plain',
-    effect: t.fx || 'glitch'
+    effect: t.fx || 'glitch',
+    logos: t.logos === 'real'
   });
 }
 
@@ -117,7 +118,9 @@ export function normalizeCustom(input) {
     buttonRadius: num(src.buttonRadius, 24),
     bars: pick(src.bars, BAR_STYLES, 'squares'),
     background: pick(src.background, BACKGROUNDS, 'plain'),
-    effect: EFFECT_IDS.includes(src.effect) ? src.effect : 'glitch'
+    effect: EFFECT_IDS.includes(src.effect) ? src.effect : 'glitch',
+    // 1.5.142: app tiles with the real logo instead of the monogram
+    logos: src.logos === true
   };
 }
 
@@ -171,7 +174,7 @@ function customToDefinition(custom) {
   return {
     id: 'custom', name: n.name, light: light ? 1 : 0, main: 'bg', r: n.radius, rb: n.buttonRadius, caps: 0, weight: 600,
     seg: 0, d: n.fonts.heading, s: n.fonts.text, m: n.fonts.numbers, ok: k.ok, fx: n.effect,
-    deco: 'none', cards: 'box', pattern: n.background, bars: n.bars,
+    deco: 'none', cards: 'box', pattern: n.background, bars: n.bars, logos: n.logos ? 'real' : 'monogram',
     // 1.5.135: the grid background is drawing paper too (fine lines, a stronger line every 5 cells)
     grid: rgba(k.line, 0.35), gridMajor: rgba(k.line, 0.8), gridSize: 24, gridEvery: 5,
     c, card,
@@ -331,7 +334,7 @@ export function themeTokens(t) {
 /** Attributes on <html> for the style variants of a theme. */
 export function themeAttrs(selection) {
   const t = definitionOf(selection);
-  if (!t || t.id === 'neon') return { deco: 'neon', shape: 'square', cards: 'box', bars: 'squares', bg: 'grid', labels: 'caps' };
+  if (!t || t.id === 'neon') return { deco: 'neon', shape: 'square', cards: 'box', bars: 'squares', bg: 'grid', labels: 'caps', logos: 'monogram' };
   return {
     deco: t.deco || 'none',
     shape: (t.r || t.rb) ? 'round' : 'square',
@@ -339,7 +342,9 @@ export function themeAttrs(selection) {
     bars: t.bars || 'squares',
     bg: t.pattern || 'plain',
     // labels in capitals (Neon, Blueprint, Phosphor) or plain text at a readable size
-    labels: t.caps ? 'caps' : 'plain'
+    labels: t.caps ? 'caps' : 'plain',
+    // 1.5.142: app tiles with the real logo (themes with logos: real) or the monogram
+    logos: t.logos === 'real' ? 'real' : 'monogram'
   };
 }
 

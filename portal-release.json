@@ -1,5 +1,5 @@
 {
-  "version": "1.0.3",
+  "version": "1.0.4",
   "line": 2,
-  "description": "UPC 1.0.3: straight network marker and full-width occupancy map, readable sidebar badges, theme kept after reload"
+  "description": "UPC 1.0.4: real app logos in four themes, App logos switch in the theme editor, logos with their own background fill the tile"
 }

@@ -41,6 +41,10 @@ Every theme has its own effect: the short motion when windows, menus and switche
 
 Do you prefer calm? Switch off Effect under Settings · Appearance & language. UPC then uses soft fades only. If your system asks for reduced motion, UPC follows it.
 
+## App logos
+
+In Clear, Northern Light, Crimson and Deep Sea the app tiles show the real logo of each app; the other themes show the monogram. A logo with its own background fills the whole tile, a logo without one sits centred on the tile. Apps without a logo keep the monogram. In your own theme the switch **App logos** decides.
+
 ## Build your own theme
 
 Click the tile **Custom theme** in the theme picker. The editor opens over the whole page, and the whole portal shows your theme while you change it.
@@ -56,6 +60,7 @@ Click the tile **Custom theme** in the theme picker. The editor opens over the w
 | Bars | Shape of the segments in every bar: squares, dots, lines, diamonds, centre line or solid. |
 | Background | A subtle pattern on the page colour: plain, noise, paper, grid, scanlines or dots. |
 | Effect | One of the effects of the themes, or Focus or Fade. |
+| App logos | Real app logos on the app tiles instead of the monogram. |
 
 **Save** keeps the theme and takes you back to the settings. **Cancel** brings the previous theme back. There is one custom theme per account; with "Share with friends" the administrator has one for the whole portal.
 

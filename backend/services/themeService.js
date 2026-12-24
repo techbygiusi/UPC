@@ -58,7 +58,9 @@ function normalizeCustomTheme(input) {
     buttonRadius: num(src.buttonRadius),
     bars: BARS.includes(src.bars) ? src.bars : 'squares',
     background: BACKGROUNDS.includes(src.background) ? src.background : 'plain',
-    effect: EFFECTS.includes(src.effect) ? src.effect : 'glitch'
+    effect: EFFECTS.includes(src.effect) ? src.effect : 'glitch',
+    // 1.5.142: app tiles with the real logo instead of the monogram
+    logos: src.logos === true
   };
 }
 

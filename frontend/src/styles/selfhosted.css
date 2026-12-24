@@ -1790,6 +1790,9 @@ html body .app-store-icon.has-image { position: relative; display: block; box-si
 html body .app-store-icon.has-image img {
   position: absolute; inset: 14%; width: 72% !important; height: 72% !important; max-width: none; margin: 0; object-fit: contain !important; border-radius: 0 !important;
 }
+/* 1.5.142: a logo with its own ground (detected: opaque edges) fills the whole tile, clipped by the tile corners */
+html body .app-store-icon.has-image.fit-cover { border-color: transparent !important; }
+html body .app-store-icon.has-image.fit-cover img { inset: 0; width: 100% !important; height: 100% !important; object-fit: cover !important; }
 html body .app-store-card.unavailable > .app-store-unavailable-tip { opacity: 0; }
 html body .app-store-card.unavailable:hover > .app-store-unavailable-tip, html body .app-store-card.unavailable:focus-within > .app-store-unavailable-tip { opacity: 1; }
 

@@ -19,7 +19,7 @@ const TEXT = {
     radiusTitle: 'Rundung', radiusText: '0 ist eckig wie Neon.', cards: 'Karten', buttons: 'Knöpfe',
     barsTitle: 'Leisten', barsText: 'Form der Segmente in allen Balken.',
     bgTitle: 'Hintergrund', bgText: 'Muster auf der Seitenfarbe, immer dezent.',
-    fxTitle: 'Effekt', fxText: 'Statt Glitch. Aus: sanfte Übergänge.',
+    fxTitle: 'Effekt', fxText: 'Statt Glitch. Aus: sanfte Übergänge.', logosTitle: 'App-Logos', logosText: 'An: App-Kacheln zeigen das echte Logo. Aus: Monogramm.',
     file: 'Datei', import: 'Importieren', export: 'Exportieren', cancel: 'Abbrechen', save: 'Speichern', saving: 'Speichert…',
     badFile: 'Die Datei ist kein UPC-Theme.',
     remove: 'Theme löschen', removeAsk: (name) => `„${name}“ löschen? Kachel und Werte werden geleert, Neon wird aktiv.`,
@@ -37,7 +37,7 @@ const TEXT = {
     radiusTitle: 'Corners', radiusText: '0 is square like Neon.', cards: 'Cards', buttons: 'Buttons',
     barsTitle: 'Bars', barsText: 'Shape of the segments in every bar.',
     bgTitle: 'Background', bgText: 'Pattern on the page colour, always subtle.',
-    fxTitle: 'Effect', fxText: 'Instead of glitch. Off: soft fades.',
+    fxTitle: 'Effect', fxText: 'Instead of glitch. Off: soft fades.', logosTitle: 'App logos', logosText: 'On: app tiles show the real logo. Off: monogram.',
     file: 'File', import: 'Import', export: 'Export', cancel: 'Cancel', save: 'Save', saving: 'Saving…',
     badFile: 'This file is not a UPC theme.',
     remove: 'Delete theme', removeAsk: (name) => `Delete "${name}"? The tile and its values are cleared and Neon becomes active.`,
@@ -95,8 +95,8 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
   const setFont = (key, value) => setDraft((current) => normalizeCustom({ ...current, fonts: { ...current.fonts, [key]: value } }));
 
   const exportFile = () => {
-    const { name, base, colors, fonts, radius, buttonRadius, bars, background, effect } = draft;
-    const blob = new Blob([JSON.stringify({ upcTheme: 1, name, base, colors, fonts, radius, buttonRadius, bars, background, effect }, null, 2)], { type: 'application/json' });
+    const { name, base, colors, fonts, radius, buttonRadius, bars, background, effect, logos } = draft;
+    const blob = new Blob([JSON.stringify({ upcTheme: 1, name, base, colors, fonts, radius, buttonRadius, bars, background, effect, logos }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -179,7 +179,7 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
         <>
           <label className="upc-te-field"><span>{text.name}</span><input value={draft.name} maxLength={40} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value.replace(/[<>]/g, '') }))} onBlur={() => set({})} /></label>
           <label className="upc-te-field"><span>{text.base}</span>
-            <PortalSelect value={draft.base} onChange={(event) => setDraft(normalizeCustom({ ...customFromTheme(event.target.value, draft.name), effect: draft.effect }))}>
+            <PortalSelect value={draft.base} onChange={(event) => setDraft(normalizeCustom({ ...customFromTheme(event.target.value, draft.name), effect: draft.effect, logos: draft.logos }))}>
               {THEMES.map((t) => <option key={t.id} value={t.id}>{themeLabel(t.id, language)}</option>)}
             </PortalSelect>
           </label>
@@ -232,6 +232,10 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
             <button key={effect.id} type="button" role="radio" aria-checked={draft.effect === effect.id} title={de ? effect.deText : effect.enText} className={draft.effect === effect.id ? 'active' : ''} onClick={() => set({ effect: effect.id })}>{effectName(effect)}</button>
           ))}
         </div>
+      ))}
+
+      {row(text.logosTitle, text.logosText, (
+        <button type="button" role="switch" aria-checked={!!draft.logos} aria-label={text.logosTitle} className={`toggle-clean ${draft.logos ? 'active' : ''}`} onClick={() => set({ logos: !draft.logos })}><span /></button>
       ))}
 
       {error ? <p className="upc-te-error" role="alert">{error}</p> : null}
