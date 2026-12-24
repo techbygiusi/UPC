@@ -17,9 +17,11 @@
 <script>document.documentElement.classList.add("js");</script>
 <link rel="stylesheet" href="assets/site.css">
 <link rel="stylesheet" href="assets/design.css">
+<link rel="stylesheet" href="assets/theme-fonts.css">
 <script src="assets/site.js" defer></script>
 <script src="assets/upc-themes.js" defer></script>
 <script src="assets/design.js" defer></script>
+<script src="assets/design-editor.js" defer></script>
 </head>
 <body class="design" data-version="{{VERSION}}">
 <header class="top">
@@ -87,31 +89,35 @@
         <li><b>Change, look, save.</b> Every change shows at once in the whole portal.</li>
       </ol>
     </div>
-    <figure class="frame reveal"><a href="design/editor.webp" class="zoom"><img src="design/editor.webp" alt="The theme editor with the custom theme My Crimson: name, colours, fonts, corners, bars, background and effect" width="1920" height="1080" loading="lazy"></a></figure>
+    <figure class="frame reveal pr-frame">
+      <div class="pr-stage" data-replica></div>
+      <noscript><img src="design/editor.webp" alt="The theme editor with a custom theme: name, colours, fonts, corners, bars, background and effect" width="1920" height="1080"></noscript>
+    </figure>
+    <p class="note reveal pr-note">Live and clickable: the page Custom theme of UPC, rebuilt in HTML. Change anything here or below, both stay in step. <button type="button" class="link-btn" data-reset>Start again</button></p>
     <div class="parts">
       <article class="part reveal">
         <p class="tag">8 colours</p>
         <h3>Colours</h3>
         <p>Page, card, line and text, then accent, OK, warning and error. UPC keeps text readable and derives every other shade from these eight.</p>
-        <div class="shots"><a href="design/editor-colours.webp" class="zoom"><img src="design/editor-colours.webp" alt="Colour fields of the theme editor" loading="lazy" width="924" height="147"></a></div>
+        <div class="te-panel" data-controls="colors"></div>
       </article>
       <article class="part reveal">
         <p class="tag">15 fonts</p>
         <h3>Fonts and corners</h3>
         <p>One font for headings, one for text, one for numbers, all shipped with UPC and loaded from your own server. Corners from square to round, cards and buttons apart.</p>
-        <div class="shots"><a href="design/editor-fonts.webp" class="zoom"><img src="design/editor-fonts.webp" alt="Font selection of the theme editor" loading="lazy" width="924" height="92"></a><a href="design/editor-corners.webp" class="zoom"><img src="design/editor-corners.webp" alt="Corner sliders of the theme editor" loading="lazy" width="924" height="94"></a></div>
+        <div class="te-panel" data-controls="fonts corners"></div>
       </article>
       <article class="part reveal">
         <p class="tag">6 + 6</p>
         <h3>Bars and background</h3>
         <p>Every bar in UPC is a segment bar: squares, dots, lines, diamonds, centre line or solid. The page gets a subtle pattern: plain, noise, paper, grid, scanlines or dots.</p>
-        <div class="shots"><a href="design/editor-bars.webp" class="zoom"><img src="design/editor-bars.webp" alt="Bar shapes of the theme editor" loading="lazy" width="924" height="78"></a><a href="design/editor-background.webp" class="zoom"><img src="design/editor-background.webp" alt="Background patterns of the theme editor" loading="lazy" width="924" height="100"></a></div>
+        <div class="te-panel" data-controls="bars background"></div>
       </article>
       <article class="part reveal">
         <p class="tag">12 effects</p>
         <h3>Effect</h3>
         <p>The motion when windows, menus and switches react: from Glitch to Fade. Anyone who prefers calm switches it off in the settings and gets soft fades.</p>
-        <div class="shots"><a href="design/editor-effect.webp" class="zoom"><img src="design/editor-effect.webp" alt="Effect choice of the theme editor" loading="lazy" width="924" height="112"></a></div>
+        <div class="te-panel" data-controls="effect"></div>
       </article>
     </div>
   </section>
@@ -127,19 +133,19 @@
           <li><b>Import.</b> Open Custom theme, click Import and pick the file. Save keeps it.</li>
         </ol>
         <div class="theme-files" data-files>
-          <a class="file" href="themes/my-crimson.upc-theme.json" download data-file="my-crimson">
+          <a class="file" href="themes/my-crimson.upc-theme.json" download="my-design.upc-theme.json" data-download>
             <span class="file-sw" style="--a:#e08088;--b:#121214;--c:#1a1a1c;--d:#7cc7ac" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <span class="file-text"><b>My Crimson</b><small>Crimson as a theme file: dark grey, pastel red, Space Mono, effect Pulse</small></span>
+            <span class="file-text"><b data-card-name>My design</b><small data-card-text>Your design from the editor above, based on Crimson: Space Mono, Inter, effect Pulse</small></span>
             <span class="file-go">Download</span>
           </a>
         </div>
       </div>
       <div>
         <div class="term">
-          <div class="term-bar"><span>my-crimson.upc-theme.json</span><button class="copy" data-copy="#theme-json">Copy</button></div>
+          <div class="term-bar"><span data-file-name>my-design.upc-theme.json</span><button class="copy" data-copy="#theme-json">Copy</button></div>
 <pre id="theme-json"><code>{
   "upcTheme": 1,
-  "name": "My Crimson",
+  "name": "My design",
   "base": "crimson",
   "colors": {
     "bg": "#121214", "surface": "#1a1a1c",
