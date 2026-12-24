@@ -1,5 +1,5 @@
 {
-  "version": "1.0.5",
+  "version": "1.0.6",
   "line": 2,
-  "description": "UPC 1.0.5: filter servers by node, admin-only checks for the admin mode, layout hooks for the overview and sign-in page"
+  "description": "UPC 1.0.6: themes only through tokens, background strength for custom themes, rack page without a card"
 }

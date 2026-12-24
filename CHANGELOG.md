@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6 (2026-12-24)
+
+- Racks: front and rear without a card, popups to install, edit, move and remove components, height chips, the rack scales with the window (18 U without scrolling).
+- Custom themes: *Background strength* 0 to 200 %. Themes work only through their variables; empty segments and free IP fields are visible again in Blaupause and Phosphor.
+
 ## 1.0.5 (2026-12-24)
 
 - Servers: filter by node beside the search (user view) and a node selection in Admin › Server.

@@ -9,6 +9,8 @@
 // UPC_THEMES_LEGACY_CSS=true (backend, sent as user.themesLegacyCss) brings back the CSS of 1.5.129.
 // 1.5.139: a custom theme with a dark page and a light card (or the other way round) also gets the text tokens
 // per ground (utils/themeInk.js), so text reads on both.
+// 1.5.145: globals.css no longer has the old dark-mode catch-all rules (no shadow anywhere, body background with
+// !important). UPC_THEMES_LEGACY_CSS=true puts these two rules back as a way back (<style id="upc-legacy-rules">).
 import { buildThemeCss, effectOf, normalizeCustom, themeAttrs, themeById } from '../themes/themeCss';
 import { buildThemeCss as buildLegacyCss } from '../themes/themeCssLegacy';
 import { API_BASE_URL } from '../services/api';
@@ -37,6 +39,18 @@ export function effectiveTheme(user) {
 function selectionOf(theme) {
   if (theme?.id === 'custom' && theme.custom) return normalizeCustom(theme.custom);
   return themeById(theme?.id) ? theme.id : 'neon';
+}
+
+const LEGACY_RULES = 'body.theme-dark *{box-shadow:none!important;text-shadow:none!important}body.theme-dark{background:var(--portal-bg)!important}';
+function legacyRules(on) {
+  let style = document.getElementById('upc-legacy-rules');
+  if (!on) { if (style) style.remove(); return; }
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'upc-legacy-rules';
+    document.head.appendChild(style);
+  }
+  if (style.textContent !== LEGACY_RULES) style.textContent = LEGACY_RULES;
 }
 
 /** Puts CSS, class and attributes on the page (also used for a change in another tab). */
@@ -74,6 +88,7 @@ export function applyTheme(theme, { remember = true } = {}) {
   const state = { id, fx, css, bg, attrs };
   generation += 1;
   paint(state);
+  legacyRules(legacyCss);
   if (remember) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) { /* storage full or unavailable */ }
   }

@@ -3,9 +3,21 @@
    fields), capitals (caps), segment rounding (seg), effect (fx) and, where it differs from the defaults that
    themeCss.js derives, single token values (v). deco: neon | brackets | none, cards: box | rule,
    pattern: plain | grid | noise | paper | scanlines | dots. No CSS rules here.
-   1.5.142: logos: real = app tiles show the real logo (unchanged, no filter) instead of the monogram. */
+   1.5.142: logos: real = app tiles show the real logo (unchanged, no filter) instead of the monogram.
+   1.5.145: noiseImage()/paperImage() give the same patterns at another strength (1 = NOISE/PAPER). */
 export const NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .2 0 0 0 0 .2 0 0 0 -.55 .36'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 export const PAPER = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .5' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .32 0 0 0 0 .25 0 0 0 -.9 .33'/%3E%3C/filter%3E%3Cpattern id='d' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Ccircle cx='3' cy='3' r='.8' fill='%2314170f' fill-opacity='.05'/%3E%3C/pattern%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3Crect width='100%25' height='100%25' fill='url(%23d)'/%3E%3C/svg%3E\")";
+const f3 = (x) => String(Number(x.toFixed(3))).replace(/^0\./, '.').replace(/^-0\./, '-.');
+/** The noise pattern with its strength k (0 to 2): only the alpha row of the filter is scaled. */
+export function noiseImage(k = 1) {
+  if (k === 1) return NOISE;
+  return NOISE.replace("0 0 0 -.55 .36", `0 0 0 ${f3(-0.55 * k)} ${f3(0.36 * k)}`);
+}
+/** The paper pattern with its strength k (0 to 2): fibres and dots get k times their opacity. */
+export function paperImage(k = 1) {
+  if (k === 1) return PAPER;
+  return PAPER.replace("0 0 0 -.9 .33", `0 0 0 ${f3(-0.9 * k)} ${f3(0.33 * k)}`).replace("fill-opacity='.05'", `fill-opacity='${f3(Math.min(1, 0.05 * k))}'`);
+}
 export const THEMES = [
  {
   "id": "neon",

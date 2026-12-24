@@ -4,7 +4,7 @@
    No rules for single classes, no exception lists: a new part of the UI follows every theme as soon as
    it uses the tokens. themeAttrs() gives data-deco, data-shape, data-cards, data-bars, data-bg and data-labels.
    Neon is the kit itself: no variables, only its attributes. */
-import { THEMES, NOISE, PAPER } from './themeData';
+import { THEMES, noiseImage, paperImage } from './themeData';
 
 export { THEMES };
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(String(h).slice(i, i + 2), 16) || 0).join(', ');
@@ -35,6 +35,8 @@ export const BACKGROUNDS = [
   { id: 'scanlines', de: 'Scanlines', en: 'Scanlines' },
   { id: 'dots', de: 'Punkte', en: 'Dots' }
 ];
+// 1.5.145: strength of the background pattern in a custom theme, in per cent (100 = as designed)
+export const BG_STRENGTH = { min: 0, max: 200, step: 5, start: 100 };
 export const BAR_STYLES = [
   { id: 'squares', de: 'Vierecke', en: 'Squares' },
   { id: 'dots', de: 'Punkte', en: 'Dots' },
@@ -92,7 +94,8 @@ export function customFromTheme(id, name = '') {
     bars: t.seg >= 8 ? 'dots' : 'squares',
     background: t.id === 'studio' ? 'noise' : t.id === 'zeitung' ? 'paper' : t.id === 'phosphor' ? 'scanlines' : 'plain',
     effect: t.fx || 'glitch',
-    logos: t.logos === 'real'
+    logos: t.logos === 'real',
+    backgroundStrength: BG_STRENGTH.start
   });
 }
 
@@ -120,8 +123,15 @@ export function normalizeCustom(input) {
     background: pick(src.background, BACKGROUNDS, 'plain'),
     effect: EFFECT_IDS.includes(src.effect) ? src.effect : 'glitch',
     // 1.5.142: app tiles with the real logo instead of the monogram
-    logos: src.logos === true
+    logos: src.logos === true,
+    // 1.5.145: strength of the background pattern in per cent; missing (older files and themes) = 100
+    backgroundStrength: strength(src.backgroundStrength)
   };
+}
+function strength(value) {
+  const n = Number(value);
+  if (value === undefined || value === null || value === '' || !Number.isFinite(n)) return BG_STRENGTH.start;
+  return Math.max(BG_STRENGTH.min, Math.min(BG_STRENGTH.max, Math.round(n)));
 }
 
 /* 1.5.139: one text colour, two grounds. A custom theme may have a dark page and a light card (or the other way
@@ -155,6 +165,7 @@ export function needsTwoInks(colors) {
 function customToDefinition(custom) {
   const n = normalizeCustom(custom);
   const k = n.colors;
+  const f = n.backgroundStrength / 100;
   const light = luminance(k.bg) > 0.45;
   const toward = light ? '#000000' : '#ffffff';
   const onAccent = contrast(k.accent, '#ffffff') >= 4.5 ? '#ffffff' : mix(k.accent, '#000000', 0.82);
@@ -176,7 +187,8 @@ function customToDefinition(custom) {
     seg: 0, d: n.fonts.heading, s: n.fonts.text, m: n.fonts.numbers, ok: k.ok, fx: n.effect,
     deco: 'none', cards: 'box', pattern: n.background, bars: n.bars, logos: n.logos ? 'real' : 'monogram',
     // 1.5.135: the grid background is drawing paper too (fine lines, a stronger line every 5 cells)
-    grid: rgba(k.line, 0.35), gridMajor: rgba(k.line, 0.8), gridSize: 24, gridEvery: 5,
+    // 1.5.145: backgroundStrength scales the pattern (1 = as before)
+    grid: rgba(k.line, Number(Math.min(1, 0.35 * f).toFixed(3))), gridMajor: rgba(k.line, Number(Math.min(1, 0.8 * f).toFixed(3))), gridSize: 24, gridEvery: 5, strength: f,
     c, card,
     v: { '--fill': k.accent, '--on-fill': onAccent, '--fill-soft': rgba(k.accent, 0.16), '--seg-on': 'var(--fill)', '--selection-bg': k.accent, '--selection-text': onAccent,
       '--nav-active-bg': 'var(--fill)', '--nav-active-fg': 'var(--on-fill)', '--nav-active-line': 'var(--fill)', '--nav-active-icon': 'var(--on-fill)' }
@@ -196,9 +208,12 @@ export function readable(color, bg, fg, min = 4.5) {
 }
 const MONO_FONTS = ['JetBrains Mono', 'DM Mono', 'Share Tech Mono', 'Space Mono'];
 const svgRocket = (stroke) => `url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23${stroke.slice(1)}%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22square%22%3E%3Cg%20transform%3D%22rotate%28-45%2012%2012%29%22%3E%3Cpath%20d%3D%22M12.5%2015.5%208.5%2011.5c1.6-4.4%204.8-7.2%2010-7.9.3%200%20.5.2.5.5-.7%205.2-3.5%208.4-7.9%2010z%22%2F%3E%3Cpath%20d%3D%22M8.5%2011.5H5.2l2.4-3.1c.4-.5%201-.8%201.6-.8h2.2%22%2F%3E%3Cpath%20d%3D%22M12.5%2015.5v3.3l3.1-2.4c.5-.4.8-1%20.8-1.6v-2.2%22%2F%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%229%22%20r%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M6.5%2015.5c-1.3.4-2%201.7-2%203.9%202.2%200%203.5-.7%203.9-2%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")`; // same rocket as selfhosted.css
+// 1.5.145: t.strength (custom themes, 0 to 2) scales every pattern; fixed themes have none and stay as they are
+const st = (t) => (Number.isFinite(t.strength) ? t.strength : 1);
+const alpha = (a, t) => Number(Math.min(1, a * st(t)).toFixed(3));
 const PATTERNS = {
-  noise: (t) => [NOISE, '180px 180px'],
-  paper: (t) => [PAPER, '240px 240px'],
+  noise: (t) => [noiseImage(st(t)), '180px 180px'],
+  paper: (t) => [paperImage(st(t)), '240px 240px'],
   // 1.5.135: drawing-paper grid like the Hosting Portal: fine lines every gridSize px, a main line every gridEvery
   // cells (gridMajor, drawn over the fine line). The size list matches the layers, so use longhands only.
   grid: (t) => {
@@ -208,8 +223,13 @@ const PATTERNS = {
     const m = s * (t.gridEvery || 5);
     return [`${lines(t.gridMajor)}, ${lines(t.gridLine)}`, `${m}px ${m}px, ${m}px ${m}px, ${s}px ${s}px, ${s}px ${s}px`];
   },
-  dots: (t) => [`radial-gradient(${t.c.line} 1.2px, transparent 1.6px)`, '14px 14px'],
-  scanlines: (t) => [`repeating-linear-gradient(0deg, ${t.light ? 'rgba(0, 0, 0, 0.06)' : 'rgba(0, 0, 0, 0.32)'} 0 1px, transparent 1px 4px)`, 'auto']
+  // dots: below 1 the line colour fades, above 1 it moves toward the text colour (an opaque dot cannot get stronger)
+  dots: (t) => {
+    const k = st(t);
+    const dot = k === 1 ? t.c.line : k < 1 ? rgba(t.c.line, Number(k.toFixed(3))) : mix(t.c.line, t.c.text || t.c.heading, Math.min(1, (k - 1) * 0.6));
+    return [`radial-gradient(${dot} 1.2px, transparent 1.6px)`, '14px 14px'];
+  },
+  scanlines: (t) => [`repeating-linear-gradient(0deg, ${t.light ? `rgba(0, 0, 0, ${st(t) === 1 ? '0.06' : alpha(0.06, t)})` : `rgba(0, 0, 0, ${st(t) === 1 ? '0.32' : alpha(0.32, t)})`} 0 1px, transparent 1px 4px)`, 'auto']
 };
 
 /** Terminal colours: background and text of the page, cursor and selection in the accent, the 16 colours
@@ -279,7 +299,7 @@ export function themeTokens(t) {
   const r = t.r || 0;
   // a button is never rounder than the card it sits in (tiles and emblems fill their card corner)
   const rb = r ? Math.min(t.rb || 0, r) : (t.rb || 0);
-  const pattern = t.pattern && t.pattern !== 'plain' ? (PATTERNS[t.pattern] || (() => null))({ ...t, gridLine: t.grid || rgba(c.line, 0.6) }) : null;
+  const pattern = t.pattern && t.pattern !== 'plain' && t.strength !== 0 ? (PATTERNS[t.pattern] || (() => null))({ ...t, gridLine: t.grid || rgba(c.line, 0.6) }) : null;
   // 1.5.134: with a page pattern the main area stays see-through, so the pattern on the body runs behind the cards
   const mainBg = pattern && (t.main || 'bg') === 'bg' ? 'transparent' : { bg: 'var(--bg)', surface: 'var(--surface)', none: 'transparent' }[t.main || 'bg'];
   const onDanger = contrast(c.danger, '#ffffff') >= 4.5 ? '#ffffff' : mix(c.danger, '#000000', 0.85);

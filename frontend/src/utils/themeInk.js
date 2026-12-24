@@ -42,7 +42,9 @@ function ownSheet(sheet) {
 }
 
 /** Reads the stylesheets: background rules grouped by condition (@media, @supports) and importance,
-    plus the var(...) aliases of the kit token block (html body.theme-dark). */
+    plus the var(...) aliases of the kit token blocks (":root, html body" and the kit's older panel sets).
+    1.5.145: the kit no longer names body.theme-dark, so the blocks are matched by their own selectors. */
+const KIT_BLOCK = /(^|,\s*)html body(\.ui-elevated-panels| \.settings-v8| \.mac-app)?\s*(,|$)/;
 function scan() {
   const groups = new Map();
   const kitAliases = {};
@@ -57,7 +59,7 @@ function scan() {
       if (rule.cssRules && !rule.selectorText) { visit(rule.cssRules, cond); continue; }
       if (!rule.selectorText || !rule.style) continue;
       const css = rule.style.cssText;
-      if (!cond.length && /html body\.theme-dark/.test(rule.selectorText)) {
+      if (!cond.length && KIT_BLOCK.test(rule.selectorText)) {
         for (let i = 0; i < rule.style.length; i += 1) {
           const name = rule.style[i];
           if (name.startsWith('--')) {

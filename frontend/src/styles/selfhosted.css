@@ -20,9 +20,7 @@
 
 /* ---------- Tokens (kit) and the portal variables mapped onto them ---------- */
 :root,
-html body,
-html body.theme-dark,
-html body.theme-light {
+html body {
   --bg: #070909;
   --grid-line: rgba(197, 255, 58, 0.045);
   --surface: #0d1011;
@@ -57,9 +55,10 @@ html body.theme-light {
   --danger-soft: rgba(255, 45, 149, 0.12);
   --on-danger: #120210;
   --scrim: var(--overlay);
-  --glow: 0 0 0 1px rgba(197, 255, 58, 0.45), 0 0 18px rgba(197, 255, 58, 0.22);
+  /* 1.5.145: no glow and no depth in Neon either (UI rules); an old catch-all rule in globals.css used to hide them */
+  --glow: none;
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--neon);
-  --lift: 0 18px 48px rgba(0, 0, 0, 0.6);
+  --lift: none;
   --cut-sm: 6px;
   --cut-md: 10px;
   --dur-fast: 120ms;
@@ -228,8 +227,7 @@ html body.theme-light {
 }
 
 /* Older panel variable sets (settings pages, elevated panels) mapped to the kit. */
-html body .settings-v8,
-html body.theme-dark .settings-v8 {
+html body .settings-v8 {
   --sv-panel: var(--surface);
   --sv-border: var(--line);
   --sv-divider: var(--line);
@@ -243,8 +241,7 @@ html body.theme-dark .settings-v8 {
   --sv-knob: var(--text-soft);
   --sv-knob-on: var(--on-neon);
 }
-html body.ui-elevated-panels,
-html body.theme-dark.ui-elevated-panels {
+html body.ui-elevated-panels {
   --elev-bg: var(--surface);
   --elev-border: var(--line);
   --elev-shadow: none;
@@ -255,7 +252,7 @@ html body.theme-dark.ui-elevated-panels {
   --elev-panel-radius: var(--r-card);
   --elev-tile-radius: var(--r-control);
 }
-html:root body.theme-dark .portal-content.portal-content :is(.public-access-resource-card, .public-access-form-card, .public-access-list-card) {
+html:root body .portal-content.portal-content :is(.public-access-resource-card, .public-access-form-card, .public-access-list-card) {
   background: var(--surface) !important;
   border-color: var(--line) !important;
   box-shadow: none !important;
@@ -268,20 +265,16 @@ html body {
   font-size: 15px;
   line-height: 1.6;
   color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+/* 1.5.134: the page pattern (grid, paper, noise, scanlines, dots) runs over the whole page.
+   Only themes (body.upc-th): Neon stays plain. */
+html body.upc-th {
   background-color: var(--bg);
   background-image: var(--page-pattern);
   background-size: var(--page-pattern-size);
   background-attachment: fixed;
-  -webkit-font-smoothing: antialiased;
-}
-/* 1.5.134: the page pattern (grid, paper, noise, scanlines, dots) runs over the whole page. The legacy
-   "body.theme-dark { background: var(--portal-bg) !important }" in globals.css reset the image to none,
-   so the pattern only showed in the top bar. One id wins over it. Only themes (body.upc-th): Neon stays plain. */
-html body.upc-th:not(#upc-r1) {
-  background-color: var(--bg) !important;
-  background-image: var(--page-pattern) !important;
-  background-size: var(--page-pattern-size) !important;
-  background-attachment: fixed !important;
 }
 html body ::selection { background: var(--selection-bg); color: var(--selection-text); }
 html body :is(input, textarea, [contenteditable="true"]) { caret-color: var(--caret); }
@@ -622,10 +615,12 @@ html body .portal-nav-item.active .nav-count-clean { color: var(--nav-active-fg)
 html body .portal-nav-section-toggle { font-family: var(--font-mono); letter-spacing: calc(.14em * var(--label-spacing)); text-transform: var(--label-transform); }
 
 /* Account chip and menu */
+/* 1.5.145: card ground with a --line frame, as it always looked (an old globals.css rule used to win here);
+   transparent, the page pattern of Blaupause ran through the name */
 html body .topbar-user-chip,
 html body .account-menu-trigger {
-  background: transparent !important;
-  border: 1px solid transparent !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
   box-shadow: none !important;
 }
 html body .topbar-user-chip:hover,
@@ -762,7 +757,6 @@ html body .pill.success {
   border-color: color-mix(in srgb, var(--ok-soft) var(--badge-fill), color-mix(in srgb, var(--ok) 40%, transparent)) !important;
   background: color-mix(in srgb, var(--ok-soft) var(--badge-fill), transparent) !important;
 }
-html:where([data-deco="neon"]) body :is(.status-badge, .pill):is(.running, .online, .success, .ok) { text-shadow: 0 0 8px color-mix(in srgb, var(--neon) 45%, transparent); }
 html body .status-badge.stopped,
 html body .status-badge.offline,
 html body .status-badge.danger,
@@ -781,7 +775,6 @@ html body .resource-meter-track { background: var(--seg-off) !important; }
 html body .progress-bar > span,
 html body .usage-bar > span,
 html body .resource-meter-fill { background: var(--seg-on) !important; }
-html:where([data-deco="neon"]) body :is(.progress-bar > span, .usage-bar > span, .resource-meter-fill) { box-shadow: 0 0 10px color-mix(in srgb, var(--neon) 35%, transparent); }
 
 /* Notices: short ones without X, persistent errors with X (unchanged behaviour) */
 html body .inline-notice,
@@ -953,7 +946,6 @@ html body .nx-setup-side {
 }
 html body .nx-setup-side h1 { margin: 0; font-size: 56px; line-height: 54px; letter-spacing: calc(.01em * var(--label-spacing)); }
 html body .nx-setup-side h1 em { display: block; font-style: normal; color: var(--neon); }
-html:where([data-deco="neon"]) body .nx-setup-side h1 em { text-shadow: 0 0 18px color-mix(in srgb, var(--neon) 25%, transparent); }
 html body .nx-need { display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line); }
 html body .nx-need ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 html body .nx-need li { position: relative; padding-left: 20px; font-size: 14px; line-height: 21px; color: var(--text); }
@@ -1322,8 +1314,7 @@ html body .console-v2-status .terminal-status-open { background: color-mix(in sr
 html body .console-v2-status :is(.terminal-status-closed, .terminal-status-error) { background: var(--danger-soft); color: var(--danger-text); }
 html body .console-v2-meta span { border-radius: var(--r-small); border: 1px solid var(--line); background: transparent; color: var(--text-soft); font: 12px/1 var(--font-mono); }
 html body .console-v2 .mono, html body .console-v2-window-foot { font-family: var(--font-mono); }
-html body .console-v2-window,
-html body.theme-dark .console-v2-window { position: relative; border-radius: var(--r-card); background: var(--bg); border: 1px solid var(--line-strong); box-shadow: none; overflow: visible; }
+html body .console-v2-window { position: relative; border-radius: var(--r-card); background: var(--bg); border: 1px solid var(--line-strong); box-shadow: none; overflow: visible; }
 html:where([data-deco="neon"],[data-deco="brackets"]) body .console-v2-window::before,
 html:where([data-deco="neon"],[data-deco="brackets"]) body .console-v2-window::after { content: ""; position: absolute; width: 14px; height: 14px; pointer-events: none; z-index: 2; }
 html body .console-v2-window::before { left: -1px; top: -1px; border-left: 2px solid var(--neon); border-top: 2px solid var(--neon); }
@@ -1489,7 +1480,8 @@ html body .ipam-map-key i { display: inline-block; width: 10px; height: 10px; bo
 /* 1.5.141: the map uses the whole width of the card; the number of columns follows the width */
 html body .ipam-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(22px, 1fr)); gap: 4px; width: 100%; }
 html body .ipam-cell { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: min(var(--r-seg, 2px), 4px); cursor: pointer; }
-html body :is(.ipam-cell, .ipam-map-key i).is-free { background: var(--seg-off); box-shadow: inset 0 0 0 1px var(--seg-off-line, transparent); }
+/* 1.5.145: Blaupause and Phosphor draw empty fields only with this line */
+html body :is(.ipam-cell, .ipam-map-key i).is-free { background: var(--seg-off); box-shadow: inset 0 0 0 1px var(--seg-off-line, transparent) !important; }
 html body :is(.ipam-cell, .ipam-map-key i).is-used { background: var(--seg-on); }
 /* 1.5.141: the gateway is a ring, so it differs from used addresses in every theme (in some themes --info is close to the accent) */
 html body :is(.ipam-cell, .ipam-map-key i).is-gateway { box-sizing: border-box; background: transparent; border: 2px solid var(--heading) !important; }
@@ -1612,12 +1604,11 @@ html body .rack-link-custom .btn-secondary { height: auto; flex: none; }
 /* 1.5.76: neon QR code for the 2FA setup (the quiet zone is part of the SVG) */
 html body .mfa-qr.mfa-qr-neon, html body .mfa-setup-steps .mfa-qr.mfa-qr-neon { width: 200px; height: 200px; padding: 0; border-radius: var(--r-small); background: transparent; overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); }
 html:where([data-deco="neon"],[data-deco="brackets"]) body .mfa-qr.mfa-qr-neon { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
-html:where([data-deco="neon"]) body .mfa-qr.mfa-qr-neon { box-shadow: 0 0 0 1px color-mix(in srgb, var(--neon) 45%, transparent), 0 0 22px color-mix(in srgb, var(--neon) 22%, transparent); }
+html:where([data-deco="neon"]) body .mfa-qr.mfa-qr-neon { box-shadow: 0 0 0 1px color-mix(in srgb, var(--neon) 45%, transparent); }
 html body .mfa-qr.mfa-qr-neon svg { width: 100%; height: 100%; display: block; }
 html body .mfa-setup-steps .mfa-setup-qr:has(.mfa-qr-neon), html body .mfa-setup-qr:has(.mfa-qr-neon) { padding: 0; border-radius: var(--r-small); background: transparent; box-shadow: none; }
 
 /* 1.5.77: editor footer (Cancel / Save) without the grey bar, a thin line instead; switches stay dark when off */
-html body.theme-dark .portal-content .section-card-content form.admin-editor-form > .form-actions,
 html body .portal-content .section-card-content form.admin-editor-form > .form-actions { background: transparent !important; border-top: 1px solid var(--line) !important; }
 html body .admin-fm-settings .toggle-clean:not(.active) { background: var(--field) !important; }
 html body .admin-fm-settings .toggle-clean:not(.active) > span { background: var(--text-soft) !important; }
@@ -1755,11 +1746,147 @@ html body .rack-depth-row small { color: var(--text-soft); font-size: 12px; }
 html body .rack-editor .toggle-clean:not(.active) { background: var(--field) !important; border-color: var(--line-strong) !important; }
 html body .rack-editor .toggle-clean:not(.active) > span { background: var(--text-soft) !important; }
 
+/* ===== 1.5.145: rack page without a card (C2) =====
+   Front and rear stand side by side on the page, no card around them. A tap on a free unit opens the
+   install dialog, a tap on a component the edit dialog. The page sets --rack-row from the window
+   height (18 U always fit, a taller rack scrolls) and --rk-s = --rack-row / 44px: every size of the
+   drawing grows with it, so the rack looks the same on 1080p and on 4K. */
+html body .user-racks.rk-c2 { display: flex; flex-direction: column; gap: 14px; min-width: 0; max-width: 100%; --rack-rail: max(24px, calc(30px * var(--rk-s))); }
+html body .rk-c2 .rack-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+html body .rk-c2 .rack-tabs { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+html body .rk-c2 .rack-tabs .app-store-chip { height: 40px; white-space: nowrap; }
+html body .rk-c2 .rack-head-right { display: flex; flex: none; align-items: center; gap: 12px; margin-left: auto; }
+html body .rk-c2 .rack-side-toggle { flex: none; width: auto !important; }
+html body .rk-c2 .rack-side-toggle button { width: auto !important; min-width: 0; padding: 0 12px; white-space: nowrap; }
+html body .rk-c2 .rack-location { font-size: 13px; color: var(--text-soft); }
+html body .rk-c2 .rack-stage { display: block; height: auto; overflow: visible; padding: 0; }
+html body .rk-c2 .rack-pair { display: flex; flex-wrap: nowrap; justify-content: center; align-items: flex-start; gap: max(28px, calc(36px * var(--rk-s))); width: 100%; max-width: none; }
+html body .rk-c2 .rack-pair-col { flex: 1 1 0; min-width: 0; max-width: max(600px, calc(var(--rack-row) * 15)); align-items: stretch; gap: 8px; }
+html body .rk-c2 .rack-side-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+html body .rk-c2 .rack-side-label span:first-child { font-size: max(13px, calc(13px * var(--rk-s))); }
+html body .rk-c2 .rack-side-label span + span { margin: 0; font-family: var(--font-mono); font-size: max(12px, calc(12px * var(--rk-s))); letter-spacing: 0; text-transform: none; color: var(--text-soft); }
+html body .rk-c2 .rack-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; min-height: 32px; font-size: 13px; color: var(--text-soft); text-align: center; }
+html body .rk-c2 .rack-status.is-placing { color: var(--heading); }
+html body .rk-c2 .rack-status .rack-saved { color: var(--ok); font-family: var(--font-mono); font-size: 12px; }
+html body .rk-c2 .rack-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-bottom: 8px; }
+
+/* the rack itself: no fill, like the website */
+html body .rk-c2 .rack-frame { width: 100%; background: transparent; }
+html body .rk-c2 .rack-face { gap: max(10px, calc(18px * var(--rk-s))); margin: max(2px, calc(2px * var(--rk-s))) 0; padding: 0 max(10px, calc(18px * var(--rk-s))); background: transparent; grid-template-columns: max(6px, calc(8px * var(--rk-s))) minmax(0, 1fr) auto; }
+html body .rk-c2 .rack-ghost::before { background: transparent; }
+html body .rk-c2 .rack-preview { background: var(--bg); padding: 0 max(10px, calc(18px * var(--rk-s))); font-size: max(12px, calc(14px * var(--rk-s))); }
+html body .rk-c2 .rack-preview em { font-size: max(11px, calc(12px * var(--rk-s))); }
+html body .rk-c2 .rack-ear { font-size: max(10px, calc(11px * var(--rk-s))); }
+html body .rk-c2 .rack-ear::before, html body .rk-c2 .rack-ear::after { width: max(4px, calc(5px * var(--rk-s))); height: max(4px, calc(5px * var(--rk-s))); }
+html body .rk-c2 .rack-led { width: max(6px, calc(8px * var(--rk-s))); height: max(6px, calc(8px * var(--rk-s))); }
+html body .rk-c2 .rack-text { grid-template-columns: minmax(0, calc(210px * var(--rk-s))) minmax(0, 1fr); }
+html body .rk-c2 .rack-item-name { font-size: max(12px, calc(15px * var(--rk-s))); }
+html body .rk-c2 .rack-item-devices { font-size: max(11px, calc(14px * var(--rk-s))); }
+html body .rk-c2 .rack-tag { font-size: max(11px, calc(12px * var(--rk-s))); }
+html body .rk-c2 .rack-ghost > span { font-size: max(11px, calc(12px * var(--rk-s))); padding: 0 max(10px, calc(18px * var(--rk-s))); }
+html body .rk-c2 .rack-side { gap: max(8px, calc(16px * var(--rk-s))); }
+/* a low unit: name and devices in one line */
+html body .rk-c2 .rack-frame[data-dense] .rack-item.u1 .rack-text { grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; }
+
+/* free units: a quiet plus, a tap installs */
+html body .rk-c2 .rack-row.is-free { cursor: pointer; }
+html body .rk-c2 .rack-plus { position: absolute; top: 0; bottom: 0; right: calc(var(--rack-rail) + max(10px, calc(18px * var(--rk-s)))); display: flex; align-items: center; font: 400 max(14px, calc(16px * var(--rk-s))) var(--font-mono); color: var(--text-soft); opacity: .35; pointer-events: none; }
+html body .rk-c2 .rack-row.is-free:hover .rack-plus, html body .rk-c2 .rack-row.is-free:focus-visible .rack-plus { color: var(--neon); opacity: 1; }
+html body .rk-c2 .rack-row.is-free:hover::after, html body .rk-c2 .rack-row.is-free:focus-visible::after { border-bottom-color: var(--neon-line); }
+html body .rk-c2 .rack-row:focus-visible { outline: 0; }
+html body .rk-c2 .rack-row.is-fit > .rack-ear { color: var(--neon); }
+html body .rk-c2 .rack-row.is-target:not(.is-fit) { cursor: not-allowed; }
+
+/* hardware on the front plate grows with the unit */
+html body .rk-c2 .rack-hw { gap: calc(4px * var(--rk-s)); }
+html body .rk-c2 .hw-ports { grid-template-columns: repeat(12, calc(6px * var(--rk-s))); gap: calc(6px * var(--rk-s)) calc(5px * var(--rk-s)); }
+html body .rk-c2 .hw-ports span { height: calc(6px * var(--rk-s)); }
+html body .rk-c2 .hw-bays { grid-auto-columns: calc(20px * var(--rk-s)); }
+html body .rk-c2 .hw-bays span { height: calc(var(--size) * var(--rack-row) - 20px * var(--rk-s)); }
+html body .rk-c2 .hw-bays span::before { left: calc(5px * var(--rk-s)); right: calc(5px * var(--rk-s)); top: calc(9px * var(--rk-s)); bottom: calc(22px * var(--rk-s)); }
+html body .rk-c2 .hw-bays span::after { left: calc(6px * var(--rk-s)); bottom: calc(7px * var(--rk-s)); width: calc(6px * var(--rk-s)); height: calc(6px * var(--rk-s)); }
+html body .rk-c2 .hw-bars { grid-template-columns: repeat(18, calc(9px * var(--rk-s))); gap: calc(3px * var(--rk-s)); }
+html body .rk-c2 .hw-bars span { height: calc(14px * var(--rk-s)); }
+html body .rk-c2 .hw-wave span { width: calc(4px * var(--rk-s)); height: calc(var(--h) * var(--rk-s)); }
+html body .rk-c2 .hw-vents span { width: calc(5px * var(--rk-s)); height: calc(20px * var(--rk-s)); }
+html body .rk-c2 .hw-outlets { grid-template-columns: repeat(8, calc(20px * var(--rk-s))); }
+html body .rk-c2 .hw-outlets span { height: calc(20px * var(--rk-s)); }
+html body .rk-c2 .hw-outlets span::before, html body .rk-c2 .hw-outlets span::after { top: calc(6px * var(--rk-s)); bottom: calc(6px * var(--rk-s)); }
+html body .rk-c2 .hw-outlets span::before { left: calc(5px * var(--rk-s)); }
+html body .rk-c2 .hw-outlets span::after { right: calc(5px * var(--rk-s)); }
+html body .rk-c2 .hw-screen { height: calc(26px * var(--rk-s)); padding: 0 calc(12px * var(--rk-s)); font-size: max(11px, calc(13px * var(--rk-s))); }
+html body .rk-c2 .hw-tiles { gap: calc(6px * var(--rk-s)); }
+html body .rk-c2 .hw-tiles span { width: calc(40px * var(--rk-s)); height: calc(28px * var(--rk-s)); font-size: max(10px, calc(13px * var(--rk-s))); }
+html body .rk-c2 .hw-tiles.tall span { height: calc(40px * var(--rk-s)); }
+@container rack (max-width: 680px) {
+  html body .rk-c2 .hw-bars { grid-template-columns: repeat(10, calc(9px * var(--rk-s))); }
+  html body .rk-c2 .hw-outlets { grid-template-columns: repeat(4, calc(20px * var(--rk-s))); }
+  html body .rk-c2 .hw-tiles span { width: calc(30px * var(--rk-s)); }
+}
+@container rack (max-width: 480px) {
+  html body .rk-c2 .hw-ports { grid-template-columns: repeat(6, calc(6px * var(--rk-s))); }
+  html body .rk-c2 .hw-bars { grid-template-columns: repeat(5, calc(9px * var(--rk-s))); }
+  html body .rk-c2 .hw-outlets { grid-template-columns: repeat(3, calc(20px * var(--rk-s))); }
+}
+
+/* dialogs: install and edit */
+html body .modal-card.rack-picker-modal { width: min(920px, calc(100vw - 32px)); max-width: none; max-height: 94vh; overflow-y: auto; }
+html body .modal-card.rack-edit-modal { width: min(580px, calc(100vw - 32px)); max-width: none; max-height: 94vh; overflow-y: auto; }
+html body .rack-dialog-eyebrow { margin: -6px 0 16px; font: 400 12px var(--font-mono); color: var(--neon); }
+html body .rack-dialog-actions { flex-wrap: wrap; align-items: center; margin-top: 18px; }
+html body .rack-dialog-summary { flex: 1 1 200px; min-width: 0; font-size: 13px; color: var(--text-soft); }
+html body .rack-dialog-summary.is-danger { color: var(--danger-text); }
+html body .rack-field-title { font-size: 13px; color: var(--text-soft); }
+html body .rack-muted { color: var(--text-soft); font-size: 13px; }
+html body .rack-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+html body .rack-chips .app-store-chip { min-height: 36px; }
+html body .rack-chips .app-store-chip:disabled { opacity: .4; cursor: default; }
+html body .rack-picker { display: flex; align-items: flex-start; gap: 24px; }
+html body .rack-mini { flex: 0 0 120px; display: flex; flex-direction: column; gap: 2px; padding: 4px; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: var(--r-small); }
+html body .rack-mini i { display: flex; align-items: center; height: var(--mh); padding: 0 6px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-small); font: 600 10px var(--font-mono); font-style: normal; color: var(--text-soft); white-space: nowrap; overflow: hidden; }
+html body .rack-mini i.used { border-color: var(--line-strong); color: var(--text); }
+html body .rack-mini i.target { border-color: var(--fill); background: var(--fill); color: var(--on-fill); }
+html body .rack-picker-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+html body .rack-picker-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+html body .rack-picker-cats .app-store-chip { min-height: 36px; }
+html body .rack-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 10px; max-height: min(46vh, 520px); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+html body .rack-tile { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-small); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+html body .rack-tile:hover:not(:disabled) { border-color: var(--text-soft); }
+html body .rack-tile.active { border-color: var(--neon); outline: 1px solid var(--neon); outline-offset: -2px; }
+html body .rack-tile:disabled { opacity: .45; cursor: default; }
+html body .rack-tile-face { --rack-row: 22px; --rk-s: .68; display: grid; grid-template-columns: 6px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; height: calc(var(--size) * 22px + 8px); padding: 0 10px; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: var(--r-small); overflow: hidden; container: rack / inline-size; }
+html body .rack-tile-face .rack-led { width: 6px; height: 6px; }
+html body .rack-tile-text { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+html body .rack-tile-text strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--heading); }
+html body .rack-tile-text em { flex: none; font: 400 11px var(--font-mono); font-style: normal; color: var(--text-soft); }
+html body .rack-tile-text em.bad { color: var(--danger-text); }
+html body .rack-picker-details { grid-template-columns: 1fr; padding-top: 14px; border-top: 1px solid var(--line); }
+html body .rack-picker-devices, html body .rack-height-field { display: grid; gap: 8px; }
+html body .rack-height-field .rack-chips { align-items: center; }
+html body .modal-card .rack-height-field input.rack-height-input { flex: none; width: 76px !important; min-height: 36px; padding: 0 8px; text-align: center; }
+html body .rack-edit-grid { grid-template-columns: 1fr; }
+html body .rack-edit-modal .toggle-clean:not(.active) { background: var(--field) !important; border-color: var(--line-strong) !important; }
+html body .rack-edit-modal .toggle-clean:not(.active) > span { background: var(--text-soft) !important; }
+@media (max-width: 720px) {
+  html body .rack-picker { flex-direction: column; }
+  html body .rack-mini { display: none; }
+  html body .rack-tiles { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  html body .rk-c2 .rack-head { flex-wrap: nowrap; }
+  html body .rk-c2 .rack-tabs { flex: 1 1 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  html body .rk-c2 .rack-tabs::-webkit-scrollbar { display: none; }
+  html body .rk-c2 .rack-head-right { flex: none; }
+  html body .rk-c2 .rack-side-toggle { height: 40px; }
+  html body .rk-c2 .rack-location { display: none; }
+  html body .rk-c2 .rack-foot > button { flex: 1; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
+  html body .rack-dialog-summary { flex-basis: 100%; }
+  html body .rack-tiles { max-height: 38vh; }
+}
+
 /* ===== 1.5.81: everything flat (no gradients or shadows that look 3D), no box in a box ===== */
 /* the "strong" primary was a second, lighter neon; gradients between both now render as one flat colour */
 html body { --portal-primary-strong: var(--neon); --portal-accent-strong: var(--neon); }
-html body.theme-dark .settings-v8 .toggle-switch.settings-v8-switch .toggle-knob,
-html body.theme-dark .settings-v8 .settings-v8-segmented .preference-slider-thumb,
 html body .settings-v8 .toggle-switch.settings-v8-switch .toggle-knob,
 html body .settings-v8 .settings-v8-segmented .preference-slider-thumb { box-shadow: none !important; }
 /* usage charts: no shaded card per chart, no filled area under the line; charts sit directly in the panel, divided by lines */
@@ -1948,7 +2075,6 @@ html body code.upc-copyable::after { top: auto; bottom: calc(100% + 4px); right:
 html body .upc-copyable:hover::after, html body .upc-copyable:focus-visible::after, html body .upc-copyable.is-copied::after, html body .upc-copyable.is-copy-failed::after { opacity: 1; }
 html body .upc-copyable.is-copied { border-color: var(--neon); }
 html body .upc-copyable.is-copied::after { color: var(--neon); }
-html:where([data-deco="neon"]) body .upc-copyable.is-copied::after { text-shadow: 0 0 8px currentColor; }
 html body .upc-copyable.is-copy-failed::after { color: var(--danger, #ff4d6d); }
 @media (max-width: 640px) { html body pre.upc-copyable, html body .tiks-tutorial-code pre.upc-copyable { padding-right: 12px; padding-top: 28px; } }
 
@@ -2135,8 +2261,7 @@ html body .portal-rocket.is-flying svg { visibility: hidden; }
    1.5.125: this includes the rack drawing. Areas inside a card are
    separated by lines. Hover changes text and border, a selected entry stays neon. The tokens at the top
    do most of the work; this block catches rules that still painted a fixed or mixed colour. */
-html body .mac-app,
-html body.theme-dark .mac-app {
+html body .mac-app {
   --mac-bg: var(--surface);
   --mac-side: var(--surface);
   --mac-card: var(--surface);
@@ -2153,7 +2278,7 @@ html body :is(.terminal-wrapper, .terminal-container),
 html body .console-v2-window-body :is(.terminal-wrapper, .terminal-container),
 html body .ssh-endpoint :is(code, pre),
 html body .modal-card.custom-app-modal .cam-code,
-html body.theme-dark .mac-app textarea.mac-code { background: var(--bg) !important; }
+html body .mac-app textarea.mac-code { background: var(--bg) !important; }
 /* 1.5.129: logs and outputs are fields: page background, a frame and the rounding of fields, theme colours */
 html body :is(.task-output, .mac-task-output, .app-store-logs, .user-service-log-output, .patch-log pre, .bc-log, .console-pop-remote, .markdown-code-block) { border: 1px solid var(--line) !important; border-radius: var(--r-control) !important; color: var(--text); }
 html body .task-output { font-family: var(--font-mono); }
@@ -2184,8 +2309,6 @@ html body :is(.settings-v8 .settings-v8-footer, .task-form > .svc-panel-actions,
 html body .portal-content .section-card-content form.admin-editor-form > .form-actions { border-top: 0 !important; }
 html body .settings-v8 .settings-v8-footer { padding-top: 0 !important; }
 
-html:where([data-deco="neon"]) body .nx-info-tag { text-shadow: 0 0 8px currentColor; }
-html:where([data-deco="neon"]) body .nx-alert .tag { text-shadow: 0 0 8px currentColor; }
 /* =====================================================================
    1.5.130: theme layer. Every theme only sets tokens (themes/themeCss.js); these kit rules read them.
    Neon defaults reproduce the Neon look. Variants that are a style, not a colour, hang on attributes
@@ -2232,7 +2355,7 @@ html body .patch-badge.tone-danger { color: var(--danger-text); background: var(
 html body .patch-badge.tone-info { color: var(--info); background: var(--info-soft); }
 html body .coh-issues li::before { background: var(--warn-mark); }
 html body .coh-issues li.is-danger::before { background: var(--danger-mark); }
-html body .coh-seg i:not(.on) { background: var(--seg-off); box-shadow: inset 0 0 0 1px var(--seg-off-line); }
+html body .coh-seg i:not(.on) { background: var(--seg-off); box-shadow: inset 0 0 0 1px var(--seg-off-line) !important; }
 html body .ov-cell:nth-child(2 of :has(.coh-tile)) .coh-seg i.on, html body .coh-node-row > :nth-child(3) i.on { background: var(--seg-on-2); }
 html body .ov-cell:nth-child(3 of :has(.coh-tile)) .coh-seg i.on, html body .coh-node-row > :nth-child(4) i.on { background: var(--seg-on-3); }
 html body .stat-card.tone-guests .coh-seg i.on { background: var(--seg-on-4); }
@@ -2266,9 +2389,10 @@ html body:not(#upc-g1):not(#upc-g2) .upc-seg > i {
   display: block; width: auto; height: 100%; min-width: 0; margin: 0;
   border-radius: min(var(--r-seg), calc(min(var(--seg-w), var(--seg-h)) / 3)) !important;
 }
-html body .upc-seg > i { background: var(--seg-off); box-shadow: inset 0 0 0 1px var(--seg-off-line); }
+/* 1.5.145: the outline of empty segments (Blaupause, Phosphor: --seg-off transparent, --seg-off-line) */
+html body .upc-seg > i { background: var(--seg-off); }
+html body .upc-seg > i:not(.on) { box-shadow: inset 0 0 0 1px var(--seg-off-line) !important; }
 html body .upc-seg > i.on { background: var(--seg-on); box-shadow: none; }
-html:where([data-deco="neon"]) body .upc-seg:not(.is-mid):not(.is-high) > i.on { box-shadow: 0 0 6px color-mix(in srgb, var(--neon) 35%, transparent); }
 html body .upc-seg.is-mid > i.on, html body .svd-readout.is-mid .upc-seg > i.on { background: var(--warn); box-shadow: none; }
 html body .upc-seg.is-high > i.on, html body .svd-readout.is-high .upc-seg > i.on { background: var(--danger); box-shadow: none; }
 html body .upc-seg.is-busy > i { animation: upc-seg-busy 1.4s ease-in-out infinite; animation-delay: calc(var(--seg-i, 0) * 60ms); }

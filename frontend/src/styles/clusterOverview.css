@@ -2,7 +2,6 @@
 .coh-seg { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; height: 10px; width: 100%; }
 .coh-seg i { background: var(--line, var(--portal-border)); }
 .coh-seg i.on { background: var(--seg-on); }
-html:where([data-deco="neon"]) body .coh-seg i.on { box-shadow: 0 0 6px color-mix(in srgb, var(--neon) 35%, transparent); }
 .coh-seg.is-mid i.on { background: var(--warn, var(--portal-warning)); box-shadow: none; }
 .coh-seg.is-high i.on { background: var(--danger, var(--portal-danger)); box-shadow: none; }
 .coh-seg.is-small { height: 7px; gap: 2px; }
