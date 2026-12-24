@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { adminApi, getErrorMessage } from '../services/api';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import PortalSelect from './PortalSelect';
+import { useAuth } from '../context/AuthContext';
 
 const emptyForm = {
   vmidMin: '',
@@ -98,8 +99,19 @@ function RdpGatewayTutorial({ clusterName }) {
   );
 }
 
-// 1.5.147: personal = "Only for me" in UPC: shown under Clusters as "Containers", VMID range and IP pool optional, no firewall isolation
+// 1.5.147: personal = "Only for me" in UPC (1.5.148: own menu item Self-Service again): card "Containers", VMID range and IP pool optional, no firewall isolation
 export default function SelfServiceSettings({ clusters = [], personal = false }) {
+  // 1.5.148: in UPC the chapters are tabs (like the Pangolin page); other editions keep one long page
+  const { user } = useAuth();
+  const tabsOn = (user?.edition?.id || 'upc') === 'upc';
+  const [tab, setTab] = useState('network');
+  const tabs = [
+    { key: 'network', label: 'Network & IDs' },
+    { key: 'storage', label: 'Storage & limits' },
+    { key: 'rdp', label: 'Remote desktop gateway' },
+    ...(personal ? [] : [{ key: 'firewall', label: 'Firewall isolation' }])
+  ];
+  const show = (key) => !tabsOn || tab === key;
   const [gatewayGuide, setGatewayGuide] = useState(null); // null = automatic (open while no gateway is set)
   const enabledClusters = useMemo(
     () => clusters.filter((cluster) => Number(cluster.allow_provisioning ?? cluster.allowProvisioning ?? 0) === 1),
@@ -236,10 +248,18 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
         {clusterId && loading ? <div className="page-state-clean">Loading cluster configuration…</div> : null}
       </SectionCard>
 
-      {clusterId && !loading ? (
+      {tabsOn && clusterId && !loading ? (
+        <nav className="svc-tabs self-service-tabs" role="tablist" aria-label="Self-Service">
+          {tabs.map((item) => (
+            <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className={`svc-tab ${tab === item.key ? 'active' : ''}`} onClick={() => setTab(item.key)}>{item.label}</button>
+          ))}
+        </nav>
+      ) : null}
+
+      {clusterId && !loading && (show('network') || show('storage') || show('rdp')) ? (
         <form className="self-service-page-form" onSubmit={save}>
-          {personal ? null : <InlineNotice tone="info">Which templates users may deploy is managed on the Templates page (Infrastructure → Templates). Enabled templates there are offered in Self-service.</InlineNotice>}
-          <SectionCard title="Network & IDs" subtitle={personal ? 'Optional. Without a VMID range UPC takes the next free ID (or the CT ID you enter). Without an IP pool you enter a static IP or use DHCP when creating a container. Apps need the IP pool.' : 'VMID range and IP pool used for new containers.'}>
+          {personal || !show('network') ? null : <InlineNotice tone="info">Which templates users may deploy is managed on the Templates page (Infrastructure → Templates). Enabled templates there are offered in Self-service.</InlineNotice>}
+          {show('network') ? <SectionCard title={tabsOn ? "" : "Network & IDs"} subtitle={personal ? 'Optional. Without a VMID range UPC takes the next free ID (or the CT ID you enter). Without an IP pool you enter a static IP or use DHCP when creating a container. Apps need the IP pool.' : 'VMID range and IP pool used for new containers.'}>
             <div className="clean-form-grid compact two-up self-service-form">
               <label><span>VMID from</span><input type="number" min="100" value={form.vmidMin} onChange={(event) => setField('vmidMin', event.target.value)} /></label>
               <label><span>VMID to</span><input type="number" min="100" value={form.vmidMax} onChange={(event) => setField('vmidMax', event.target.value)} /></label>
@@ -249,9 +269,10 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
               <label><span>Gateway</span><input value={form.gateway} onChange={(event) => setField('gateway', event.target.value)} /></label>
               <label><span>Bridge</span><input value={form.bridge} onChange={(event) => setField('bridge', event.target.value)} /></label>
             </div>
-          </SectionCard>
+            {tabsOn ? <div className="svc-panel-actions"><button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : (personal ? 'Save container settings' : 'Save self-service settings')}</button></div> : null}
+          </SectionCard> : null}
 
-          <SectionCard title="Storage & limits" subtitle="Where containers are created and the maximum resources a user can choose.">
+          {show('storage') ? <SectionCard title={tabsOn ? "" : "Storage & limits"} subtitle="Where containers are created and the maximum resources a user can choose.">
             <div className="clean-form-grid compact two-up self-service-form">
               <label>
                 <span>Disk storage</span>
@@ -265,10 +286,11 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
               <label><span>Maximum memory (MB)</span><input type="number" min="256" step="256" value={form.maxMemoryMb} onChange={(event) => setField('maxMemoryMb', event.target.value)} /></label>
               <label><span>Maximum disk (GB)</span><input type="number" min="4" max="128" value={form.maxDiskGb} onChange={(event) => setField('maxDiskGb', event.target.value)} /></label>
             </div>
-          </SectionCard>
+            {tabsOn ? <div className="svc-panel-actions"><button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : (personal ? 'Save container settings' : 'Save self-service settings')}</button></div> : null}
+          </SectionCard> : null}
 
           {/* 1.4.38: guacd at the cluster's site when the portal cannot reach the VM network. */}
-          <SectionCard className="rdp-gateway-card" title="Remote desktop gateway" subtitle="Optional. Needed when the portal host cannot reach the VM network directly (other site). Leave empty to use the local guacd of the portal.">
+          {show('rdp') ? <SectionCard className="rdp-gateway-card" title={tabsOn ? "" : "Remote desktop gateway"} subtitle="Optional. Needed when the portal host cannot reach the VM network directly (other site). Leave empty to use the local guacd of the portal.">
             {(gatewayGuide ?? !String(form.rdpGatewayHost || '').trim()) ? <RdpGatewayTutorial clusterName={selectedCluster?.name} /> : null}
             <div className="clean-form-grid compact two-up self-service-form">
               <label><span>Gateway host</span><input value={form.rdpGatewayHost} onChange={(event) => { setField('rdpGatewayHost', event.target.value); setGatewayTest(null); }} placeholder="rdp-gw.example.com" autoComplete="off" /></label>
@@ -292,15 +314,15 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
               {/* 1.5.44: Save sits in the last card, bottom right. */}
               <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : (personal ? 'Save container settings' : 'Save self-service settings')}</button>
             </div>
-          </SectionCard>
+          </SectionCard> : null}
 
 
         </form>
       ) : null}
 
       {/* 1.3.134: rebuild outbound isolation of existing containers and apps. */}
-      {personal ? null : <SectionCard
-        title="Firewall isolation"
+      {personal || !show('firewall') ? null : <SectionCard
+        title={tabsOn ? "" : "Firewall isolation"}
         subtitle="Every self-service container and app may only reach the public internet – no host, other guests or private networks. Re-apply the rules to all existing containers."
         className="admin-services-list-card"
         action={<button type="button" className="btn-secondary" onClick={repairFirewall} disabled={repairing}>{repairing ? 'Applying…' : 'Re-apply firewall rules'}</button>}

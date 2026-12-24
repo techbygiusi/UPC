@@ -341,7 +341,7 @@ async function executeJob(jobId) {
     ipReservation = { ip: null, checkedByPing: 0, pingResponses: 0 };
   } else {
     // 1.5.147: in "Only for me" (UPC) the pool is optional
-    if (!job.ip_start || !job.ip_end || !job.gateway) throw new Error('No IP pool is set for this cluster. Choose a static IP or DHCP, or set a pool under Clusters.');
+    if (!job.ip_start || !job.ip_end || !job.gateway) throw new Error('No IP pool is set for this cluster. Choose a static IP or DHCP, or set a pool under Self-Service.');
     ipReservation = await allocateIp(job.ip_start, job.ip_end, usedIps);
   }
   if (!ipReservation) throw new Error('No free IP address available in the configured range');
@@ -553,7 +553,7 @@ async function executeCloneJob(jobId, job) {
   } else if (custom?.mode === 'dhcp') {
     ipReservation = { ip: null };
   } else {
-    if (!job.ip_start || !job.ip_end || !job.gateway) throw new Error('No IP pool is set for this cluster. Choose a static IP or DHCP, or set a pool under Clusters.');
+    if (!job.ip_start || !job.ip_end || !job.gateway) throw new Error('No IP pool is set for this cluster. Choose a static IP or DHCP, or set a pool under Self-Service.');
     ipReservation = await allocateIp(job.ip_start, job.ip_end, usedIps);
   }
   if (!ipReservation) throw new Error('No free IP address available in the configured range');

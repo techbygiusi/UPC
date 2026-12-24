@@ -1098,7 +1098,11 @@ export default function AdminDashboard() {
   // 1.5.49: personal use (Admin · Settings · Usage) hides users, groups and self-service.
   const personalMode = user?.portalMode === 'personal';
   // 1.5.50: maintenance windows only matter when friends use the portal.
-  const PERSONAL_HIDDEN = ['users', 'groups', 'selfservice', 'maintenance', 'updates'];  // 1.5.99: in "Only for me" updates live in the user view only
+  // 1.5.148: in "Only for me" UPC keeps Self-Service (container settings: VMID range, IP pool, limits); other editions hide it as before
+  const personalUpc = personalMode && (user?.edition?.id || 'upc') === 'upc';
+  const PERSONAL_HIDDEN = personalUpc
+    ? ['users', 'groups', 'maintenance', 'updates']
+    : ['users', 'groups', 'selfservice', 'maintenance', 'updates'];  // 1.5.99: in "Only for me" updates live in the user view only
   const navItems = [
     { key: 'overview', label: 'Overview', icon: HomeIcon, section: 'Workspace' },
     { key: 'services', label: 'Server', icon: ServerIcon, section: 'Workspace', count: resources.filter((entry) => !isAppResource(entry)).length },
@@ -1685,8 +1689,6 @@ export default function AdminDashboard() {
       <SectionCard className="admin-services-list-card cluster-cards-section" title={`${clusters.length} ${clusters.length === 1 ? 'cluster' : 'clusters'}`} subtitle="Connected Proxmox backends" action={<button type="button" className="btn-primary" onClick={() => openClusterEditor()}>Add cluster</button>}>
         <AdminClusterList rows={clusters} clusterStats={clusterStats} resources={resources} onEdit={openClusterEditor} onDelete={(entry, confirmName) => removeEntry('cluster', entry, { confirmed: true, confirmName })} />
       </SectionCard>
-      {/* 1.5.147: "Only for me" in UPC has no Self-Service page; VMID range, IP pool and limits live here */}
-      {personalMode && (user?.edition?.id || 'upc') === 'upc' && !editor ? <SelfServiceSettings clusters={clusters} personal /> : null}
       </>
     );
   } else if (tab === 'groups') {
@@ -1726,7 +1728,7 @@ export default function AdminDashboard() {
   } else if (tab === 'appstore') {
     content = <AppStoreAdmin users={users} groups={groups} language={language} />;
   } else if (tab === 'selfservice') {
-    content = <SelfServiceSettings clusters={clusters} />;
+    content = <SelfServiceSettings clusters={clusters} personal={personalUpc} />;
   } else if (tab === 'updates') {
     content = <PatchManagement language={language} />;
   } else if (tab === 'pbs') {

@@ -345,7 +345,7 @@ export const HELP_ARTICLES = [
           'Netzwerk: Portal-Pool (nächste freie Adresse des Clusters), Statische IP mit Subnetzmaske und Gateway oder DHCP. Dazu Bridge der Node, VLAN-ID, MTU, DNS-Server und Suchdomäne. Eine statische IP wird gegen bekannte Server und per Ping geprüft.',
           'Container-Optionen: Nesting, keyctl, FUSE und Beim Booten starten. keyctl und FUSE erlaubt Proxmox nur root@pam; fehlt das Recht, lässt UPC sie mit Hinweis im Protokoll weg.',
           'Liegt ein Template nur auf einzelnen Nodes, nimmt UPC nur diese Nodes und nennt den Grund, wenn dort kein Platz ist.',
-          'VMID-Bereich und IP-Pool sind optional (Admin › Clusters › Containers). Ohne Bereich nimmt UPC die nächste freie ID ab 100, ohne Pool fehlt „Portal-Pool“ und Statische IP ist vorausgewählt. Apps aus dem App Store brauchen weiter einen IP-Pool.'
+          'VMID-Bereich und IP-Pool sind optional (Admin › Self-Service). Ohne Bereich nimmt UPC die nächste freie ID ab 100, ohne Pool fehlt „Portal-Pool“ und Statische IP ist vorausgewählt. Apps aus dem App Store brauchen weiter einen IP-Pool.'
         ] },
         { type: 'tip', text: 'Installiere in VMs danach den QEMU Guest Agent (Windows: VirtIO Guest Tools). Er wird für Aufgaben, Datei-Upload und die Speicheranzeige gebraucht.' }
       ]
@@ -381,7 +381,7 @@ export const HELP_ARTICLES = [
           'Network: Portal pool (next free address of the cluster), Static IP with subnet mask and gateway, or DHCP. Plus the bridge of the node, VLAN ID, MTU, DNS servers and search domain. A static IP is checked against known servers and by ping.',
           'Container options: Nesting, keyctl, FUSE and Start on boot. Proxmox allows keyctl and FUSE only for root@pam; without that right UPC leaves them out with a note in the log.',
           'If a template is only on some nodes, UPC uses only those nodes and names the reason when there is no room there.',
-          'VMID range and IP pool are optional (Admin › Clusters › Containers). Without a range UPC takes the next free ID from 100, without a pool "Portal pool" is missing and Static IP is preselected. Apps from the App Store still need an IP pool.'
+          'VMID range and IP pool are optional (Admin › Self-Service). Without a range UPC takes the next free ID from 100, without a pool "Portal pool" is missing and Static IP is preselected. Apps from the App Store still need an IP pool.'
         ] },
         { type: 'tip', text: 'Install the QEMU Guest Agent in VMs afterwards (Windows: VirtIO Guest Tools). It is needed for tasks, file upload and the storage display.' }
       ]
@@ -1364,7 +1364,7 @@ export const HELP_ARTICLES = [
         {
           "type": "list",
           "items": [
-            "Es gibt nur dein Konto. Benutzer, Gruppen, Self-Service und Wartung sind ausgeblendet.",
+            "Es gibt nur dein Konto. Benutzer, Gruppen und Wartung sind ausgeblendet. Self-Service enthält nur die Einstellungen für neue Container.",
             "Alle Einstellungen, die andere Benutzer betreffen, fallen weg, zum Beispiel bei Pangolin, im App Store und bei Orion.",
             "Du startest in der Benutzersicht und wechselst mit dem Admin mode im Kontomenü in die Verwaltung (eigenes Kapitel).",
             "In der Benutzersicht hast du auf alle Server Konsole, Dateibrowser und Start/Stopp.",
@@ -1424,7 +1424,7 @@ export const HELP_ARTICLES = [
         {
           "type": "list",
           "items": [
-            "There is only your account. Users, groups, self-service and maintenance are hidden.",
+            "There is only your account. Users, groups and maintenance are hidden. Self-Service only holds the settings for new containers.",
             "Every setting that concerns other users goes away, for example in Pangolin, the App Store and Orion.",
             "You start in the user view and switch into the administration with Admin mode in the account menu (own chapter).",
             "In the user view you have console, file manager and start/stop on all servers.",
