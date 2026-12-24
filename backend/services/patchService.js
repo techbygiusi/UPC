@@ -54,6 +54,9 @@ const targetKey = (kind, clusterId, node, vmid) => (kind === 'node' ? `node:${cl
 const lxcEnabled = () => process.env.LXC_PATCH !== '0';
 const httpError = (message, status = 400) => Object.assign(new Error(message), { status, statusCode: status });
 const running = new Map(); // target_key -> action
+// 1.5.146: "Install all" per list. Waiting targets show as queued; each list installs one system after another.
+const queued = new Set(); // target_key
+const bulkRunning = new Set(); // group: node, linux, windows, lxc
 const rebootingClusters = new Map(); // cluster id -> node
 
 async function clusters() {
@@ -805,6 +808,8 @@ async function overview() {
     nodesOnly: await nodesOnly(),
     lxcDisabled: !lxcEnabled(),
     windowsDisabled: !windowsEnabled(),
+    installAllDisabled: process.env.PATCH_INSTALL_ALL === '0', // 1.5.146
+    installAllRunning: [...bulkRunning],
     security: { ...(await securitySettings()), online: vuln.enabled(), autoAllowed: process.env.PATCH_AUTO_INSTALL !== '0' }
   };
 }
@@ -832,7 +837,7 @@ function present(row, base) {
     updates,
     rebootRequired: Number(row?.reboot_required || 0) === 1,
     message: row?.message || null,
-    action: running.get(base.key) || row?.action || null,
+    action: running.get(base.key) || (queued.has(base.key) ? 'queued' : null) || row?.action || null,
     log: row?.manager === 'windows' ? fixUtf8(row?.action_log || '') : (row?.action_log || ''),
     checkedAt: row?.checked_at || null,
     installedAt: row?.installed_at || null,
@@ -894,6 +899,50 @@ async function act(kind, clusterId, id, action) {
     return { started: true };
   }
   return work;
+}
+
+/* ---------------------------------------------------------------- 1.5.146 install all */
+
+const BULK_GROUPS = ['node', 'linux', 'windows', 'lxc'];
+const bulkGroupOf = (target) => (target.kind === 'node' ? 'node' : target.kind === 'lxc' ? 'lxc' : target.windows ? 'windows' : 'linux');
+const bulkReady = (target) => target.online && target.state === 'updates' && target.updates.length > 0 && !target.action
+  && (target.kind !== 'node' || target.agent === 'ready');
+
+// Installs the pending updates of every system in one list, one system after another (never a restart).
+// Answers right away with the queued systems; the page shows them as queued until their turn comes.
+async function installAll(group) {
+  if (process.env.PATCH_INSTALL_ALL === '0') throw httpError('"Install all" is switched off (PATCH_INSTALL_ALL=0).', 404);
+  if (!BULK_GROUPS.includes(group)) throw httpError('Unknown list.');
+  if (group !== 'node' && await nodesOnly()) throw httpError('In "Share with friends" only the nodes are patched here; the VMs belong to their users.', 403);
+  if (group === 'lxc' && !lxcEnabled()) throw httpError('Unknown target.');
+  if (bulkRunning.has(group)) throw httpError('"Install all" is already running for this list.', 409);
+  const { targets } = await overview();
+  const list = targets.filter((target) => bulkGroupOf(target) === group && bulkReady(target));
+  if (!list.length) throw httpError('There is nothing to install in this list.', 409);
+  list.forEach((target) => queued.add(target.key));
+  bulkRunning.add(group);
+  (async () => {
+    try {
+      for (const target of list) {
+        queued.delete(target.key);
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await act(target.kind, target.clusterId, target.kind === 'node' ? target.node : target.vmid, 'install');
+          // act() starts the installation in the background: wait for it before the next system
+          // eslint-disable-next-line no-await-in-loop
+          for (let waited = 0; running.has(target.key) && waited < INSTALL_TIMEOUT_MS; waited += 3000) await new Promise((resolve) => setTimeout(resolve, 3000));
+        } catch (error) {
+          console.warn(`[patches] install all, ${target.name}:`, error.message);
+          // eslint-disable-next-line no-await-in-loop
+          await save(target.key, { message: String(error.message || error).slice(0, 300) }).catch(() => {});
+        }
+      }
+    } finally {
+      list.forEach((target) => queued.delete(target.key));
+      bulkRunning.delete(group);
+    }
+  })();
+  return { started: true, count: list.length, names: list.map((target) => target.name) };
 }
 
 /* ---------------------------------------------------------------- 1.5.100 vulnerabilities */
@@ -1102,4 +1151,4 @@ function startPatchScheduler() {
 }
 
 module.exports = {
-  NODE_OFF_FILTER, ensureSchema, overview, recheckTikErrors, act, startCheckAll, startPatchScheduler, parseVmCheck, parseWindowsCheck, fixUtf8, notifyWindowsRestart, WIN_CHECK, WIN_INSTALL, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };
+  NODE_OFF_FILTER, ensureSchema, overview, recheckTikErrors, act, installAll, startCheckAll, startPatchScheduler, parseVmCheck, parseWindowsCheck, fixUtf8, notifyWindowsRestart, WIN_CHECK, WIN_INSTALL, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };

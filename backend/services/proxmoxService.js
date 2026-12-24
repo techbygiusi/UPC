@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { buildLxcNet0, buildLxcFeatures } = require('./lxcCustomOptions'); // 1.5.146
 const crypto = require('crypto');
 const https = require('https');
 const WebSocket = require('ws');
@@ -1432,6 +1433,7 @@ async function getNodeStorages(clusterUrl, apiToken, node, contentType = null, {
       storage: item.storage,
       content: item.content,
       type: item.type,
+      shared: Number(item.shared || 0) === 1,
       active: item.active,
       enabled: item.enabled
     }));
@@ -1555,6 +1557,28 @@ function normalizeDnsServers(value) {
     throw new Error('Self-service DNS servers must be public IPv4 addresses');
   }
   return Array.from(new Set(valid)).slice(0, 3);
+}
+
+// 1.5.146: DNS servers the owner entered in "Only for me" (private ones allowed, empty = Proxmox/host default)
+function normalizeCustomDnsServers(value) {
+  const list = Array.isArray(value) ? value : String(value || '').split(/[\s,;]+/);
+  return Array.from(new Set(list.map(item => String(item || '').trim()).filter(item => ipv4ToLong(item) !== null))).slice(0, 3);
+}
+
+// 1.5.146: bridges of a node for the create form ("Only for me")
+async function getNodeBridges(clusterUrl, apiToken, node) {
+  const client = createProxmoxClient(clusterUrl, apiToken);
+  const ifaces = await getNodeNetworks(client, node);
+  return ifaces
+    .filter(iface => iface && (iface.type === 'bridge' || iface.type === 'OVSBridge') && iface.iface)
+    .map(iface => ({
+      name: iface.iface,
+      cidr: String(iface.cidr || (iface.address && iface.netmask ? `${iface.address}/${nodeIfacePrefix(iface)}` : '') || ''),
+      gateway: isUsableIpv4(iface.gateway) ? stripCidrAddress(iface.gateway) : '',
+      vlanAware: Number(iface['bridge_vlan_aware'] || 0) === 1,
+      comment: String(iface.comments || '').trim().slice(0, 80)
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
 
 function normalizeBlockedDestinations(value) {
@@ -2082,7 +2106,9 @@ async function createLxcContainer(clusterUrl, apiToken, node, options) {
     throw new Error('Proxmox datacenter firewall is disabled');
   }
 
-  const dnsServers = normalizeDnsServers(options.dnsServers);
+  // 1.5.146: own DNS servers (also private ones) when the owner set them in "Only for me"
+  const dnsServers = options.customNetwork ? normalizeCustomDnsServers(options.dnsServers) : normalizeDnsServers(options.dnsServers);
+  const customFeatures = buildLxcFeatures(options.features);
   const payload = {
     vmid: options.vmid,
     hostname: options.hostname,
@@ -2095,12 +2121,15 @@ async function createLxcContainer(clusterUrl, apiToken, node, options) {
     password: options.password,
     unprivileged: 1,
     tags: Array.from(new Set(['client-lxc', ...String(options.tags || '').split(/[;,]/).map(tag => tag.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '')).filter(Boolean)])).join(';'),
-    features: options.profileType === 'docker' ? 'nesting=1,keyctl=1' : 'nesting=1',
+    features: customFeatures !== null ? customFeatures : (options.profileType === 'docker' ? 'nesting=1,keyctl=1' : 'nesting=1'),
     nameserver: dnsServers.join(' '),
-    net0: `name=eth0,bridge=${options.bridge},ip=${options.ip}/${options.ipPrefix},gw=${options.gateway},firewall=1`,
-    onboot: 0,
+    net0: buildLxcNet0(options),
+    onboot: options.onboot ? 1 : 0,
     start: 0
   };
+  if (!payload.features) delete payload.features;
+  if (!payload.nameserver) delete payload.nameserver;
+  if (options.searchDomain) payload.searchdomain = options.searchDomain;
   // 1.4.171: the user's SSH public keys for root (one per line, OpenSSH format)
   if (options.sshPublicKeys) payload['ssh-public-keys'] = String(options.sshPublicKeys);
 
@@ -2109,9 +2138,10 @@ async function createLxcContainer(clusterUrl, apiToken, node, options) {
   // Proxmox only lets root@pam set feature flags other than nesting. API
   // tokens are rejected for keyctl=1 before anything is created, so retry
   // once with nesting only – Docker runs in unprivileged LXC with nesting.
-  if (response.status === 403 && /feature flags/i.test(JSON.stringify(response.data || '') + String(response.statusText || '')) && /keyctl/.test(payload.features)) {
-    payload.features = 'nesting=1';
-    if (typeof options.onProgress === 'function') await options.onProgress('features');
+  if (response.status === 403 && /feature flags/i.test(JSON.stringify(response.data || '') + String(response.statusText || '')) && /keyctl|fuse/.test(payload.features || '')) {
+    // 1.5.146: keep nesting only if it was asked for (keyctl/fuse chosen in the form need root@pam)
+    if (/nesting=1/.test(payload.features)) payload.features = 'nesting=1'; else delete payload.features;
+    if (typeof options.onProgress === 'function') await options.onProgress(payload.features ? 'features' : 'featuresDropped');
     response = await client.post(`/api2/json/nodes/${node}/lxc`, payload);
   }
   ensureSuccess(response, 'Container konnte nicht erstellt werden:');
@@ -2354,7 +2384,7 @@ async function clonePreparedLxcTemplate(clusterUrl, apiToken, sourceNode, source
   const sourceResponse = await client.get(`/api2/json/nodes/${sourceNode}/lxc/${sourceVmid}/config`);
   ensureSuccess(sourceResponse, `${sourceLabel} could not be read:`);
   const sourceConfig = sourceResponse.data?.data || {};
-  const dnsServers = normalizeDnsServers(options.dnsServers);
+  const dnsServers = options.customNetwork ? normalizeCustomDnsServers(options.dnsServers) : normalizeDnsServers(options.dnsServers);
   const clonePayload = {
     newid: options.vmid,
     full: 1,
@@ -2410,7 +2440,7 @@ async function clonePreparedLxcTemplate(clusterUrl, apiToken, sourceNode, source
       memory: options.memoryMb,
       swap: 0,
       tags: normalizeLxcTags(sourceConfig.tags, options.tags),
-      onboot: 0,
+      onboot: options.onboot ? 1 : 0,
       console: 1,
       tty: 2,
       // Proxmox has no password field on the existing-LXC config endpoint.
@@ -2422,12 +2452,24 @@ async function clonePreparedLxcTemplate(clusterUrl, apiToken, sourceNode, source
     const identityResponse = await client.put(`/api2/json/nodes/${activeNode}/lxc/${options.vmid}/config`, identityPayload);
     ensureSuccess(identityResponse, 'Cloned LXC identity and resource settings could not be applied:');
 
-    const networkPayload = {
-      net0: `name=eth0,bridge=${options.bridge},ip=${options.ip}/${options.ipPrefix},gw=${options.gateway},firewall=1`
-    };
+    const networkPayload = { net0: buildLxcNet0(options) };
     if (dnsServers.length) networkPayload.nameserver = dnsServers.join(' ');
+    if (options.searchDomain) networkPayload.searchdomain = options.searchDomain;
     const networkResponse = await client.put(`/api2/json/nodes/${activeNode}/lxc/${options.vmid}/config`, networkPayload);
     ensureSuccess(networkResponse, 'Cloned LXC network settings could not be applied:');
+
+    // 1.5.146: features chosen in the form ("Only for me"); without a choice the clone keeps the template's
+    const cloneFeatures = buildLxcFeatures(options.features);
+    if (cloneFeatures !== null) {
+      const featurePayload = cloneFeatures ? { features: cloneFeatures } : { delete: 'features' };
+      let featureResponse = await client.put(`/api2/json/nodes/${activeNode}/lxc/${options.vmid}/config`, featurePayload);
+      if (featureResponse.status === 403 && /keyctl|fuse/.test(cloneFeatures)) {
+        const fallback = /nesting=1/.test(cloneFeatures) ? { features: 'nesting=1' } : { delete: 'features' };
+        if (typeof options.onProgress === 'function') await options.onProgress(fallback.features ? 'features' : 'featuresDropped');
+        featureResponse = await client.put(`/api2/json/nodes/${activeNode}/lxc/${options.vmid}/config`, fallback);
+      }
+      ensureSuccess(featureResponse, 'Cloned LXC features could not be applied:');
+    }
 
     // Validate the requested disk size against the template here, but perform the
     // actual resize online after the container has started (further below) so
@@ -3039,6 +3081,7 @@ async function restoreResourceBackup(clusterUrl, apiToken, node, type, vmid, vol
 
 module.exports = {
   PROXMOX_TLS_VERIFY,
+  getNodeBridges,
   syncPeerIpset,
   PEER_IPSET,
   getAllContainers,

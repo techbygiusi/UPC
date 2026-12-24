@@ -20618,6 +20618,13 @@ body .task-seg button.active { background: var(--portal-primary-soft); color: va
 .task-option strong { color: var(--portal-heading); font-size: .95rem; }
 .task-option span { color: var(--portal-text-soft); font-size: .84rem; }
 .task-option .toggle-clean { flex: none; }
+/* 1.5.146: node, CT ID, network and options while creating a container ("Only for me") */
+.create-lxc-grid { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.create-lxc-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.create-lxc-custom .form-group { min-width: 0; align-content: start; }
+.create-lxc-custom input { min-height: 46px; }
+.create-lxc-options-heading { margin-bottom: 4px; }
+@media (max-width: 640px) { .create-lxc-grid, .create-lxc-grid-3 { grid-template-columns: minmax(0, 1fr); } }
 .task-form > .svc-panel-actions { padding-top: 16px; border-top: 1px solid var(--elev-divider, var(--portal-border)); margin-top: 0; }
 @media (max-width: 560px) {
   .task-seg-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -21677,6 +21684,9 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; appe
   html body .portal-shell.is-rail .portal-nav-group + .portal-nav-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--portal-border); }
   html body .portal-shell.is-rail .portal-nav-item { position: relative; justify-content: center; gap: 0; padding-left: 0 !important; padding-right: 0 !important; }
   html body .portal-shell.is-rail .portal-nav-item > span:not(.nav-count-clean) { display: none !important; }
+  /* 1.5.146: loading skeleton in the icon rail: only the square, centred like the icons, no text line. */
+  html body .portal-shell.is-rail .portal-nav-skeleton { justify-content: center; gap: 0; padding-left: 0 !important; padding-right: 0 !important; }
+  html body .portal-shell.is-rail .portal-nav-skeleton .skeleton-line { display: none !important; }
   html body .portal-shell.is-rail .portal-nav-item .nav-count-clean { position: absolute; top: 3px; right: 6px; min-width: 17px; height: 17px; padding: 0 4px; font-size: .64rem; line-height: 17px; }
   html body .portal-shell.is-rail .portal-sidebar-footer { display: flex; justify-content: center; }
   html body .portal-shell.is-rail .portal-sidebar-footer :is(button, a) { justify-content: center; gap: 0; padding-left: 0 !important; padding-right: 0 !important; width: 100%; }

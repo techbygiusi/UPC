@@ -16,6 +16,8 @@ Under "Updates" you see which packages on your Proxmox nodes and Linux VMs are o
 2. Click "Install" and confirm with "Install now" in the dialog in the middle.
 3. While it runs the row shows "Installing". Afterwards "Log of the last installation" shows the output.
 
+"Install all" at the top right of each list (Proxmox nodes, Linux VMs, Windows VMs, LXC containers) installs all installable systems of the list one after another after a confirmation. Waiting systems show "Queued". An error on one system does not stop the others, it shows at its row. Nothing is ever restarted.
+
 - Nodes: updates are installed through the Tik on the node (version 1.5.0 or later). If it is missing or older, the row says so.
 - Linux VMs: checked and installed through the QEMU guest agent with apt or dnf. Windows VMs: through the guest agent with Windows Update (software updates only, no drivers); Windows never restarts automatically, there is a warning and a mail instead. In "Share with friends" the VMs belong to the users: there the page in the admin area is called "Node updates" and the administrator patches only the nodes.
 

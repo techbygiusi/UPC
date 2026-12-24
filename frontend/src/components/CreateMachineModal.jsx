@@ -8,6 +8,7 @@ import { getErrorMessage, translateMessage, userApi } from '../services/api';
 import { readStoredLanguage } from './LanguageSwitch';
 import PortalSelect from './PortalSelect';
 import { openPortalTab } from '../services/portalContext';
+import CreateLxcCustom, { initialLxcCustom, lxcCustomPayload } from './CreateLxcCustom'; // 1.5.146
 
 export function rangeStyle(value, min, max) {
   const percent = ((Number(value) - Number(min)) / Math.max(Number(max) - Number(min), 1)) * 100;
@@ -55,6 +56,7 @@ export default function CreateMachineModal({ options = [], onClose, onCreated, i
   const [clusterId, setClusterId] = useState(first ? String(first.clusterId) : '');
   const [form, setForm] = useState({ hostname: '', templateProfileId: '', cores: 1, memoryMb: 1024, diskGb: 8, rootPassword: '' });
   const [machineType, setMachineType] = useState('ct');
+  const [lxcCustom, setLxcCustom] = useState(null); // 1.5.146: node, CT ID, network, options
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [job, setJob] = useState(initialJob);
@@ -68,6 +70,9 @@ export default function CreateMachineModal({ options = [], onClose, onCreated, i
   const cluster = useMemo(() => options.find(item => String(item.clusterId) === String(clusterId)), [options, clusterId]);
   // 1.3.166: VMs from approved ISO images next to containers.
   const vmAllowed = String(cluster?.allowTypes || '').split(',').includes('vm');
+  // 1.5.146: only sent by the backend in UPC with "Only for me"
+  const customOptions = cluster?.custom || null;
+  useEffect(() => { setLxcCustom(customOptions ? initialLxcCustom(customOptions) : null); }, [clusterId, !!customOptions]); // eslint-disable-line react-hooks/exhaustive-deps
   const isVm = vmAllowed && machineType === 'vm';
   const typeTemplates = (cluster?.templates || []).filter(item => (item.sourceType === 'iso') === isVm);
   // 1.4.3: images over the cluster disk limit are listed but disabled.
@@ -125,10 +130,13 @@ export default function CreateMachineModal({ options = [], onClose, onCreated, i
     if (!isVm && !cluster.hasDefaultPassword && form.rootPassword.length < 8) return setError(language === 'de' ? 'Das Root-Passwort muss mindestens 8 Zeichen lang sein.' : 'The root password must be at least 8 characters long.');
     try {
       setBusy(true); setError('');
-      const res = await userApi.createMachine({ clusterId: cluster.clusterId, type: isVm ? 'vm' : 'ct', ...form, rootPassword: isVm ? '' : form.rootPassword });
+      const useCustom = !isVm && customOptions && lxcCustom;
+      const res = await userApi.createMachine({ clusterId: cluster.clusterId, type: isVm ? 'vm' : 'ct', ...form, rootPassword: isVm ? '' : form.rootPassword, ...(useCustom ? lxcCustomPayload(lxcCustom) : {}) });
       setJob(res.data.job);
       // 1.5.67: note the new machine in IP addresses; its IP follows once the job has one
-      if (ipamEnabled && ipamAuto && res.data.job?.id) userApi.addIpamEntry({ jobId: res.data.job.id }).catch(() => null);
+      // 1.5.146: with a static IP from the form the entry gets its subnet mask and gateway too
+      const staticNet = useCustom && lxcCustom.network.mode === 'static' ? { subnetMask: lxcCustom.network.subnet, gateway: lxcCustom.network.gateway } : {};
+      if (ipamEnabled && ipamAuto && res.data.job?.id) userApi.addIpamEntry({ jobId: res.data.job.id, ...staticNet }).catch(() => null);
       onCreated?.();
     } catch (err) { setError(getErrorMessage(err, isVm ? t.vmFailed : (language === 'de' ? 'Container konnte nicht erstellt werden.' : 'Container could not be created.'))); }
     finally { setBusy(false); }
@@ -163,7 +171,7 @@ export default function CreateMachineModal({ options = [], onClose, onCreated, i
   return <Frame title={isVm ? t.vmTitle : t.title} onClose={onClose} className="create-machine-modal">
     <form className="form-stack create-machine-form" onSubmit={submit}>
       {error && <div className="alert alert-danger">{translateMessage(error)}</div>}
-      <label className="form-group"><span>{t.cluster}</span><PortalSelect value={clusterId} onChange={e => { setClusterId(e.target.value); setField('templateProfileId', ''); }}><option value="">{t.select}</option>{options.map(item => <option key={item.clusterId} value={item.clusterId} disabled={item.available === false}>{item.clusterName}{item.available === false ? ` · ${t.unavailable}` : ''}</option>)}</PortalSelect></label>
+      <label className="form-group"><span>{t.cluster}</span><PortalSelect value={clusterId} onChange={e => { setClusterId(e.target.value); setField('templateProfileId', ''); }}><option value="">{t.select}</option>{options.map(item => <option key={item.clusterId} value={item.clusterId} disabled={item.available === false}>{item.clusterName}{item.available === false ? ` · ${item.unavailableReason ? translateMessage(item.unavailableReason) : t.unavailable}` : ''}</option>)}</PortalSelect></label>
       {cluster && cluster.available !== false && vmAllowed ? (
         <div className="app-store-categories create-machine-type-chips" role="tablist" aria-label={t.template}>
           <button type="button" role="tab" aria-selected={!isVm} className={`app-store-chip ${!isVm ? 'active' : ''}`} onClick={() => { setMachineType('ct'); setField('templateProfileId', ''); }}>{t.typeCt}</button>
@@ -189,6 +197,7 @@ export default function CreateMachineModal({ options = [], onClose, onCreated, i
           {!isVm && <label className="form-group"><span>{t.password}</span><input type="password" value={form.rootPassword} onChange={e => setField('rootPassword', e.target.value)} placeholder={cluster.hasDefaultPassword ? t.defaultPassword : t.passwordHint} autoComplete="new-password" /></label>}
         </>}
       </div></div>}
+      {cluster && cluster.available !== false && form.templateProfileId && !isVm && customOptions && lxcCustom ? <CreateLxcCustom custom={customOptions} value={lxcCustom} onChange={value => { setLxcCustom(value); setError(''); }} language={language} /> : null}
       {ipamEnabled ? <section className="task-form-section task-form-options"><IpamAutoToggle value={ipamAuto} onChange={setIpamAuto} language={language} /></section> : null}
       <div className="form-actions"><button type="button" className="btn-secondary" onClick={onClose}>{t.cancel}</button><button type="submit" className="btn-primary" disabled={busy || !cluster || cluster.available === false || !usableTemplates.length}>{busy ? (isVm ? t.vmQueued : t.queued) : (isVm ? t.vmCreate : t.create)}</button></div>
     </form>

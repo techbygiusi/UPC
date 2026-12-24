@@ -26,6 +26,7 @@ const {
   getClusterNodeAddresses,
   createTermProxy,
   getOnlineNodes,
+  getNodeBridges,
   getClusterNodes,
   getNodeTemplates,
   getNodeStorages,
@@ -59,7 +60,8 @@ const {
   pangolinStateForPublications
 } = require('../services/pangolinService');
 const { ensureClusterTemplates, getClusterTemplatesCached } = require('../services/templateService');
-const { createJob, getJob: getProvisioningJob, listJobsForUser } = require('../services/provisioningJobService');
+const { createJob, getJob: getProvisioningJob, listJobsForUser, checkChosenVmid } = require('../services/provisioningJobService');
+const { customLxcAllowed, normalizeCustomLxc, isPrivateIpv4 } = require('../services/lxcCustomOptions'); // 1.5.146
 const { buildAvatarUrl, saveAvatarForUser, deleteAvatarForUser } = require('../services/avatarService');
 const { generateToken, revokeUserSessions } = require('../middleware/auth');
 const { sendEmail } = require('../services/emailService');
@@ -3556,6 +3558,9 @@ router.delete('/backups/:resourceId/schedule', async (req, res, next) => {
 router.get('/provisioning/options', async (req, res, next) => {
   try {
     const clusters = await all("SELECT * FROM proxmox_clusters WHERE allow_provisioning = 1");
+    const customAllowed = await customLxcAllowed(); // 1.5.146
+    const portalFirewallOffNow = await require('../services/portalFirewallService').firewallOff().catch(() => false);
+    const customFirewallOff = customAllowed ? await require('../services/portalFirewallService').firewallOff() : true;
     // 1.4.1: clusters are checked in parallel instead of one after another.
     const options = await Promise.all(clusters.map(async (cluster) => {
       const apiToken = decrypt(cluster.api_token);
@@ -3578,6 +3583,8 @@ router.get('/provisioning/options', async (req, res, next) => {
       if (!unavailableReason) {
         try {
           firewallEnabled = await getCachedFirewallEnabled(cluster.id, cluster.url, apiToken);
+          // 1.5.146: like the job itself, "Only for me" (no UPC firewall rules) works without the datacenter firewall
+          if (!firewallEnabled && portalFirewallOffNow) firewallEnabled = true;
           if (!firewallEnabled) unavailableReason = 'Proxmox datacenter firewall is disabled';
         } catch (_) {
           unavailableReason = 'Proxmox datacenter firewall status could not be verified';
@@ -3611,12 +3618,28 @@ router.get('/provisioning/options', async (req, res, next) => {
 
       const maxMemoryMb = Math.floor(Number(cluster.max_memory_mb || 2048) / 1024) * 1024;
       if (!unavailableReason && maxMemoryMb < 1024) unavailableReason = 'Self-service RAM limit must allow at least 1 GB';
+      // 1.5.146: "Only for me" in UPC: nodes with their bridges and the pool values as defaults for the form
+      let custom = null;
+      if (customAllowed && !unavailableReason) {
+        const onlineNodes = await getOnlineNodes(cluster.url, apiToken).catch(() => []);
+        const nodes = await Promise.all(onlineNodes.map(async item => ({
+          node: item.node,
+          freeMemMb: Math.round(Math.max(Number(item.maxMem || 0) - Number(item.usedMem || 0), 0) / 1048576),
+          bridges: await getNodeBridges(cluster.url, apiToken, item.node).catch(() => [])
+        })));
+        custom = {
+          nodes: nodes.sort((a, b) => a.node.localeCompare(b.node, undefined, { numeric: true })),
+          bridge: cluster.bridge || 'vmbr0', gateway: cluster.gateway || '', prefix: Number(cluster.ip_prefix) || 24,
+          dns: String(process.env.SELF_SERVICE_DNS_SERVERS || '1.1.1.1 1.0.0.1').trim(),
+          isolation: !customFirewallOff
+        };
+      }
       return {
         clusterId: cluster.id, clusterName: cluster.name, allowTypes: templates.some((item) => item.sourceType === 'iso') ? 'ct,vm' : 'ct',
         available: !unavailableReason && firewallEnabled && usableTemplates.length > 0, unavailableReason,
         hasDefaultPassword: !!cluster.default_password_encrypted,
         maxCores: cluster.max_cores || 2, maxMemoryMb,
-        maxDiskGb, templates
+        maxDiskGb, templates, custom
       };
     }));
     res.json({ clusters: options, options });
@@ -3807,7 +3830,27 @@ router.post('/provisioning/create', async (req, res, next) => {
     const maxClusterDisk = Math.min(cluster.max_disk_gb || 20, 128);
     if (minTemplateDisk > maxClusterDisk) throw new AppError('Template disk size exceeds the portal limit', HTTP_STATUS.BAD_REQUEST);
     const safeDisk = Math.min(Math.max(parseInt(diskGb, 10) || minTemplateDisk, minTemplateDisk), maxClusterDisk);
-    const job = await createJob({ userId: req.user.id, clusterId: cluster.id, templateProfileId: profile.id, hostname: cleanHostname, cores: safeCores, memoryMb: safeMemory, diskGb: safeDisk, rootPassword: password });
+    // 1.5.146: network, node, CT ID and features from the form, only for containers in "Only for me" (UPC)
+    let custom = null;
+    if (!isIsoVm && (req.body.network || req.body.features || req.body.vmid || req.body.node || req.body.onboot) && await customLxcAllowed()) {
+      try { custom = normalizeCustomLxc(req.body); }
+      catch (err) { throw new AppError(err.message, HTTP_STATUS.BAD_REQUEST); }
+      const isolation = !(await require('../services/portalFirewallService').firewallOff());
+      if (isolation && custom.mode === 'dhcp') throw new AppError('DHCP is not possible while the container firewall isolation is on (PERSONAL_FIREWALL=1).', HTTP_STATUS.BAD_REQUEST);
+      if (isolation && (custom.dns || []).some(isPrivateIpv4)) throw new AppError('Private DNS servers are not possible while the container firewall isolation is on (PERSONAL_FIREWALL=1).', HTTP_STATUS.BAD_REQUEST);
+      if (custom.vmid) {
+        const reserved = (await all(`SELECT vmid FROM provisioned_machines WHERE cluster_id = ? UNION SELECT vmid FROM provisioning_jobs WHERE cluster_id = ? AND status IN ('queued','running') AND vmid IS NOT NULL`, [cluster.id, cluster.id])).map(r => r.vmid);
+        const queuedSame = await get(`SELECT id FROM provisioning_jobs WHERE cluster_id = ? AND status IN ('queued','running') AND custom_json LIKE ?`, [cluster.id, `%"vmid":${custom.vmid},%`]);
+        if (queuedSame) throw new AppError(`CT ID ${custom.vmid} is already in use`, HTTP_STATUS.CONFLICT || 409);
+        try { await checkChosenVmid(cluster.url, decrypt(cluster.api_token), custom.vmid, reserved); }
+        catch (err) { throw new AppError(err.message, /already in use/.test(err.message) ? (HTTP_STATUS.CONFLICT || 409) : HTTP_STATUS.BAD_REQUEST); }
+      }
+      if (custom.node) {
+        const online = await getOnlineNodes(cluster.url, decrypt(cluster.api_token)).catch(() => []);
+        if (!online.some(item => item.node === custom.node)) throw new AppError(`Node ${custom.node} is not online`, HTTP_STATUS.BAD_REQUEST);
+      }
+    }
+    const job = await createJob({ userId: req.user.id, clusterId: cluster.id, templateProfileId: profile.id, hostname: cleanHostname, cores: safeCores, memoryMb: safeMemory, diskGb: safeDisk, rootPassword: password, custom });
     await logAudit(req, 'provisioning.queue', `job:${job.id}`, `${cleanHostname} · ${profile.display_name}`);
     res.status(HTTP_STATUS.ACCEPTED || 202).json({ message: 'Provisioning job queued', job });
   } catch (err) { next(err); }
