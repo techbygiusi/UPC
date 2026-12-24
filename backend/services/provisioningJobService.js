@@ -226,6 +226,12 @@ async function checkChosenVmid(clusterUrl, apiToken, vmid, reservedIds = []) {
   return Number(vmid);
 }
 
+// 1.5.147: a queued job that already asked for this CT ID (containers and apps)
+async function vmidQueued(clusterId, vmid) {
+  const rows = await all(`SELECT custom_json FROM provisioning_jobs WHERE cluster_id = ? AND status IN ('queued','running') AND custom_json IS NOT NULL`, [clusterId]);
+  return rows.some((row) => Number(parseCustom(row.custom_json)?.vmid) === Number(vmid));
+}
+
 function customProvisionOptions(custom) {
   const out = { customNetwork: custom.mode !== 'pool', features: custom.features || null, onboot: !!custom.onboot };
   if (custom.mode === 'static' || custom.mode === 'dhcp') {
@@ -334,6 +340,8 @@ async function executeJob(jobId) {
   } else if (custom?.mode === 'dhcp') {
     ipReservation = { ip: null, checkedByPing: 0, pingResponses: 0 };
   } else {
+    // 1.5.147: in "Only for me" (UPC) the pool is optional
+    if (!job.ip_start || !job.ip_end || !job.gateway) throw new Error('No IP pool is set for this cluster. Choose a static IP or DHCP, or set a pool under Clusters.');
     ipReservation = await allocateIp(job.ip_start, job.ip_end, usedIps);
   }
   if (!ipReservation) throw new Error('No free IP address available in the configured range');
@@ -535,9 +543,21 @@ async function executeCloneJob(jobId, job) {
     ips.forEach(entry => { const ipv4 = stripCidr(entry.ipv4 || entry.ip || ''); if (ipv4) { usedIps.add(ipv4); lateralDestinations.add(ipv4); } });
   }
   (await getClusterNodeAddresses(job.url, apiToken).catch(() => [])).forEach(address => lateralDestinations.add(address));
-  const ipReservation = await allocateIp(job.ip_start, job.ip_end, usedIps);
+  // 1.5.147: own IP of the copy ("Only for me", UPC), checked like a pool address; DHCP has none yet
+  const custom = parseCustom(job.custom_json);
+  let ipReservation;
+  if (custom?.mode === 'static') {
+    if (usedIps.has(custom.ip) || lateralDestinations.has(custom.ip)) throw new Error(`IP address ${custom.ip} is already in use`);
+    if (await pingIp(custom.ip).catch(() => false)) throw new Error(`IP address ${custom.ip} is already in use`);
+    ipReservation = { ip: custom.ip };
+  } else if (custom?.mode === 'dhcp') {
+    ipReservation = { ip: null };
+  } else {
+    if (!job.ip_start || !job.ip_end || !job.gateway) throw new Error('No IP pool is set for this cluster. Choose a static IP or DHCP, or set a pool under Clusters.');
+    ipReservation = await allocateIp(job.ip_start, job.ip_end, usedIps);
+  }
   if (!ipReservation) throw new Error('No free IP address available in the configured range');
-  const ip = ipReservation.ip;
+  let ip = ipReservation.ip;
 
   // Placement: next to the original when it has room (no migration), otherwise the best node.
   const nodes = await getOnlineNodes(job.url, apiToken);
@@ -552,7 +572,7 @@ async function executeCloneJob(jobId, job) {
   const node = target.node;
 
   await run('UPDATE provisioning_jobs SET vmid = ?, ip = ?, node = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [vmid, ip, node, jobId]);
-  await addEvent(jobId, 'reserve', `Reserved VMID ${vmid} and IP ${ip}.`, `VMID ${vmid} und IP ${ip} wurden reserviert.`, `vmid=${vmid} ip=${ip} storage=${targetStorage}`, 'info', 22);
+  await addEvent(jobId, 'reserve', ip ? `Reserved VMID ${vmid} and IP ${ip}.` : `Reserved VMID ${vmid}. The IP comes from DHCP.`, ip ? `VMID ${vmid} und IP ${ip} wurden reserviert.` : `VMID ${vmid} wurde reserviert. Die IP kommt per DHCP.`, `vmid=${vmid} ip=${ip} storage=${targetStorage}`, 'info', 22);
 
   // A running container can only be fully cloned from a snapshot.
   let snapname = '';
@@ -582,6 +602,7 @@ async function executeCloneJob(jobId, job) {
       diskGb: job.requested_disk_gb, cores: job.requested_cores, memoryMb: job.requested_memory_mb,
       password, bridge: job.bridge || 'vmbr0', ip, ipPrefix: job.ip_prefix || 24, gateway: job.gateway,
       tags: '', blockedDestinations: Array.from(lateralDestinations), snapname, cloneLabel: 'Server',
+      ...(custom && custom.mode !== 'pool' ? { ...customProvisionOptions(custom), features: null, onboot: undefined, keepSourceBridge: !!custom.keepSourceBridge } : {}),
       onProgress: async (phase) => {
         const item = progressMap[phase];
         if (item) await addEvent(jobId, phase, item[1], item[2], item[3] || '', 'info', item[0]);
@@ -595,6 +616,11 @@ async function executeCloneJob(jobId, job) {
     }
   }
 
+  // 1.5.147: with DHCP the address of the copy is known only once it runs
+  if (!ip && custom?.mode === 'dhcp') {
+    ip = await waitForDhcpIp(job.url, apiToken, node, vmid);
+    if (ip) await run('UPDATE provisioning_jobs SET ip = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [ip, jobId]);
+  }
   await addEvent(jobId, 'verify', 'Saving the copy in the portal…', 'Kopie wird im Portal gespeichert…', '', 'info', 95);
   await run('INSERT INTO provisioned_machines (cluster_id, vmid, ip, hostname, source_template, user_id) VALUES (?, ?, ?, ?, ?, ?)', [job.cluster_id, vmid, ip, job.hostname, `clone:${source.id}`, job.user_id]);
   require('./ownNetworkService').scheduleOwnNetworkSync(30000);
@@ -614,7 +640,7 @@ async function executeCloneJob(jobId, job) {
       (resource_id, label, username, secret_encrypted, url, notes, created_by, created_by_role, purpose)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, [newId, 'Root-Passwort', 'root', encrypt(password), '', 'Automatisch beim Klonen gespeichert.', job.user_id, 'user', 'general']);
   }
-  await run(`INSERT INTO audit_log (user_id, user_email, action, target, details, ip) VALUES (?, ?, ?, ?, ?, '')`, [job.user_id, job.user_email, 'machine.clone', `resource:${newId}`, `${source.name} -> ${job.hostname} (VMID ${vmid}, ${ip})`]);
+  await run(`INSERT INTO audit_log (user_id, user_email, action, target, details, ip) VALUES (?, ?, ?, ?, ?, '')`, [job.user_id, job.user_email, 'machine.clone', `resource:${newId}`, `${source.name} -> ${job.hostname} (VMID ${vmid}, ${ip || 'DHCP'})`]);
   await addEvent(jobId, 'complete', 'Copy is ready.', 'Kopie ist bereit.', `resource_id=${newId} node=${node} vmid=${vmid}`, 'success', 100);
   await run(`UPDATE provisioning_jobs SET status = 'success', phase = 'complete', progress = 100, resource_id = ?, finished_at = CURRENT_TIMESTAMP, root_password_encrypted = '', updated_at = CURRENT_TIMESTAMP WHERE id = ?`, [newId, jobId]);
 }
@@ -805,4 +831,4 @@ async function resumeProvisioningJobs() {
   }
 }
 
-module.exports = { createJob, getJob, listJobsForUser, queueWorker, resumeProvisioningJobs, rankProvisioningNodes, checkChosenVmid };
+module.exports = { createJob, getJob, listJobsForUser, queueWorker, resumeProvisioningJobs, rankProvisioningNodes, checkChosenVmid, vmidQueued };

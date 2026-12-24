@@ -344,7 +344,8 @@ export const HELP_ARTICLES = [
           'Platzierung: Node selbst wählen oder „Automatisch“, CT-ID frei wählen (leer = nächste freie ID). Eine belegte ID meldet der Dialog sofort.',
           'Netzwerk: Portal-Pool (nächste freie Adresse des Clusters), Statische IP mit Subnetzmaske und Gateway oder DHCP. Dazu Bridge der Node, VLAN-ID, MTU, DNS-Server und Suchdomäne. Eine statische IP wird gegen bekannte Server und per Ping geprüft.',
           'Container-Optionen: Nesting, keyctl, FUSE und Beim Booten starten. keyctl und FUSE erlaubt Proxmox nur root@pam; fehlt das Recht, lässt UPC sie mit Hinweis im Protokoll weg.',
-          'Liegt ein Template nur auf einzelnen Nodes, nimmt UPC nur diese Nodes und nennt den Grund, wenn dort kein Platz ist.'
+          'Liegt ein Template nur auf einzelnen Nodes, nimmt UPC nur diese Nodes und nennt den Grund, wenn dort kein Platz ist.',
+          'VMID-Bereich und IP-Pool sind optional (Admin › Clusters › Containers). Ohne Bereich nimmt UPC die nächste freie ID ab 100, ohne Pool fehlt „Portal-Pool“ und Statische IP ist vorausgewählt. Apps aus dem App Store brauchen weiter einen IP-Pool.'
         ] },
         { type: 'tip', text: 'Installiere in VMs danach den QEMU Guest Agent (Windows: VirtIO Guest Tools). Er wird für Aufgaben, Datei-Upload und die Speicheranzeige gebraucht.' }
       ]
@@ -379,7 +380,8 @@ export const HELP_ARTICLES = [
           'Placement: choose the node yourself or "Automatic", and pick the CT ID (empty = next free ID). The dialog reports an ID in use right away.',
           'Network: Portal pool (next free address of the cluster), Static IP with subnet mask and gateway, or DHCP. Plus the bridge of the node, VLAN ID, MTU, DNS servers and search domain. A static IP is checked against known servers and by ping.',
           'Container options: Nesting, keyctl, FUSE and Start on boot. Proxmox allows keyctl and FUSE only for root@pam; without that right UPC leaves them out with a note in the log.',
-          'If a template is only on some nodes, UPC uses only those nodes and names the reason when there is no room there.'
+          'If a template is only on some nodes, UPC uses only those nodes and names the reason when there is no room there.',
+          'VMID range and IP pool are optional (Admin › Clusters › Containers). Without a range UPC takes the next free ID from 100, without a pool "Portal pool" is missing and Static IP is preselected. Apps from the App Store still need an IP pool.'
         ] },
         { type: 'tip', text: 'Install the QEMU Guest Agent in VMs afterwards (Windows: VirtIO Guest Tools). It is needed for tasks, file upload and the storage display.' }
       ]
@@ -397,6 +399,7 @@ export const HELP_ARTICLES = [
           'Den Namen der Kopie prüfen. Vorgeschlagen wird der nächste freie Name, z. B. web-02.',
           'CPU-Kerne, RAM und Festplatte einstellen. Die Festplatte ist mindestens so groß wie beim Original, nach oben gilt das Limit des Clusters.',
           'Optional ein neues Root-Passwort eintragen. Leer gelassen behält die Kopie das Passwort des Originals.',
+          'Bei „Only for me“ unter „Network“ Statische IP (IP, Subnetz, Gateway, DNS), DHCP oder, wenn ein IP-Pool gesetzt ist, Portal-Pool wählen. Bridge und VLAN bleiben die des Originals.',
           '„Kopie erstellen“ klicken. Den Fortschritt siehst du wie beim Erstellen eines neuen Servers.'
         ] },
         { type: 'h', text: 'Gut zu wissen' },
@@ -420,6 +423,7 @@ export const HELP_ARTICLES = [
           'Check the name of the copy. The next free name is suggested, e.g. web-02.',
           'Set CPU cores, RAM and disk. The disk is at least as large as the original, the cluster limit is the maximum.',
           'Optionally enter a new root password. Left empty, the copy keeps the password of the original.',
+          'In "Only for me" choose under "Network" Static IP (IP, subnet, gateway, DNS), DHCP or, when an IP pool is set, Portal pool. Bridge and VLAN stay those of the original.',
           'Click "Create copy". You follow the progress like when creating a new server.'
         ] },
         { type: 'h', text: 'Good to know' },

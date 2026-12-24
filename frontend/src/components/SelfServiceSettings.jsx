@@ -98,7 +98,8 @@ function RdpGatewayTutorial({ clusterName }) {
   );
 }
 
-export default function SelfServiceSettings({ clusters = [] }) {
+// 1.5.147: personal = "Only for me" in UPC: shown under Clusters as "Containers", VMID range and IP pool optional, no firewall isolation
+export default function SelfServiceSettings({ clusters = [], personal = false }) {
   const [gatewayGuide, setGatewayGuide] = useState(null); // null = automatic (open while no gateway is set)
   const enabledClusters = useMemo(
     () => clusters.filter((cluster) => Number(cluster.allow_provisioning ?? cluster.allowProvisioning ?? 0) === 1),
@@ -204,7 +205,7 @@ export default function SelfServiceSettings({ clusters = [] }) {
     setNotice('');
     try {
       await adminApi.updateClusterProvisioning(clusterId, { ...form, rdpGatewayTls: true });
-      setNotice('Self-service configuration saved.');
+      setNotice(personal ? 'Container settings saved.' : 'Self-service configuration saved.');
     } catch (err) {
       setError(getErrorMessage(err, 'Self-service configuration could not be saved.'));
     } finally {
@@ -217,7 +218,7 @@ export default function SelfServiceSettings({ clusters = [] }) {
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
 
-      <SectionCard title="Cluster" subtitle="Self-service is configured per cluster. Only clusters with self-service enabled appear here." className="self-service-cluster-card">
+      <SectionCard title={personal ? 'Containers' : 'Cluster'} subtitle={personal ? 'Settings for new containers and apps, per cluster. Only clusters with self-service enabled appear here.' : 'Self-service is configured per cluster. Only clusters with self-service enabled appear here.'} className="self-service-cluster-card">
         <div className="clean-form-grid compact">
           <label>
             <span>Cluster</span>
@@ -237,8 +238,8 @@ export default function SelfServiceSettings({ clusters = [] }) {
 
       {clusterId && !loading ? (
         <form className="self-service-page-form" onSubmit={save}>
-          <InlineNotice tone="info">Which templates users may deploy is managed on the Templates page (Infrastructure → Templates). Enabled templates there are offered in Self-service.</InlineNotice>
-          <SectionCard title="Network & IDs" subtitle="VMID range and IP pool used for new containers.">
+          {personal ? null : <InlineNotice tone="info">Which templates users may deploy is managed on the Templates page (Infrastructure → Templates). Enabled templates there are offered in Self-service.</InlineNotice>}
+          <SectionCard title="Network & IDs" subtitle={personal ? 'Optional. Without a VMID range UPC takes the next free ID (or the CT ID you enter). Without an IP pool you enter a static IP or use DHCP when creating a container. Apps need the IP pool.' : 'VMID range and IP pool used for new containers.'}>
             <div className="clean-form-grid compact two-up self-service-form">
               <label><span>VMID from</span><input type="number" min="100" value={form.vmidMin} onChange={(event) => setField('vmidMin', event.target.value)} /></label>
               <label><span>VMID to</span><input type="number" min="100" value={form.vmidMax} onChange={(event) => setField('vmidMax', event.target.value)} /></label>
@@ -289,7 +290,7 @@ export default function SelfServiceSettings({ clusters = [] }) {
               <button type="button" className="btn-secondary" onClick={() => setGatewayGuide(!(gatewayGuide ?? !String(form.rdpGatewayHost || '').trim()))}>{(gatewayGuide ?? !String(form.rdpGatewayHost || '').trim()) ? 'Hide setup guide' : 'Setup guide'}</button>
               <button type="button" className="btn-secondary" onClick={testGateway} disabled={!form.rdpGatewayHost.trim() || gatewayTest?.busy}>{gatewayTest?.busy ? 'Testing…' : 'Test connection'}</button>
               {/* 1.5.44: Save sits in the last card, bottom right. */}
-              <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save self-service settings'}</button>
+              <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : (personal ? 'Save container settings' : 'Save self-service settings')}</button>
             </div>
           </SectionCard>
 
@@ -298,7 +299,7 @@ export default function SelfServiceSettings({ clusters = [] }) {
       ) : null}
 
       {/* 1.3.134: rebuild outbound isolation of existing containers and apps. */}
-      <SectionCard
+      {personal ? null : <SectionCard
         title="Firewall isolation"
         subtitle="Every self-service container and app may only reach the public internet – no host, other guests or private networks. Re-apply the rules to all existing containers."
         className="admin-services-list-card"
@@ -314,7 +315,7 @@ export default function SelfServiceSettings({ clusters = [] }) {
             ))}
           </div>
         ) : null}
-      </SectionCard>
+      </SectionCard>}
     </div>
   );
 }

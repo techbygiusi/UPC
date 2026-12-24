@@ -878,9 +878,10 @@ function appVisibleForGroups(app, groups) {
 async function eligibleClusters(settings) {
   if (!settings.clusterIds.length) return [];
   const rows = await all(`SELECT * FROM proxmox_clusters WHERE allow_provisioning = 1 AND id IN (${settings.clusterIds.map(() => '?').join(',')}) ORDER BY name`, settings.clusterIds);
+  const vmidOptional = await require('./lxcCustomOptions').personalUpc(); // 1.5.147: next free ID in "Only for me" (UPC)
   return rows.map((cluster) => {
     let unavailableReason = '';
-    if (cluster.vmid_min === null || cluster.vmid_max === null) unavailableReason = 'Self-service VMID limits are not configured';
+    if (!vmidOptional && (cluster.vmid_min === null || cluster.vmid_max === null)) unavailableReason = 'Self-service VMID limits are not configured';
     else if (!cluster.ip_start || !cluster.ip_end || !cluster.gateway) unavailableReason = 'Self-service network range is not configured';
     return {
       row: cluster,
@@ -1181,7 +1182,25 @@ async function assertClusterRamForApp(cluster, memoryMb) {
   throw new AppError(`Not enough free RAM on this cluster: the app needs ${Math.round(memoryMb / 1024)} GB, but at most ${best} GB per node is still unallocated. Choose less RAM, stop another server or ask the administrator.`, HTTP_STATUS.CONFLICT);
 }
 
-async function requestDeployment({ userId, appId, clusterId, hostname, cores, memoryMb, diskGb, values: inputValues = {}, requestedBy = 'user', allowDisabled = false }) {
+// 1.5.147: CT ID chosen for an app in "Only for me" (UPC); empty = next free ID. A taken ID is refused right away.
+async function chosenAppVmid(cluster, vmid) {
+  const raw = String(vmid ?? '').trim();
+  if (!raw) return null;
+  const options = require('./lxcCustomOptions');
+  if (!(await options.customLxcAllowed())) return null;
+  let clean;
+  try { clean = options.normalizeCustomLxc({ vmid: raw }).vmid; }
+  catch (err) { throw bad(err.message); }
+  const { checkChosenVmid, vmidQueued } = require('./provisioningJobService');
+  const reserved = (await all(`SELECT vmid FROM provisioned_machines WHERE cluster_id = ? UNION SELECT vmid FROM provisioning_jobs WHERE cluster_id = ? AND status IN ('queued','running') AND vmid IS NOT NULL`, [cluster.clusterId, cluster.clusterId])).map((r) => r.vmid);
+  const queuedSame = await vmidQueued(cluster.clusterId, clean);
+  if (queuedSame) throw new AppError(`CT ID ${clean} is already in use`, HTTP_STATUS.CONFLICT);
+  try { await checkChosenVmid(cluster.row.url, decrypt(cluster.row.api_token), clean, reserved); }
+  catch (err) { throw new AppError(err.message, /already in use/.test(err.message) ? HTTP_STATUS.CONFLICT : HTTP_STATUS.BAD_REQUEST); }
+  return { mode: 'pool', vmid: clean };
+}
+
+async function requestDeployment({ userId, appId, clusterId, hostname, cores, memoryMb, diskGb, values: inputValues = {}, requestedBy = 'user', allowDisabled = false, vmid = null }) {
   if (isSystemUpdateDraining()) throw new AppError('A portal update is waiting to be installed. Please try again in a few minutes.', HTTP_STATUS.SERVICE_UNAVAILABLE || 503);
   const settings = await getAppStoreSettings();
   if (!settings.enabled && requestedBy === 'user') throw new AppError('Not found', HTTP_STATUS.NOT_FOUND);
@@ -1203,6 +1222,7 @@ async function requestDeployment({ userId, appId, clusterId, hostname, cores, me
   const safeDisk = cleanInt(diskGb, app.minDiskGb, cluster.maxDiskGb, 'Disk', Math.min(Math.max(app.defaultDiskGb, app.minDiskGb), cluster.maxDiskGb));
 
   await assertClusterRamForApp(cluster, safeMemory);
+  const custom = await chosenAppVmid(cluster, vmid); // 1.5.147
 
   const active = await get(`SELECT COUNT(*) AS count FROM app_store_deployments WHERE user_id = ? AND status IN (${ACTIVE_STATUSES.map(() => '?').join(',')})`, [userId, ...ACTIVE_STATUSES]);
   if (Number(active?.count || 0) >= MAX_ACTIVE_DEPLOYMENTS_PER_USER) throw new AppError(`At most ${MAX_ACTIVE_DEPLOYMENTS_PER_USER} app installations can run at the same time`, HTTP_STATUS.CONFLICT);
@@ -1224,7 +1244,7 @@ async function requestDeployment({ userId, appId, clusterId, hostname, cores, me
     job = await createJob({
       userId, clusterId: cluster.clusterId, templateProfileId: null, hostname: cleanHostname,
       cores: safeCores, memoryMb: safeMemory, diskGb: safeDisk, rootPassword,
-      appDeploymentId: deploymentId, appOsVersion: settings.debianVersion
+      appDeploymentId: deploymentId, appOsVersion: settings.debianVersion, custom
     });
   } catch (error) {
     await failDeployment(deploymentId, `Container provisioning could not be queued: ${error.message}`);

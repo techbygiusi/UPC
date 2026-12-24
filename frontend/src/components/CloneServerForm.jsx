@@ -3,6 +3,7 @@ import { CopyIcon } from './Icons';
 import { InlineNotice } from './UiBits';
 import { getErrorMessage, translateMessage, userApi } from '../services/api';
 import { rangeStyle, snapWeighted } from './CreateMachineModal';
+import { useAuth } from '../context/AuthContext';
 
 /**
  * 1.5.27: "Server klonen" – a full copy of an own container (content, SSH keys, credentials)
@@ -41,7 +42,10 @@ export const CLONE_TEXT = {
     publicNote: 'Public Access, Aufgaben, Backups und Freigaben werden nicht mitkopiert.',
     cancel: 'Abbrechen', start: 'Kopie erstellen', failed: 'Der Server konnte nicht geklont werden.',
     badName: 'Name: nur Kleinbuchstaben, Zahlen und Bindestriche.', shortPassword: 'Das Root-Passwort muss mindestens 8 Zeichen lang sein.',
-    resources: 'Ressourcen', access: 'Zugang', general: 'Allgemein'
+    resources: 'Ressourcen', access: 'Zugang', general: 'Allgemein',
+    network: 'Netzwerk', pool: 'Portal-Pool', static: 'Statische IP', dhcp: 'DHCP', ip: 'IP-Adresse', subnet: 'Subnetzmaske', gateway: 'Gateway',
+    dns: 'DNS-Server · optional', dnsHint: 'Leer = wie der Host', netHint: 'Bridge und VLAN wie beim Original.', noPool: 'Für diesen Cluster ist kein IP-Pool eingetragen, die Kopie braucht eine eigene IP.',
+    needIp: 'Bitte die IP-Adresse der Kopie eintragen.'
   },
   en: {
     title: 'Clone server', button: 'Clone', intro: (name) => `Creates a complete copy of ${name}: same content, same SSH keys and credentials, but its own name, ID and IP.`,
@@ -51,7 +55,10 @@ export const CLONE_TEXT = {
     publicNote: 'Public access, tasks, backups and sharing are not copied.',
     cancel: 'Cancel', start: 'Create copy', failed: 'The server could not be cloned.',
     badName: 'Name: lowercase letters, numbers and hyphens only.', shortPassword: 'The root password must be at least 8 characters long.',
-    resources: 'Resources', access: 'Access', general: 'General'
+    resources: 'Resources', access: 'Access', general: 'General',
+    network: 'Network', pool: 'Portal pool', static: 'Static IP', dhcp: 'DHCP', ip: 'IP address', subnet: 'Subnet mask', gateway: 'Gateway',
+    dns: 'DNS servers · optional', dnsHint: 'Empty = same as the host', netHint: 'Bridge and VLAN stay those of the original.', noPool: 'No IP pool is set for this cluster, the copy needs its own IP.',
+    needIp: 'Please enter the IP address of the copy.'
   }
 };
 
@@ -73,6 +80,12 @@ export default function CloneServerForm({ resource, resources = [], language = '
     diskGb: diskMin,
     rootPassword: ''
   });
+  // 1.5.147: "Only for me" in UPC: the copy can get its own IP instead of one from the pool
+  const { user } = useAuth();
+  const ownNetwork = user?.portalMode === 'personal' && (user?.edition?.id || 'upc') === 'upc' && variant !== 'mac';
+  const poolConfigured = limits.poolConfigured !== false;
+  const [net, setNet] = useState({ mode: poolConfigured ? 'pool' : 'static', ip: '', subnet: '255.255.255.0', gateway: '', dns: '' });
+  const setNetField = (field, value) => { setNet((prev) => ({ ...prev, [field]: value })); setError(''); };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = (field, value) => { setForm((prev) => ({ ...prev, [field]: value })); setError(''); };
@@ -82,10 +95,14 @@ export default function CloneServerForm({ resource, resources = [], language = '
     event.preventDefault();
     if (!HOST_RE.test(form.hostname)) { setError(t.badName); return; }
     if (form.rootPassword && form.rootPassword.length < 8) { setError(t.shortPassword); return; }
+    if (ownNetwork && net.mode === 'static' && !net.ip.trim()) { setError(t.needIp); return; }
     setBusy(true);
     setError('');
     try {
-      const response = await userApi.cloneResource(resource.id, { hostname: form.hostname, cores: form.cores, memoryMb: form.memoryGb * 1024, diskGb: form.diskGb, rootPassword: form.rootPassword });
+      const network = ownNetwork && net.mode !== 'pool'
+        ? (net.mode === 'dhcp' ? { mode: 'dhcp', dns: net.dns } : { mode: 'static', ip: net.ip, subnet: net.subnet, gateway: net.gateway, dns: net.dns })
+        : undefined;
+      const response = await userApi.cloneResource(resource.id, { hostname: form.hostname, cores: form.cores, memoryMb: form.memoryGb * 1024, diskGb: form.diskGb, rootPassword: form.rootPassword, ...(network ? { network } : {}) });
       onStarted?.(response.data?.job);
     } catch (err) {
       setError(getErrorMessage(err, t.failed));
@@ -154,6 +171,30 @@ export default function CloneServerForm({ resource, resources = [], language = '
         <label className="form-group"><span>{t.disk} · {form.diskGb} GB</span>{diskInput}<small className="hint-text">{t.diskHint(diskMin)}</small></label>
       </div>
       <label className="form-group"><span>{t.password}</span><input type="password" value={form.rootPassword} onChange={(e) => set('rootPassword', e.target.value)} placeholder={t.passwordHint} autoComplete="new-password" /></label>
+      {ownNetwork ? (
+        <section className="task-form-section create-lxc-custom">
+          <h3 className="task-form-heading">{t.network}</h3>
+          <div className={`task-seg ${poolConfigured ? 'task-seg-3' : 'create-lxc-seg-2'}`} role="tablist" aria-label={t.network}>
+            {(poolConfigured ? ['pool', 'static', 'dhcp'] : ['static', 'dhcp']).map((mode) => (
+              <button key={mode} type="button" role="tab" aria-selected={net.mode === mode} className={net.mode === mode ? 'active' : ''} onClick={() => setNetField('mode', mode)}><span>{t[mode]}</span></button>
+            ))}
+          </div>
+          {!poolConfigured ? <small className="hint-text">{t.noPool}</small> : null}
+          {net.mode === 'static' ? (
+            <div className="create-lxc-grid create-lxc-grid-3">
+              <label className="form-group"><span>{t.ip}</span><input value={net.ip} onChange={(e) => setNetField('ip', e.target.value.trim())} placeholder="192.168.20.51" autoComplete="off" inputMode="decimal" /></label>
+              <label className="form-group"><span>{t.subnet}</span><input value={net.subnet} onChange={(e) => setNetField('subnet', e.target.value.trim())} placeholder="255.255.255.0" autoComplete="off" /></label>
+              <label className="form-group"><span>{t.gateway}</span><input value={net.gateway} onChange={(e) => setNetField('gateway', e.target.value.trim())} placeholder="192.168.20.1" autoComplete="off" inputMode="decimal" /></label>
+            </div>
+          ) : null}
+          {net.mode !== 'pool' ? (
+            <>
+              <label className="form-group"><span>{t.dns}</span><input value={net.dns} onChange={(e) => setNetField('dns', e.target.value)} placeholder={t.dnsHint} autoComplete="off" /></label>
+              <small className="hint-text">{t.netHint}</small>
+            </>
+          ) : null}
+        </section>
+      ) : null}
       {running ? <small className="hint-text">{t.running}</small> : null}
       <small className="hint-text">{t.publicNote}</small>
       <div className="form-actions">

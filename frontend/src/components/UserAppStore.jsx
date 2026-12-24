@@ -131,6 +131,9 @@ function DeploymentProgress({ deployment, language, t, onRetry, onCancel, onOpen
 
 function AppInstallModal({ app, language, t, takenHostnames, onClose, onDeployed, onOpenService, onStarted, initialMode = 'install' }) {
   const [mode, setMode] = useState(initialMode);
+  const { user: installUser } = useAuth();
+  // 1.5.147: CT ID only in "Only for me" in UPC (the backend checks it again)
+  const vmidChoice = installUser?.portalMode === 'personal' && (installUser?.edition?.id || 'upc') === 'upc';
   const [form, setForm] = useState(() => initialDeployForm(app, app.clusters || [], takenHostnames));
   const [ipamAuto, setIpamAuto] = useState(readIpamAuto()); // 1.5.67
   const [error, setError] = useState('');
@@ -247,7 +250,7 @@ function AppInstallModal({ app, language, t, takenHostnames, onClose, onDeployed
         {error ? <div className="alert alert-danger">{error}</div> : null}
         {app.available ? (
           <div className="provisioning-source-card create-machine-source-card"><div className="provisioning-mode-content">
-            <AppDeployFields app={app} clusters={app.clusters || []} form={form} setForm={setForm} language={language} PortalSelect={PortalSelect} />
+            <AppDeployFields app={app} clusters={app.clusters || []} form={form} setForm={setForm} language={language} PortalSelect={PortalSelect} vmidChoice={vmidChoice} />
           </div></div>
         ) : <InlineNotice tone="warning" persistent>{t.unavailable}</InlineNotice>}
         {app.available ? <section className="task-form-section task-form-options"><IpamAutoToggle value={ipamAuto} onChange={setIpamAuto} language={language} /></section> : null}

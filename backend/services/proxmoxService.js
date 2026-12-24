@@ -1443,6 +1443,8 @@ async function getNodeStorages(clusterUrl, apiToken, node, contentType = null, {
  * Next free VMID within the admin-configured range, checked against live cluster IDs.
  */
 async function getNextVmidInRange(clusterUrl, apiToken, min, max, reservedIds = []) {
+  // 1.5.147: no range set ("Only for me" in UPC) = next free ID from 100 on, like Proxmox itself
+  if (min === null || min === undefined || min === '' || max === null || max === undefined || max === '') { min = 100; max = 999999999; }
   const resources = await getClusterResources(clusterUrl, apiToken);
   const used = new Set(resources.map(item => Number(item.vmid)));
   reservedIds.forEach(id => used.add(Number(id)));
@@ -2452,6 +2454,14 @@ async function clonePreparedLxcTemplate(clusterUrl, apiToken, sourceNode, source
     const identityResponse = await client.put(`/api2/json/nodes/${activeNode}/lxc/${options.vmid}/config`, identityPayload);
     ensureSuccess(identityResponse, 'Cloned LXC identity and resource settings could not be applied:');
 
+    // 1.5.147: a copy with its own IP keeps bridge and VLAN of the original unless others were chosen
+    if (options.keepSourceBridge) {
+      const sourceNet = String(sourceConfig.net0 || '');
+      const bridgeMatch = sourceNet.match(/(?:^|,)bridge=([^,]+)/);
+      const tagMatch = sourceNet.match(/(?:^|,)tag=(\d+)/);
+      if (bridgeMatch) options = { ...options, bridge: bridgeMatch[1] };
+      if (tagMatch && !options.vlan) options = { ...options, vlan: Number(tagMatch[1]) };
+    }
     const networkPayload = { net0: buildLxcNet0(options) };
     if (dnsServers.length) networkPayload.nameserver = dnsServers.join(' ');
     if (options.searchDomain) networkPayload.searchdomain = options.searchDomain;

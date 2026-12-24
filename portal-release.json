@@ -1,5 +1,5 @@
 {
-  "version": "1.0.7",
+  "version": "1.0.8",
   "line": 2,
-  "description": "UPC 1.0.7: container network, node and CT ID in Only for me, local images per node, Install all on the Updates page, sticky IP page header"
+  "description": "UPC 1.0.8: VMID range and IP pool optional in Only for me, own CT ID in the App Store, clone a server with its own IP"
 }

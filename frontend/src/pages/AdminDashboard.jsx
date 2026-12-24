@@ -1685,6 +1685,8 @@ export default function AdminDashboard() {
       <SectionCard className="admin-services-list-card cluster-cards-section" title={`${clusters.length} ${clusters.length === 1 ? 'cluster' : 'clusters'}`} subtitle="Connected Proxmox backends" action={<button type="button" className="btn-primary" onClick={() => openClusterEditor()}>Add cluster</button>}>
         <AdminClusterList rows={clusters} clusterStats={clusterStats} resources={resources} onEdit={openClusterEditor} onDelete={(entry, confirmName) => removeEntry('cluster', entry, { confirmed: true, confirmName })} />
       </SectionCard>
+      {/* 1.5.147: "Only for me" in UPC has no Self-Service page; VMID range, IP pool and limits live here */}
+      {personalMode && (user?.edition?.id || 'upc') === 'upc' && !editor ? <SelfServiceSettings clusters={clusters} personal /> : null}
       </>
     );
   } else if (tab === 'groups') {

@@ -278,7 +278,8 @@ userRouter.post('/deploy', async (req, res, next) => {
     const body = req.body || {};
     const deployment = await appStore.requestDeployment({
       userId: req.user.id, appId: body.appId, clusterId: body.clusterId, hostname: body.hostname,
-      cores: body.cores, memoryMb: body.memoryMb, diskGb: body.diskGb, values: body.values, requestedBy: 'user'
+      cores: body.cores, memoryMb: body.memoryMb, diskGb: body.diskGb, values: body.values, requestedBy: 'user',
+      vmid: body.vmid // 1.5.147: CT ID in "Only for me" (UPC)
     });
     await logAudit(req, 'appstore.deploy.request', `appdeployment:${deployment.id}`, `${deployment.appName} on ${deployment.hostname}`);
     res.status(HTTP_STATUS.ACCEPTED).json({ message: 'App installation queued', deployment });

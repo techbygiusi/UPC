@@ -12,6 +12,7 @@ export const LXC_CUSTOM_TEXT = {
     vmid: 'CT ID', vmidHint: 'Empty = next free ID',
     network: 'Network', pool: 'Portal pool', static: 'Static IP', dhcp: 'DHCP',
     poolHint: 'The container gets the next free address from the IP range of this cluster.',
+    noPoolHint: 'No IP pool is set for this cluster. You can set one under Admin › Clusters › Containers.',
     dhcpHint: 'The DHCP server of the network hands out the address. UPC shows it once the container runs.',
     ip: 'IP address', subnet: 'Subnet mask', gateway: 'Gateway', bridge: 'Bridge', vlan: 'VLAN ID', vlanHint: 'Empty = untagged',
     dns: 'DNS servers', dnsHint: 'Up to 3, separated by spaces. Empty = settings of the host',
@@ -28,6 +29,7 @@ export const LXC_CUSTOM_TEXT = {
     vmid: 'CT-ID', vmidHint: 'Leer = nächste freie ID',
     network: 'Netzwerk', pool: 'Portal-Pool', static: 'Statische IP', dhcp: 'DHCP',
     poolHint: 'Der Container bekommt die nächste freie Adresse aus dem IP-Bereich dieses Clusters.',
+    noPoolHint: 'Für diesen Cluster ist kein IP-Pool eingetragen. Du kannst einen unter Admin › Cluster › Container setzen.',
     dhcpHint: 'Der DHCP-Server im Netz vergibt die Adresse. UPC zeigt sie, sobald der Container läuft.',
     ip: 'IP-Adresse', subnet: 'Subnetzmaske', gateway: 'Gateway', bridge: 'Bridge', vlan: 'VLAN-ID', vlanHint: 'Leer = ohne Tag',
     dns: 'DNS-Server', dnsHint: 'Bis zu 3, mit Leerzeichen getrennt. Leer = Einstellungen des Hosts',
@@ -48,11 +50,17 @@ function maskFromPrefix(prefix) {
 }
 
 export function initialLxcCustom(custom) {
+  // 1.5.147: without an IP pool the form starts with a static IP; gateway and mask come from the bridge of the node
+  const noPool = custom?.poolConfigured === false;
+  const bridges = (custom?.nodes || []).flatMap(item => item.bridges || []);
+  const bridge = bridges.find(item => item.name === (custom?.bridge || 'vmbr0')) || bridges.find(item => item.gateway) || null;
+  const bridgePrefix = Number(String(bridge?.cidr || '').split('/')[1]) || 0;
   return {
     node: '', vmid: '', onboot: false,
     network: {
-      mode: 'pool', ip: '', subnet: maskFromPrefix(custom?.prefix), gateway: custom?.gateway || '',
-      bridge: custom?.bridge || 'vmbr0', vlan: '', dns: custom?.dns || '', searchDomain: '', mtu: ''
+      mode: noPool ? 'static' : 'pool', ip: '', subnet: maskFromPrefix(noPool && bridgePrefix ? bridgePrefix : custom?.prefix),
+      gateway: custom?.gateway || (noPool ? bridge?.gateway || '' : ''),
+      bridge: custom?.bridge || bridge?.name || 'vmbr0', vlan: '', dns: custom?.dns || '', searchDomain: '', mtu: ''
     },
     features: { nesting: true, keyctl: false, fuse: false }
   };
@@ -116,12 +124,13 @@ export default function CreateLxcCustom({ custom, value, onChange, language = 'e
 
       <section className="task-form-section create-lxc-custom">
         <h3 className="task-form-heading">{t.network}</h3>
-        <div className="task-seg task-seg-3" role="tablist" aria-label={t.network}>
-          {['pool', 'static', 'dhcp'].map(mode => (
+        <div className={`task-seg ${custom?.poolConfigured === false ? 'create-lxc-seg-2' : 'task-seg-3'}`} role="tablist" aria-label={t.network}>
+          {(custom?.poolConfigured === false ? ['static', 'dhcp'] : ['pool', 'static', 'dhcp']).map(mode => (
             <button key={mode} type="button" role="tab" aria-selected={net.mode === mode} className={net.mode === mode ? 'active' : ''} disabled={mode === 'dhcp' && dhcpBlocked} title={mode === 'dhcp' && dhcpBlocked ? t.isolationDhcp : undefined} onClick={() => setNet({ mode })}><span>{t[mode]}</span></button>
           ))}
         </div>
         {net.mode === 'pool' ? <small className="hint-text">{t.poolHint}</small> : null}
+        {custom?.poolConfigured === false ? <small className="hint-text">{t.noPoolHint}</small> : null}
         {net.mode === 'dhcp' ? <small className="hint-text">{t.dhcpHint}</small> : null}
         {net.mode === 'static' ? (
           <div className="create-lxc-grid create-lxc-grid-3">

@@ -20621,6 +20621,7 @@ body .task-seg button.active { background: var(--portal-primary-soft); color: va
 /* 1.5.146: node, CT ID, network and options while creating a container ("Only for me") */
 .create-lxc-grid { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .create-lxc-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.create-lxc-seg-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* 1.5.147: no IP pool, no "Portal pool" */
 .create-lxc-custom .form-group { min-width: 0; align-content: start; }
 .create-lxc-custom input { min-height: 46px; }
 .create-lxc-options-heading { margin-bottom: 4px; }
