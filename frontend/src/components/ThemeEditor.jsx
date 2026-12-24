@@ -3,7 +3,7 @@
 // theme that was active before. Export and import use a .upc-theme.json file with values only.
 import React, { useEffect, useRef, useState } from 'react';
 import PortalSelect from './PortalSelect';
-import { THEMES, EFFECTS, BACKGROUNDS, BAR_STYLES, FONTS, COLOR_KEYS, customFromTheme, normalizeCustom, themeLabel } from '../themes/themeCss';
+import { THEMES, EFFECTS, BACKGROUNDS, BAR_STYLES, FONTS, COLOR_KEYS, customFromTheme, needsTwoInks, normalizeCustom, themeLabel } from '../themes/themeCss';
 import { NOISE, PAPER } from '../themes/themeData';
 import { applyTheme } from '../utils/theme';
 
@@ -13,6 +13,7 @@ const TEXT = {
     live: 'Live: Die ganze Seite zeigt deine Einstellungen sofort. Erst Speichern übernimmt sie, Abbrechen stellt das vorige Theme wieder her.',
     nameTitle: 'Name und Basis', nameText: 'Startet als Kopie eines vorhandenen Themes.', name: 'Name', base: 'Ausgehend von',
     colorsTitle: 'Farben', colorsText: 'Seite und Karte sind die einzigen Hintergründe.',
+    colorsTextTwo: 'Seite und Karte sind die einzigen Hintergründe. Eine ist hell, die andere dunkel: die Schrift passt sich auf jeder Fläche an, damit sie lesbar bleibt.',
     colors: { bg: 'Seite', surface: 'Karte', line: 'Linie', text: 'Text', accent: 'Akzent', ok: 'OK', warn: 'Warnung', danger: 'Fehler' },
     fontsTitle: 'Schriften', fontsText: 'Nur lokal mitgelieferte Schriften.', heading: 'Überschriften', body: 'Text', numbers: 'Zahlen',
     radiusTitle: 'Rundung', radiusText: '0 ist eckig wie Neon.', cards: 'Karten', buttons: 'Knöpfe',
@@ -30,6 +31,7 @@ const TEXT = {
     live: 'Live: the whole page shows your settings at once. Only Save keeps them, Cancel restores the previous theme.',
     nameTitle: 'Name and base', nameText: 'Starts as a copy of an existing theme.', name: 'Name', base: 'Based on',
     colorsTitle: 'Colours', colorsText: 'Page and card are the only backgrounds.',
+    colorsTextTwo: 'Page and card are the only backgrounds. One is light, the other dark: the text adapts on each so it stays readable.',
     colors: { bg: 'Page', surface: 'Card', line: 'Line', text: 'Text', accent: 'Accent', ok: 'OK', warn: 'Warning', danger: 'Error' },
     fontsTitle: 'Fonts', fontsText: 'Only fonts that ship with UPC.', heading: 'Headings', body: 'Text', numbers: 'Numbers',
     radiusTitle: 'Corners', radiusText: '0 is square like Neon.', cards: 'Cards', buttons: 'Buttons',
@@ -184,7 +186,7 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
         </>
       ), 'two')}
 
-      {row(text.colorsTitle, text.colorsText, COLOR_KEYS.map((key) => (
+      {row(text.colorsTitle, needsTwoInks(draft.colors) ? text.colorsTextTwo : text.colorsText, COLOR_KEYS.map((key) => (
         <label key={key} className="upc-te-color">
           <span>{text.colors[key]}</span>
           <span className="upc-te-color-field">

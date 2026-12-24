@@ -942,6 +942,7 @@ export const EN_DE_ADDED = {
   "The search failed": "Die Suche ist fehlgeschlagen",
   "This file cannot be shown as a preview": "Diese Datei lässt sich nicht als Vorschau anzeigen",
   "The image is too large for a preview (max 25 MB). Download it instead.": "Das Bild ist zu groß für eine Vorschau (höchstens 25 MB). Lade es stattdessen herunter.",
+  "The file is too large for a preview (max 25 MB). Download it instead.": "Die Datei ist zu groß für eine Vorschau (höchstens 25 MB). Lade sie stattdessen herunter.",
   "Server not found": "Server nicht gefunden",
   "The file manager for servers is switched off": "Die Dateiverwaltung für Server ist abgeschaltet",
   "The administrator has switched off the file manager for this server": "Der Administrator hat die Dateiverwaltung für diesen Server abgeschaltet",

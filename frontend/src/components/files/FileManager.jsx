@@ -6,7 +6,10 @@ import { formatSpeed } from '../../services/fileTransfer';
 import { portalConfirm } from '../../services/confirm';
 import DangerConfirm from '../DangerConfirm';
 import CodeEditor from './CodeEditor';
+import { renderMarkdown } from './markdown';
 import useTransfers, { downloadTask } from './useTransfers';
+
+const PdfView = React.lazy(() => import('./PdfView'));
 import {
   ArrowLeftIcon, CheckIcon, ChevronRightIcon, CloseIcon, CopyIcon, DownloadIcon, EditIcon, FileIcon, FolderIcon, HomeIcon, ImageIcon, MenuIcon,
   RefreshIcon, SearchIcon, TrashIcon, UploadIcon
@@ -27,6 +30,32 @@ const CELL_GAP = 8;
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp|ico|avif)$/i;
 const ARCHIVE = /\.(zip|tar|gz|tgz|bz2|xz|7z|rar|zst|jar|war)$/i;
 const MEDIA = /\.(mp3|mp4|mkv|mov|avi|wav|flac|ogg|webm)$/i;
+// 1.5.139: files the panel shows without a download. Text of every kind opens in the
+// editor anyway (the server only refuses binary files); these get a view of their own.
+const PDF = /\.pdf$/i;
+const AUDIO = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac)$/i;
+const VIDEO = /\.(mp4|m4v|webm|ogv|mov)$/i;
+const MARKDOWN = /\.(md|markdown|mdown|mkd)$/i;
+const SVG = /\.svg$/i;
+const MAX_PREVIEW_BYTES = 25 * 1024 * 1024; // the server allows the same
+const MEDIA_TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac',
+  mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg', mov: 'video/quicktime', pdf: 'application/pdf' };
+const previewKind = (name) => (PDF.test(name) ? 'pdf' : AUDIO.test(name) ? 'audio' : VIDEO.test(name) ? 'video' : '');
+const hasRendered = (name) => MARKDOWN.test(name) || SVG.test(name);
+
+// The preview is fetched once and kept as a blob: a ticket is good for one request, and
+// players and PDF pages ask several times.
+async function fetchPreview(url, name) {
+  const response = await fetch(url, { credentials: 'same-origin' });
+  if (!response.ok) {
+    let message = '';
+    try { message = (await response.json())?.message || ''; } catch (_) { /* not JSON */ }
+    throw new Error(message || 'This file cannot be shown as a preview');
+  }
+  const blob = await response.blob();
+  const type = MEDIA_TYPES[String(name).split('.').pop().toLowerCase()];
+  return type && blob.type !== type ? new Blob([blob], { type }) : blob;
+}
 const join = (folder, name) => (folder ? `${folder}/${name}` : name);
 const parentOf = (path) => (path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '');
 const baseOf = (path) => path.slice(path.lastIndexOf('/') + 1);
@@ -141,6 +170,10 @@ export default function FileManager({ source, language = 'en', embedded = false,
   const [clipboard, setClipboard] = useState(null);
   const [menu, setMenu] = useState(null);
   const [panel, setPanel] = useState(null); // editor or preview
+  const openTurn = useRef(0); // 1.5.139: a preview that arrives after another file was opened is dropped
+  const blobUrl = panel?.url && panel.url.startsWith('blob:') ? panel.url : '';
+  useEffect(() => (blobUrl ? () => URL.revokeObjectURL(blobUrl) : undefined), [blobUrl]);
+  const markdownHtml = useMemo(() => (panel?.kind === 'text' && panel.view === 'preview' && MARKDOWN.test(panel.name) ? renderMarkdown(panel.content) : ''), [panel?.kind, panel?.view, panel?.name, panel?.content]);
   const [pathEdit, setPathEdit] = useState(null);
   const [places, setPlaces] = useState(() => readStore(storeKey, { favorites: [], recent: [] }));
   const [sidebar, setSidebar] = useState(false);
@@ -305,10 +338,31 @@ export default function FileManager({ source, language = 'en', embedded = false,
       catch (err) { setPanel({ kind: 'binary', path, name: entry.name, size: entry.size, reason: getErrorMessage(err, 'This file cannot be shown as a preview') }); }
       return;
     }
+    const kind = previewKind(entry.name);
+    if (kind && data?.capabilities?.preview) {
+      const turn = openTurn.current + 1;
+      openTurn.current = turn;
+      if (Number(entry.size) > MAX_PREVIEW_BYTES) {
+        setPanel({ kind: 'binary', path, name: entry.name, size: entry.size, reason: tx('The file is too large for a preview (max 25 MB). Download it instead.', 'Die Datei ist zu groß für eine Vorschau (höchstens 25 MB). Lade sie stattdessen herunter.') });
+        return;
+      }
+      setPanel({ kind, path, name: entry.name, loading: true });
+      try {
+        const ticket = await source.ticket([path], { inline: true });
+        const blob = await fetchPreview(ticket.url, entry.name);
+        if (openTurn.current !== turn) return;
+        if (kind === 'pdf') setPanel({ kind, path, name: entry.name, size: entry.size, data: await blob.arrayBuffer() });
+        else setPanel({ kind, path, name: entry.name, size: entry.size, url: URL.createObjectURL(blob) });
+      } catch (err) {
+        if (openTurn.current === turn) setPanel({ kind: 'binary', path, name: entry.name, size: entry.size, reason: getErrorMessage(err, 'This file cannot be shown as a preview') });
+      }
+      return;
+    }
+    openTurn.current += 1;
     setPanel({ kind: 'text', path, name: entry.name, loading: true });
     try {
       const file = await source.read(path);
-      setPanel({ kind: 'text', path, name: entry.name, content: file.content, original: file.content, version: file.version || '', dirty: false });
+      setPanel({ kind: 'text', path, name: entry.name, content: file.content, original: file.content, version: file.version || '', dirty: false, view: hasRendered(entry.name) ? 'preview' : 'edit' });
     } catch (err) {
       const message = rawMessage(err);
       if (/too large to edit/i.test(message)) {
@@ -932,15 +986,23 @@ export default function FileManager({ source, language = 'en', embedded = false,
               <strong title={join(data?.root || '', panel.path)}>{panel.name}</strong>
               {panel.dirty ? <span className="fm-dirty">{tx('Not saved', 'Nicht gespeichert')}</span> : null}
               <span className="fm-actions-gap" />
+              {!panel.loading && panel.kind === 'text' && hasRendered(panel.name) ? (
+                <div className="fm-seg" role="group" aria-label={tx('View', 'Ansicht')}>
+                  <button type="button" className={panel.view === 'preview' ? 'is-on' : ''} aria-pressed={panel.view === 'preview'} onClick={() => setPanel((current) => (current ? { ...current, view: 'preview' } : current))}>{tx('Preview', 'Vorschau')}</button>
+                  <button type="button" className={panel.view !== 'preview' ? 'is-on' : ''} aria-pressed={panel.view !== 'preview'} onClick={() => setPanel((current) => (current ? { ...current, view: 'edit' } : current))}>{tx('Edit', 'Bearbeiten')}</button>
+                </div>
+              ) : null}
               <button type="button" className="fm-icon-btn" onClick={() => transfers.add({ kind: 'download', name: panel.name, size: null, run: downloadTask(source, [panel.path]) })} aria-label={tx('Download', 'Herunterladen')} title={tx('Download', 'Herunterladen')}><DownloadIcon size={15} /></button>
               <button type="button" className="fm-icon-btn" onClick={closePanel} aria-label={tx('Close', 'Schließen')} title={tx('Close', 'Schließen')}><CloseIcon size={15} /></button>
             </div>
             {panel.loading ? <div className="fm-panel-state"><span className="spinner" />{tx('Loading…', 'Wird geladen…')}</div> : null}
             {!panel.loading && panel.kind === 'text' ? (
               <>
-                <CodeEditor value={panel.content} name={panel.name} tx={tx} onSave={save} onChange={(content) => setPanel((current) => (current ? { ...current, content, dirty: content !== current.original } : current))} />
+                {panel.view === 'preview' && MARKDOWN.test(panel.name) ? <div className="fm-md" dangerouslySetInnerHTML={{ __html: markdownHtml }} /> : null}
+                {panel.view === 'preview' && SVG.test(panel.name) ? <div className="fm-image"><img className="is-svg" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(panel.content)}`} alt={panel.name} /></div> : null}
+                {panel.view !== 'preview' ? <CodeEditor value={panel.content} name={panel.name} tx={tx} onSave={save} onChange={(content) => setPanel((current) => (current ? { ...current, content, dirty: content !== current.original } : current))} /> : null}
                 <div className="fm-panel-foot">
-                  <span className="fm-foot-hint">{tx('Ctrl S saves, Ctrl F searches', 'Strg S speichert, Strg F sucht')}</span>
+                  <span className="fm-foot-hint">{panel.view === 'preview' ? '' : tx('Ctrl S saves, Ctrl F searches', 'Strg S speichert, Strg F sucht')}</span>
                   <button type="button" className="btn-secondary" onClick={closePanel}>{panel.dirty ? tx('Discard', 'Verwerfen') : tx('Close', 'Schließen')}</button>
                   <button type="button" className="btn-primary" onClick={save} disabled={!panel.dirty || busy === 'save'}>{busy === 'save' ? tx('Saving…', 'Speichert…') : tx('Save', 'Speichern')}</button>
                 </div>
@@ -956,6 +1018,13 @@ export default function FileManager({ source, language = 'en', embedded = false,
               </>
             ) : null}
             {!panel.loading && panel.kind === 'image' ? <div className="fm-image"><img src={panel.url} alt={panel.name} onError={() => setPanel((current) => (current ? { kind: 'binary', path: current.path, name: current.name, size: current.size, reason: tx('The preview could not be loaded.', 'Die Vorschau konnte nicht geladen werden.') } : current))} /></div> : null}
+            {!panel.loading && panel.kind === 'pdf' ? (
+              <React.Suspense fallback={<div className="fm-panel-state"><span className="spinner" />{tx('Loading…', 'Wird geladen…')}</div>}>
+                <PdfView data={panel.data} name={panel.name} tx={tx} onError={() => setPanel((current) => (current && current.kind === 'pdf' ? { kind: 'binary', path: current.path, name: current.name, size: current.size, reason: tx('The PDF could not be shown.', 'Das PDF konnte nicht angezeigt werden.') } : current))} />
+              </React.Suspense>
+            ) : null}
+            {!panel.loading && panel.kind === 'video' ? <div className="fm-media"><video src={panel.url} controls playsInline preload="metadata" aria-label={panel.name} onError={() => setPanel((current) => (current && current.url === panel.url ? { kind: 'binary', path: current.path, name: current.name, size: current.size, reason: tx('The browser cannot play this format. It can be downloaded.', 'Der Browser kann dieses Format nicht abspielen. Es lässt sich herunterladen.') } : current))} /></div> : null}
+            {!panel.loading && panel.kind === 'audio' ? <div className="fm-media is-audio"><TypeIcon entry={{ type: 'file', name: panel.name }} size={40} badge /><audio src={panel.url} controls preload="metadata" aria-label={panel.name} onError={() => setPanel((current) => (current && current.url === panel.url ? { kind: 'binary', path: current.path, name: current.name, size: current.size, reason: tx('The browser cannot play this format. It can be downloaded.', 'Der Browser kann dieses Format nicht abspielen. Es lässt sich herunterladen.') } : current))} /></div> : null}
             {!panel.loading && panel.kind === 'binary' ? (
               <div className="fm-panel-state is-column">
                 <TypeIcon entry={{ type: 'file', name: panel.name }} size={40} badge />

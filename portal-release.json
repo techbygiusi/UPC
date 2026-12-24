@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "line": 2,
-  "description": "UPC 1.0.0: your own cloud on your own Proxmox VE"
+  "description": "UPC 1.0.1: file manager opens common files without download, custom themes keep text readable on light and dark surfaces"
 }

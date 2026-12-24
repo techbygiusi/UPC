@@ -12,6 +12,8 @@ _Terminal, graphical console, Remote Desktop and file manager._
 
 "Files" on the detail page opens the file manager. Containers go through the Tiks, VMs through the QEMU Guest Agent or, without an agent, via SFTP with the stored SSH login.
 
+A double click opens a file right in the portal, without a download: text files such as .txt, .log, .conf, .yml, .json, .sh or .env in the editor, Markdown (.md) and SVG as a preview with an "Edit" switch, plus images, PDF, audio and video up to 25 MB. Large logs show their end.
+
 Select several entries with the boxes; "Select all" is in the head of the list. On a computer, Ctrl click, Shift click, Shift with the arrow keys, Space and Ctrl A work too, and Esc clears the selection.
 
 > [!TIP]

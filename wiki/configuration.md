@@ -82,7 +82,10 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `FILE_MANAGER_MAX_UPLOAD_MB` | `2048` | Largest upload. |
 | `FILE_MANAGER_MAX_DOWNLOAD_MB` | `4096` | Largest download. |
 | `FILE_MANAGER_SFTP` | `1` | `0`: no SFTP fallback for VMs without QEMU guest agent. |
+| `FILE_MANAGER_STREAMING` | `1` | `0`: no previews (PDF, Markdown, SVG, audio, video) and no streamed downloads; downloads go through a temporary file on the portal (max 200 MB). |
 | `GUACD_VERSION` | `1.6.0` | Image tag of the remote desktop proxy. |
+
+The file manager opens text files in the editor and shows Markdown, SVG, PDF, audio and video directly in the panel (previews up to 25 MB). Everything else is downloaded.
 
 ## Self-service and Public Access
 

@@ -7,13 +7,17 @@
 // "upc-theme-change" (and the older "portal-theme-applied") tells canvases, the terminal and
 // charts to read the tokens again. Another tab that changes the theme updates this one too.
 // UPC_THEMES_LEGACY_CSS=true (backend, sent as user.themesLegacyCss) brings back the CSS of 1.5.129.
+// 1.5.139: a custom theme with a dark page and a light card (or the other way round) also gets the text tokens
+// per ground (utils/themeInk.js), so text reads on both.
 import { buildThemeCss, effectOf, normalizeCustom, themeAttrs, themeById } from '../themes/themeCss';
 import { buildThemeCss as buildLegacyCss } from '../themes/themeCssLegacy';
 import { API_BASE_URL } from '../services/api';
+import { inkScopeCss, watchStylesheets } from './themeInk';
 
 const STORAGE_KEY = 'portal-theme-v1';
 const ATTRS = ['deco', 'shape', 'cards', 'bars', 'bg', 'labels'];
 let legacyCss = false;
+let lastApplied = null;
 
 /** Theme that applies to this account: in "Share with friends" the portal theme, else its own. */
 export function effectiveTheme(user) {
@@ -54,7 +58,10 @@ export function applyTheme(theme, { remember = true } = {}) {
   if (typeof document === 'undefined') return;
   const selection = selectionOf(theme);
   const id = typeof selection === 'object' ? 'custom' : selection;
-  const css = legacyCss ? buildLegacyCss(selection) : buildThemeCss(selection);
+  const base = legacyCss ? buildLegacyCss(selection) : buildThemeCss(selection);
+  const ink = legacyCss ? '' : inkScopeCss(selection);
+  const css = ink ? `${base}\n${ink}` : base;
+  lastApplied = ink ? { theme, remember } : null;
   const fx = effectOf(selection);
   // the 1.5.129 CSS removes the Neon decoration itself, so the kit keeps all of it there
   const attrs = legacyCss ? { ...themeAttrs(selection), deco: 'neon', shape: id === 'neon' ? 'square' : 'legacy' } : themeAttrs(selection);
@@ -85,6 +92,11 @@ export async function applyPublicTheme() {
 /** Back to Neon (setup). */
 export function resetTheme() {
   applyTheme({ id: 'neon' }, { remember: false });
+}
+
+// 1.5.139: a page that loads its own CSS later gets the card ink too
+if (typeof window !== 'undefined') {
+  watchStylesheets(() => { if (lastApplied) applyTheme(lastApplied.theme, { remember: lastApplied.remember }); });
 }
 
 // a theme chosen in another tab (for example the console in its own window) applies here at once

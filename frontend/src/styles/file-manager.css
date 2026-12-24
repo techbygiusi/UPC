@@ -188,6 +188,40 @@ html:where([data-deco="neon"]) body .fm-skeleton div { background: linear-gradie
 .fm-image { display: grid; place-items: center; flex: 1 1 auto; min-height: 0; padding: 14px; overflow: auto; background: repeating-conic-gradient(var(--portal-bg-soft) 0 25%, var(--portal-surface) 0 50%) 0 0 / 18px 18px; } /* theme-fest: Muster (Schachbrett hinter transparenten Bildern) */
 .fm-image img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--r-small); }
 
+/* 1.5.139: Markdown, PDF and media in the panel. Only the colours of the theme, no third
+   background: code blocks and tables are separated by lines. */
+.fm-md { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 18px 22px 28px; color: var(--portal-text); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.fm-md > :first-child { margin-top: 0; }
+.fm-md h1, .fm-md h2, .fm-md h3, .fm-md h4, .fm-md h5, .fm-md h6 { margin: 1.3em 0 0.5em; color: var(--portal-heading); font-family: var(--font-display, inherit); line-height: 1.25; text-transform: none; letter-spacing: normal; } /* Inhalt der Datei: Überschriften so, wie sie geschrieben sind */
+.fm-md h1 { font-size: 24px; } .fm-md h2 { font-size: 20px; } .fm-md h3 { font-size: 17px; } .fm-md h4, .fm-md h5, .fm-md h6 { font-size: 15px; }
+.fm-md p, .fm-md ul, .fm-md ol, .fm-md pre, .fm-md table, .fm-md blockquote { margin: 0 0 0.9em; }
+.fm-md ul, .fm-md ol { padding-left: 1.5em; }
+.fm-md li + li { margin-top: 0.2em; }
+.fm-md li.is-task { list-style: none; margin-left: -1.3em; }
+.fm-md-box { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 1px solid var(--fm-line); border-radius: var(--r-small); vertical-align: -1px; }
+.fm-md-box.is-done { border-color: var(--portal-primary); background: var(--portal-primary); }
+.fm-md a { color: var(--portal-primary-text, var(--portal-primary)); text-decoration: underline; text-underline-offset: 2px; }
+.fm-md code { padding: 0 4px; border: 1px solid var(--fm-line); border-radius: var(--r-small); font-family: var(--font-mono, monospace); font-size: 0.92em; }
+.fm-md pre { padding: 10px 12px; overflow: auto; border: 1px solid var(--fm-line); border-radius: var(--r-control); font-size: 13px; line-height: 1.5; }
+.fm-md pre code { padding: 0; border: 0; font-size: inherit; }
+.fm-md blockquote { padding: 2px 0 2px 14px; border-left: 3px solid var(--portal-primary); color: var(--fm-soft); }
+.fm-md blockquote > :last-child { margin-bottom: 0; }
+.fm-md hr { margin: 1.4em 0; border: 0; border-top: 1px solid var(--fm-line); }
+.fm-md table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+.fm-md th, .fm-md td { padding: 6px 10px; border: 1px solid var(--fm-line); text-align: left; }
+.fm-md th { color: var(--portal-heading); font-weight: 600; }
+.fm-md del { color: var(--fm-soft); }
+.fm-pdf { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.fm-image img.is-svg { width: min(100%, 512px); height: auto; }
+.fm-pdf .fm-icon-btn { font-size: 16px; line-height: 1; }
+.fm-pdf-zoom { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+.fm-pdf-pages { display: flex; flex-direction: column; align-items: center; gap: 14px; flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; background: var(--portal-bg); }
+.fm-pdf-pages canvas { display: block; max-width: none; background: #fff; border-radius: var(--r-small); } /* theme-fest: PDF-Seiten sind weiß wie auf Papier */
+.fm-media { display: grid; place-items: center; flex: 1 1 auto; min-height: 0; padding: 14px; overflow: auto; background: var(--portal-bg); }
+.fm-media video { max-width: 100%; max-height: 100%; border-radius: var(--r-small); }
+.fm-media.is-audio { display: flex; flex-direction: column; justify-content: center; gap: 18px; background: transparent; }
+.fm-media.is-audio audio { width: min(100%, 520px); }
+
 .fm-code { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; }
 .fm-find { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--fm-line); background: var(--portal-bg-soft); color: var(--fm-soft); }
 .fm-find input { flex: 1 1 auto; min-width: 0; height: 26px; padding: 0 8px; border: 1px solid var(--fm-line); border-radius: var(--r-control); outline: 0; background: var(--portal-input-bg); color: var(--portal-text); font: inherit; font-size: 13px; }

@@ -1177,7 +1177,13 @@ const NO_ROUTE = 'The container could not send the data to the portal. It needs 
  */
 // 1.5.3: images may be shown in the page instead of being saved. Only these types, never
 // SVG or HTML (they could run script on the portal address).
-const INLINE_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', ico: 'image/x-icon', avif: 'image/avif' };
+// 1.5.139: also PDF, audio and video for the preview of the file manager (the page reads
+// them as a blob; the strict policy of API responses stays, so a PDF opened directly can't
+// run script either).
+const INLINE_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', ico: 'image/x-icon', avif: 'image/avif',
+  pdf: 'application/pdf',
+  mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac',
+  mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', ogv: 'video/ogg', mov: 'video/quicktime' };
 const MAX_INLINE_BYTES = 25 * 1024 * 1024;
 
 async function createDownloadTicket(deploymentId, { userId, paths, format = 'tar.gz', apiBase = '', inline = false }) {
@@ -1221,7 +1227,7 @@ async function createDownloadTicket(deploymentId, { userId, paths, format = 'tar
   if (inline) {
     inlineType = single ? INLINE_TYPES[String(names[0]).split('.').pop().toLowerCase()] || '' : '';
     if (!inlineType) throw bad('This file cannot be shown as a preview');
-    if (size > MAX_INLINE_BYTES) throw bad('The image is too large for a preview (max 25 MB). Download it instead.', 413);
+    if (size > MAX_INLINE_BYTES) throw bad(/^image\//.test(inlineType) ? 'The image is too large for a preview (max 25 MB). Download it instead.' : 'The file is too large for a preview (max 25 MB). Download it instead.', 413);
   }
   const base = wholeFolder ? (splitRel(root.replace(/[\\/]+$/, '').replace(/\\/g, '/')).name.replace(/:$/, '') || dep.app_slug) : (names.length === 1 ? names[0] : (splitRel(parent).name || dep.app_slug || 'files'));
   const id = crypto.randomBytes(32).toString('hex');
