@@ -59,6 +59,9 @@ UPC is still growing, and there are a few things I want to improve:
       about the project.
 - [ ] **Unraid App Store**: Make UPC available through the Unraid
       Community Applications store.
+- [ ] **Node backups**: Back up the system disk of your nodes to Proxmox
+      Backup Server, restore single files or the whole system to a new
+      disk. Starts as a beta.
 
 This roadmap will grow and change as the project develops. Ideas and
 feedback are always welcome!
