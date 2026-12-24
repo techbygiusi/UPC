@@ -2245,6 +2245,14 @@ html body :is(.backup-schedule-choice, .nav-style-option) { --tile-edge: var(--p
 html body .backup-schedule-choice.active { --tile-edge: color-mix(in srgb, var(--portal-primary) 28%, var(--portal-border)); }
 html body .nav-style-option.active { --tile-edge: var(--portal-primary); }
 
+/* 1.5.137: console window. The window is round but keeps overflow visible (the neon corner brackets sit on its
+   frame), so the square head and foot bars filled the corners and covered the rounding in round themes.
+   Head and foot now follow the window's corners, 1px less because they sit inside the frame.
+   Square themes, the hidden bars (bar-hidden) and the embedded console have radius 0 and stay as they were. */
+html body:not(#upc-g1) .console-v2-window > .console-v2-window-head { border-radius: max(0px, calc(var(--r-card) - 1px)) max(0px, calc(var(--r-card) - 1px)) 0 0; }
+html body:not(#upc-g1) .console-v2-window > .console-v2-window-foot { border-radius: 0 0 max(0px, calc(var(--r-card) - 1px)) max(0px, calc(var(--r-card) - 1px)); }
+html body:not(#upc-g1) :is(.console-v2.bar-hidden, .console-page.console-v2.is-embedded) .console-v2-window > :is(.console-v2-window-head, .console-v2-window-foot) { border-radius: 0; }
+
 /* 1.5.130: one rule for every group of buttons (no double edges in round themes).
    Joined groups (the buttons touch): the group carries frame and corners, the buttons inside have no corners,
    no top or bottom edge and no outer edge; between them only the separator line.

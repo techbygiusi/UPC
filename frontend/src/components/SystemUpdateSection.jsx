@@ -157,6 +157,13 @@ export default function SystemUpdateSection({ language = 'en' }) {
           </SettingsMessage>
         ) : null}
         {data?.error ? <SettingsMessage tone="warning">{data.error}</SettingsMessage> : null}
+        {data?.updateAvailable && data?.lineRestart ? (
+          <SettingsMessage tone="info">
+            {de
+              ? `Die Versionsnummern von UPC beginnen neu. ${data.latest} ist neuer als deine ${data.current} und folgt auf sie.`
+              : `The version numbers of UPC start again. ${data.latest} is newer than your ${data.current} and follows it.`}
+          </SettingsMessage>
+        ) : null}
 
         {working ? (
           <div className="sysupd-progress" role="status">

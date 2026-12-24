@@ -36,6 +36,7 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | Variable | Default | Meaning |
 |---|---|---|
 | `SYSTEM_UPDATES` | `1` | `0` hides *Portal settings › System update* (no check against GitHub, no update or rollback from the portal). |
+| `UPC_UPDATE_LINES` | `true` | `false` compares plain version numbers only. With `true` a release that starts the version numbers again (a new release line, marked in its notes) is offered as an update. |
 | `UPC_UPDATE_REPO` | `techbygiusi/UPC` | Repository whose releases are offered. Also set for the `updater` service. |
 | `UPC_UPDATE_KEEP` | `5` | How many earlier versions the updater keeps for a rollback. |
 | `PERSONAL_FIREWALL` | `0` | `1` keeps creating firewall rules in "Only for me", see [Firewall and usage modes](firewall.md). |

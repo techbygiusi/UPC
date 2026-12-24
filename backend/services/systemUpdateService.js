@@ -14,6 +14,10 @@ const DIR = path.join(path.resolve(path.dirname(process.env.DB_PATH || './data/h
 const CACHE_MS = 30 * 60 * 1000;
 const HEARTBEAT_MS = 30 * 1000;
 const VERSION = /^\d+\.\d+\.\d+$/;
+// 1.5.137: release lines. A release whose notes carry <!-- upc-line: N --> belongs to line N (no mark = line 1).
+// A newer line wins over any version of an older line, so a restart of the numbers (1.0.25 -> 1.0.0) is offered
+// as an update. UPC_UPDATE_LINES=false compares the plain version numbers again (as before 1.5.137).
+const LINE_MARK = /<!--\s*upc-line:\s*(\d{1,3})\s*-->/i;
 
 let cache = { at: 0, releases: [], error: '' };
 
@@ -24,6 +28,21 @@ function compare(a, b) {
   const x = String(a).split('.').map(Number); const y = String(b).split('.').map(Number);
   for (let i = 0; i < 3; i += 1) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); }
   return 0;
+}
+
+const linesOn = () => !['0', 'false', 'off', 'no'].includes(String(process.env.UPC_UPDATE_LINES || '1').trim().toLowerCase());
+
+// release lines first, then the version number; both sides are { version, line }
+function compareRelease(a, b) {
+  if (linesOn() && (a.line || 1) !== (b.line || 1)) return (a.line || 1) - (b.line || 1);
+  return compare(a.version, b.version);
+}
+
+// The line of the running version is the line of its release on GitHub. A version that is no longer
+// on GitHub (for example after a restart of the numbers) belongs to line 1.
+function installedRelease(current, list) {
+  const own = list.find((release) => release.version === current);
+  return { version: current, line: own ? own.line : 1 };
 }
 
 function readJson(file) {
@@ -48,17 +67,20 @@ async function releases(force = false) {
       .map((release) => {
         const version = String(release.tag_name || '').replace(/^v/i, '');
         const assets = (release.assets || []).map((asset) => asset.name);
+        const body = String(release.body || '');
+        const mark = body.match(LINE_MARK);
         return {
           version,
           name: String(release.name || `UPC ${version}`).slice(0, 120),
           publishedAt: release.published_at || null,
-          notes: String(release.body || '').slice(0, 6000),
+          line: mark ? Math.max(1, Number(mark[1])) : 1,
+          notes: body.replace(LINE_MARK, '').trim().slice(0, 6000),
           url: String(release.html_url || ''),
           installable: assets.includes(`upc-${version}.tar.gz`) && assets.includes(`upc-${version}.tar.gz.sha256`)
         };
       })
       .filter((release) => VERSION.test(release.version))
-      .sort((a, b) => compare(b.version, a.version));
+      .sort((a, b) => compareRelease(b, a));
     cache = { at: Date.now(), releases: list, error: '' };
   } catch (err) {
     const status = err.response?.status;
@@ -73,7 +95,8 @@ async function overview({ force = false } = {}) {
   const { releases: list, error, at } = await releases(force);
   const current = VERSION.test(String(updater.current || '')) ? updater.current : '';
   const latest = list.find((release) => release.installable) || list[0] || null;
-  const newer = current ? list.filter((release) => compare(release.version, current) > 0) : [];
+  const installed = current ? installedRelease(current, list) : null;
+  const newer = installed ? list.filter((release) => compareRelease(release, installed) > 0) : [];
   let log = '';
   try { log = fs.readFileSync(path.join(DIR, 'update.log'), 'utf8').split('\n').slice(-200).join('\n'); } catch (_) { log = ''; }
   return {
@@ -83,7 +106,9 @@ async function overview({ force = false } = {}) {
     error,
     current,
     latest: latest ? latest.version : '',
-    updateAvailable: !!(current && latest && compare(latest.version, current) > 0),
+    updateAvailable: !!(installed && latest && compareRelease(latest, installed) > 0),
+    // 1.5.137: the update starts a new release line (the numbers begin again)
+    lineRestart: !!(installed && latest && linesOn() && (latest.line || 1) > installed.line),
     newer,
     updater: {
       present: !!updater.present,
@@ -124,7 +149,7 @@ async function startUpdate(version, user) {
   if (!release) throw fail('This version is not a release on GitHub.');
   if (!release.installable) throw fail('This release has no installable archive (upc-X.Y.Z.tar.gz with .sha256).');
   const current = updaterStatus().current;
-  if (current && compare(version, current) <= 0) throw fail('Choose a newer version. Older versions are installed with "Return to this version".');
+  if (current && compareRelease(release, installedRelease(current, list)) <= 0) throw fail('Choose a newer version. Older versions are installed with "Return to this version".');
   writeRequest('update', version, user);
 }
 
