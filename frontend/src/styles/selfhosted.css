@@ -1044,10 +1044,7 @@ html body .nx-status { display: inline-flex; align-items: center; gap: 8px; heig
 html body .nx-status::before { content: ""; width: 7px; height: 7px; background: currentColor; }
 html body .nx-status.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
 html body .nx-status.ok::before { box-shadow: var(--status-light-glow); animation: nx-blink 2.4s steps(2, end) infinite; }
-/* 1.5.146: further states of the status light (image per node in the template editor). */
-html body .nx-status.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
-html body .nx-status.warn::before { box-shadow: var(--status-light-glow); }
-html body .nx-status.off { color: var(--text-soft); }
+/* 1.5.146: image per node in the template editor (badges are the shared .status-badge, 1.5.148). */
 html body .tpl-node-list dd { display: flex; justify-content: flex-end; }
 html body .tpl-node-hint.is-warn { color: var(--warn); }
 html body .nx-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; }
@@ -2067,6 +2064,8 @@ html body .tiks-update-box { background: transparent !important; border: 0 !impo
 html body .tiks-update-row { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--portal-border) !important; border-radius: 0 !important; padding: 11px 0 !important; }
 html body .tiks-update-row:last-child { border-bottom: 0 !important; }
 html body .tiks-version-pill { background: transparent !important; }
+/* 1.5.148: no line above a setup guide that opens a card (Remote desktop gateway): the card edge is enough */
+html body :is(.section-card, .section-card-content) > .tiks-tutorial:first-child { border-top: 0 !important; padding-top: 0 !important; }
 
 /* 1.5.113: commands to install the QEMU guest agent (Updates page) */
 html body .patch-agent-help { display: flex; flex-direction: column; gap: 8px; padding: 10px 0 14px 40px; }

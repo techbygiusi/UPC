@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.9 (2026-12-24)
+
+- "Only for me": VMID range, IP pool, storage and limits and RDP gateway are set under their own menu item *Admin › Self-Service* again.
+- Self-Service is split into tabs (*Network & IDs*, *Storage & limits*, *Remote desktop gateway*, in "Share with friends" also *Firewall isolation*), one Save button per tab.
+- *Edit template › Nodes*: node status badges follow the theme.
+- *Remote desktop gateway*: no divider above *Gateway setup*.
+
 ## 1.0.8 (2026-12-24)
 
 - "Only for me": VMID range and IP pool of a cluster are optional and set under *Admin › Clusters › Containers*; without a range the next free ID from 100 is used, without a pool Static IP is preselected.

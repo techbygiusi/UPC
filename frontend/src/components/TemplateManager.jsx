@@ -36,10 +36,10 @@ function NodeAvailability({ item }) {
   const info = imageNodes(item);
   if (!info) return null;
   const rows = [
-    ...info.on.map((name) => [name, 'ok', 'Image present']),
-    ...info.missing.map((name) => [name, 'warn', 'Missing']),
-    ...info.unknown.map((name) => [name, 'off', 'Not checked']),
-    ...info.offline.map((name) => [name, 'off', 'Offline'])
+    ...info.on.map((name) => [name, 'success', 'Image present']),
+    ...info.missing.map((name) => [name, 'warning', 'Missing']),
+    ...info.unknown.map((name) => [name, 'neutral', 'Not checked']),
+    ...info.offline.map((name) => [name, 'neutral', 'Offline'])
   ];
   return (
     <fieldset className="tpl-editor-group tpl-nodes">
@@ -48,7 +48,7 @@ function NodeAvailability({ item }) {
         {rows.map(([name, tone, label]) => (
           <React.Fragment key={name}>
             <dt>{name}</dt>
-            <dd><span className={`nx-status ${tone}`}>{label}</span></dd>
+            <dd><span className={`status-badge ${tone}`}>{label}</span></dd>
           </React.Fragment>
         ))}
       </dl>

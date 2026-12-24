@@ -19,7 +19,7 @@ Under Administration › Settings › Usage you decide what the portal is for. S
 
 ## Only for me
 
-- There is only your account. Users, groups, self-service and maintenance are hidden.
+- There is only your account. Users, groups and maintenance are hidden. Self-Service only holds the settings for new containers.
 - Every setting that concerns other users goes away, for example in Pangolin, the App Store and Orion.
 - You start in the user view and switch into the administration with Admin mode in the account menu (own chapter).
 - In the user view you have console, file manager and start/stop on all servers.

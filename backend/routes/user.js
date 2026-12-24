@@ -3856,7 +3856,7 @@ router.post('/provisioning/create', async (req, res, next) => {
     }
     // 1.5.147: the portal pool is optional in "Only for me" (UPC); without one a container needs a static IP or DHCP
     if (!isIsoVm && (!custom || custom.mode === 'pool') && !(cluster.ip_start && cluster.ip_end && cluster.gateway)) {
-      throw new AppError('No IP pool is set for this cluster. Choose a static IP or DHCP, or set a pool under Clusters.', HTTP_STATUS.BAD_REQUEST);
+      throw new AppError('No IP pool is set for this cluster. Choose a static IP or DHCP, or set a pool under Self-Service.', HTTP_STATUS.BAD_REQUEST);
     }
     const job = await createJob({ userId: req.user.id, clusterId: cluster.id, templateProfileId: profile.id, hostname: cleanHostname, cores: safeCores, memoryMb: safeMemory, diskGb: safeDisk, rootPassword: password, custom });
     await logAudit(req, 'provisioning.queue', `job:${job.id}`, `${cleanHostname} · ${profile.display_name}`);
@@ -3916,7 +3916,7 @@ router.post('/resources/:id/clone', async (req, res, next) => {
       }
     }
     if ((!custom || custom.mode === 'pool') && !(cluster.ip_start && cluster.ip_end && cluster.gateway)) {
-      throw new AppError('No IP pool is set for this cluster. Choose a static IP or DHCP, or set a pool under Clusters.', HTTP_STATUS.BAD_REQUEST);
+      throw new AppError('No IP pool is set for this cluster. Choose a static IP or DHCP, or set a pool under Self-Service.', HTTP_STATUS.BAD_REQUEST);
     }
 
     const job = await createJob({

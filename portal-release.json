@@ -1,5 +1,5 @@
 {
-  "version": "1.0.8",
+  "version": "1.0.9",
   "line": 2,
-  "description": "UPC 1.0.8: VMID range and IP pool optional in Only for me, own CT ID in the App Store, clone a server with its own IP"
+  "description": "UPC 1.0.9: own Self-Service menu with tabs in Only for me, template node badges follow the theme, gateway setup without a divider"
 }
