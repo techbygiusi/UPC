@@ -564,7 +564,7 @@ router.get('/clusters', async (req, res, next) => {
   try {
     const clusters = await all(`
       SELECT id, name, url, created_at,
-             allow_provisioning, allow_publishing, allow_backups, allow_types, vmid_min, vmid_max, ip_start, ip_end, ip_prefix,
+             allow_provisioning, allow_publishing, allow_backups, COALESCE(allow_node_patch, 1) AS allow_node_patch, allow_types, vmid_min, vmid_max, ip_start, ip_end, ip_prefix,
              gateway, bridge, storage, template_storage, iso_storage, max_cores, max_memory_mb, max_disk_gb,
              location_label, location_lat, location_lon
       FROM proxmox_clusters ORDER BY created_at DESC
@@ -729,7 +729,7 @@ router.get('/cluster-health', async (req, res, next) => {
     }));
     let patches = null;
     try {
-      const row = await get("SELECT SUM(CASE WHEN state = 'updates' THEN 1 ELSE 0 END) AS pending, SUM(reboot_required) AS restart FROM patch_targets WHERE state != 'windows'");
+      const row = await get(`SELECT SUM(CASE WHEN state = 'updates' THEN 1 ELSE 0 END) AS pending, SUM(reboot_required) AS restart FROM patch_targets WHERE state != 'windows' AND ${require('../services/patchService').NODE_OFF_FILTER}`).catch(() => get("SELECT SUM(CASE WHEN state = 'updates' THEN 1 ELSE 0 END) AS pending, SUM(reboot_required) AS restart FROM patch_targets WHERE state != 'windows'"));
       patches = { systems: Number(row?.pending || 0), restart: Number(row?.restart || 0) };
     } catch (_) { patches = null; } // table does not exist before the first check
     let security = null;
@@ -777,10 +777,11 @@ router.post('/clusters', async (req, res, next) => {
     const allowProvisioning = req.body.allowProvisioning ? 1 : 0;
     const allowPublishing = req.body.allowPublishing !== undefined ? (req.body.allowPublishing ? 1 : 0) : 1;
     const allowBackups = req.body.allowBackups ? 1 : 0;
+    const allowNodePatch = req.body.allowNodePatch === false ? 0 : 1; // 1.5.140
 
     const result = await run(
-      'INSERT INTO proxmox_clusters (name, url, api_token, allow_provisioning, allow_publishing, allow_backups, location_label, location_lat, location_lon) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [String(name).trim(), normalizedUrl, encrypt(String(apiToken).trim()), allowProvisioning, allowPublishing, allowBackups, location.locationLabel || null, location.locationLat, location.locationLon]
+      'INSERT INTO proxmox_clusters (name, url, api_token, allow_provisioning, allow_publishing, allow_backups, allow_node_patch, location_label, location_lat, location_lon) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [String(name).trim(), normalizedUrl, encrypt(String(apiToken).trim()), allowProvisioning, allowPublishing, allowBackups, allowNodePatch, location.locationLabel || null, location.locationLat, location.locationLon]
     );
 
     await logAudit(req, 'cluster.create', `cluster:${result.lastID}`, String(name).trim());
@@ -794,7 +795,8 @@ router.post('/clusters', async (req, res, next) => {
         location_lat: location.locationLat,
         location_lon: location.locationLon,
         allow_publishing: allowPublishing,
-        allow_backups: allowBackups
+        allow_backups: allowBackups,
+        allow_node_patch: allowNodePatch
       }
     });
   } catch (err) {
@@ -938,17 +940,20 @@ router.put('/clusters/:id', async (req, res, next) => {
     const allowBackups = req.body.allowBackups !== undefined
       ? (req.body.allowBackups ? 1 : 0)
       : Number(cluster.allow_backups ?? 0);
+    const allowNodePatch = req.body.allowNodePatch !== undefined
+      ? (req.body.allowNodePatch ? 1 : 0)
+      : Number(cluster.allow_node_patch ?? 1); // 1.5.140
 
     await run(
-      'UPDATE proxmox_clusters SET name = ?, url = ?, api_token = ?, allow_provisioning = ?, allow_publishing = ?, allow_backups = ?, location_label = ?, location_lat = ?, location_lon = ? WHERE id = ?',
-      [nextName, nextUrl, encrypt(nextToken), allowProvisioning, allowPublishing, allowBackups, location.locationLabel || null, location.locationLat, location.locationLon, clusterId]
+      'UPDATE proxmox_clusters SET name = ?, url = ?, api_token = ?, allow_provisioning = ?, allow_publishing = ?, allow_backups = ?, allow_node_patch = ?, location_label = ?, location_lat = ?, location_lon = ? WHERE id = ?',
+      [nextName, nextUrl, encrypt(nextToken), allowProvisioning, allowPublishing, allowBackups, allowNodePatch, location.locationLabel || null, location.locationLat, location.locationLon, clusterId]
     );
     if (!allowBackups) {
       await run('UPDATE backup_schedules SET enabled = 0, updated_at = CURRENT_TIMESTAMP WHERE resource_id IN (SELECT id FROM resources WHERE cluster_id = ?)', [clusterId]);
     }
 
     await logAudit(req, 'cluster.update', `cluster:${clusterId}`, `${nextName}; publishing=${allowPublishing ? 'enabled' : 'disabled'}; backups=${allowBackups ? 'enabled' : 'disabled'}`);
-    res.json({ cluster: { id: Number(clusterId), name: nextName, url: nextUrl, location_label: location.locationLabel || '', location_lat: location.locationLat, location_lon: location.locationLon, allow_publishing: allowPublishing, allow_backups: allowBackups } });
+    res.json({ cluster: { id: Number(clusterId), name: nextName, url: nextUrl, location_label: location.locationLabel || '', location_lat: location.locationLat, location_lon: location.locationLon, allow_node_patch: allowNodePatch, allow_publishing: allowPublishing, allow_backups: allowBackups } });
   } catch (err) {
     next(err);
   }

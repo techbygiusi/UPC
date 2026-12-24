@@ -34,6 +34,9 @@ export const EN_DE_ADDED = {
   "This version is not kept on this server.": "Diese Version ist auf diesem Server nicht gesichert.",
   "This version is not a release on GitHub.": "Diese Version ist kein Release auf GitHub.",
   "GitHub could not be reached.": "GitHub ist nicht erreichbar.",
+  "Updates for this edition come from its own update server.": "Updates für diese Edition kommen von ihrem eigenen Update-Server.",
+  "The update server of this edition could not be reached.": "Der Update-Server dieser Edition ist nicht erreichbar.",
+  "This version is not offered by the update server of this edition.": "Diese Version bietet der Update-Server dieser Edition nicht an.",
   "GitHub limits the requests right now. Try again later.": "GitHub begrenzt gerade die Anfragen. Versuche es später noch einmal.",
   // 1.5.101: patch management and vulnerabilities
   "Cluster not found.": "Der Cluster wurde nicht gefunden.",
@@ -537,6 +540,8 @@ export const EN_DE_ADDED = {
   "User-created services": "Von Benutzern erstellte Dienste",
   "Users can create LXC containers.": "Benutzer können LXC-Container erstellen.",
   "Users can create snapshots and backups.": "Benutzer können Snapshots und Backups erstellen.",
+  "Updates of the Proxmox nodes of this cluster on the Updates page. Servers on these nodes are not affected.": "Updates der Proxmox-Nodes dieses Clusters auf der Seite Updates. Server auf diesen Nodes sind nicht betroffen.",
+  "Node updates are switched off for this cluster (Clusters, Node updates).": "Node Updates sind für diesen Cluster ausgeschaltet (Clusters, Node Updates).",
   "Create LXC containers in the user view.": "LXC-Container in der Benutzersicht anlegen.",
   "Snapshots and backups in the user view.": "Snapshots und Backups in der Benutzersicht.",
   "Apps installed from the App Store": "Aus dem App Store installierte Apps",

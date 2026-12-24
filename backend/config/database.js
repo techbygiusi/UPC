@@ -166,6 +166,11 @@ function migrateUserAvatarColumns(database, callback) {
     const ipamColumnNew = !existing.has('ipam_enabled');
     if (ipamColumnNew) statements.push('ALTER TABLE users ADD COLUMN ipam_enabled INTEGER NOT NULL DEFAULT 0');
     if (!existing.has('racks_enabled')) statements.push('ALTER TABLE users ADD COLUMN racks_enabled INTEGER NOT NULL DEFAULT 0');
+    // 1.5.140: columns of databases that come from an editions installation (own themes, theme effects, theme of the
+    // admin session). The core does not use them yet; they exist so such data is kept and stays readable.
+    if (!existing.has('custom_themes')) statements.push('ALTER TABLE users ADD COLUMN custom_themes TEXT');
+    if (!existing.has('theme_effects')) statements.push('ALTER TABLE users ADD COLUMN theme_effects INTEGER DEFAULT 1');
+    if (!existing.has('admin_session_theme')) statements.push('ALTER TABLE users ADD COLUMN admin_session_theme TEXT');
     if (!statements.length) return callback();
     database.exec(statements.join(';') + ';', (error) => {
       if (error || !ipamColumnNew) return callback(error);
@@ -385,6 +390,9 @@ async function initDatabase() {
       database.run(`ALTER TABLE proxmox_clusters ADD COLUMN allow_publishing INTEGER DEFAULT 1`, () => {});
       // v248: per-cluster user backup/snapshot feature gate. Existing clusters remain disabled.
       database.run(`ALTER TABLE proxmox_clusters ADD COLUMN allow_backups INTEGER DEFAULT 0`, () => {});
+      // 1.5.140: switch "Node updates" per cluster (default on): off = the nodes of this cluster are not listed,
+      // checked, mailed or patched on the Updates page. Servers on these nodes are not affected.
+      database.run(`ALTER TABLE proxmox_clusters ADD COLUMN allow_node_patch INTEGER DEFAULT 1`, () => {});
       // v3.1: optional geo location for cluster dashboard map
       database.run(`ALTER TABLE proxmox_clusters ADD COLUMN location_label TEXT`, () => {});
       database.run(`ALTER TABLE proxmox_clusters ADD COLUMN location_lat REAL`, () => {});
@@ -431,6 +439,8 @@ async function initDatabase() {
           FOREIGN KEY (cluster_id) REFERENCES proxmox_clusters(id) ON DELETE CASCADE
         )
       `);
+      // 1.5.140: display name of the backup storage (kept from editions installations, not shown yet)
+      database.run(`ALTER TABLE backup_cluster_settings ADD COLUMN backup_storage_label TEXT`, () => {});
       database.run(`
         CREATE TABLE IF NOT EXISTS backup_schedules (
           id INTEGER PRIMARY KEY AUTOINCREMENT,

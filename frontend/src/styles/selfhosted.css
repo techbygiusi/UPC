@@ -601,6 +601,22 @@ html body .nav-count-clean {
   box-shadow: none !important;
 }
 html body .portal-nav-item.active .nav-count-clean { color: var(--nav-active-fg); }
+/* 1.5.140: collapsed sidebar (icon rail): the count is a small badge on the upper right corner of
+   the icon. Its own background (the sidebar's) cuts the icon edge, so the number stays readable in
+   every theme and never touches the icon lines. */
+@media (min-width: 761px) {
+  html body .portal-shell.is-rail .portal-nav-item .nav-count-clean {
+    position: absolute; top: 2px; left: calc(50% + 6px); right: auto;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 16px; height: 15px; padding: 0 3px; box-sizing: border-box;
+    font-family: var(--font-numbers, var(--font-mono)); font-size: 10px; font-weight: 600; line-height: 1; letter-spacing: 0;
+    color: var(--heading, var(--text)) !important;
+    background: var(--sidebar-bg, var(--bg)) !important;
+    border: 1px solid var(--line) !important;
+    pointer-events: none;
+  }
+  html body .portal-shell.is-rail .portal-nav-item:is(.active, [aria-current="page"]) .nav-count-clean { color: var(--nav-active-fg) !important; border-color: var(--nav-active-line, var(--line-strong)) !important; }
+}
 html body .portal-nav-section-toggle { font-family: var(--font-mono); letter-spacing: calc(.14em * var(--label-spacing)); text-transform: var(--label-transform); }
 
 /* Account chip and menu */
@@ -1270,8 +1286,7 @@ html body .account-menu-panel .admin-mode-switch {
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
+  border: 0 !important; /* 1.5.140: no bottom line: with the rounded corners it showed as a bent stroke; the rows below have their own frame */
   background: transparent;
   font-family: var(--font-display);
   font-weight: 600;
@@ -1442,6 +1457,45 @@ html body .ipam-auto-toggle { margin-top: 4px; }
   html body .ipam-row { grid-template-columns: minmax(0, 1fr) auto; }
   html body .ipam-main { grid-column: 1 / -1; grid-row: 2; }
   html body .ipam-state { grid-column: 1; grid-row: 3; }
+}
+
+/* 1.5.140: IP addresses grouped by network: networks on the left, the chosen network with its occupancy map on the right */
+html body .ipam-net-layout { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; width: 100%; }
+html body .ipam-net-nav { flex: 1 1 260px; max-width: 340px; display: flex; flex-direction: column; padding: 16px 0 !important; min-width: 0; }
+html body .ipam-net-main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; align-items: stretch !important; gap: 18px; }
+html body .ipam-net-main > * { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
+html body .ipam-net-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--label-spacing, .14em); text-transform: var(--label-transform, uppercase); color: var(--text-soft); }
+html body .ipam-net-nav > .ipam-net-label { padding: 0 20px 8px; }
+html body .ipam-net-item { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 20px 12px 18px; border: 0; border-left: 2px solid transparent; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+html body .ipam-net-item:hover .ipam-net-cidr { color: var(--neon); }
+html body .ipam-net-item.active { border-left-color: var(--neon); }
+html body .ipam-net-item.active .ipam-net-cidr { color: var(--neon); }
+html body .ipam-net-item-head { display: flex; align-items: center; gap: 8px; }
+html body .ipam-net-cidr { font-family: var(--font-mono); font-size: 14px; font-weight: 600; color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .ipam-net-count { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--heading); }
+html body .ipam-net-short { font-size: 12px; color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .ipam-net-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; }
+html body .ipam-net-title { font-family: var(--font-mono); font-size: 20px; font-weight: 600; color: var(--heading); }
+html body .ipam-net-facts { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--text-soft); font-size: 14px; }
+html body .ipam-net-facts b { font-family: var(--font-mono); font-weight: 500; color: var(--heading); }
+html body .ipam-net-source { margin-left: auto; align-self: center; }
+html body .ipam-map-block { display: flex; flex-direction: column; gap: 10px; }
+html body .ipam-map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+html body .ipam-map-key { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-soft); }
+html body .ipam-map-key i { display: inline-block; width: 10px; height: 10px; border-radius: min(var(--r-seg, 2px), 3px); }
+html body .ipam-map { display: grid; grid-template-columns: repeat(var(--ipam-cols, 32), minmax(0, 1fr)); gap: 3px; max-width: 960px; }
+html body .ipam-cell { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: min(var(--r-seg, 2px), 4px); cursor: pointer; }
+html body :is(.ipam-cell, .ipam-map-key i).is-free { background: var(--seg-off); box-shadow: inset 0 0 0 1px var(--seg-off-line, transparent); }
+html body :is(.ipam-cell, .ipam-map-key i).is-used { background: var(--seg-on); }
+html body :is(.ipam-cell, .ipam-map-key i).is-gateway { background: var(--info); }
+html body .ipam-cell.is-reserved { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); cursor: default; }
+html body .ipam-cell:hover { outline: 1px solid var(--neon); outline-offset: 1px; }
+html body .ipam-cell.is-picked { outline: 2px solid var(--heading); outline-offset: 1px; }
+html body .ipam-map-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 32px; font-size: 14px; color: var(--text); }
+html body .ipam-net-actions { display: flex; justify-content: flex-end; }
+@media (max-width: 760px) {
+  html body .ipam-net-nav { max-width: none; flex-basis: 100%; }
+  html body .ipam-map { grid-template-columns: repeat(var(--ipam-cols-s, 16), minmax(0, 1fr)); }
 }
 
 /* 1.5.67: logo buttons of the app editor look the same and are as high as the URL field next to them */

@@ -446,16 +446,36 @@ function parseKeyValueOptions(value) {
   return options;
 }
 
+// 1.5.140: prefix length of "10.10.10.5/24" (or '' without one)
+function cidrPrefix(value) {
+  const match = String(value || '').match(/\/(\d{1,3})$/);
+  return match ? Number(match[1]) : '';
+}
+
+// 1.5.140: network of a card: bridge and VLAN tag from "virtio=..,bridge=vmbr0,tag=20" or "name=eth0,bridge=vmbr0,tag=20"
+function networkCardInfo(value) {
+  const options = parseKeyValueOptions(value);
+  const tag = /^\d{1,4}$/.test(String(options.tag || '')) ? String(options.tag) : '';
+  return { bridge: String(options.bridge || ''), vlan: tag };
+}
+
 function parseLxcNetworkConfig(key, value) {
   const options = parseKeyValueOptions(value);
   const ipv4 = isUsableIpv4(options.ip) ? stripCidrAddress(options.ip) : '';
   const ipv6 = isUsableIpv6(options.ip6) ? stripCidrAddress(options.ip6) : '';
   if (!ipv4 && !ipv6) return null;
+  const card = networkCardInfo(value);
   return {
     interface: options.name || key,
     ipv4,
     ipv6,
-    source: 'config'
+    source: 'config',
+    // 1.5.140: subnet and gateway of the address (IP addresses page groups by network)
+    prefix: ipv4 ? cidrPrefix(options.ip) : '',
+    gateway: ipv4 && isUsableIpv4(options.gw) ? stripCidrAddress(options.gw) : '',
+    bridge: card.bridge,
+    vlan: card.vlan,
+    netSource: ipv4 && cidrPrefix(options.ip) !== '' ? 'config' : ''
   };
 }
 
@@ -464,11 +484,14 @@ function normalizeInterfaceIp(name, iface) {
   const ipv4 = isUsableIpv4(iface?.inet) ? stripCidrAddress(iface.inet) : '';
   const ipv6 = isUsableIpv6(iface?.inet6) ? stripCidrAddress(iface.inet6) : '';
   if (!ipv4 && !ipv6) return null;
+  const prefix = ipv4 ? cidrPrefix(iface.inet) : '';
   return {
     interface: interfaceName,
     ipv4,
     ipv6,
-    source: 'live'
+    source: 'live',
+    prefix,
+    netSource: prefix !== '' ? 'live' : ''
   };
 }
 
@@ -499,6 +522,18 @@ async function getLxcConfigIps(client, node, vmid) {
     .filter(([key]) => /^net\d+$/.test(key))
     .map(([key, value]) => parseLxcNetworkConfig(key, value))
     .filter(Boolean);
+}
+
+// 1.5.140: bridge, VLAN and gateway of each LXC interface name (eth0 ...), for addresses read live
+async function getLxcCardMap(client, node, vmid) {
+  const response = await client.get(`/api2/json/nodes/${node}/lxc/${vmid}/config`);
+  if (response.status < 200 || response.status >= 300) return {};
+  const map = {};
+  Object.entries(response.data?.data || {}).filter(([key]) => /^net\d+$/.test(key)).forEach(([key, value]) => {
+    const options = parseKeyValueOptions(value);
+    map[options.name || key] = { ...networkCardInfo(value), gateway: isUsableIpv4(options.gw) ? stripCidrAddress(options.gw) : '' };
+  });
+  return map;
 }
 
 async function getLxcLiveIps(client, node, vmid) {
@@ -536,27 +571,121 @@ function qemuAgentIps(interfaces, macs) {
     const address = item?.['ip-address'];
     const ipv4 = isUsableIpv4(address) ? stripCidrAddress(address) : '';
     const ipv6 = !ipv4 && isUsableIpv6(address) ? stripCidrAddress(address) : '';
-    return ipv4 || ipv6 ? { interface: iface.name, ipv4, ipv6, source: 'agent', order: Math.max(iface.card, 0) } : null;
+    const prefix = ipv4 && Number.isFinite(Number(item?.prefix)) && item?.prefix !== undefined ? Number(item.prefix) : '';
+    return ipv4 || ipv6 ? { interface: iface.name, ipv4, ipv6, source: 'agent', order: Math.max(iface.card, 0), card: iface.card, prefix, netSource: prefix !== '' ? 'agent' : '' } : null;
   })).filter(Boolean).sort((a, b) => a.order - b.order);
+}
+
+// 1.5.140: bridge/VLAN of network card netN and the cloud-init gateway of ipconfigN
+function qemuCardNetwork(config, index) {
+  const card = config[`net${index}`] ? networkCardInfo(config[`net${index}`]) : { bridge: '', vlan: '' };
+  const ipconfig = parseKeyValueOptions(config[`ipconfig${index}`]);
+  return { ...card, gateway: isUsableIpv4(ipconfig.gw) ? stripCidrAddress(ipconfig.gw) : '' };
 }
 
 async function getQemuIps(client, node, vmid, status) {
   const config = await getVmConfig(client, node, 'qemu', vmid);
+  return withNodeNetworks(client, node, await getQemuIpsFromConfig(client, node, vmid, status, config));
+}
+
+async function getQemuIpsFromConfig(client, node, vmid, status, config) {
   const agentEnabled = /^(1|enabled=1)(,|$)|,enabled=1(,|$)/.test(String(config.agent ?? ''));
   if (agentEnabled && status === 'running' && String(process.env.VM_GUEST_IPS ?? '1').trim() !== '0') {
     const response = await client.get(`/api2/json/nodes/${node}/qemu/${vmid}/agent/network-get-interfaces`).catch(() => null);
     const live = response && response.status >= 200 && response.status < 300
       ? qemuAgentIps(response.data?.data?.result, qemuNetworkCards(config))
       : [];
-    if (live.some((entry) => entry.ipv4)) return live;
+    if (live.some((entry) => entry.ipv4)) {
+      return live.map((entry) => {
+        const card = qemuCardNetwork(config, entry.card >= 0 ? entry.card : 0);
+        return { ...entry, bridge: card.bridge, vlan: card.vlan, gateway: card.gateway };
+      });
+    }
   }
   return Object.entries(config)
     .filter(([key]) => /^ipconfig\d+$/.test(key))
     .map(([key, value]) => {
       const entry = parseLxcNetworkConfig(key.replace('ipconfig', 'net'), value);
-      return entry ? { ...entry, order: Number(key.slice(8)) } : null;
+      if (!entry) return null;
+      const card = qemuCardNetwork(config, Number(key.slice(8)));
+      return { ...entry, order: Number(key.slice(8)), bridge: card.bridge, vlan: card.vlan };
     })
     .filter(Boolean);
+}
+
+/**
+ * 1.5.140: subnet and gateway from the network configuration of the node (GET /nodes/{node}/network).
+ * An address without prefix or gateway (DHCP, guest agent) takes them from the bridge it is attached to, or
+ * from the VLAN interface of that bridge (vmbr0.20, vlan20). The answer is kept 60 seconds per node.
+ * IP_NETWORKS=0 switches the whole detection off (the IP addresses page then shows one list as before).
+ */
+function ipNetworksEnabled() {
+  return String(process.env.IP_NETWORKS ?? '1').trim() !== '0';
+}
+const nodeNetworkCache = new Map();
+async function getNodeNetworks(client, node) {
+  const key = `${client.defaults?.baseURL || ''}|${node}`;
+  const cached = nodeNetworkCache.get(key);
+  if (cached && Date.now() - cached.at < 60000) return cached.promise;
+  const promise = client.get(`/api2/json/nodes/${node}/network`)
+    .then((response) => (response.status >= 200 && response.status < 300 && Array.isArray(response.data?.data) ? response.data.data : []))
+    .catch(() => []);
+  nodeNetworkCache.set(key, { at: Date.now(), promise });
+  return promise;
+}
+
+function ipv4ToNumber(ip) {
+  return stripCidrAddress(ip).split('.').reduce((sum, part) => (sum * 256) + Number(part), 0);
+}
+function sameIpv4Network(a, b, prefix) {
+  if (!isUsableIpv4(a) || !isUsableIpv4(b) || !(prefix >= 0 && prefix <= 32)) return false;
+  const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
+  return ((ipv4ToNumber(a) & mask) >>> 0) === ((ipv4ToNumber(b) & mask) >>> 0);
+}
+function nodeIfacePrefix(iface) {
+  const fromCidr = cidrPrefix(iface?.cidr);
+  if (fromCidr !== '') return fromCidr;
+  const mask = String(iface?.netmask || '');
+  if (/^\d{1,2}$/.test(mask)) return Number(mask);
+  if (isUsableIpv4(mask) || mask === '255.255.255.255') {
+    const bits = mask.split('.').map((part) => Number(part).toString(2).padStart(8, '0')).join('');
+    if (/^1*0*$/.test(bits)) return bits.indexOf('0') === -1 ? 32 : bits.indexOf('0');
+  }
+  return '';
+}
+
+async function withNodeNetworks(client, node, entries) {
+  if (!ipNetworksEnabled()) return entries.map(({ prefix, gateway, bridge, vlan, netSource, card, ...rest }) => rest);
+  if (!entries.some((entry) => entry.ipv4 && (entry.prefix === '' || entry.prefix === undefined || !entry.gateway))) return entries;
+  const ifaces = await getNodeNetworks(client, node);
+  if (!ifaces.length) return entries;
+  const gatewayOf = (iface) => (isUsableIpv4(iface?.gateway) ? stripCidrAddress(iface.gateway) : '');
+  return entries.map((entry) => {
+    if (!entry.ipv4) return entry;
+    const bridge = entry.bridge || '';
+    const vlan = entry.vlan || '';
+    // the interface of the node that carries this network: VLAN interface of the bridge, else the bridge itself
+    const candidates = ifaces.filter((iface) => iface && iface.iface && (vlan
+      ? (iface.iface === `${bridge}.${vlan}` || (String(iface['vlan-id'] || '') === vlan && (!iface['vlan-raw-device'] || iface['vlan-raw-device'] === bridge)) || iface.iface === `vlan${vlan}`)
+      : iface.iface === bridge));
+    // otherwise any interface of the node whose subnet holds the address
+    const own = candidates.find((iface) => nodeIfacePrefix(iface) !== '' && (!entry.prefix && entry.prefix !== 0 ? true : nodeIfacePrefix(iface) === entry.prefix))
+      || ifaces.find((iface) => nodeIfacePrefix(iface) !== '' && iface.address && sameIpv4Network(entry.ipv4, iface.address || iface.cidr, nodeIfacePrefix(iface)));
+    if (!own) return entry;
+    const prefix = entry.prefix !== '' && entry.prefix !== undefined ? entry.prefix : nodeIfacePrefix(own);
+    const ownAddress = stripCidrAddress(own.address || own.cidr || '');
+    // the address must lie in the subnet of that interface, otherwise its values do not fit
+    if (ownAddress && !sameIpv4Network(entry.ipv4, ownAddress, prefix)) return entry;
+    // gateway: the one of that interface, else the default gateway of the node when it lies in the same subnet
+    const defaultGateway = ifaces.map(gatewayOf).find((gw) => gw && sameIpv4Network(entry.ipv4, gw, prefix)) || '';
+    return {
+      ...entry,
+      prefix,
+      gateway: entry.gateway || gatewayOf(own) || defaultGateway,
+      bridge: bridge || (own.type === 'bridge' || own.type === 'OVSBridge' ? own.iface : ''),
+      netSource: entry.netSource || 'node'
+    };
+  });
 }
 
 async function getContainerIps(clusterUrl, apiToken, node, type, vmid, status = '') {
@@ -565,15 +694,21 @@ async function getContainerIps(clusterUrl, apiToken, node, type, vmid, status = 
     if (type === 'qemu') return await getQemuIps(client, node, vmid, status);
     if (type !== 'lxc') return [];
 
-    const [configIps, liveIps] = await Promise.all([
+    const [configIps, liveIps, cards] = await Promise.all([
       getLxcConfigIps(client, node, vmid).catch(() => []),
-      getLxcLiveIps(client, node, vmid).catch(() => [])
+      getLxcLiveIps(client, node, vmid).catch(() => []),
+      ipNetworksEnabled() ? getLxcCardMap(client, node, vmid).catch(() => ({})) : {}
     ]);
+    // 1.5.140: live addresses (DHCP) get bridge, VLAN and gateway of their interface
+    const liveWithCards = liveIps.map((entry) => {
+      const card = cards[entry.interface];
+      return card ? { ...entry, bridge: card.bridge, vlan: card.vlan, gateway: card.gateway } : entry;
+    });
 
     // Prefer static LXC config because it is visible in Proxmox even when the
     // container has not fully reported guest interfaces yet. Loopback and
     // link-local addresses are filtered out before the UI sees them.
-    return mergeIpEntries(configIps, liveIps);
+    return withNodeNetworks(client, node, mergeIpEntries(configIps, liveWithCards));
   } catch (error) {
     return [];
   }

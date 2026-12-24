@@ -151,6 +151,67 @@ async function resolveLink(entry, live = new Map()) {
   return null;
 }
 
+/**
+ * 1.5.140: network of an entry for the grouped IP addresses page. Order: subnet mask and gateway typed by the
+ * user, then what Proxmox reports for the linked server (config, guest agent or network of the node), then a
+ * network of another entry that holds the address, else /24 as an assumption. IP_NETWORKS=0 switches it off.
+ */
+const networksEnabled = () => String(process.env.IP_NETWORKS ?? '1').trim() !== '0';
+const ipv4Number = (ip) => ip.split('.').reduce((sum, part) => (sum * 256) + Number(part), 0);
+const numberIpv4 = (value) => [24, 16, 8, 0].map((shift) => (value >>> shift) & 255).join('.');
+const prefixMask = (prefix) => (prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0);
+function maskPrefix(mask) {
+  const raw = String(mask || '').replace(/^\//, '');
+  if (/^\d{1,2}$/.test(raw)) return Number(raw) <= 32 ? Number(raw) : null;
+  if (!net.isIPv4(raw)) return null;
+  const bits = raw.split('.').map((part) => Number(part).toString(2).padStart(8, '0')).join('');
+  return /^1*0*$/.test(bits) ? (bits.indexOf('0') === -1 ? 32 : bits.indexOf('0')) : null;
+}
+function networkOf(ip, prefix) {
+  const address = numberIpv4((ipv4Number(ip) & prefixMask(prefix)) >>> 0);
+  return { cidr: `${address}/${prefix}`, address, prefix, mask: numberIpv4(prefixMask(prefix)) };
+}
+function inNetwork(ip, network) {
+  return ((ipv4Number(ip) & prefixMask(network.prefix)) >>> 0) === ipv4Number(network.address);
+}
+function detectNetworks(items, netMap = new Map()) {
+  if (!networksEnabled()) return items.map((item) => ({ ...item, network: null }));
+  const first = items.map((item) => {
+    const ip = bare(item.ip);
+    if (!ip) return { ...item, network: null };
+    if (!net.isIPv4(ip)) return { ...item, network: { family: 6, cidr: '', assumed: true, source: 'assumed', gateway: item.gateway || '' } };
+    const found = item.link?.resourceId ? netMap.get(String(item.link.resourceId)) : null;
+    const typed = item.subnetMask ? maskPrefix(item.subnetMask) : (String(item.ip).includes('/') ? Number(String(item.ip).split('/')[1]) : null);
+    const detectedPrefix = found && found.prefix !== '' && found.prefix !== undefined && Number(found.prefix) <= 32 ? Number(found.prefix) : null;
+    const prefix = typed !== null && typed !== undefined ? typed : detectedPrefix;
+    const base = prefix === null ? networkOf(ip, 24) : networkOf(ip, prefix);
+    return {
+      ...item,
+      detected: found ? { mask: detectedPrefix !== null ? numberIpv4(prefixMask(detectedPrefix)) : '', gateway: found.gateway || '', source: found.source || '' } : null,
+      network: {
+        family: 4,
+        ...base,
+        gateway: item.gateway || found?.gateway || '',
+        bridge: found?.bridge || '',
+        vlan: found?.vlan || '',
+        source: typed !== null && typed !== undefined ? 'manual' : prefix !== null ? (found.source || 'config') : 'assumed',
+        assumed: prefix === null
+      }
+    };
+  });
+  // an address without its own subnet joins a known network that holds it (the narrowest one)
+  const known = first.filter((item) => item.network && item.network.family === 4 && !item.network.assumed).map((item) => item.network)
+    .sort((a, b) => b.prefix - a.prefix);
+  return first.map((item) => {
+    if (!item.network || item.network.family !== 4 || !item.network.assumed) return item;
+    const ip = bare(item.ip);
+    const match = known.find((network) => inNetwork(ip, network));
+    if (!match) return item;
+    const gateway = item.gateway || match.gateway || (known.find((network) => network.cidr === match.cidr && network.gateway) || {}).gateway || '';
+    return { ...item, network: { ...match, gateway, source: 'match', assumed: false } };
+  });
+}
+
 async function present(entry, live) {
   const link = await resolveLink(entry, live);
   // 1.5.124: the last known IP only counts while the machine exists
@@ -171,8 +232,8 @@ async function present(entry, live) {
   };
 }
 
-/** live: Map of resource id → IP that Proxmox reports now (from the route). */
-async function list(userId, { live } = {}) {
+/** live: Map of resource id → IP that Proxmox reports now (from the route); net: Map of resource id → network. */
+async function list(userId, { live, net: netMap } = {}) {
   await ensureTable();
   const rows = await all('SELECT * FROM ipam_entries WHERE user_id = ? ORDER BY created_at DESC, id DESC', [userId]);
   const entries = await Promise.all(rows.map((row) => present(row, live)));
@@ -185,7 +246,8 @@ async function list(userId, { live } = {}) {
   }
   // a remembered IP that another entry uses by now is out of date
   const used = new Set(entries.filter((item) => item.ip && !item.remembered).map((item) => bare(item.ip)));
-  return entries.map((item) => (item.remembered && used.has(bare(item.ip)) ? { ...item, ip: '', remembered: false } : item));
+  const current = entries.map((item) => (item.remembered && used.has(bare(item.ip)) ? { ...item, ip: '', remembered: false } : item));
+  return netMap ? detectNetworks(current, netMap) : current;
 }
 
 async function conflict(userId, ip, exceptId = null, live) {
@@ -305,4 +367,4 @@ async function syncResources(userId, resources = [], live = new Map()) {
   return added;
 }
 
-module.exports = { enabled, list, create, update, remove, cleanIp, syncResources, autoAddEnabled };
+module.exports = { enabled, networksEnabled, detectNetworks, list, create, update, remove, cleanIp, syncResources, autoAddEnabled };

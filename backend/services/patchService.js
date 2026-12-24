@@ -57,8 +57,14 @@ const running = new Map(); // target_key -> action
 const rebootingClusters = new Map(); // cluster id -> node
 
 async function clusters() {
-  return all('SELECT id, name, url, api_token FROM proxmox_clusters ORDER BY name');
+  return all('SELECT id, name, url, api_token, COALESCE(allow_node_patch, 1) AS allow_node_patch FROM proxmox_clusters ORDER BY name')
+    .catch(() => all('SELECT id, name, url, api_token FROM proxmox_clusters ORDER BY name')); // before the column exists
 }
+
+// 1.5.140: cluster switch "Node updates" (column allow_node_patch, default on). Off: the nodes of the cluster
+// are neither listed, checked, mailed, counted nor patched. Servers on these nodes are not affected.
+const nodePatchOn = (row) => Number(row?.allow_node_patch ?? 1) === 1;
+const NODE_OFF_FILTER = "NOT (kind = 'node' AND cluster_id IN (SELECT id FROM proxmox_clusters WHERE COALESCE(allow_node_patch, 1) = 0))";
 
 async function clusterById(id) {
   const row = await get('SELECT id, name, url, api_token FROM proxmox_clusters WHERE id = ?', [Number(id)]);
@@ -694,7 +700,7 @@ async function discover() {
     const cluster = { ...row, token: decrypt(row.api_token) };
     let nodes = [];
     let guests = [];
-    try { nodes = await proxmox.getClusterNodes(cluster.url, cluster.token); } catch (_) { nodes = []; }
+    try { nodes = nodePatchOn(row) ? await proxmox.getClusterNodes(cluster.url, cluster.token) : []; } catch (_) { nodes = []; } // 1.5.140
     try { guests = await proxmox.getClusterResources(cluster.url, cluster.token); } catch (_) { guests = []; }
     list.push({ cluster, nodes, vms: skipVms ? [] : guests.filter((item) => item.type === 'qemu' && Number(item.template || 0) !== 1 && (windowsEnabled() || !isWindows(item))),
       lxcs: skipVms || !lxcEnabled() ? [] : guests.filter((item) => item.type === 'lxc' && Number(item.template || 0) !== 1) });
@@ -847,6 +853,9 @@ async function act(kind, clusterId, id, action) {
   let guest = null;
   if (kind === 'node') {
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/.test(String(id))) throw httpError('Invalid node.');
+    // 1.5.140: cluster switch "Node updates"
+    const managed = await get('SELECT COALESCE(allow_node_patch, 1) AS on_ FROM proxmox_clusters WHERE id = ?', [cluster.id]).catch(() => ({ on_: 1 }));
+    if (Number(managed?.on_ ?? 1) !== 1) throw httpError('Node updates are switched off for this cluster (Clusters, Node updates).', 409);
     key = targetKey('node', cluster.id, id);
   } else if (kind === 'vm') {
     if (await nodesOnly()) throw httpError('In "Share with friends" only the nodes are patched here; the VMs belong to their users.', 403);
@@ -946,7 +955,7 @@ async function securityAlerts() {
   const { threshold } = await securitySettings();
   const skipVms = await nodesOnly();
   const names = new Map((await clusters()).map((row) => [Number(row.id), row.name]));
-  const rows = await all("SELECT target_key, kind, cluster_id, node, vmid, name, state, vuln_max, vulns_json, reboot_required, security_reboot_max FROM patch_targets WHERE state != 'windows'");
+  const rows = await all(`SELECT target_key, kind, cluster_id, node, vmid, name, state, vuln_max, vulns_json, reboot_required, security_reboot_max FROM patch_targets WHERE state != 'windows' AND ${NODE_OFF_FILTER}`).catch(() => all("SELECT target_key, kind, cluster_id, node, vmid, name, state, vuln_max, vulns_json, reboot_required, security_reboot_max FROM patch_targets WHERE state != 'windows'"));
   const alerts = [];
   rows.forEach((row) => {
     if (row.kind !== 'node' && skipVms) return;
@@ -1092,4 +1101,5 @@ function startPatchScheduler() {
   setInterval(tick, 60 * 1000).unref?.();
 }
 
-module.exports = { ensureSchema, overview, recheckTikErrors, act, startCheckAll, startPatchScheduler, parseVmCheck, parseWindowsCheck, fixUtf8, notifyWindowsRestart, WIN_CHECK, WIN_INSTALL, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };
+module.exports = {
+  NODE_OFF_FILTER, ensureSchema, overview, recheckTikErrors, act, startCheckAll, startPatchScheduler, parseVmCheck, parseWindowsCheck, fixUtf8, notifyWindowsRestart, WIN_CHECK, WIN_INSTALL, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };

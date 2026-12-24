@@ -57,6 +57,7 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `PATCH_AUTO_INSTALL` | `1` | `0` locks "Install security updates automatically". Nothing is ever restarted automatically. |
 | `CLUSTER_HEALTH` | `1` | `0` hides the cluster health on the overview of "Only for me". |
 | `IPAM` | `1` | `0` removes the IP addresses page. |
+| `IP_NETWORKS` | `1` | `0`: *IP addresses* shows one list without networks; UPC no longer reads subnet, gateway, bridge and VLAN from Proxmox. |
 | `IPAM_AUTO_ADD` | `1` | `0`: opening *IP addresses* no longer adds the servers of the cluster automatically. Removed entries are never added again. |
 | `VM_GUEST_IPS` | `1` | `0`: UPC does not ask the QEMU guest agent for the IP addresses of VMs. Cloud-init and the entry under *IP addresses* still count. |
 | `RACKS` | `1` | `0` removes the Racks page. |

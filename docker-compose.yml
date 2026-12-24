@@ -59,6 +59,8 @@ services:
       IPAM: ${IPAM:-1}
       # 1.5.122 IPAM_AUTO_ADD=0: servers of the cluster are no longer added to "IP addresses" automatically (only new ones with the switch on and by hand).
       IPAM_AUTO_ADD: ${IPAM_AUTO_ADD:-1}
+      # 1.5.140 IP_NETWORKS=0: subnet, gateway, bridge and VLAN are no longer read from Proxmox; "IP addresses" shows one list without networks as before.
+      IP_NETWORKS: ${IP_NETWORKS:-1}
       # 1.5.124 VM_GUEST_IPS=0: UPC no longer asks the QEMU guest agent for the IP addresses of VMs.
       VM_GUEST_IPS: ${VM_GUEST_IPS:-1}
       # 1.5.124 SSH_KEY_REMOVE_ENDPOINT=0: the SSH endpoint in Public Access stays when the last SSH key is removed from a server.
@@ -86,6 +88,10 @@ services:
       APP_STORE_SOURCES: ${APP_STORE_SOURCES:-1}
       # 1.5.105 hours between two automatic loads from the App Store Servers (1 to 168).
       APP_STORE_SOURCES_SYNC_HOURS: ${APP_STORE_SOURCES_SYNC_HOURS:-6}
+      # 1.5.140 PORTAL_EDITION: upc (default) = plain UPC. Another value loads backend/editions/<name> and
+      # frontend/src/editions/<name> if the package contains them, otherwise the portal runs as UPC.
+      # An edition never gets the public UPC releases offered under System update. Way back: PORTAL_EDITION=upc.
+      PORTAL_EDITION: ${PORTAL_EDITION:-upc}
       # 1.5.113 SYSTEM_UPDATES=0: no "System update" section (no check against GitHub, no update or rollback from the portal).
       SYSTEM_UPDATES: ${SYSTEM_UPDATES:-1}
       # 1.5.113 repository whose releases the portal offers (same value as for the updater service).

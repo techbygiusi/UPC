@@ -12,6 +12,7 @@ import {
   ServerIcon,
   UserIcon,
   SettingsIcon,
+  UserSettingsIcon,
   GlobeIcon,
   HomeIcon,
   BellIcon,
@@ -56,6 +57,7 @@ import PortalSelect from '../components/PortalSelect';
 import Modal from '../components/Modal';
 import ServiceLogo from '../components/ServiceLogo';
 import ResourceIconPicker from '../components/ResourceIconPicker'; // 1.5.120
+import { editionNavItems, renderEditionTab } from '../editions'; // 1.5.140
 import AppLinkWarnings from '../components/AppLinkWarnings'; // 1.5.130
 
 function formatPercent(value) {
@@ -875,6 +877,7 @@ export default function AdminDashboard() {
       allowProvisioning: Number(entry.allow_provisioning ?? entry.allowProvisioning ?? 0) === 1,
       allowPublishing: Number(entry.allow_publishing ?? entry.allowPublishing ?? 1) === 1,
       allowBackups: Number(entry.allow_backups ?? entry.allowBackups ?? 0) === 1,
+      allowNodePatch: Number(entry.allow_node_patch ?? entry.allowNodePatch ?? 1) === 1, // 1.5.140
       locationLabel: entry.location_label || entry.locationLabel || '',
       locationLat: entry.location_lat ?? entry.locationLat ?? null,
       locationLon: entry.location_lon ?? entry.locationLon ?? null
@@ -885,6 +888,7 @@ export default function AdminDashboard() {
       allowProvisioning: false,
       allowPublishing: true,
       allowBackups: false,
+      allowNodePatch: true,
       locationLabel: '',
       locationLat: null,
       locationLon: null
@@ -1092,9 +1096,11 @@ export default function AdminDashboard() {
     // 1.4.192: Pocket ID / single sign-on is an integration, not part of the own account settings
     { key: 'sso', label: 'Pocket ID', icon: SsoIcon, section: 'Integrations' },
     // 1.5.94: settings split into the own account and the whole portal
-    { key: 'settings', label: 'User settings', icon: SettingsIcon, section: 'Account' },
+    { key: 'settings', label: 'User settings', icon: UserSettingsIcon, section: 'Account' },
     { key: 'portalsettings', label: 'Portal settings', icon: SettingsIcon, section: 'Account' }
   ];
+  // 1.5.140: pages of the edition (none in plain UPC), before the account settings
+  navItems.splice(navItems.findIndex((item) => item.key === 'settings'), 0, ...editionNavItems({ where: 'admin', user, language }));
   if (personalMode) navItems.splice(0, navItems.length, ...navItems.filter((item) => !PERSONAL_HIDDEN.includes(item.key)));
   navItemsRef.current = navItems;
 
@@ -1440,6 +1446,12 @@ export default function AdminDashboard() {
                   checked={!!editor.data.allowBackups}
                   onChange={(value) => setEditor((current) => ({ ...current, data: { ...current.data, allowBackups: value } }))}
                 />
+                <ClusterToggle
+                  label="Node updates"
+                  hint="Updates of the Proxmox nodes of this cluster on the Updates page. Servers on these nodes are not affected."
+                  checked={editor.data.allowNodePatch !== false}
+                  onChange={(value) => setEditor((current) => ({ ...current, data: { ...current.data, allowNodePatch: value } }))}
+                />
               </div>
               <div className="cluster-api-config-grid span-full">
                 <div className="cluster-api-connection-field">
@@ -1721,6 +1733,8 @@ export default function AdminDashboard() {
   } else if (tab === 'help') {
     // 1.5.58: help in the administration ("Open page" leads to the admin pages)
     content = <div className="upc-help-page"><HelpApp language={language} user={user} where="admin" onOpenApp={(key) => selectTab(key)} onOpenSettings={() => selectTab('settings')} /></div>;
+  } else {
+    content = renderEditionTab({ where: 'admin', tab, user, language, selectTab }); // 1.5.140
   }
   return content;
   };

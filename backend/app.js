@@ -23,6 +23,7 @@ const { startMonitoring } = require('./services/monitoringService');
 const { resumeProvisioningJobs } = require('./services/provisioningJobService');
 const { ensureAppStoreSchema, resumeAppStoreDeployments } = require('./services/appStoreService');
 const { startBackupScheduler } = require('./services/backupService');
+const editions = require('./editions'); // 1.5.140: PORTAL_EDITION
 
 const app = express();
 const PORT = process.env.BACKEND_PORT || 3001;
@@ -195,6 +196,9 @@ initDatabase().then(async () => {
   require('./services/ownNetworkService').startOwnNetworkSync();
   require('./services/recordingService').startRecordingCleanup();
   require('./services/patchService').startPatchScheduler(); // 1.5.96: daily update check of nodes and Linux VMs
+  // 1.5.140: schema and jobs of the edition (nothing in plain UPC)
+  return editions.migrate(require('./config/database'))
+    .then(() => editions.start({}));
 }).catch(err => {
   console.error('✗ Database initialization failed:', err);
   process.exit(1);
@@ -216,6 +220,10 @@ app.use('/api/hermes', hermesRoutes);
 app.use('/api/tiks-connector', tiksConnectorRoutes);
 // 1.5.106: agents before 1.6.0 keep using the old address
 app.use('/api/buddy-connector', tiksConnectorRoutes);
+// 1.5.140: which edition runs (public, also for the login page: id, name, features only)
+app.get('/api/edition', (req, res) => res.json(editions.publicEdition()));
+// 1.5.140: routes of the edition; plain UPC adds none
+editions.routes(app, { authMiddleware });
 
 app.use((req, res) => {
   res.status(404).json({

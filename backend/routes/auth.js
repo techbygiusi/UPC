@@ -355,23 +355,20 @@ function publicUser(user) {
     motionStyle: user.motion_style === 'soft' ? 'soft' : 'glitch',
     ownTheme: require('../services/themeService').themeOfUser(user), // 1.5.127
     features: userFeatures(user),
+    edition: require('../editions').publicEdition(), // 1.5.140
     avatarUrl: buildAvatarUrl(user),
     avatarUpdatedAt: user.avatar_updated_at || null
   };
 }
 
-function describeDevice(userAgent) {
-  const ua = String(userAgent || '');
-  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
-  const os = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
-  return [browser, os].filter(Boolean).join(' · ');
-}
+// 1.5.140: device names live in utils/deviceInfo.js (Android tablets and "Desktop site" no longer show as Linux)
+const { describeDevice, sessionUserAgent } = require('../utils/deviceInfo');
 
 async function sendLoginAlertIfNew(user, req) {
   try {
     const policy = await mfa.getPolicy();
     if (!policy.loginAlerts) return;
-    const ua = String(req.headers['user-agent'] || '').slice(0, 300);
+    const ua = sessionUserAgent(req); // 1.5.140: same string as stored for the session
     const known = await get('SELECT COUNT(*) AS count FROM user_sessions WHERE user_id = ? AND user_agent = ?', [user.id, ua]);
     // The session of this login already exists – more than one means the device is known.
     if (Number(known?.count || 0) > 1) return;
@@ -491,6 +488,7 @@ router.get('/verify', authMiddleware, async (req, res, next) => {
         motionStyle: storedUser.motion_style === 'soft' ? 'soft' : 'glitch',
         ownTheme: require('../services/themeService').themeOfUser(storedUser), // 1.5.127
         features: userFeatures(storedUser),
+        edition: require('../editions').publicEdition(), // 1.5.140
         portalMode: await getPortalMode(), portalTheme: await require('../services/themeService').getPortalTheme(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1', themesLegacyCss: String(process.env.UPC_THEMES_LEGACY_CSS || '').trim().toLowerCase() === 'true',
         avatarUrl: buildAvatarUrl(storedUser),
         avatarUpdatedAt: storedUser.avatar_updated_at || null,

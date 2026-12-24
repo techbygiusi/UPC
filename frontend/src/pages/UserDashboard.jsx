@@ -51,6 +51,7 @@ import HermesChatBubble from '../components/HermesChatBubble';
 import HelpApp from '../components/help/HelpApp';
 import Modal from '../components/Modal';
 import { CopyIcon } from '../components/Icons';
+import { editionNavItems, renderEditionTab, isEditionTab } from '../editions'; // 1.5.140
 import { openPortalTab } from '../services/portalContext';
 
 const USER_DASHBOARD_TABS = new Set([
@@ -1047,7 +1048,7 @@ export default function UserDashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate(); // 1.5.102
   const requestedTabParam = searchParams.get('tab');
-  const requestedTab = USER_DASHBOARD_TABS.has(requestedTabParam) ? requestedTabParam : 'dashboard';
+  const requestedTab = USER_DASHBOARD_TABS.has(requestedTabParam) || isEditionTab(user, requestedTabParam) ? requestedTabParam : 'dashboard';
   const requestedServiceId = searchParams.get('service') || '';
   const [activeTab, setActiveTab] = useState(requestedTab);
   const navItemsRef = React.useRef([]);
@@ -1241,12 +1242,12 @@ export default function UserDashboard() {
   const openConsole = (resourceId) => openPortalTab(`/console/${resourceId}`);
 
   const selectTab = useCallback((key) => {
-    const requestedKey = USER_DASHBOARD_TABS.has(key) ? key : 'dashboard';
+    const requestedKey = USER_DASHBOARD_TABS.has(key) || isEditionTab(user, key) ? key : 'dashboard';
     const nextKey = (['apps', 'appstore'].includes(requestedKey) && !appStoreEnabled) ? 'dashboard' : requestedKey;
     setActiveTab(nextKey);
     setDetailOpen(false);
     setSearchParams(nextKey === 'dashboard' ? {} : { tab: nextKey });
-  }, [appStoreEnabled, setSearchParams]);
+  }, [appStoreEnabled, setSearchParams, user]);
 
   // 1.4.186: back from linking Pocket ID: open the settings at that chapter
   useEffect(() => {
@@ -1364,6 +1365,8 @@ export default function UserDashboard() {
     // 1.5.96: patch management for the owner in "Only for me"
     ...(patchesEnabled ? [{ key: 'updates', label: 'Updates', icon: PatchIcon }] : []),
     { key: 'logs', label: 'Logs', icon: LogsIcon },
+    // 1.5.140: pages of the edition (none in plain UPC)
+    ...editionNavItems({ where: 'user', user, language }),
     { key: 'settings', label: 'Settings', icon: SettingsIcon }
   ];
 
@@ -1397,11 +1400,13 @@ export default function UserDashboard() {
 
   const selectedResource = resources.find((item) => String(item.id) === String(selectedId));
   const appDetailOpen = appStoreEnabled && activeTab === 'services' && detailOpen && isAppResource(selectedResource);
-  const activeTitle = appDetailOpen ? 'Apps' : { dashboard: 'Dashboard', services: 'Server', apps: 'Apps', appstore: 'App Store', 'public-access': language === 'de' ? 'Öffentlicher Zugriff' : 'Public Access', logs: 'Logs', tasks: language === 'de' ? 'Aufgaben' : 'Tasks', backups: 'Backups', settings: 'Settings', help: language === 'de' ? 'Hilfe' : 'Help', updates: 'Updates', ipam: language === 'de' ? 'IP-Adressen' : 'IP addresses', racks: 'Racks' }[activeTab]; // 1.5.111: Updates, IP addresses and Racks have a page title too
+  const activeTitle = appDetailOpen ? 'Apps' : { dashboard: 'Dashboard', services: 'Server', apps: 'Apps', appstore: 'App Store', 'public-access': language === 'de' ? 'Öffentlicher Zugriff' : 'Public Access', logs: 'Logs', tasks: language === 'de' ? 'Aufgaben' : 'Tasks', backups: 'Backups', settings: 'Settings', help: language === 'de' ? 'Hilfe' : 'Help', updates: 'Updates', ipam: language === 'de' ? 'IP-Adressen' : 'IP addresses', racks: 'Racks' }[activeTab] || navItems.find((item) => item.key === activeTab)?.label; // 1.5.111; 1.5.140: edition pages: Updates, IP addresses and Racks have a page title too
 
   // Page content per menu key.
   const renderTab = (tab) => {
     const de = language === 'de';
+    const editionPage = renderEditionTab({ where: 'user', tab, user, language, selectTab }); // 1.5.140
+    if (editionPage) return editionPage;
     if (tab === 'help') {
       // 1.5.23: the classic view has its own chapters and classic screenshots.
       return <div className="upc-help-page"><HelpApp language={language} user={user} where="user" onOpenApp={(key) => selectTab(key)} onOpenSettings={() => selectTab('settings')} /></div>;

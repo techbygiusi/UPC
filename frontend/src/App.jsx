@@ -10,6 +10,7 @@ import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
 import SetPassword from './pages/SetPassword';
 import AdminModeStart from './pages/AdminModeStart';
+import { EditionShell } from './editions'; // 1.5.140: an edition may bring its own shell (desktop mode)
 // 1.3.117: large pages load on demand – users never download the admin area,
 // the console (xterm) only loads when a console is opened.
 const UserDashboard = lazy(() => import('./pages/UserDashboard'));
@@ -241,7 +242,7 @@ export default function App() {
           path="/dashboard"
           element={
             <PrivateRoute requiredRole="user">
-              <UserDashboard />
+              <EditionShell where="user" user={user}><UserDashboard /></EditionShell>
             </PrivateRoute>
           }
         />
@@ -250,7 +251,7 @@ export default function App() {
           path="/admin"
           element={
             <PrivateRoute requiredRole="admin">
-              <AdminDashboard />
+              <EditionShell where="admin" user={user}><AdminDashboard /></EditionShell>
             </PrivateRoute>
           }
         />

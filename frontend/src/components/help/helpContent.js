@@ -894,6 +894,7 @@ export const HELP_ARTICLES = [
           'Ein Node startet nur neu, wenn alle anderen Nodes des Clusters online sind.',
           'Server auf dem Node sind während des Neustarts nicht erreichbar, außer du migrierst sie vorher.'
         ] },
+        { type: 'p', text: 'Sollen die Nodes eines Clusters hier nicht erscheinen (zum Beispiel weil du sie selbst pflegst), schalte unter Clusters › Bearbeiten „Node Updates“ aus. Die Nodes werden dann weder geprüft noch gemeldet noch gepatcht, auch nicht automatisch. Server auf diesen Nodes sind nicht betroffen.' },
         { type: 'tip', text: 'Für die Nodes braucht der API Token Sys.Audit auf /nodes zum Lesen und Sys.Modify zum Aktualisieren der Paketlisten. Fehlt etwas, steht das an der Zeile.' }
       ]
     },
@@ -919,6 +920,7 @@ export const HELP_ARTICLES = [
           'A node restarts only while all other nodes of the cluster are online.',
           'Servers on the node are unreachable during the restart unless you migrate them first.'
         ] },
+        { type: 'p', text: 'If the nodes of a cluster should not appear here (for example because you maintain them yourself), switch off "Node updates" under Clusters › Edit. The nodes are then not checked, reported or patched, not even automatically. Servers on these nodes are not affected.' },
         { type: 'tip', text: 'For the nodes the API token needs Sys.Audit on /nodes to read and Sys.Modify to refresh the package lists. If something is missing, the row says so.' }
       ]
     }
