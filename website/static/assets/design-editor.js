@@ -153,7 +153,7 @@
         const el = h('label', { class: 'te-color' }, h('span', { text: label }), h('span', { class: 'te-color-field' }, picker, text));
         return { el, sync: (d, why) => { picker.value = d.colors[key]; if (why !== `t-${key}`) text.value = d.colors[key].toUpperCase(); } };
       });
-      return { el: h('div', { class: 'te-colors' }, items.map((i) => i.el)), sync: (d, why) => items.forEach((i) => i.sync(d, why)) };
+      return { el: h('div', { class: 'te-colors' }, items.map((i) => i.el)), sync: (d, why, real) => items.forEach((i) => i.sync(real || d, why)) };
     },
     fonts() {
       const items = [['heading', 'Headings'], ['text', 'Text'], ['numbers', 'Numbers']].map(([key, label]) => {
@@ -198,18 +198,19 @@
       el.dataset.bars = d.bars;
     });
   }
-  function mount(kind, host) {
+  // the controls of the parts keep the look of the website (Neon); only the portal copy shows the draft
+  const NEON = { accent: '#c5ff3a', line: '#2c3739', bg: '#070909' };
+  function mount(kind, host, fixed) {
     const c = build[kind]();
     host.append(c.el);
-    listeners.push(c.sync);
+    listeners.push(fixed ? (d, why) => c.sync({ ...d, colors: { ...d.colors, ...NEON } }, why, d) : c.sync);
     return c;
   }
 
   /* ------------------------------------------------------------ the editor parts */
   $$('[data-controls]').forEach((panel) => {
-    panel.classList.add('te');
-    scopes.push(panel);
-    panel.dataset.controls.split(' ').forEach((kind) => mount(kind, panel.appendChild(h('div', { class: `te-part te-part-${kind}` }))));
+    panel.classList.add('te', 'te-neon');
+    panel.dataset.controls.split(' ').forEach((kind) => mount(kind, panel.appendChild(h('div', { class: `te-part te-part-${kind}` })), true));
   });
 
   /* ------------------------------------------------------------ the portal copy */

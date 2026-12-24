@@ -116,7 +116,10 @@ html[data-fx="off"] .themer-cmd .caret { animation: none; }
 .te { --field: var(--bg); color: var(--text); font-family: var(--f-sans); font-size: 15px; line-height: 1.4; }
 .te * { box-sizing: border-box; }
 .te button, .te input { font: inherit; color: inherit; margin: 0; }
-.te-panel { background-color: var(--bg); background-image: var(--pattern); background-size: var(--pattern-size); padding: 18px; display: grid; gap: 18px; border-radius: var(--r-card); transition: background-color .25s; }
+/* the controls of the parts stay in the website's own look (Neon): square, neon green, kit fonts */
+.te-neon { --field: var(--bg); --text-soft: var(--soft); --fill: var(--neon); --on-fill: var(--on-neon); --r-card: 0px; --r-control: 0px; --r-pill: 0px;
+  --f-display: var(--display); --f-sans: var(--sans); --f-mono: var(--mono); }
+.te-panel { display: grid; gap: 18px; }
 .te-part { min-width: 0; }
 .te-field, .te-color { display: block; min-width: 0; }
 .te-field > span:first-child, .te-color > span:first-child { display: block; font-size: 11px; color: var(--text-soft); margin-bottom: 5px; }
