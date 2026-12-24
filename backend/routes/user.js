@@ -3643,14 +3643,24 @@ function ipamGuard(req, res, next) {
 // live IPs of the user's servers as Proxmox reports them (empty map when Proxmox does not answer)
 // 1.5.124: an address that comes from the list itself is not a live one, otherwise it would hide a new entry
 const liveIpMap = (resources) => new Map(resources.map((item) => [String(item.id), item.ipSource === 'ipam' ? '' : (item.primaryIp || item.manualIp || '')]));
-async function ipamLive(userId) {
+// 1.5.140: subnet, gateway, bridge and VLAN of the address of each server (from Proxmox, see proxmoxService)
+const liveNetMap = (resources) => new Map(resources.map((item) => {
+  const ip = item.ipSource === 'ipam' ? '' : (item.primaryIp || item.manualIp || '');
+  const ips = Array.isArray(item.ips) ? item.ips : [];
+  const hit = ips.find((entry) => entry.ipv4 === ip && entry.prefix !== '') || ips.find((entry) => entry.ipv4 === ip && (entry.gateway || entry.bridge));
+  return [String(item.id), hit ? { prefix: hit.prefix, gateway: hit.gateway || '', bridge: hit.bridge || '', vlan: hit.vlan || '', source: hit.netSource || '' } : null];
+}).filter(([, value]) => value));
+async function ipamLiveBoth(userId) {
   try {
     const rows = await getResourceRowsForUser(userId);
     const resources = await enrichResources(rows);
-    return liveIpMap(resources);
+    return { live: liveIpMap(resources), net: liveNetMap(resources) };
   } catch (_) {
-    return new Map();
+    return { live: new Map(), net: new Map() };
   }
+}
+async function ipamLive(userId) {
+  return (await ipamLiveBoth(userId)).live;
 }
 const ipamCanUse = (userId) => async (resourceId) => (await getResourceRowsForUser(userId, resourceId)).length > 0;
 // 1.5.122: machines of the user (also those found in the cluster) are added to the list automatically
@@ -3658,18 +3668,21 @@ const ipamSynced = new Map(); // user id -> last sync (ms)
 router.get('/ipam', ipamGuard, async (req, res, next) => {
   try {
     let live;
+    let net;
     if (ipam.autoAddEnabled() && Date.now() - (ipamSynced.get(req.user.id) || 0) > 60000) {
       try {
         const rows = await getResourceRowsForUser(req.user.id);
         const resources = await enrichResources(rows);
         live = liveIpMap(resources);
+        net = liveNetMap(resources);
         await ipam.syncResources(req.user.id, rows.map((row) => ({ id: row.id })), live);
         ipamSynced.set(req.user.id, Date.now());
       } catch (error) {
         console.warn('[ipam] automatic adding:', error.message);
       }
     }
-    res.json({ entries: await ipam.list(req.user.id, { live: live || await ipamLive(req.user.id) }), autoAdd: ipam.autoAddEnabled() });
+    if (!live) ({ live, net } = await ipamLiveBoth(req.user.id));
+    res.json({ entries: await ipam.list(req.user.id, { live, net }), autoAdd: ipam.autoAddEnabled(), networks: ipam.networksEnabled() });
   } catch (err) { next(err); }
 });
 router.post('/ipam', ipamGuard, async (req, res, next) => {

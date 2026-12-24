@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 (2026-12-24)
+
+- IP addresses grouped by network with gateway, mask, bridge/VLAN and an occupancy map; detected from Proxmox (`IP_NETWORKS=0` for one list).
+- Cluster editor: switch *Node updates* leaves the nodes of a cluster out of patch management.
+- Collapsed sidebar with counter badges, own icon for User settings, no curved line under Admin mode, better device names for Android, iOS browsers and ChromeOS.
+
 ## 1.0.1 (2026-12-24)
 
 - File manager: Markdown and SVG as preview with a switch to edit, PDFs with zoom, audio and video with a player, directly in the panel (up to 25 MB).

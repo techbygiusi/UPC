@@ -92,6 +92,8 @@ async function ensureSessionSchema() {
 // 1.4.197: shared with the rate limiter and the audit log (utils/clientIp.js).
 const { clientIp } = require('../utils/clientIp');
 
+const { sessionUserAgent } = require('../utils/deviceInfo'); // 1.5.140
+
 async function createSession(user, req, { restricted = false, mfa = false } = {}) {
   const { run } = db();
   const sid = crypto.randomBytes(32).toString('hex');
@@ -99,7 +101,7 @@ async function createSession(user, req, { restricted = false, mfa = false } = {}
   const now = Date.now();
   await run(`INSERT INTO user_sessions (id, public_id, user_id, created_ms, last_seen_ms, expires_ms, restricted, mfa, ip, user_agent)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  [hashSid(sid), publicId, user.id, now, now, now + ABSOLUTE_MS, restricted ? 1 : 0, mfa ? 1 : 0, clientIp(req), String(req.headers['user-agent'] || '').slice(0, 300)]);
+  [hashSid(sid), publicId, user.id, now, now, now + ABSOLUTE_MS, restricted ? 1 : 0, mfa ? 1 : 0, clientIp(req), sessionUserAgent(req)]); // 1.5.140: platform hint for tablets
   const token = jwt.sign({ id: user.id, sid }, JWT_SECRET, { expiresIn: Math.floor(ABSOLUTE_MS / 1000), algorithm: 'HS256' });
   return { token, publicId };
 }

@@ -57,6 +57,23 @@ function updaterStatus() {
 
 async function releases(force = false) {
   if (!force && cache.at && Date.now() - cache.at < CACHE_MS) return cache;
+  // 1.5.140: an edition never gets the public UPC releases from GitHub, they would replace it with
+  // plain UPC. It brings its own source (edition hook updates.releases()) or offers nothing.
+  const edition = require('../editions').loadEdition();
+  if (edition.id !== require('../editions').CORE) {
+    const own = edition.module?.updates?.releases;
+    if (typeof own !== 'function') {
+      cache = { at: Date.now(), releases: [], error: 'Updates for this edition come from its own update server.' };
+      return cache;
+    }
+    try {
+      const list = (await own()) || [];
+      cache = { at: Date.now(), releases: list.filter((release) => VERSION.test(String(release.version || ''))).sort((a, b) => compareRelease(b, a)), error: '' };
+    } catch (err) {
+      cache = { at: Date.now(), releases: cache.releases, error: 'The update server of this edition could not be reached.' };
+    }
+    return cache;
+  }
   try {
     const response = await axios.get(`https://api.github.com/repos/${REPO}/releases?per_page=20`, {
       headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'UPC-portal' }, timeout: 15000
@@ -100,7 +117,8 @@ async function overview({ force = false } = {}) {
   try { log = fs.readFileSync(path.join(DIR, 'update.log'), 'utf8').split('\n').slice(-200).join('\n'); } catch (_) { log = ''; }
   return {
     enabled: true,
-    repo: REPO,
+    repo: require('../editions').editionId() === 'upc' ? REPO : '',
+    edition: require('../editions').editionId(), // 1.5.140
     checkedAt: at ? new Date(at).toISOString() : null,
     error,
     current,
@@ -145,7 +163,7 @@ function writeRequest(action, version, user) {
 async function startUpdate(version, user) {
   const { releases: list } = await releases(false);
   const release = list.find((item) => item.version === version);
-  if (!release) throw fail('This version is not a release on GitHub.');
+  if (!release) throw fail(require('../editions').editionId() === 'upc' ? 'This version is not a release on GitHub.' : 'This version is not offered by the update server of this edition.');
   if (!release.installable) throw fail('This release has no installable archive (upc-X.Y.Z.tar.gz with .sha256).');
   const current = updaterStatus().current;
   if (current && compareRelease(release, installedRelease(current, list)) <= 0) throw fail('Choose a newer version. Older versions are installed with "Return to this version".');

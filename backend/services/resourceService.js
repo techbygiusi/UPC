@@ -28,7 +28,13 @@ function normalizeIpEntries(entries = []) {
         ipv4: isUsableIpv4(ipv4) ? ipv4 : '',
         ipv6,
         source: entry.source || '',
-        order: Number(entry.order || 0)
+        order: Number(entry.order || 0),
+        // 1.5.140: network of the address (IP addresses page)
+        prefix: entry.prefix === '' || entry.prefix === undefined || entry.prefix === null ? '' : Number(entry.prefix),
+        gateway: entry.gateway || '',
+        bridge: entry.bridge || '',
+        vlan: entry.vlan || '',
+        netSource: entry.netSource || ''
       };
     })
     .filter(Boolean)
