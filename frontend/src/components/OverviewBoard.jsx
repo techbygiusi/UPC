@@ -9,7 +9,7 @@ import '../styles/overviewBoard.css';
  * or "admin"), so it is the same in every browser. "Only for me": the user view and the
  * administration each have their own layout.
  *
- * modules: [{ type, label, de, w, h, render: () => node, standard: true|false }]
+ * modules: [{ type, label, de, w, h, render: () => node, standard: true|false, at?: { x, y } }]
  * Modules that are not available (render returns null or the module is missing) are skipped.
  */
 export const OVERVIEW_COLUMNS = 12;
@@ -43,11 +43,16 @@ function resolve(list, movedType) {
 }
 
 function pack(definitions) {
-  let x = 0;
-  let y = 0;
-  let rowHeight = 0;
+  // 1.5.143: a module may bring its own place in the standard layout (at: { x, y }); the others follow below
   const out = [];
-  definitions.forEach((definition) => {
+  definitions.filter((definition) => definition.at).forEach((definition) => {
+    const w = Math.min(definition.w, OVERVIEW_COLUMNS);
+    out.push({ type: definition.type, x: Math.min(Math.max(Number(definition.at.x) || 0, 0), OVERVIEW_COLUMNS - w), y: Math.max(Number(definition.at.y) || 0, 0), w, h: definition.h });
+  });
+  let x = 0;
+  let y = out.reduce((bottom, item) => Math.max(bottom, item.y + item.h), 0);
+  let rowHeight = 0;
+  definitions.filter((definition) => !definition.at).forEach((definition) => {
     const w = Math.min(definition.w, OVERVIEW_COLUMNS);
     if (x + w > OVERVIEW_COLUMNS) { x = 0; y += rowHeight; rowHeight = 0; }
     out.push({ type: definition.type, x, y, w, h: definition.h });

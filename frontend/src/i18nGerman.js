@@ -132,6 +132,7 @@ export const EN_DE_ADDED = {
   "Agent status": "Agent-Status",
   "Tik updates": "Tik-Aktualisierungen",
   "All clusters": "Alle Cluster",
+  "All nodes": "Alle Nodes",
   "All clusters reachable": "Alle Cluster erreichbar",
   "All services currently report running.": "Alle Dienste melden aktuell, dass sie laufen.",
   "All states (": "Alle Zustände (",

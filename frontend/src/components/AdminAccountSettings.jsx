@@ -123,7 +123,8 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
   // or sign-in security; these belong to the user's own account and the real administrators.
   if (user?.adminMode) ADMIN_MODE_HIDDEN.forEach((key) => { parts[key] = null; });
   if (user?.adminMode) parts.usage = null;
-  if (user?.adminMode) parts.sysupdate = null;
+  // 1.5.143: an edition may allow system updates from the admin mode
+  if (user?.adminMode && !(Array.isArray(user?.edition?.features) && user.edition.features.includes('admin-mode-update'))) parts.sysupdate = null;
   // 1.4.139: the admin menu layout only matters in the classic portal, not in the desktop Settings app.
   if (only === 'appearance') return <AppearanceSettingsSection language={language} theme={theme} setTheme={setTheme} onLanguageChange={onLanguageChange} />;
   if (only) return parts[only] || null;

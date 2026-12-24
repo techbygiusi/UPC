@@ -384,6 +384,22 @@ function AdminResourceFilter({ rows, withType = false, placeholder, children }) 
   const clusterOf = (row) => String(row.clusterName || row.cluster_name || '');
   const clusterNames = useMemo(() => [...new Set(rows.map(clusterOf).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [rows]);
   const activeCluster = cluster !== 'all' && clusterNames.includes(cluster) ? cluster : 'all';
+  // 1.5.143: filter by node (only shown with more than one node in the chosen cluster).
+  const [node, setNode] = useState('all');
+  const nodeKeyOf = (row) => (row.node ? `${clusterOf(row)}\u0000${row.node}` : '');
+  const nodeOptions = useMemo(() => {
+    const seen = new Map();
+    rows.forEach((row) => {
+      const key = nodeKeyOf(row);
+      if (!key || seen.has(key) || (activeCluster !== 'all' && clusterOf(row) !== activeCluster)) return;
+      seen.set(key, { key, node: String(row.node), cluster: clusterOf(row) });
+    });
+    const list = [...seen.values()].sort((a, b) => a.cluster.localeCompare(b.cluster) || a.node.localeCompare(b.node, undefined, { numeric: true }));
+    const nameCount = list.reduce((acc, entry) => { acc[entry.node] = (acc[entry.node] || 0) + 1; return acc; }, {});
+    return list.map((entry) => ({ ...entry, label: nameCount[entry.node] > 1 && entry.cluster ? `${entry.node} · ${entry.cluster}` : entry.node }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, activeCluster]);
+  const activeNode = nodeOptions.length > 1 && nodeOptions.some((option) => option.key === node) ? node : 'all';
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return rows.filter((row) => {
@@ -391,13 +407,14 @@ function AdminResourceFilter({ rows, withType = false, placeholder, children }) 
       if (withType && type === 'vm' && kind !== 'qemu') return false;
       if (withType && type === 'ct' && kind !== 'lxc') return false;
       if (activeCluster !== 'all' && clusterOf(row) !== activeCluster) return false;
+      if (activeNode !== 'all' && nodeKeyOf(row) !== activeNode) return false;
       if (!needle) return true;
       return [row.name, row.appStoreApp, row.clusterName || row.cluster_name, row.userName || row.user_name, row.userEmail, row.groupName || row.group_name, row.containerId || row.container_id, row.node, row.status]
         .some((value) => String(value || '').toLowerCase().includes(needle));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, query, type, withType, activeCluster]);
-  const scoped = activeCluster === 'all' ? rows : rows.filter((row) => clusterOf(row) === activeCluster);
+  }, [rows, query, type, withType, activeCluster, activeNode]);
+  const scoped = rows.filter((row) => (activeCluster === 'all' || clusterOf(row) === activeCluster) && (activeNode === 'all' || nodeKeyOf(row) === activeNode));
   const counts = {
     all: scoped.length,
     vm: scoped.filter((row) => String(row.type || row.resource_type || '').toLowerCase() === 'qemu').length,
@@ -422,6 +439,12 @@ function AdminResourceFilter({ rows, withType = false, placeholder, children }) 
             <PortalSelect className="toolbar-filter-select" value={activeCluster} onChange={(event) => setCluster(event.target.value)} aria-label="Cluster">
               <option value="all">All clusters</option>
               {clusterNames.map((name) => <option key={name} value={name}>{name}</option>)}
+            </PortalSelect>
+          ) : null}
+          {nodeOptions.length > 1 ? (
+            <PortalSelect className="toolbar-filter-select" value={activeNode} onChange={(event) => setNode(event.target.value)} aria-label="Node">
+              <option value="all">All nodes</option>
+              {nodeOptions.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
             </PortalSelect>
           ) : null}
         </div>

@@ -51,7 +51,7 @@ import HermesChatBubble from '../components/HermesChatBubble';
 import HelpApp from '../components/help/HelpApp';
 import Modal from '../components/Modal';
 import { CopyIcon } from '../components/Icons';
-import { editionNavItems, renderEditionTab, isEditionTab, useEditionRefresh, EditionShell } from '../editions'; // 1.5.140, 1.5.141: refresh
+import { editionNavItems, renderEditionTab, isEditionTab, useEditionRefresh, EditionShell, withEditionOverview } from '../editions'; // 1.5.140, 1.5.141: refresh
 import { openPortalTab } from '../services/portalContext';
 
 const USER_DASHBOARD_TABS = new Set([
@@ -754,7 +754,7 @@ const OWN_TILES = ['stat-total', 'stat-running', 'stat-stopped', 'usage'];
 const CLUSTER_TYPES = ['cluster-health', 'cluster-cpu', 'cluster-ram', 'cluster-storage', 'cluster-guests', 'cluster-ceph', 'cluster-nodes', 'cluster-storages'];
 const CLUSTER_LAYOUT_REVISION = 2;
 
-function UserOverview({ resources: allResources, metrics, language, onOpenProvisioning, onSelectService, onConsole, onOpenApps, onOpenServers, clusterHealth = null, onOpenUpdates = null }) {
+function UserOverview({ resources: allResources, metrics, language, onOpenProvisioning, onSelectService, onConsole, onOpenApps, onOpenServers, clusterHealth = null, onOpenUpdates = null, user = null, onOpenTab = null }) {
   const de = language === 'de';
   const apps = onOpenApps ? allResources.filter(isAppResource) : [];
   const servers = onOpenApps ? allResources.filter((item) => !isAppResource(item)) : allResources;
@@ -856,7 +856,8 @@ function UserOverview({ resources: allResources, metrics, language, onOpenProvis
   // While the cluster data loads, nothing jumps: the board waits instead of showing the old tiles first.
   if (clusterHealth === undefined) return <div className="ov-board user-dashboard-v4" aria-busy="true" />;
 
-  return <OverviewBoard scope="user" language={language} modules={modules} className="user-dashboard-v4" />;
+  // 1.5.143: an edition may add own modules and standard places to the overview
+  return <OverviewBoard scope="user" language={language} modules={withEditionOverview(modules, { scope: 'user', user, language, de, onOpenTab })} className="user-dashboard-v4" />;
 }
 
 function ViewGlyph({ type }) {
@@ -963,13 +964,39 @@ function UserServices({ onAddServer = null, resources, metrics, selectedId, deta
     { key: 'shared', label: language === 'de' ? 'Mit mir geteilt' : 'Shared with me', count: personalView ? 0 : originCounts.shared }
   ].filter((option) => option.key === 'all' || option.count > 0);
   const activeOrigin = originOptions.some((option) => option.key === origin) ? origin : 'all';
+  // 1.5.143: filter by Proxmox node, shown next to the search as soon as the
+  // servers sit on more than one node. Remembered per browser.
+  const [nodeFilter, setNodeFilterState] = useState(() => {
+    try { return window.localStorage.getItem('portal-server-node') || 'all'; } catch (_) { return 'all'; }
+  });
+  const setNodeFilter = (value) => {
+    setNodeFilterState(value);
+    try { window.localStorage.setItem('portal-server-node', value); } catch (_) { /* storage unavailable */ }
+  };
+  const nodeKeyOf = (item) => (item.node ? `${item.clusterName || ''}\u0000${item.node}` : '');
+  const byOrigin = useMemo(() => (activeOrigin === 'all' ? servers : servers.filter((item) => originOf(item) === activeOrigin)), [servers, activeOrigin]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nodeOptions = useMemo(() => {
+    const groups = new Map();
+    servers.forEach((item) => {
+      const key = nodeKeyOf(item);
+      if (!key) return;
+      if (!groups.has(key)) groups.set(key, { key, node: String(item.node), cluster: String(item.clusterName || ''), count: 0 });
+    });
+    byOrigin.forEach((item) => { const entry = groups.get(nodeKeyOf(item)); if (entry) entry.count += 1; });
+    const list = [...groups.values()].sort((a, b) => a.cluster.localeCompare(b.cluster) || a.node.localeCompare(b.node, undefined, { numeric: true }));
+    const nameCount = list.reduce((acc, entry) => { acc[entry.node] = (acc[entry.node] || 0) + 1; return acc; }, {});
+    return list.map((entry) => ({ ...entry, label: nameCount[entry.node] > 1 && entry.cluster ? `${entry.node} · ${entry.cluster}` : entry.node }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [servers, byOrigin]);
+  const showNodeFilter = nodeOptions.length > 1;
+  const activeNode = showNodeFilter && nodeOptions.some((option) => option.key === nodeFilter) ? nodeFilter : 'all';
   const filtered = useMemo(() => {
     const term = filter.trim().toLowerCase();
-    const byOrigin = activeOrigin === 'all' ? servers : servers.filter((item) => originOf(item) === activeOrigin);
-    if (!term) return byOrigin;
-    return byOrigin.filter((item) => [item.name, item.clusterName, item.node, item.status, item.containerId].some((field) => String(field || '').toLowerCase().includes(term)));
+    const byNode = activeNode === 'all' ? byOrigin : byOrigin.filter((item) => nodeKeyOf(item) === activeNode);
+    if (!term) return byNode;
+    return byNode.filter((item) => [item.name, item.clusterName, item.node, item.status, item.containerId].some((field) => String(field || '').toLowerCase().includes(term)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [servers, filter, activeOrigin]);
+  }, [byOrigin, filter, activeNode]);
   const selected = resources.find((item) => String(item.id) === String(selectedId)) || null;
 
   if (detailOpen && selected) {
@@ -988,6 +1015,18 @@ function UserServices({ onAddServer = null, resources, metrics, selectedId, deta
           <div className="app-store-categories" role="tablist" aria-label={language === 'de' ? 'Herkunft' : 'Origin'}>
             {originOptions.map((option) => (
               <button key={option.key} type="button" role="tab" aria-selected={activeOrigin === option.key} className={`app-store-chip ${activeOrigin === option.key ? 'active' : ''}`} onClick={() => setOrigin(option.key)}>
+                {option.label} <span className="admin-filter-count">{option.count}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {showNodeFilter ? (
+          <div className="app-store-categories svc-node-filter" role="tablist" aria-label="Node">
+            <button type="button" role="tab" aria-selected={activeNode === 'all'} className={`app-store-chip ${activeNode === 'all' ? 'active' : ''}`} onClick={() => setNodeFilter('all')}>
+              {language === 'de' ? 'Alle Nodes' : 'All nodes'} <span className="admin-filter-count">{byOrigin.length}</span>
+            </button>
+            {nodeOptions.map((option) => (
+              <button key={option.key} type="button" role="tab" aria-selected={activeNode === option.key} className={`app-store-chip ${activeNode === option.key ? 'active' : ''}`} onClick={() => setNodeFilter(option.key)} title={option.cluster ? `${option.node} · ${option.cluster}` : option.node}>
                 {option.label} <span className="admin-filter-count">{option.count}</span>
               </button>
             ))}
@@ -1424,6 +1463,8 @@ export default function UserDashboard() {
         onOpenServers={() => selectTab('services')}
         clusterHealth={patchesEnabled ? clusterHealth : null}
         onOpenUpdates={patchesEnabled ? () => selectTab('updates') : null}
+        user={user}
+        onOpenTab={selectTab}
       />;
     } else if (tab === 'services') {
       return <UserServices onAddServer={user?.portalMode === 'personal' && user?.role === 'admin' ? () => setAddServerOpen(true) : null} onOpenFiles={openServerFiles} resources={resources} metrics={metrics} selectedId={selectedId} detailOpen={detailOpen} language={language} onDetails={openServiceDetails} onCloseDetails={closeServiceDetails} onConsole={openConsole} onOpenProvisioning={() => setCreateOpen(true)} onResourceUpdate={updateResource} onResourceDeleted={handleResourceDeleted} onResourceTransferred={handleResourceTransferred} view={servicesView} onViewChange={changeServicesView} hideApps={appStoreEnabled} onOpenPublicAccess={openPublicAccess} onClone={setCloneSource} />;
