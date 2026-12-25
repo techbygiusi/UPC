@@ -4,7 +4,7 @@ _"Share with friends" or "Only for me"._
 
 > **Applies to:** Administrators
 
-Under Administration › Portal settings › General you decide what the portal is for. Switching deletes no users, data or servers, areas are only hidden or shown. What changes are the firewall rules (see below).
+Under Administration › Portal settings › Usage you decide what the portal is for. Switching deletes no users, data or servers, areas are only hidden or shown. What changes are the firewall rules (see below).
 
 ![The Usage section in the administration settings.](../../frontend/public/help/en/dark/classic/usage.jpg)
 
@@ -15,7 +15,7 @@ Under Administration › Portal settings › General you decide what the portal 
 - Several users with their own accounts, groups and self-service.
 - Servers and apps can be shared with others and transferred.
 - Maintenance windows and user management are visible.
-- Every container and VM the portal creates gets its own firewall rules: internet yes, home network, Proxmox hosts and other users' servers no. Under Settings › Security › Network everyone decides which of their servers reach each other.
+- Every container and VM the portal creates gets its own firewall rules: internet yes, home network, Proxmox hosts and other users' servers no. Under Settings › Network everyone decides which of their servers reach each other.
 
 ## Only for me
 

@@ -641,7 +641,7 @@ function AdminOverview({ users, clusters, resources, groups, clusterStats, overv
   const stat = (type, label, de, render, hidden = false) => (hidden ? null : { type, label, de, w: statWidth, h: 1, render }); // 1.5.60: six per row
   const modules = [
     // 1.5.153: what needs a decision, instead of the large "7 of 8" card
-    { type: 'summary', label: 'Needs attention', de: 'Braucht Aufmerksamkeit', w: 12, h: 2, render: () => (
+    { type: 'summary', label: 'Needs attention', de: 'Braucht Aufmerksamkeit', w: 12, h: 1, autoHeight: true, render: () => (
       <AttentionPanel language={readStoredLanguage()} personal={personal} backupCenter={backupCenter} resources={resources} clusterStats={clusterStats} nodeCount={totalNodes} publicationCount={publicationCount} onOpen={onOpen} onOpenUserPage={onOpenUserPage} onOpenTiks={onOpenTiks} />
     ) },
     stat('stat-server', 'Server count', 'Anzahl Server', () => <StatCard label="Server" value={resources.filter((entry) => !isAppResource(entry)).length} hint="Containers and VMs" />),

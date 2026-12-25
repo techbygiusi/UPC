@@ -55,13 +55,6 @@ html body .svd-phone-actions { display: none; }
   .service-tile-bars .upc-seg { grid-column: 1 / -1; }
 }
 
-/* ---- Settings pages: tabs, full width ---- */
-html body .settings-v8 { max-width: none; }
-html body .settings-v8-tabs { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-html body .settings-v8-tabpanel { display: flex; flex-direction: column; min-width: 0; }
-html body .settings-v8-tabpanel[hidden] { display: none; }
-html body .settings-v8-tabpanel > .upc-help-entry { margin: 0 0 14px; }
-
 /* ---- Updates: systems without updates in one line ---- */
 html body .patch-current-line { display: grid; grid-template-columns: 28px auto minmax(0, 1fr); align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 10px 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 html body .patch-list > .patch-current-line:first-child { border-top: 0; }
@@ -79,6 +72,11 @@ html body .patch-current-line:hover strong { color: var(--heading); }
 .attention-list strong { color: var(--heading); font-weight: 600; }
 .attention-list span { color: var(--text-soft); font-size: 13px; overflow-wrap: anywhere; }
 html body .attention-list .btn-secondary { width: 100%; justify-content: center; }
+/* The card is as high as its rows (autoHeight). Next to a higher tile the rows share the height, so the space
+   above and below the list stays the same. */
+html body .attention-card > .section-card-content { display: flex !important; flex-direction: column; }
+.attention-card .attention-list { flex: 1 1 auto; grid-auto-rows: 1fr; }
+.attention-card .attention-empty { flex: 1 1 auto; }
 .attention-empty { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text); }
 @media (max-width: 760px) {
   .attention-list { grid-template-columns: auto minmax(0, 1fr); }
@@ -112,7 +110,6 @@ html body .maintenance-line.maintenance-critical { border-color: color-mix(in sr
   html body .mobile-drawer .portal-nav.mobile-nav { gap: 8px; }
   html body .mobile-drawer .portal-nav.mobile-nav .portal-nav-item { min-height: 40px; padding-top: 7px; padding-bottom: 7px; }
 }
-@media (max-width: 760px) { html body .settings-v8 { width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); } }
 
 /* The shell used a fixed 248px column in globals.css, so --portal-sidebar had no effect (long German names were cut). */
 @media (min-width: 1181px) { html body .portal-shell:not(.is-rail) { grid-template-columns: var(--portal-sidebar) minmax(0, 1fr); } }

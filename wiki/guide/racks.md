@@ -17,4 +17,4 @@ Under Racks you rebuild your cabinets, in "Only for me" mode. Front and rear are
 - Tap a used unit to edit, move or remove the component.
 
 > [!TIP]
-> The rack adapts to the screen height, up to 18 U without scrolling. You switch the page on or off under Settings › Appearance › Features.
+> The rack adapts to the screen height, up to 18 U without scrolling. You switch the page on or off under Settings › Features.

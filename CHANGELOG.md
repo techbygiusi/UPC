@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.5 (2026-12-25)
+
+- Account settings and portal settings on one page again, without tabs; the search jumps to the field as before.
+- Admin overview: *Needs attention* is as high as its content.
+- Account menu with thin, soft outlines, no line under the name, *Log out* in red.
+
 ## 1.1.4 (2026-12-25)
 
 - Phone view: round account bubble, account menu above the content, full-screen popups, no frame around the page, server list with dropdown filters, console and file manager toolbars, details with *Open*/*Console* and the rest in ⋯.

@@ -1,5 +1,5 @@
 {
-  "version": "1.1.4",
+  "version": "1.1.5",
   "line": 2,
-  "description": "UPC 1.1.4: mobile view pass, popups with a fixed footer, click to copy logs, Game Console, own sidebar colour, needs attention card, settings in tabs, react-router 7, Alpine 3.24"
+  "description": "UPC 1.1.5: settings on one page again without tabs, needs attention card as high as its content, account menu with quiet outlines"
 }
