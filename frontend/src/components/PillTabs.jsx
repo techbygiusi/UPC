@@ -26,7 +26,7 @@ export default function PillTabs({ tabs = [], active, onChange, label = 'Tabs', 
     const rect = buttonRef.current?.getBoundingClientRect();
     if (!rect) return;
     const gap = 6;
-    const width = Math.max(220, rect.width);
+    const width = rect.width;
     const left = Math.max(10, Math.min(rect.left, window.innerWidth - width - 10));
     const below = window.innerHeight - rect.bottom - gap - 10;
     const above = rect.top - gap - 10;
@@ -85,6 +85,7 @@ export default function PillTabs({ tabs = [], active, onChange, label = 'Tabs', 
         <span className="svc-tab-more">
           <button ref={buttonRef} type="button" className={`svc-tab ${restActive ? 'active' : ''}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
             {restActive ? restActive.label : (de ? 'Mehr' : 'More')}
+            {restActive && restActive.count !== undefined && restActive.count !== null ? <span className="pg-tab-count">{restActive.count}</span> : null}
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
           </button>
         </span>

@@ -2718,9 +2718,14 @@ html body .svc-tab.is-danger.active { color: var(--danger); background: var(--da
 html body .svc-tabs { overflow: visible; flex-wrap: nowrap; }
 @media (max-width: 760px) { html body .svc-tabs { overflow-x: auto; } }
 html body .svc-tab-more { position: relative; flex: none; }
-html body .svc-tab-menu { position: fixed; z-index: 100000; min-width: 220px; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: 6px; background: var(--surface); border: var(--bw-control, 1px) solid var(--line-strong); border-radius: var(--r-card); }
-html body .svc-tab-menu button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding: 0 12px; border: 0; background: transparent; color: var(--text); border-radius: var(--r-control); text-align: left; cursor: pointer; font: inherit; }
-html body .svc-tab-menu button:hover, html body .svc-tab-menu button.active { background: var(--subnav-active-bg); color: var(--heading); }
+/* 1.5.155: Menü von „Mehr ▾“ ruhiger. Leiser Umriss (1 px --line), gleiche Abstände
+   rundum und zwischen den Einträgen, so breit wie der Knopf. Nur der gewählte Reiter ist getönt wie in der Leiste,
+   Hover färbt nur die Schrift, damit nie zwei Einträge gleichzeitig hervorgehoben sind. */
+html body .svc-tab-menu { position: fixed; z-index: 100000; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overscroll-behavior: contain; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+html body .svc-tab-menu button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 0 12px; border: 0; background: transparent; color: var(--text-soft); border-radius: var(--r-control); text-align: left; white-space: nowrap; cursor: pointer; font: inherit; }
+html body .svc-tab-menu button:is(:hover, :focus-visible) { background: transparent; color: var(--heading); outline: 0; }
+html body .svc-tab-menu button.active { background: var(--subnav-active-bg); color: var(--subnav-active-fg, var(--heading)); }
+html body .svc-tab-menu button .pg-tab-count { margin-left: 0; }
 /* 1.5.149: die alten Hüllen der Reiter (Segment-Rahmen, Unterstriche) gelten nicht mehr für die Pillen-Leisten */
 html body nav.svc-tabs:is(.mac-appeditor-tabs, .app-store-editor-tabs, .cam-tabs) { display: flex; border: 0 !important; background: transparent !important; padding: 0 0 2px; box-shadow: none !important; }
 
@@ -3044,6 +3049,11 @@ html body .tpl-rename-button:hover, html body .tpl-rename-button:focus-visible {
 html body .tpl-rename { display: flex; gap: 8px; align-items: center; min-width: 0; flex-wrap: wrap; }
 html body .tpl-rename input { flex: 1 1 220px; min-width: 0; max-width: 360px; height: 34px; padding: 0 10px; background: var(--field, var(--bg)); border: var(--bw-control, 1px) solid var(--line-strong); border-radius: var(--r-control); color: var(--heading); font: inherit; }
 html body .tpl-rename input:focus { outline: none; border-color: var(--neon); }
+/* 1.5.155: Stift größer, Cancel steht neben Save, beide so hoch wie das Feld, damit die Zeile nicht höher wird */
+html body .tpl-rename-button { width: 30px; height: 30px; }
+html body .tpl-rename { flex-wrap: nowrap; }
+html body .tpl-rename > :is(input, button) { height: 36px !important; min-height: 36px !important; box-sizing: border-box; }
+html body .tpl-rename > button { flex: none; display: inline-flex; align-items: center; justify-content: center; padding-top: 0 !important; padding-bottom: 0 !important; }
 html body .modal-card.tpl-tool-modal { width: min(820px, 100%); }
 html body .tpl-tool { --tpl-gap: 14px; display: grid; gap: var(--tpl-gap); min-width: 0; }
 html body .tpl-tool-sub { margin: 0; color: var(--text-soft); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; overflow-wrap: anywhere; }
@@ -3070,7 +3080,7 @@ html body .tpl-tool-radio { width: 14px; height: 14px; border-radius: var(--r-pi
 html body .tpl-tool-catalog-row.is-chosen .tpl-tool-radio { border: 4px solid var(--neon); }
 html body .tpl-tool-nodes { margin: 0 !important; }
 html body .tpl-tool-progress { display: grid; }
-html body .tpl-tool-progress-row { display: grid; grid-template-columns: minmax(80px, 140px) minmax(0, 1fr) minmax(90px, 200px); gap: 14px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+html body .tpl-tool-progress-row { display: grid; grid-template-columns: minmax(80px, 140px) minmax(0, 1fr) minmax(0, max-content); gap: 14px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
 html body .tpl-tool-progress-row:first-child { border-top: 0; }
 html body .tpl-tool-progress-row strong { color: var(--heading); }
 html body .tpl-tool-progress-row small { color: var(--text-soft); text-align: right; font-family: var(--font-mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3085,6 +3095,16 @@ html body :is(.tpl-tool-ways, .tpl-tool-clean) strong { color: var(--heading); f
 html body :is(.tpl-tool-ways, .tpl-tool-clean) small { color: var(--text-soft); font-size: 12.5px; }
 html body .tpl-tool-ways > li:not(.is-used) strong { color: var(--text-soft); }
 html body .tpl-tool-lock { display: inline-grid; place-items: center; width: 40px; color: var(--text-soft); }
+/* 1.5.155: Aufräumen-Dialog mit fester Höhe. Das Fenster bleibt im Bildschirm, nur der Inhalt scrollt,
+   die Knöpfe (Cancel, Delete) stehen als feste Fußleiste unten. Gilt auch am Handy (dort ganze Seite). */
+html body:not(#upc-g2) .modal-overlay > .modal-card.tpl-tool-modal.is-fixed-foot { display: flex !important; flex-direction: column; max-height: calc(100dvh - 36px) !important; overflow: hidden !important; }
+html body .modal-card.tpl-tool-modal.is-fixed-foot > .modal-header { flex: none; }
+html body .modal-card.tpl-tool-modal.is-fixed-foot > .tpl-tool { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+html body .modal-card.tpl-tool-modal.is-fixed-foot .tpl-tool-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: var(--tpl-gap); align-content: start; padding-right: 4px; }
+html body .modal-card.tpl-tool-modal.is-fixed-foot > .tpl-tool > :is(.svc-panel-actions, .tpl-tool-confirm) { flex: none; margin: 0 !important; }
+@media (max-width: 760px) {
+  html body:not(#upc-g2) .modal-overlay:not(.portal-confirm-overlay) > .modal-card.tpl-tool-modal.is-fixed-foot { max-height: none !important; overflow: hidden !important; }
+}
 html body .tpl-tool-confirm { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; color: var(--danger-text); }
 html body .tpl-tool-confirm > span { flex: 1 1 260px; text-align: right; }
 @media (max-width: 760px) {

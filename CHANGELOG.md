@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.6 (2026-12-25)
+
+- Templates › Clean up: real progress per node (*x of y deleted*), window stays inside the screen with a fixed footer, offered templates are never deleted.
+- Templates list: bigger rename pencil, field, *Save* and *Cancel* in one row.
+- Tab bars: quieter *More ▾* menu, only the selected tab tinted, even spacing.
+
 ## 1.1.5 (2026-12-25)
 
 - Account settings and portal settings on one page again, without tabs; the search jumps to the field as before.

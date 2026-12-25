@@ -1,5 +1,5 @@
 {
-  "version": "1.1.5",
+  "version": "1.1.6",
   "line": 2,
-  "description": "UPC 1.1.5: settings on one page again without tabs, needs attention card as high as its content, account menu with quiet outlines"
+  "description": "UPC 1.1.6: template cleanup with real progress and a fixed footer, rename in the template list, quieter More menu in tab bars"
 }

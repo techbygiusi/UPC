@@ -623,29 +623,47 @@ async function startCleanup(clusterId, ids = []) {
   // only files that are still unused right now; everything else is left alone
   const chosen = list.candidates.filter((item) => wanted.has(Number(item.id)));
   if (!chosen.length) throw fail('None of the chosen templates can be deleted any more; they are in use or gone');
-  const rows = await all(`SELECT id, volid, storage, source_nodes FROM template_profiles WHERE id IN (${chosen.map(() => '?').join(',')})`, chosen.map((item) => item.id));
+  const rows = await all(`SELECT id, volid, storage, source_nodes FROM template_profiles WHERE COALESCE(enabled, 0) = 0 AND id IN (${chosen.map(() => '?').join(',')})`, chosen.map((item) => item.id)); // 1.5.155: an offered template is never deleted, even if it was switched on after the check
   const nodes = [...new Set(chosen.flatMap((item) => item.nodes))].filter((node) => ctx.nodes.includes(node)).sort(byName);
   const job = newJob({ clusterId: ctx.cluster.id, type: 'cleanup', title: `${chosen.length} ${chosen.length === 1 ? 'file' : 'files'}`, volid: '', targets: nodes.length ? nodes : [ctx.nodes[0]] });
   say(job, `delete ${chosen.map((item) => item.name).join(', ')}`);
+  // 1.5.155: real progress per node (deleted files of all files on that node), so the bar fills in the theme's
+  // segments instead of running as a wave the whole time. A node waits until its first file is due.
+  const nodesOf = (row) => {
+    const info = parseSourceNodes(row.source_nodes) || { on: [], shared: false };
+    const on = info.shared ? info.on.slice(0, 1) : info.on;
+    return on.filter((name) => ctx.nodes.includes(name));
+  };
+  for (const entry of job.targets) {
+    entry.total = rows.filter((row) => nodesOf(row).includes(entry.node)).length;
+    entry.handled = 0;
+    if (entry.total) entry.message = `0 of ${entry.total} deleted`;
+  }
+  const step = (entry) => {
+    if (!entry || !entry.total) return;
+    entry.handled += 1;
+    entry.percent = Math.min(99, Math.round((entry.handled / entry.total) * 100));
+    if (entry.state !== 'failed') entry.message = `${entry.handled} of ${entry.total} deleted`;
+  };
   runInBackground(job, async () => {
-    for (const entry of job.targets) entry.state = 'running';
     for (const row of rows) {
-      const info = parseSourceNodes(row.source_nodes) || { on: [], shared: false };
-      const on = info.shared ? info.on.slice(0, 1) : info.on;
-      for (const node of on.filter((name) => ctx.nodes.includes(name))) {
+      for (const node of nodesOf(row)) {
         const entry = target(job, node);
+        if (entry && entry.state === 'waiting') entry.state = 'running';
         try {
           const response = await ctx.client.delete(`/api2/json/nodes/${enc(node)}/storage/${enc(row.storage)}/content/${enc(row.volid)}`);
           const upid = ensureOk(response, `${fileOf(row.volid)} could not be deleted on ${node}`);
           if (typeof upid === 'string' && upid.startsWith('UPID:')) await followTask(ctx, job, node, upid);
           say(job, `${node}  deleted ${fileOf(row.volid)}`);
+          step(entry);
         } catch (error) {
           if (entry) { entry.state = 'failed'; entry.message = String(error.message || error).slice(0, 300); }
           say(job, `${node}  failed: ${String(error.message || error).slice(0, 300)}`);
+          step(entry);
         }
       }
     }
-    for (const entry of job.targets) if (entry.state === 'running') { entry.state = 'done'; entry.percent = 100; entry.message = 'Deleted'; }
+    for (const entry of job.targets) if (entry.state === 'running' || entry.state === 'waiting') { entry.state = 'done'; entry.percent = 100; entry.message = entry.total ? `${entry.total} deleted` : 'Deleted'; }
     await syncClusterTemplates(ctx.cluster.id).catch(() => {});
   });
   return jobView(job);
