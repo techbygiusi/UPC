@@ -1,0 +1,15 @@
+/* 1.5.151: banner on the administrator overview while Tik updates are available (TiksUpdateBanner.jsx).
+   A normal card with a warning line, a small status light, text left and the button right; colours only from theme tokens. */
+.tiks-update-banner { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; padding: 14px 18px; border-radius: var(--r-card); }
+html body .nx-card.tiks-update-banner { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)) !important; }
+.tiks-update-banner-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+html[data-deco="neon"] .tiks-update-banner-dot { box-shadow: 0 0 8px color-mix(in srgb, var(--warn) 60%, transparent); }
+.tiks-update-banner-main { display: flex; flex-direction: column; gap: 3px; flex: 1 1 auto; min-width: 0; }
+.tiks-update-banner-main strong { color: var(--heading); font-family: var(--font-display); font-weight: 600; }
+.tiks-update-banner-main span { color: var(--text-soft); font-size: 13px; overflow-wrap: anywhere; }
+.tiks-update-banner > button { flex: 0 0 auto; min-height: 36px; }
+@media (max-width: 640px) {
+  .tiks-update-banner { flex-wrap: wrap; }
+  .tiks-update-banner-main { flex-basis: calc(100% - 22px); }
+  .tiks-update-banner > button { flex: 1 1 100%; }
+}

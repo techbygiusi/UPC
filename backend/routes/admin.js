@@ -593,6 +593,24 @@ router.get('/clusters/:id/tiks-connector/:node', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+// 1.5.151: Tiks with an older version on all clusters, for the banner on the administrator overview
+function plainTikVersion(value) { return String(value || '').trim().replace(/^v(?=\d)/i, ''); }
+router.get('/tiks-updates', async (req, res, next) => {
+  try {
+    const latest = tiksConnector.latest();
+    const clusters = await all('SELECT id, name FROM proxmox_clusters ORDER BY id');
+    const result = [];
+    for (const cluster of clusters) {
+      const state = await tiksConnector.statusAll(cluster.id, []).catch(() => ({ nodes: [] }));
+      const nodes = (state.nodes || [])
+        .filter((item) => item.connected && (plainTikVersion(item.connectorVersion) !== plainTikVersion(latest.connectorVersion) || plainTikVersion(item.helperVersion) !== plainTikVersion(latest.helperVersion)))
+        .map((item) => item.node);
+      if (nodes.length) result.push({ id: cluster.id, name: cluster.name, nodes });
+    }
+    res.json({ total: result.reduce((sum, item) => sum + item.nodes.length, 0), latest: plainTikVersion(latest.connectorVersion), clusters: result });
+  } catch (error) { next(error); }
+});
+
 router.get('/clusters/:id/tiks-connectors', async (req, res, next) => {
   try {
     const cluster = await get('SELECT id FROM proxmox_clusters WHERE id = ?', [req.params.id]);

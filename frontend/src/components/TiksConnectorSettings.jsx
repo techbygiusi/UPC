@@ -78,7 +78,7 @@ export function TiksRouteFlag({ route }) {
   </span>;
 }
 
-function TiksConnectorUpdateBox({ clusterId }) {
+function TiksConnectorUpdateBox({ clusterId, fallbackUrl = '' }) {
   const [data, setData] = useState(null);
   const [busyNode, setBusyNode] = useState('');
   const [message, setMessage] = useState('');
@@ -105,16 +105,20 @@ function TiksConnectorUpdateBox({ clusterId }) {
     return () => { alive = false; clearInterval(timer); };
   }, [clusterId]);
 
-  const bootstrapCommand = () => {
+  const bootstrapCommand = (item) => {
     const helperHash = String(data?.latest?.helperSha256 || '').toLowerCase();
     const connectorHash = String(data?.latest?.connectorSha256 || '').toLowerCase();
     if (!/^[a-f0-9]{64}$/.test(helperHash) || !/^[a-f0-9]{64}$/.test(connectorHash)) return '';
+    // 1.5.151: a Tik on the fallback address (Via IP) loads the files over that address, because the
+    // domain does not answer from the node. Plain http only there (private IP), the SHA-256 check stays.
+    const base = (item?.route?.kind === 'ip' && fallbackUrl) ? fallbackUrl.replace(/\/+$/, '') : window.location.origin;
+    const curl = base.startsWith('https://') ? "curl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2" : 'curl -fsS';
     // 1.5.106: nodes installed before keep the buddy file and service names; the command finds them.
     return `n=tiks; [ -e /usr/local/sbin/portal-tiks-connector ] || n=buddy
 `
-      + `curl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/tiks-pct-exec.py ${window.location.origin}/api/tiks-connector/download/tiks-pct-exec.py && \
+      + `${curl} -o /root/tiks-pct-exec.py ${base}/api/tiks-connector/download/tiks-pct-exec.py && \
 `
-      + `curl -fLsS --proto '=https' --proto-redir '=https' --tlsv1.2 -o /root/tiks-node-connector.py ${window.location.origin}/api/tiks-connector/download/tiks-node-connector.py && \
+      + `${curl} -o /root/tiks-node-connector.py ${base}/api/tiks-connector/download/tiks-node-connector.py && \
 `
       + `echo '${helperHash}  /root/tiks-pct-exec.py' | sha256sum -c - && \
 `
@@ -127,8 +131,9 @@ function TiksConnectorUpdateBox({ clusterId }) {
       + `systemctl restart portal-$n-connector && sleep 3 && systemctl status portal-$n-connector --no-pager`;
   };
 
-  const copyBootstrap = async (node) => {
-    const command = bootstrapCommand();
+  const copyBootstrap = async (item) => {
+    const node = item.node;
+    const command = bootstrapCommand(item);
     if (!command) { setMessage('Could not build the bootstrap command. Refresh the Tik status and try again.'); return; }
     try {
       await navigator.clipboard.writeText(command);
@@ -186,7 +191,7 @@ function TiksConnectorUpdateBox({ clusterId }) {
           <div className={`tiks-update-state ${upToDate ? 'ok' : 'warn'}`}><strong>{state === 'queued' || state === 'claimed' ? 'Updating…' : state === 'failed' ? 'Update failed' : upToDate ? 'Up to date' : item.selfUpdateSupported ? 'Update available' : 'Manual bootstrap required'}</strong>{item.update?.message ? <span>{item.update.message}</span> : !item.selfUpdateSupported && !upToDate ? <span>Upgrade once to 1.0.4; future Tik updates can then run from the Portal.</span> : null}</div>
           <div className="tiks-update-buttons">
             {item.selfUpdateSupported ? <button type="button" className="btn-secondary" disabled={!item.connected || upToDate || busyNode === item.node || state === 'queued' || state === 'claimed'} onClick={() => updateNode(item.node)}>{busyNode === item.node || state === 'queued' || state === 'claimed' ? 'Updating…' : 'Update'}</button> : null}
-            {!upToDate && (!item.selfUpdateSupported || state === 'failed') ? <button type="button" className="btn-secondary" onClick={() => copyBootstrap(item.node)} title="Copy the manual update command for this node">{item.selfUpdateSupported ? 'Copy manual update' : 'Copy bootstrap'}</button> : null}
+            {!upToDate && (!item.selfUpdateSupported || state === 'failed') ? <button type="button" className="btn-secondary" onClick={() => copyBootstrap(item)} title="Copy the manual update command for this node">{item.selfUpdateSupported ? 'Copy manual update' : 'Copy bootstrap'}</button> : null}
           </div>
         </div>;
       })}
@@ -406,7 +411,7 @@ export default function TiksConnectorSettings({ clusterId, nodes = [] }) {
       {visibleToken ? <label className="span-full"><span>Key for {selectedNode} — copy now; shown only once</span><input readOnly value={visibleToken} onFocus={event => event.target.select()} autoComplete="off" /></label> : null}
       {error ? <p role="alert" className="span-full">{error}</p> : null}
       {selectedNode && guideOpen ? <TiksNodeTutorial key={selectedNode} clusterId={clusterId} node={selectedNode} token={visibleToken} latestHelperSha256={selectedStatus?.latestHelperSha256} latestConnectorSha256={selectedStatus?.latestConnectorSha256} fallbackUrl={fallback.saved} /> : null}
-      <TiksConnectorUpdateBox clusterId={clusterId} />
+      <TiksConnectorUpdateBox clusterId={clusterId} fallbackUrl={fallback.saved} />
       <TiksPortalUrlField />
       <TiksFallbackField fallback={fallback} setFallback={setFallback} />
     </div>

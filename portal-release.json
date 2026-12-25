@@ -1,5 +1,5 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "line": 2,
-  "description": "UPC 1.1.1: app installs in Only for me, no line on the IP page while scrolling, Pangolin buttons below the tab, editor hint removed, thin Crimson borders"
+  "description": "UPC 1.1.2: Tik 1.8.2 updates over the internal IP, banner for pending Tik updates, Updates page for users in Share with friends"
 }

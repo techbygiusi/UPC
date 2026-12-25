@@ -117,6 +117,11 @@ export const EN_DE_ADDED = {
   "The automatic repair of an interrupted package installation (dpkg --configure -a) did not help. See the log.": "Die automatische Reparatur einer unterbrochenen Paketinstallation (dpkg --configure -a) hat nicht geholfen. Siehe Log.",
   "The API token needs the privilege Sys.Audit on /nodes to read the updates.": "Der API-Token braucht das Recht Sys.Audit auf /nodes, um die Updates zu lesen.",
   "The QEMU guest agent does not answer. Install and start qemu-guest-agent in the VM.": "Der QEMU Guest Agent antwortet nicht. Installiere und starte qemu-guest-agent in der VM.",
+  // 1.5.151: updates of the own servers
+  "Updates of the own servers are switched off.": "Updates der eigenen Server sind abgeschaltet.",
+  "Your role does not allow updating this server": "Deine Rolle erlaubt keine Updates auf diesem Server.",
+  "Your role does not allow power actions": "Deine Rolle erlaubt kein Starten, Stoppen oder Neustarten.",
+  "The QEMU guest agent does not answer. Install the guest agent in Windows (virtio-win-guest-tools).": "Der QEMU Guest Agent antwortet nicht. Installiere den Guest Agent in Windows (virtio-win-guest-tools).",
   // 1.5.58: missing translations seen in the help screenshots
   "Edit cluster": "Cluster bearbeiten",
   "Create cluster": "Cluster anlegen",

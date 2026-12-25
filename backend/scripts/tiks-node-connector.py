@@ -11,6 +11,7 @@ EnvironmentFile=/etc/portal-tiks-connector.env (root-only):
   PORTAL_FALLBACK_URL=http://192.168.1.20:3000 (optional, 1.7.1: second address of the Portal,
                          normally sent by the Portal itself; TIKS_PORTAL_FALLBACK=0 ignores it)
   TIKS_PORTAL_URL_UPDATE=0 (optional, 1.8.0: never take a new portal address from the Portal)
+  TIKS_UPDATE_OVER_FALLBACK=0 (optional, 1.8.2: self-updates only over the https portal URL)
 
 1.6.0: renamed from "Buddy" to "Tiks". Nodes installed earlier keep working unchanged:
 the old file /etc/portal-buddy-connector.env, the BUDDY_* variables, the files
@@ -47,7 +48,7 @@ ROOT = os.environ.get('PORTAL_URL', '').rstrip('/')
 CLUSTER = env('CLUSTER_ID')
 NODE = env('NODE_NAME')
 TOKEN = env('CONNECTOR_TOKEN')
-CONNECTOR_VERSION = '1.8.1'  # 1.8.1: no change in the agent itself; same version as the helper (container updates repair dpkg)
+CONNECTOR_VERSION = '1.8.2'  # 1.8.2: self-updates also over the fallback address (private IP), files checked by SHA-256
 # 1.2.2: an own User-Agent. Bot protection such as Cloudflare blocks the
 # default "Python-urllib" agent on some paths (seen: 403 on download and
 # update-result while poll worked).
@@ -95,10 +96,13 @@ NODE_PATCH_SCRIPT = (
 # the Portal in the local network, and goes back to PORTAL_URL every 5 minutes. The address comes from
 # PORTAL_FALLBACK_URL or from the Portal itself (every poll and heartbeat answer carries it; it is kept in
 # FALLBACK_FILE so it also works after a restart while the URL is down). http is accepted only for a
-# private IP address, because the node key travels with every request. Self-updates only run over https.
+# private IP address, because the node key travels with every request. 1.8.2: self-updates try the https
+# portal URL first and then the fallback address (http only for a private IP, files checked by SHA-256);
+# TIKS_UPDATE_OVER_FALLBACK=0 keeps them on https.
 FALLBACK_FILE = '/var/lib/portal-tiks/fallback-url'
 FALLBACK_ALLOWED = env('PORTAL_FALLBACK', '1').strip() != '0'
 RETRY_PRIMARY_SECONDS = 300
+UPDATE_OVER_FALLBACK = env('UPDATE_OVER_FALLBACK', '1').strip() != '0'
 ROUTE_LOCK = threading.Lock()
 ROUTE = {'active': ROOT, 'since': time.monotonic()}
 
@@ -242,6 +246,46 @@ def adopt_portal_url(answer, root):
         print('Portal agent: portal address changed from {} to {}'.format(old, value), flush=True)
     finally:
         URL_LOCK.release()
+
+
+def update_sources():
+    """1.8.2: addresses for a self-update, in order: the https portal URL, then the fallback address."""
+    sources = []
+    if ROOT.startswith('https://'):
+        sources.append(ROOT)
+    if UPDATE_OVER_FALLBACK:
+        for value in (portal_root(), FALLBACK['url'] if FALLBACK_ALLOWED else '', ROOT):
+            value = valid_fallback(value)
+            if value and value not in sources:
+                sources.append(value)
+    return sources
+
+
+def download_update_file(sources, public_name, expected, hashlib):
+    """1.8.2: fetch one update file; the next address is tried when one does not answer,
+    answers with an error or delivers a file with another SHA-256 (for example a login page)."""
+    errors = []
+    for root in sources:
+        request = urllib.request.Request(
+            root + API_BASE[0] + 'download/' + public_name,
+            headers={'Cache-Control': 'no-cache', 'User-Agent': USER_AGENT},
+            method='GET')
+        try:
+            with urllib.request.urlopen(request, timeout=30, context=ssl.create_default_context()) as response:
+                content = response.read(1024 * 1024)
+        except urllib.error.HTTPError as error:
+            errors.append('{}: HTTP {} {}'.format(root, error.code, describe_http_error(error)))
+            continue
+        except Exception as error:
+            errors.append('{}: {}'.format(root, explain(error)))
+            continue
+        if hashlib.sha256(content).hexdigest() != expected:
+            errors.append('{}: checksum mismatch'.format(root))
+            continue
+        if root != sources[0]:
+            print('Portal agent: update file {} loaded over {}'.format(public_name, root), flush=True)
+        return content
+    raise RuntimeError('Could not download {}: {}'.format(public_name, '; '.join(errors)[:400]))
 
 
 def portal_root():
@@ -730,10 +774,11 @@ def apply_update(job):
     import hashlib
     import tempfile
 
-    # 1.7.1: new files only over https (the portal URL), never over the plain http fallback
-    update_root = portal_root()
-    if not update_root.startswith('https://'):
-        raise RuntimeError('Updates only run over the HTTPS portal URL; the agent is on the fallback address right now')
+    # 1.8.2: the https portal URL first, then the fallback address. valid_fallback() accepts plain http
+    # only for a private IP address; every file is checked against the SHA-256 of the job.
+    sources = update_sources()
+    if not sources:
+        raise RuntimeError('No address for the update: the portal URL is not https and updates over the fallback address are off (TIKS_UPDATE_OVER_FALLBACK=0)')
     stage_root = '/var/lib/portal-tiks-update'
     os.makedirs(stage_root, mode=0o700, exist_ok=True)
     stage_dir = tempfile.mkdtemp(prefix=str(job['id'])[:12] + '-', dir=stage_root)
@@ -745,17 +790,7 @@ def apply_update(job):
             expected = str(meta.get('sha256', '')).lower()
             if not re.fullmatch(r'[a-f0-9]{64}', expected):
                 raise ValueError('Invalid update checksum')
-            request = urllib.request.Request(
-                update_root + API_BASE[0] + 'download/' + public_name,
-                headers={'Cache-Control': 'no-cache', 'User-Agent': USER_AGENT},
-                method='GET')
-            try:
-                with urllib.request.urlopen(request, timeout=30, context=ssl.create_default_context()) as response:
-                    content = response.read(1024 * 1024)
-            except urllib.error.HTTPError as error:
-                raise RuntimeError('HTTP {} downloading {}: {}'.format(error.code, public_name, describe_http_error(error))) from None
-            if hashlib.sha256(content).hexdigest() != expected:
-                raise ValueError('Downloaded connector file checksum mismatch')
+            content = download_update_file(sources, public_name, expected, hashlib)
             source = os.path.join(stage_dir, public_name)
             with open(source, 'wb') as handle:
                 handle.write(content)

@@ -2185,6 +2185,54 @@ router.delete('/resources/:id', async (req, res, next) => {
   }
 });
 
+/* ------------------------------------------------- 1.5.151 UPDATES ---- */
+// "Share with friends": updates of the own VMs and containers (menu item Updates in the user view).
+// Listed: every server the user can see; check, install and restart need the console right of the
+// server (owner, Full access, Resource manager, Console operator, servers assigned by the administrator),
+// restart also the power right. PATCH_USER=0 or PATCH_MANAGEMENT=0 switch it off.
+const userPatches = () => require('../services/patchService');
+async function userPatchEntries(userId) {
+  const rows = await getResourceRowsForUser(userId);
+  return rows.filter((row) => row.container_id !== null && row.container_id !== undefined && row.container_id !== '').map((row) => {
+    const permissions = resourceAccessForRow(row, userId).permissions || {};
+    return { resourceId: row.id, clusterId: row.cluster_id, vmid: Number(row.container_id), name: row.name || row.hostname || '',
+      canManage: permissions.console === true, canRestart: permissions.console === true && permissions.power === true };
+  }).filter((entry) => Number.isFinite(entry.vmid) && entry.vmid > 0);
+}
+function requireUserPatches() {
+  if (!userPatches().userPatchEnabled()) throw new AppError('Updates of the own servers are switched off.', HTTP_STATUS.NOT_FOUND);
+}
+router.get('/patches', async (req, res, next) => {
+  try {
+    if (!userPatches().userPatchEnabled()) return res.json({ disabled: true, targets: [] });
+    res.json(await userPatches().userOverview(req.user.id, await userPatchEntries(req.user.id)));
+  } catch (err) { next(err); }
+});
+router.post('/patches/check', async (req, res, next) => {
+  try {
+    requireUserPatches();
+    const entries = (await userPatchEntries(req.user.id)).filter((entry) => entry.canManage);
+    res.json(await userPatches().userCheckAll(req.user.id, entries));
+  } catch (err) { next(err); }
+});
+router.post('/patches/:resourceId/:action', async (req, res, next) => {
+  try {
+    requireUserPatches();
+    const action = String(req.params.action || '');
+    if (!['check', 'install', 'reboot'].includes(action)) throw new AppError('Unknown action.', HTTP_STATUS.BAD_REQUEST);
+    const entry = (await userPatchEntries(req.user.id)).find((item) => String(item.resourceId) === String(req.params.resourceId));
+    if (!entry) throw new AppError('Resource not accessible', HTTP_STATUS.FORBIDDEN);
+    if (!entry.canManage) throw new AppError('Your role does not allow updating this server', HTTP_STATUS.FORBIDDEN);
+    if (action === 'reboot' && !entry.canRestart) throw new AppError('Your role does not allow power actions', HTTP_STATUS.FORBIDDEN);
+    const result = await userPatches().userAct(entry, action);
+    if (action !== 'check') await logAudit(req, `patches.user_${action}`, `resource:${entry.resourceId}`, `${entry.name} (VMID ${entry.vmid})`);
+    res.json(result || { ok: true });
+  } catch (err) {
+    if (err.status && !(err instanceof AppError)) return res.status(err.status).json({ message: err.message });
+    next(err);
+  }
+});
+
 /* ------------------------------------------------------------- POWER ---- */
 router.post('/resources/:id/power', async (req, res, next) => {
   try {

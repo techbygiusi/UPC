@@ -871,8 +871,12 @@ function present(row, base) {
   };
 }
 
-async function act(kind, clusterId, id, action) {
+// 1.5.151: options.owner = a user updates one of his own servers (user view, "Share with friends");
+// the rule "only nodes in Share with friends" is about the administrator and does not apply then.
+async function act(kind, clusterId, id, action, options = {}) {
   await ensureSchema();
+  const owner = options.owner === true;
+  if (owner && kind === 'node') throw httpError('Unknown target.');
   if (!['check', 'install', 'reboot'].includes(action)) throw httpError('Unknown action.');
   const cluster = await clusterById(clusterId);
   let key;
@@ -884,11 +888,11 @@ async function act(kind, clusterId, id, action) {
     if (Number(managed?.on_ ?? 1) !== 1) throw httpError('Node updates are switched off for this cluster (Clusters, Node updates).', 409);
     key = targetKey('node', cluster.id, id);
   } else if (kind === 'vm') {
-    if (await nodesOnly()) throw httpError('In "Share with friends" only the nodes are patched here; the VMs belong to their users.', 403);
+    if (!owner && await nodesOnly()) throw httpError('In "Share with friends" only the nodes are patched here; the VMs belong to their users.', 403);
     guest = await findGuest(cluster, id);
     key = targetKey('vm', cluster.id, guest.node, guest.vmid);
   } else if (kind === 'lxc' && lxcEnabled()) {
-    if (await nodesOnly()) throw httpError('In "Share with friends" only the nodes are patched here; the containers belong to their users.', 403);
+    if (!owner && await nodesOnly()) throw httpError('In "Share with friends" only the nodes are patched here; the containers belong to their users.', 403);
     guest = await findContainer(cluster, id);
     key = targetKey('lxc', cluster.id, guest.node, guest.vmid);
   } else throw httpError('Unknown target.');
@@ -1171,5 +1175,113 @@ function startPatchScheduler() {
   setInterval(tick, 60 * 1000).unref?.();
 }
 
+/* ---------------------------------------------------------------- 1.5.151 updates of the own servers */
+
+// "Share with friends": every user checks and installs the updates of his own VMs and containers in the
+// user view (menu item Updates). Nothing runs in a user's server by itself: no daily check, no automatic
+// installation and never a restart; checks and installations start only from the user. PATCH_USER=0 hides it.
+const userPatchEnabled = () => process.env.PATCH_MANAGEMENT !== '0' && process.env.PATCH_USER !== '0';
+const userChecks = new Map(); // user id -> promise of "Check all"
+
+// entries: [{ resourceId, clusterId, vmid, name, canManage, canRestart }] from the routes (access already checked)
+async function userGuests(entries) {
+  const byCluster = new Map();
+  entries.forEach((entry) => {
+    const id = Number(entry.clusterId);
+    if (!byCluster.has(id)) byCluster.set(id, []);
+    byCluster.get(id).push(entry);
+  });
+  const list = [];
+  for (const [clusterId, items] of byCluster) {
+    let cluster;
+    let guests = [];
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      cluster = await clusterById(clusterId);
+      // eslint-disable-next-line no-await-in-loop
+      guests = await proxmox.getClusterResources(cluster.url, cluster.token);
+    } catch (_) { continue; }
+    items.forEach((entry) => {
+      const guest = guests.find((item) => Number(item.vmid) === Number(entry.vmid) && (item.type === 'qemu' || item.type === 'lxc') && Number(item.template || 0) !== 1);
+      if (!guest) return;
+      const kind = guest.type === 'lxc' ? 'lxc' : 'vm';
+      if (kind === 'lxc' && !lxcEnabled()) return;
+      if (kind === 'vm' && !windowsEnabled() && isWindows(guest)) return;
+      list.push({ entry, cluster, guest, kind });
+    });
+  }
+  return list;
+}
+
+async function userOverview(userId, entries) {
+  await ensureSchema();
+  const found = await userGuests(entries);
+  const rows = found.length ? await all(`SELECT * FROM patch_targets WHERE target_key IN (${found.map(() => '?').join(', ')})`,
+    found.map(({ kind, cluster, guest }) => targetKey(kind, cluster.id, guest.node, guest.vmid))) : [];
+  const known = new Map(rows.map((row) => [row.target_key, row]));
+  const unsureByCluster = new Map();
+  found.forEach(({ kind, cluster, guest }) => {
+    if (kind !== 'vm' || !windowsEnabled() || known.get(targetKey('vm', cluster.id, guest.node, guest.vmid))?.manager) return;
+    if (!unsureByCluster.has(cluster.id)) unsureByCluster.set(cluster.id, { cluster, guests: [] });
+    unsureByCluster.get(cluster.id).guests.push(guest);
+  });
+  const osTypes = new Map();
+  for (const { cluster, guests } of unsureByCluster.values()) {
+    // eslint-disable-next-line no-await-in-loop
+    const types = await vmOsTypes(cluster, guests).catch(() => new Map());
+    types.forEach((value, vmid) => osTypes.set(`${cluster.id}:${vmid}`, value));
+  }
+  const targets = [];
+  for (const { entry, cluster, guest, kind } of found) {
+    const key = targetKey(kind, cluster.id, guest.node, guest.vmid);
+    const base = { key, kind, resourceId: entry.resourceId, clusterId: cluster.id, clusterName: cluster.name, node: guest.node, vmid: Number(guest.vmid),
+      name: entry.name || guest.name, online: guest.status === 'running', canManage: !!entry.canManage, canRestart: !!entry.canRestart };
+    if (kind === 'lxc') {
+      // eslint-disable-next-line no-await-in-loop
+      targets.push(present(await withCurrentTik(known.get(key), cluster.id, guest.node), base));
+    } else {
+      if (known.get(key)?.state === 'windows' && !windowsEnabled()) continue;
+      targets.push(present(known.get(key), { ...base, windows: windowsEnabled() && isWindows({ ...guest, ostype: osTypes.get(`${cluster.id}:${guest.vmid}`) || '' }) }));
+    }
+  }
+  return {
+    targets,
+    checking: userChecks.has(String(userId)),
+    lxcDisabled: !lxcEnabled(),
+    windowsDisabled: !windowsEnabled(),
+    vulnOnline: vuln.enabled()
+  };
+}
+
+// One own server: check, install or restart (restart only on request, never automatically)
+async function userAct(entry, action) {
+  const [found] = await userGuests([entry]);
+  if (!found) throw httpError('Selected Proxmox resource was not found', 404);
+  return act(found.kind, entry.clusterId, entry.vmid, action, { owner: true });
+}
+
+// "Check all" of one user: his servers one after another, in the background
+async function userCheckAll(userId, entries) {
+  await ensureSchema();
+  const id = String(userId);
+  if (userChecks.has(id)) return { started: true };
+  const work = (async () => {
+    for (const { cluster, guest, kind } of await userGuests(entries)) {
+      const key = targetKey(kind, cluster.id, guest.node, guest.vmid);
+      if (running.has(key)) continue;
+      running.set(key, 'check');
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        if (kind === 'lxc') await checkLxc(cluster, guest); else await checkVm(cluster, guest);
+      } catch (error) {
+        console.warn(`[patches] user check, ${guest.name}:`, error.message);
+      } finally { running.delete(key); }
+    }
+  })().catch((error) => console.warn('[patches] user check failed:', error.message)).finally(() => userChecks.delete(id));
+  userChecks.set(id, work);
+  return { started: true };
+}
+
 module.exports = {
+  userPatchEnabled, userOverview, userAct, userCheckAll,
   NODE_OFF_FILTER, ensureSchema, overview, recheckTikErrors, act, installAll, startCheckAll, startPatchScheduler, parseVmCheck, parseWindowsCheck, fixUtf8, notifyWindowsRestart, WIN_CHECK, WIN_INSTALL, vmInstall, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };

@@ -76,7 +76,7 @@ An `exitCode` of `0` confirms the node can execute inside that guest. Otherwise,
 
 ## Updates
 
-Tiks have their own version, independent of UPC (current: agent **1.8.1**, helper **1.8.1**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
+Tiks have their own version, independent of UPC (current: agent **1.8.2**, helper **1.8.2**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
 
 When a new UPC version brings a new Tik, click **Update** for one node or **Update all**. The node downloads the two scripts from your portal, checks their SHA-256 against the values UPC sends, replaces them and restarts the service. Running commands finish first. Nothing else on the node changes.
 
@@ -86,10 +86,23 @@ Tiks always connect to `PORTAL_URL`. A Tik that cannot reach UPC there (DNS, tun
 
 - **Set it once in UPC:** admin area, **Clusters**, **Tiks** of any cluster, field **Fallback address** (the same address for all clusters). UPC sends it to every Tik with each poll and heartbeat; the Tik keeps it in `/var/lib/portal-tiks/fallback-url` (mode 0600), so it also works after a restart of the node while the URL is down. Only an answer that came over HTTPS can change the stored address. Removing it in UPC removes it on the nodes.
 - **Or on the node:** `PORTAL_FALLBACK_URL=http://192.168.1.20:3000` in `/etc/portal-tiks-connector.env` fixes the address on this node; the value from UPC is then ignored. The setup guide in UPC adds this line to new nodes when an address is saved. `TIKS_PORTAL_FALLBACK=0` switches the fallback off on a node.
-- **Security:** the node key travels with every request. `http` is therefore accepted only for a private IP address (10.x, 172.16 to 31.x, 192.168.x, 100.64/10, fd00::/8, link local); any host name needs `https`. Use the plain http fallback only in a network you trust. Tik updates (new files) only run over the HTTPS portal URL, never over the fallback.
+- **Security:** the node key travels with every request. `http` is therefore accepted only for a private IP address (10.x, 172.16 to 31.x, 192.168.x, 100.64/10, fd00::/8, link local); any host name needs `https`. Use the plain http fallback only in a network you trust. Tik updates (new files) try the HTTPS portal URL first and then the fallback address (see below).
 - **When does it switch?** Only when the address itself does not answer (connection refused, timeout, DNS, TLS) or a proxy in front of UPC answers 502, 503, 504 or a Cloudflare 52x/530. An answer of UPC itself (401, 403, 404) never switches.
 - **Which address is in use?** The Tik list of the cluster and the status of a node show **Via domain** or **Via IP** with the address the Tik last reached UPC on (taken from its last poll or heartbeat). Behind a reverse proxy this is the host the proxy passes on (`X-Forwarded-Host`, see `TRUST_PROXY_HOPS`).
 - **Switch off in UPC:** `TIKS_IP_FALLBACK=0` in the `.env` of UPC sends an empty address; the Tiks then forget the stored one.
+
+## Updates over the fallback address
+
+A Tik that is shown as **Via IP** (the domain does not answer from the nodes, for example because a login page of the reverse proxy sits in front of `/api/tiks-connector/`, or there is no hairpin NAT) can update itself as well:
+
+- The Tik loads the two files from the HTTPS portal URL first. If that address does not answer, answers with an error or delivers something else (such as a login page), it loads them from the fallback address. Plain http is used only for a private IP address.
+- Every file is checked against the SHA-256 that UPC sends with the update. A file with another checksum is never installed.
+- **Copy manual update** in the Tik list builds the command with the fallback address for a Tik shown as **Via IP** (for http without `--proto '=https'`), so it also runs on nodes where the domain does not answer.
+- `TIKS_UPDATE_OVER_FALLBACK=0` in `/etc/portal-tiks-connector.env` keeps updates on the HTTPS portal URL only (then `systemctl restart portal-tiks-connector`).
+
+**Tiks 1.8.1 or older on the fallback address** cannot update themselves to 1.8.2 yet, because they still refuse updates there. Update each of these nodes once by hand: admin area, **Clusters**, **Tiks**, **Copy manual update** in the row of the node, then run the copied command as root on that node. From 1.8.2 on, **Update all** works for them as well. Nodes that reach the HTTPS portal URL update with **Update all** as before.
+
+When connected Tiks run an older version, the admin overview shows a banner with the affected nodes and a button that opens the Tik updates of the cluster.
 
 ## Change the address of the Portal
 

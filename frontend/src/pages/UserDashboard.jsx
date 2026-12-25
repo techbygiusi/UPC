@@ -1139,6 +1139,8 @@ export default function UserDashboard() {
   const ipamEnabled = personalMode && !!user?.features?.ipam;
   const racksEnabled = personalMode && !!user?.features?.racks;
   const patchesEnabled = personalMode && user?.role === 'admin';
+  // 1.5.151: "Share with friends": every user updates his own servers (PATCH_USER=0 hides it)
+  const ownPatchesEnabled = !personalMode && user?.features?.userPatches === true;
   // 1.5.102: in "Only for me" the owner gets the full backup center (Backup Server, jobs, restore)
   const backupCenterEnabled = personalMode && user?.role === 'admin' && user?.features?.backupCenter !== false;
   // 1.5.97: cluster health on the overview of the owner in "Only for me" (refreshed while the overview is open)
@@ -1431,7 +1433,7 @@ export default function UserDashboard() {
     ...(racksEnabled ? [{ key: 'racks', label: 'Racks', icon: RackIcon }] : []),
     ...(flags.backups || backupCenterEnabled ? [{ key: 'backups', label: language === 'de' ? 'Backups' : 'Backups', icon: BackupIcon, pending: fromCache }] : []),
     // 1.5.96: patch management for the owner in "Only for me"
-    ...(patchesEnabled ? [{ key: 'updates', label: 'Updates', icon: PatchIcon }] : []),
+    ...(patchesEnabled || (ownPatchesEnabled && resources.length > 0) ? [{ key: 'updates', label: 'Updates', icon: PatchIcon }] : []),
     // 1.4.58: scheduled tasks (updates, reboot, scripts)
     { key: 'tasks', label: language === 'de' ? 'Aufgaben' : 'Tasks', icon: ClockIcon },
     { key: 'logs', label: 'Logs', icon: LogsIcon },
@@ -1553,6 +1555,8 @@ export default function UserDashboard() {
       return <UserIpam resources={resources} language={language} />;
     } else if (tab === 'updates' && patchesEnabled) {
       return <PatchManagement language={language} />;
+    } else if (tab === 'updates' && ownPatchesEnabled) {
+      return <PatchManagement language={language} scope="user" />;
     } else if (tab === 'racks' && racksEnabled) {
       return <UserRacks language={language} />;
     } else if (tab === 'backups') {
