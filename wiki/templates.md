@@ -52,7 +52,7 @@ Only the third way needs a Tik, and only on the node that holds the file. Detail
 
 These always stay and are listed under **Kept, still in use**: offered templates, the base image of the App Store, ISO images attached to a VM (or attached to Windows VMs automatically) and files of a running template job.
 
-Switch on the files to delete and click **Delete**. UPC asks once more, then deletes the file on every node that has it and shows the progress per node.
+Switch on the files to delete and click **Delete**. UPC asks once more, then deletes the file on every node that has it and shows the progress per node as *x of y deleted*; a node waits until its first file is due. A template that was offered after the list was opened is never deleted. The window stays inside the screen, only the list scrolls, and **Cancel** and **Delete** stay at the bottom.
 
 ![Clean up templates: an older Debian 12 template and an unused Ubuntu ISO chosen, the files in use are kept](../website/static/shots/templates-cleanup.webp)
 

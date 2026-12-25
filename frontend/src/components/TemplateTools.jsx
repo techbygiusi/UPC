@@ -41,7 +41,7 @@ export function JobStateBadge({ job }) {
 /** Summary under the bar of a job row: "pve1 Done · pve2 64 % · pve3 Waiting". */
 export function jobSummary(job) {
   return (job.targets || []).map((item, index) => (
-    <React.Fragment key={item.node}>{index ? ' · ' : ''}<span>{item.node}</span> <span>{item.state === 'running' && item.percent ? `${item.percent} %` : (item.state === 'running' && item.message ? item.message : STATE_LABEL[item.state] || item.state)}</span></React.Fragment>
+    <React.Fragment key={item.node}>{index ? ' · ' : ''}<span>{item.node}</span> <span>{item.state === 'running' && item.percent && !item.total ? `${item.percent} %` : (item.state === 'running' && item.message ? item.message : STATE_LABEL[item.state] || item.state)}</span></React.Fragment>
   ));
 }
 
@@ -55,8 +55,8 @@ export function TemplateJobModal({ job, onClose }) {
           {job.targets.map((item) => (
             <div key={item.node} className="tpl-tool-progress-row">
               <strong>{item.node}</strong>
-              <SegmentBar value={item.state === 'done' ? 100 : item.percent} tone={item.state === 'failed' ? 'high' : ''} busy={item.state === 'running' && !item.percent} label={item.node} />
-              <small className={item.state === 'failed' ? 'is-bad' : ''} title={item.message}>{item.state === 'running' && item.percent ? `${item.percent} %` : (item.message || STATE_LABEL[item.state])}</small>
+              <SegmentBar value={item.state === 'done' ? 100 : item.percent} tone={item.state === 'failed' ? 'high' : ''} busy={item.state === 'running' && !item.percent && !item.total} label={item.node} />
+              <small className={item.state === 'failed' ? 'is-bad' : ''} title={item.message}>{item.state === 'running' && item.percent && !item.total ? `${item.percent} %` : (item.message || STATE_LABEL[item.state])}</small>
             </div>
           ))}
         </div>
@@ -348,8 +348,9 @@ export function CleanupTemplatesModal({ clusterId, onClose, onStarted }) {
     }
   };
   return (
-    <Modal title="Clean up templates" onClose={onClose} className="tpl-tool-modal">
+    <Modal title="Clean up templates" onClose={onClose} className="tpl-tool-modal is-fixed-foot">
       <div className="tpl-tool">
+        <div className="tpl-tool-scroll">
         <p className="tpl-tool-sub">Only files nothing uses any more. Offered templates, the App Store base image, ISOs attached to a VM and prepared LXC templates stay.</p>
         {!data && !error ? <div className="page-state-clean compact-state">Checking where the templates are used…</div> : null}
         {data && !data.complete ? <InlineNotice tone="warning" persistent>Not every node or VM could be read. ISO images are kept until every VM can be checked.</InlineNotice> : null}
@@ -386,6 +387,7 @@ export function CleanupTemplatesModal({ clusterId, onClose, onStarted }) {
           </>
         ) : null}
         {error ? <InlineNotice tone="danger" persistent>{error}</InlineNotice> : null}
+        </div>
         {confirm ? (
           <div className="tpl-tool-confirm" role="group">
             <span>{`Delete ${picked.length} ${picked.length === 1 ? 'file' : 'files'} on ${nodeCount} ${nodeCount === 1 ? 'node' : 'nodes'}? This cannot be undone.`}</span>

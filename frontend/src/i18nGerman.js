@@ -1302,6 +1302,8 @@ export const EN_DE_DYNAMIC = [
   [/^On the shared storage (.+), available on every node\.$/, "Auf dem gemeinsamen Speicher $1, auf jedem Node vorhanden."],
   [/^Missing on (.+)$/, "Fehlt auf $1"],
   [/^(\d+) of (\d+)$/, "$1 von $2"],
+  [/^(\d+) of (\d+) deleted$/, "$1 von $2 gelöscht"],
+  [/^(\d+) deleted$/, "$1 gelöscht"],
   [/^The image (.+) is on no online node\. Upload it again and use Sync from Proxmox\.$/, "Das Image $1 liegt auf keinem erreichbaren Node. Lade es erneut hoch und führe „Sync from Proxmox“ aus."],
   [/^Unsupported power action: (.+)$/, "Nicht unterstützte Aktion: $1"],
   [/^Cluster (\d+) does not exist$/, "Cluster $1 existiert nicht"],

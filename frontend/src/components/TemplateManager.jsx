@@ -333,7 +333,7 @@ export default function TemplateManager({ clusters = [] }) {
                           ) : (
                             <div className="admin-service-list-title">
                               <strong title={name}>{name}</strong>
-                              <button type="button" className="tpl-rename-button" onClick={() => setRenaming({ id: item.id, value: name })} aria-label="Rename" title="Rename"><EditIcon size={13} /></button>
+                              <button type="button" className="tpl-rename-button" onClick={() => setRenaming({ id: item.id, value: name })} aria-label="Rename" title="Rename"><EditIcon size={17} /></button>
                             </div>
                           )}
                           <span className="mono tpl-list-volid" title={item.volid}>{item.volid}</span>
