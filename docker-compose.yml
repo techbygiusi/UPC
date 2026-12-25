@@ -84,6 +84,8 @@ services:
       PATCH_AUTO_INSTALL: ${PATCH_AUTO_INSTALL:-1}
       # 1.5.146 PATCH_INSTALL_ALL=0: no "Install all" button on the lists of the Updates page (each system is installed on its own again).
       PATCH_INSTALL_ALL: ${PATCH_INSTALL_ALL:-1}
+      # 1.5.151 PATCH_USER=0: no menu item "Updates" for users in "Share with friends" (they can no longer check or install the updates of their own servers). Nothing runs in a user's server by itself either way.
+      PATCH_USER: ${PATCH_USER:-1}
       # 1.5.102 BACKUP_CENTER=0: the old backups page and admin tab come back (no Backup Server, no backup jobs, no restore from the portal).
       BACKUP_CENTER: ${BACKUP_CENTER:-1}
       # 1.5.102 PBS_TLS_VERIFY=1: the Proxmox Backup Server needs a trusted certificate (otherwise the pinned fingerprint or no check, like the cluster connections).

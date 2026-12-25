@@ -584,6 +584,7 @@ export const adminApi = {
   getClusters: () => apiClient.get('/admin/clusters'),
   getTiksConnectorStatus: (clusterId, node) => apiClient.get(`/admin/clusters/${clusterId}/tiks-connector/${encodeURIComponent(node)}`),
   getTiksConnectorStatuses: (clusterId) => apiClient.get(`/admin/clusters/${clusterId}/tiks-connectors`),
+  getTiksUpdates: () => apiClient.get('/admin/tiks-updates'), // 1.5.151: banner on the overview
   updateTiksConnector: (clusterId, node) => apiClient.post(`/admin/clusters/${clusterId}/tiks-connector/${encodeURIComponent(node)}/update`),
   issueTiksConnectorKey: (clusterId, node) => apiClient.post(`/admin/clusters/${clusterId}/tiks-connector-key`, { node }),
   getClusterStats: () => apiClient.get('/admin/cluster-stats'),
@@ -737,6 +738,10 @@ export const userApi = {
   answerHermesChat: (jobId, data) => apiClient.post(`/user/hermes/chat/${jobId}/answer`, data),
   stopHermesChat: (jobId) => apiClient.post(`/user/hermes/chat/${jobId}/stop`, {}),
   getResources: () => apiClient.get('/user/resources'),
+  // 1.5.151: updates of the own servers ("Share with friends")
+  getPatches: () => apiClient.get('/user/patches'),
+  checkPatches: () => apiClient.post('/user/patches/check', {}),
+  patchAction: (resourceId, action) => apiClient.post(`/user/patches/${encodeURIComponent(resourceId)}/${encodeURIComponent(action)}`, {}),
   getResourceMetrics: (timeframe = 'hour') => apiClient.get(`/user/resource-metrics?timeframe=${encodeURIComponent(timeframe)}`),
   getResourceDetails: (resourceId) => apiClient.get(`/user/resources/${resourceId}`),
   getPublishingOptions: (resourceId) => apiClient.get(`/user/publishing/options${resourceId ? `?resourceId=${encodeURIComponent(resourceId)}` : ''}`),

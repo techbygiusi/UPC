@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 (2026-12-25)
+
+- Tik 1.8.2: Tiks on the fallback address (Via IP) update themselves over the internal IP, files checked by SHA-256 (`TIKS_UPDATE_OVER_FALLBACK=0` on the node). Tiks 1.8.1 on the fallback address need the manual update once.
+- Admin overview: banner when Tik updates are available, with a button to the Tik updates.
+- "Share with friends": menu item *Updates* for users with their own VMs and containers, check, install and restart without automation (`PATCH_USER=0`).
+
 ## 1.1.1 (2026-12-25)
 
 - App Store in "Only for me": the administrator can install apps.

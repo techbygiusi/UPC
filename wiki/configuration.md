@@ -56,6 +56,7 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `VULN_CHECK` | `1` | `0` stops the comparison with [OSV](https://osv.dev) (only package names and versions are sent). |
 | `PATCH_AUTO_INSTALL` | `1` | `0` locks "Install security updates automatically". Nothing is ever restarted automatically. |
 | `PATCH_INSTALL_ALL` | `1` | `0` removes "Install all" from the lists of the Updates page; each system is installed on its own. |
+| `PATCH_USER` | `1` | `0` hides the menu item "Updates" for users in "Share with friends" (they can then no longer check or install the updates of their own servers). Nothing runs in a user's server by itself either way. |
 | `PATCH_APT_REPAIR` | `1` | `0`: updates in VMs and update tasks no longer repair an interrupted dpkg run themselves (`dpkg --configure -a`). Containers repair it in the Tik; to avoid that, leave the Tik on 1.8.0. |
 | `SEARCH_ACTIONS` | `1` | `0`: no actions (start, restart, snapshot, new container …) in the search (Ctrl K) for anybody, and no switch for them in the settings. |
 | `DASHBOARD_AVAILABILITY` | `1` | `0`: the monitoring no longer records the hourly availability of clusters, nodes and Pangolin; the tile "Availability 24 h" stays empty. |

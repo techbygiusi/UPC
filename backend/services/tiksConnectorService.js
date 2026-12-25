@@ -9,8 +9,8 @@ const pending = new Map();
 const online = new Map();
 const connectorInfo = new Map();
 const connectorUpdates = new Map();
-const LATEST_CONNECTOR_VERSION = '1.8.1'; // 1.5.149: container updates repair an interrupted dpkg run, live output keeps umlauts; 1.5.115: new portal address over https; 1.5.114: fallback address (portal IP); 1.5.113: action lxc_patch; 1.5.106 renamed to Tiks
-const LATEST_HELPER_VERSION = '1.8.1';
+const LATEST_CONNECTOR_VERSION = '1.8.2'; // 1.5.151: self-updates also over the fallback address; 1.5.149: container updates repair an interrupted dpkg run, live output keeps umlauts; 1.5.115: new portal address over https; 1.5.114: fallback address (portal IP); 1.5.113: action lxc_patch; 1.5.106 renamed to Tiks
+const LATEST_HELPER_VERSION = '1.8.2';
 // 1.5.149: the helper repairs an interrupted dpkg run in containers (dpkg --configure -a) before and after the installation
 const LXC_REPAIR_MIN_VERSION = '1.8.1';
 // 1.3.0: scheduled tasks in containers (action lxc_task).

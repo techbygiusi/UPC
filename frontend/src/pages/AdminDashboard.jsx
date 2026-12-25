@@ -33,7 +33,7 @@ import BackupCenter from '../components/BackupCenter'; // 1.5.102
 import PbsServers from '../components/PbsServers';
 import HelpApp from '../components/help/HelpApp';
 import PangolinApp from '../components/PangolinApp';
-import { settingsSearchItems, pageSettingsSearchItems, setupHintItem, runQueuedSettingJump, searchPath } from '../utils/settingsSearch';
+import { settingsSearchItems, pageSettingsSearchItems, setupHintItem, runQueuedSettingJump, searchPath, jumpToSetting } from '../utils/settingsSearch';
 import { PlusIcon } from '../components/Icons'; // 1.5.149
 import OverviewBoard from '../components/OverviewBoard';
 import { ADMIN_TILES, tileModules, tileModuleType, useDashboardTiles } from '../components/dashboard/DashboardTiles'; // 1.5.149
@@ -55,6 +55,7 @@ import ClusterHealthDisplaySettings from '../components/ClusterHealthDisplaySett
 import AdminResourceCredentials from '../components/AdminResourceCredentials';
 import HermesAgentSettings from '../components/HermesAgentSettings';
 import TiksConnectorSettings from '../components/TiksConnectorSettings';
+import TiksUpdateBanner from '../components/TiksUpdateBanner';
 import HermesChatBubble from '../components/HermesChatBubble';
 import PortalSelect from '../components/PortalSelect';
 import Modal from '../components/Modal';
@@ -601,7 +602,7 @@ function ClusterLoadBar({ label, value }) {
   );
 }
 
-function AdminOverview({ users, clusters, resources, groups, clusterStats, overviewData, onOpen, personal = false }) {
+function AdminOverview({ users, clusters, resources, groups, clusterStats, overviewData, onOpen, onOpenTiks, personal = false }) {
   // 1.5.149: new tiles; only the ones on the board load their data
   const [activeModules, setActiveModules] = useState([]);
   const tileDefinitions = ADMIN_TILES.filter((item) => personal || !item.personal);
@@ -743,6 +744,7 @@ function AdminOverview({ users, clusters, resources, groups, clusterStats, overv
 
   return (
     <>
+      <TiksUpdateBanner language={readStoredLanguage()} onOpen={onOpenTiks} />
       <AppLinkWarnings language={readStoredLanguage()} personal={personal} onChanged={overviewData?.onLinkChange} />
       <OverviewBoard scope="admin" language={readStoredLanguage()} modules={modules} className="admin-overview-v9" onActiveChange={setActiveModules} />
     </>
@@ -939,6 +941,14 @@ export default function AdminDashboard() {
       locationLon: null
     }
   });
+  // 1.5.151: banner on the overview: open the cluster with the Tik updates and light up that area
+  const openTiksUpdates = (clusterId) => {
+    const entry = clusters.find((item) => Number(item.id) === Number(clusterId));
+    selectTab('clusters');
+    if (!entry) return;
+    openClusterEditor(entry);
+    jumpToSetting({ label: ['Tik updates', 'Aktualisierungen der Tiks'] });
+  };
   const openGroupEditor = (entry = null) => setEditor({ type: 'group', mode: entry ? 'edit' : 'create', data: entry ? { ...entry, memberIds: (entry.members || []).map((member) => member.id) } : { name: '', memberIds: [] } });
   const openResourceEditor = (entry = null) => setEditor({
     type: 'resource',
@@ -1709,7 +1719,7 @@ export default function AdminDashboard() {
   if (loading && ['overview', 'services', 'apps', 'users', 'groups', 'clusters'].includes(tab)) {
     content = <PageSkeleton variant={tab} />;
   } else if (tab === 'overview') {
-    content = <AdminOverview users={users} clusters={clusters} resources={resources} groups={groups} clusterStats={clusterStats} overviewData={{ ...overviewData, language, onLinkChange: load }} onOpen={selectTab} personal={personalMode} />;
+    content = <AdminOverview users={users} clusters={clusters} resources={resources} groups={groups} clusterStats={clusterStats} overviewData={{ ...overviewData, language, onLinkChange: load }} onOpen={selectTab} onOpenTiks={openTiksUpdates} personal={personalMode} />;
   } else if (tab === 'users') {
     content = editor?.type === 'user' && editor.mode !== 'create' ? renderEditorPage('user', 'Users') : (
       <>

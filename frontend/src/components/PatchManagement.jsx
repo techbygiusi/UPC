@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { adminApi, getErrorMessage, translateMessage } from '../services/api';
+import { adminApi, userApi, getErrorMessage, translateMessage } from '../services/api';
 import { portalConfirm } from '../services/confirm';
 import { ChevronDownIcon, ChevronRightIcon, RefreshIcon } from './Icons';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
@@ -10,6 +10,9 @@ import LogOutput from './LogOutput';
  * 1.5.96: patch management. Lists the pending package updates of the Proxmox nodes and the
  * Linux VMs and (1.5.113) LXC containers (checked once a day by the Portal), installs them on request and restarts when
  * a restart is required. Nodes restart one at a time per cluster.
+ * 1.5.151: scope="user": the same page in the user view of "Share with friends" for the own VMs and
+ * containers only (no nodes, no Backup Servers, no security settings, no "Install all"). Nothing there
+ * runs by itself: checks and installations start only from the user, a restart only on his click.
  */
 
 function formatWhen(value, de) {
@@ -62,7 +65,7 @@ function agentNote(target, de) {
   return de ? 'Zum Installieren den Tik auf diesem Node einrichten (Clusters).' : 'To install, set up the Tik on this node (Clusters).';
 }
 
-function PatchRow({ target, de, busy, rebootingNode, onAction }) {
+function PatchRow({ target, de, busy, rebootingNode, onAction, own = false }) {
   const [open, setOpen] = useState(false);
   const [showLog, setShowLog] = useState(false);
   const [agentHelp, setAgentHelp] = useState(false);
@@ -73,9 +76,11 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
   const agentMissing = target.kind === 'vm' && target.state === 'error' && /QEMU guest agent does not answer/i.test(String(target.message || ''));
   const info = stateInfo(target, de);
   const working = !!target.action;
-  const canInstall = target.online && target.state === 'updates' && target.updates.length > 0 && !working && (target.kind !== 'node' || target.agent === 'ready');
+  // 1.5.151: own servers: check and install need the console right of the server, restart also the power right
+  const locked = own && !target.canManage;
+  const canInstall = !locked && target.online && target.state === 'updates' && target.updates.length > 0 && !working && (target.kind !== 'node' || target.agent === 'ready');
   const otherNodeRebooting = target.kind === 'node' && rebootingNode && rebootingNode !== target.node;
-  const canReboot = target.online && target.rebootRequired && !working && !otherNodeRebooting;
+  const canReboot = target.online && target.rebootRequired && !working && !otherNodeRebooting && (!own || target.canRestart);
   const note = agentNote(target, de);
   const confirmText = (action) => (action === 'install'
     ? (target.kind === 'node'
@@ -83,7 +88,7 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
       : target.kind === 'lxc'
         ? (de ? `${pkgCount(target.updates.length, de)} in ${target.name} installieren. Dienste im Container können kurz neu starten.` : `Install ${pkgCount(target.updates.length, de)} in ${target.name}. Services in the container may restart briefly.`)
         : isWin
-          ? (de ? `${updCount(target.updates.length, de)} über Windows Update in ${target.name} installieren. Das kann bis zu einigen Stunden dauern. Windows startet dabei nicht neu; ist danach ein Neustart nötig, siehst du es hier und bekommst eine Mail.` : `Install ${updCount(target.updates.length, de)} in ${target.name} through Windows Update. This can take up to a few hours. Windows does not restart; if a restart is needed afterwards, it shows here and you get a mail.`)
+          ? (de ? `${updCount(target.updates.length, de)} über Windows Update in ${target.name} installieren. Das kann bis zu einigen Stunden dauern. Windows startet dabei nicht neu; ist danach ein Neustart nötig, siehst du es hier${own ? '' : ' und bekommst eine Mail'}.` : `Install ${updCount(target.updates.length, de)} in ${target.name} through Windows Update. This can take up to a few hours. Windows does not restart; if a restart is needed afterwards, it shows here${own ? '' : ' and you get a mail'}.`)
           : (de ? `${pkgCount(target.updates.length, de)} in ${target.name} installieren. Dienste in der VM können kurz neu starten.` : `Install ${pkgCount(target.updates.length, de)} in ${target.name}. Services in the VM may restart briefly.`))
     : (target.kind === 'node'
       ? (de ? `${target.name} startet neu. Server auf diesem Node sind solange nicht erreichbar, außer sie werden vorher migriert. Andere Nodes starten erst danach neu.` : `${target.name} restarts. Servers on this node are unreachable until it is back, unless you migrate them first. Other nodes can restart only afterwards.`)
@@ -120,13 +125,14 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
         <span className="patch-row-checked">{de ? 'Geprüft' : 'Checked'} {formatWhen(target.checkedAt, de)}</span>
         <div className="patch-row-actions">
           {agentMissing ? <button type="button" className="btn-secondary" onClick={() => setAgentHelp((value) => !value)} aria-expanded={agentHelp}>{de ? 'Agent installieren' : 'Install agent'}</button> : null}
-          <button type="button" className="btn-secondary" disabled={busy || working || !target.online} onClick={() => onAction(target, 'check')}>{de ? 'Prüfen' : 'Check'}</button>
+          <button type="button" className="btn-secondary" disabled={busy || working || !target.online || locked} onClick={() => onAction(target, 'check')}>{de ? 'Prüfen' : 'Check'}</button>
           {target.rebootRequired ? <button type="button" className="btn-secondary" disabled={busy || !canReboot} title={otherNodeRebooting ? (de ? `${rebootingNode} startet gerade neu` : `${rebootingNode} is restarting`) : undefined} onClick={() => askAndRun('reboot')}>{de ? 'Neu starten' : 'Restart'}</button> : null}
           {isPbs ? (target.state === 'updates' ? <button type="button" className="btn-primary" onClick={() => setPbsHelp((value) => !value)} aria-expanded={pbsHelp}>{de ? 'Installieren' : 'Install'}</button> : null)
             : target.state === 'updates' || target.action === 'install' ? <button type="button" className="btn-primary" disabled={busy || !canInstall} onClick={() => askAndRun('install')}>{target.action === 'install' ? (de ? 'Installiert…' : 'Installing…') : (de ? 'Installieren' : 'Install')}</button> : null}
         </div>
       </div>
       {note && target.state === 'updates' ? <p className="patch-row-note">{note}</p> : null}
+      {locked ? <p className="patch-row-note">{de ? 'Deine Rolle auf diesem Server erlaubt nur das Ansehen. Updates installiert der Besitzer.' : 'Your role on this server only allows viewing. The owner installs the updates.'}</p> : null}
       {target.message && !working ? <p className={`patch-row-note ${target.state === 'error' ? 'is-error' : ''}`}>{translateMessage(target.message)}</p> : null}
       {isPbs && target.state === 'forbidden' ? (
         <div className="patch-agent-help">
@@ -148,8 +154,9 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
         <div className="patch-agent-help">
           {/* 1.5.121: Windows has no package manager for the agent: it comes with the virtio-win guest tools */}
           <span className="patch-agent-help-label">{de ? '1. In Proxmox einschalten' : '1. Switch it on in Proxmox'}</span>
+          {own ? <p>{de ? 'Die Option „QEMU Guest Agent“ der VM schaltet der Administrator in Proxmox ein. Bitte ihn darum, falls sie aus ist.' : 'The administrator switches on the “QEMU Guest Agent” option of the VM in Proxmox. Ask them if it is off.'}</p> : <>
           <p>{de ? <>In Proxmox bei der VM unter Optionen „QEMU Guest Agent“ einschalten, oder in der Shell des Nodes:</> : <>In Proxmox at the VM under Options switch on “QEMU Guest Agent”, or in the shell of the node:</>}</p>
-          <pre className="nx-code">{`qm set ${target.vmid} --agent enabled=1`}</pre>
+          <pre className="nx-code">{`qm set ${target.vmid} --agent enabled=1`}</pre></>}
           <p>{de ? 'Danach die VM einmal herunterfahren und wieder starten. Ein Neustart in Windows reicht dafür nicht.' : 'Then shut the VM down once and start it again. A restart inside Windows is not enough.'}</p>
           <span className="patch-agent-help-label">{de ? '2. In Windows installieren' : '2. Install it in Windows'}</span>
           <p>{de ? <>Das ISO „virtio-win“ als CD-Laufwerk der VM einbinden und darauf <code>virtio-win-guest-tools.exe</code> als Administrator ausführen. Es installiert den QEMU Guest Agent als Dienst. Prüfen in PowerShell:</> : <>Attach the “virtio-win” ISO as CD drive of the VM and run <code>virtio-win-guest-tools.exe</code> on it as administrator. It installs the QEMU Guest Agent as a service. Check in PowerShell:</>}</p>
@@ -164,8 +171,9 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
           {/* 1.5.115: Proxmox first (without the option the service has no device to talk to), sudo for the whole
               line, "start" instead of "enable": on Debian and Ubuntu the unit is static and starts through udev. */}
           <span className="patch-agent-help-label">{de ? '1. In Proxmox einschalten' : '1. Switch it on in Proxmox'}</span>
+          {own ? <p>{de ? 'Die Option „QEMU Guest Agent“ der VM schaltet der Administrator in Proxmox ein. Bitte ihn darum, falls sie aus ist.' : 'The administrator switches on the “QEMU Guest Agent” option of the VM in Proxmox. Ask them if it is off.'}</p> : <>
           <p>{de ? <>In Proxmox bei der VM unter Optionen „QEMU Guest Agent“ einschalten, oder in der Shell des Nodes:</> : <>In Proxmox at the VM under Options switch on “QEMU Guest Agent”, or in the shell of the node:</>}</p>
-          <pre className="nx-code">{`qm set ${target.vmid} --agent enabled=1`}</pre>
+          <pre className="nx-code">{`qm set ${target.vmid} --agent enabled=1`}</pre></>}
           <p>{de ? 'Danach die VM einmal herunterfahren und wieder starten. Ein Neustart in der VM reicht dafür nicht.' : 'Then shut the VM down once and start it again. A restart inside the VM is not enough.'}</p>
           <span className="patch-agent-help-label">{de ? '2. In der VM installieren und starten' : '2. Install and start it in the VM'}</span>
           <p>{de ? 'Je nach System (fragt nach dem Passwort für sudo):' : 'Depending on the system (asks for the sudo password):'}</p>
@@ -264,8 +272,10 @@ function SecurityCard({ security, de, onSave, busy }) {
   );
 }
 
-export default function PatchManagement({ language = 'en' }) {
+export default function PatchManagement({ language = 'en', scope = 'admin' }) {
   const de = language === 'de';
+  const own = scope === 'user'; // 1.5.151
+  const api = own ? userApi : adminApi;
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -279,11 +289,11 @@ export default function PatchManagement({ language = 'en' }) {
     catch (_) { setPbs({ servers: [] }); }
     finally { setPbsBusy(false); }
   }, []);
-  useEffect(() => { loadPbs(); }, [loadPbs]);
+  useEffect(() => { if (!own) loadPbs(); }, [loadPbs, own]);
 
   const load = useCallback(async () => {
     try {
-      const response = await adminApi.getPatches();
+      const response = await api.getPatches();
       setData(response.data || { targets: [] });
       setError('');
       return response.data;
@@ -292,7 +302,7 @@ export default function PatchManagement({ language = 'en' }) {
       setData((current) => current || { targets: [] });
       return null;
     }
-  }, [de]);
+  }, [de, api]);
 
   useEffect(() => { load(); return () => window.clearTimeout(timer.current); }, [load]);
 
@@ -346,7 +356,7 @@ export default function PatchManagement({ language = 'en' }) {
   const checkAll = async () => {
     setBusy(true); setNotice(''); setError('');
     try {
-      await adminApi.checkPatches();
+      await api.checkPatches();
       setNotice(de ? 'Prüfung gestartet. Die Liste aktualisiert sich von selbst.' : 'Check started. The list refreshes by itself.');
       await load();
     } catch (err) { setError(getErrorMessage(err, de ? 'Prüfung konnte nicht gestartet werden.' : 'The check could not be started.')); }
@@ -357,7 +367,8 @@ export default function PatchManagement({ language = 'en' }) {
     if (target.kind === 'pbs') { await loadPbs(); return; }
     setBusy(true); setNotice(''); setError('');
     try {
-      const response = await adminApi.patchAction(target.kind, target.clusterId, target.kind === 'node' ? target.node : target.vmid, action);
+      const response = own ? await userApi.patchAction(target.resourceId, action)
+        : await adminApi.patchAction(target.kind, target.clusterId, target.kind === 'node' ? target.node : target.vmid, action);
       if (action === 'install') setNotice(de ? `Installation auf ${target.name} gestartet.` : `Installation on ${target.name} started.`);
       else if (action === 'reboot') setNotice(de ? `${target.name} startet neu.` : `${target.name} is restarting.`);
       else if (response?.data?.rebootRequired) setNotice(de ? `${target.name}: Neustart nötig.` : `${target.name}: restart required.`);
@@ -398,7 +409,7 @@ export default function PatchManagement({ language = 'en' }) {
     } finally { setBusy(false); }
   };
   const allButton = (group, list) => {
-    if (!data || data.installAllDisabled) return null;
+    if (!data || data.installAllDisabled || own) return null;
     const runningAll = (data.installAllRunning || []).includes(group);
     const count = list.filter(installable).length;
     if (!runningAll && !count) return null;
@@ -406,12 +417,58 @@ export default function PatchManagement({ language = 'en' }) {
   };
 
   if (!data) return <PageSkeleton variant="backups" />;
-  if (data.disabled) return <SectionCard><EmptyState title={de ? 'Patchmanagement ist aus' : 'Patch management is off'} text={de ? 'Es wurde mit PATCH_MANAGEMENT=0 abgeschaltet.' : 'It was switched off with PATCH_MANAGEMENT=0.'} /></SectionCard>;
+  if (data.disabled) return <SectionCard><EmptyState title={de ? 'Patchmanagement ist aus' : 'Patch management is off'} text={own ? (de ? 'Der Administrator hat die Updates abgeschaltet.' : 'The administrator switched the updates off.') : (de ? 'Es wurde mit PATCH_MANAGEMENT=0 abgeschaltet.' : 'It was switched off with PATCH_MANAGEMENT=0.')} /></SectionCard>;
 
   const rebooting = data.rebooting || {};
   const rowsFor = (list) => list.map((target) => (
-    <PatchRow key={target.key} target={target} de={de} busy={busy} rebootingNode={rebooting[target.clusterId] || ''} onAction={onAction} />
+    <PatchRow key={target.key} target={target} de={de} busy={busy} rebootingNode={rebooting[target.clusterId] || ''} onAction={onAction} own={own} />
   ));
+
+  // 1.5.151: own servers of a user ("Share with friends")
+  if (own) {
+    const lastOwnCheck = targets.reduce((latest, item) => (item.checkedAt && (!latest || item.checkedAt > latest) ? item.checkedAt : latest), null);
+    const manageable = targets.some((item) => item.canManage);
+    return (
+      <div className="patch-page">
+        {error ? <InlineNotice tone="danger" persistent>{error}</InlineNotice> : null}
+        {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
+
+        <div className="patch-summary is-nodes-only">
+          <div><span>{de ? 'Offene Pakete' : 'Pending packages'}</span><strong>{pendingPackages}</strong><small>{de ? `auf ${withUpdates} ${withUpdates === 1 ? 'Server' : 'Servern'}` : `on ${withUpdates} server${withUpdates === 1 ? '' : 's'}`}</small></div>
+          <div><span>{de ? 'VMs und Container' : 'VMs and containers'}</span><strong>{guests.filter((item) => item.state === 'updates').length} / {guests.length}</strong><small>{de ? 'mit Updates' : 'with updates'}</small></div>
+          <div className={vulnTotal ? 'is-alert' : ''}><span>{de ? 'Schwachstellen' : 'Vulnerabilities'}</span><strong>{vulnTotal}</strong><small>{vulnTotal ? `${de ? 'höchster CVSS' : 'highest CVSS'} ${scoreText(vulnMax)}` : (de ? 'durch Updates behebbar' : 'fixable by updates')}</small></div>
+          <div className={restartCount ? 'is-alert' : ''}><span>{de ? 'Neustart nötig' : 'Restart required'}</span><strong>{restartCount}</strong><small>{de ? 'startest du selbst' : 'you restart yourself'}</small></div>
+          <div className="patch-summary-check">
+            <span>{de ? 'Letzte Prüfung' : 'Last check'}</span>
+            <strong>{data.checking ? (de ? 'Läuft…' : 'Running…') : formatWhen(lastOwnCheck, de)}</strong>
+            <small>{de ? 'Nur wenn du prüfst, nie automatisch' : 'Only when you check, never automatically'}</small>
+            <button type="button" className="btn-secondary" disabled={busy || data.checking || !manageable} onClick={checkAll}><RefreshIcon size={15} />{de ? 'Alle prüfen' : 'Check all'}</button>
+          </div>
+        </div>
+
+        {!targets.length ? <SectionCard><EmptyState title={de ? 'Keine Server' : 'No servers'} text={de ? 'Du hast noch keine VMs oder Container.' : 'You have no VMs or containers yet.'} /></SectionCard> : null}
+
+        {vms.length ? <SectionCard title="Linux VMs" subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent (apt oder dnf). Dienste können kurz neu starten, die VM selbst startet nie automatisch neu.' : 'Checked and installed through the QEMU guest agent (apt or dnf). Services may restart briefly, the VM itself never restarts automatically.'}>
+          <div className="patch-list">{rowsFor(vms)}</div>
+        </SectionCard> : null}
+
+        {winVms.length ? <SectionCard title="Windows VMs" subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent mit Windows Update. Nur Software-Updates, keine Treiber. Windows startet nie automatisch neu.' : 'Checked and installed through the QEMU guest agent with Windows Update. Software updates only, no drivers. Windows never restarts automatically.'}>
+          {winRestart.length ? <InlineNotice tone="warning" persistent>{de
+            ? `${winRestart.length === 1 ? `${winRestart[0].name} braucht` : `${winRestart.length} Windows VMs brauchen`} einen Neustart, damit die Updates wirken. Starte sie neu, wenn es dir passt.`
+            : `${winRestart.length === 1 ? `${winRestart[0].name} needs` : `${winRestart.length} Windows VMs need`} a restart for the updates to take effect. Restart when it suits you.`}</InlineNotice> : null}
+          <div className="patch-list">{rowsFor(winVms)}</div>
+        </SectionCard> : null}
+
+        {lxcs.length && !data.lxcDisabled ? <SectionCard title={de ? 'Container (LXC)' : 'Containers (LXC)'} subtitle={de ? 'Geprüft und installiert über den Tik des Nodes (apt oder dnf). Ein Neustart startet nur deinen Container neu.' : 'Checked and installed through the Tik of the node (apt or dnf). A restart only restarts your container.'}>
+          <div className="patch-list">{rowsFor(lxcs)}</div>
+        </SectionCard> : null}
+
+        {agentIssues.length ? <SectionCard title={de ? 'Agent fehlt' : 'Agent missing'} subtitle={de ? 'Diese Server können nicht geprüft werden. Bei VMs antwortet der QEMU Guest Agent nicht, bei Containern fehlt der Tik des Nodes oder er ist zu alt; das richtet der Administrator ein.' : 'These servers cannot be checked. For VMs the QEMU guest agent does not answer, for containers the Tik of the node is missing or too old; the administrator sets that up.'}>
+          <div className="patch-list">{rowsFor(agentIssues)}</div>
+        </SectionCard> : null}
+      </div>
+    );
+  }
 
   return (
     <div className="patch-page">

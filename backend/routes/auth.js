@@ -346,7 +346,9 @@ function userFeatures(user = {}) {
     backupCenter: String(process.env.BACKUP_CENTER ?? '1').trim() !== '0',
     // 1.5.149: actions in the search; SEARCH_ACTIONS=0 switches them off for everybody
     searchActionsAvailable: searchActionsAvailable(),
-    searchActions: searchActionsAvailable() && Number(user.search_actions ?? 1) !== 0
+    searchActions: searchActionsAvailable() && Number(user.search_actions ?? 1) !== 0,
+    // 1.5.151: updates of the own servers in the user view ("Share with friends"); PATCH_USER=0 hides them
+    userPatches: String(process.env.PATCH_MANAGEMENT ?? '1').trim() !== '0' && String(process.env.PATCH_USER ?? '1').trim() !== '0'
   };
 }
 

@@ -1023,6 +1023,13 @@ export const HELP_ARTICLES = [
           'Server auf dem Node sind während des Neustarts nicht erreichbar, außer du migrierst sie vorher.'
         ] },
         { type: 'p', text: 'Sollen die Nodes eines Clusters hier nicht erscheinen (zum Beispiel weil du sie selbst pflegst), schalte unter Clusters › Bearbeiten „Node Updates“ aus. Die Nodes werden dann weder geprüft noch gemeldet noch gepatcht, auch nicht automatisch. Server auf diesen Nodes sind nicht betroffen.' },
+        { type: 'h', text: 'Updates der Benutzer bei „Share with friends“' },
+        { type: 'p', text: 'Bei „Share with friends“ sehen Benutzer mit eigenen Servern in ihrem Menü den Punkt „Updates“. Dort stehen nur ihre eigenen VMs (Linux, Windows) und Container mit „Prüfen“, „Installieren“ und bei „Neustart nötig“ dem Knopf „Neu starten“. Nodes, Backup Server und Sicherheits-Einstellungen sehen sie nicht, „Alle installieren“ gibt es dort nicht.' },
+        { type: 'list', items: [
+          'Prüfen und Installieren braucht das Recht Konsole (Besitzer, Full access, Resource manager, Console operator oder vom Admin zugewiesene Server), Neu starten zusätzlich das Recht Power. Andere Rollen dürfen nur ansehen.',
+          'Nichts läuft von selbst: Benutzer-Server werden nicht täglich geprüft, nicht automatisch aktualisiert und nie automatisch neu gestartet.',
+          'Installieren und Neustart stehen im Audit-Log. Mit PATCH_USER=0 in der .env verschwindet der Menüpunkt.'
+        ] },
         { type: 'tip', text: 'Für die Nodes braucht der API Token Sys.Audit auf /nodes zum Lesen und Sys.Modify zum Aktualisieren der Paketlisten. Fehlt etwas, steht das an der Zeile.' }
       ]
     },
@@ -1051,6 +1058,13 @@ export const HELP_ARTICLES = [
           'Servers on the node are unreachable during the restart unless you migrate them first.'
         ] },
         { type: 'p', text: 'If the nodes of a cluster should not appear here (for example because you maintain them yourself), switch off "Node updates" under Clusters › Edit. The nodes are then not checked, reported or patched, not even automatically. Servers on these nodes are not affected.' },
+        { type: 'h', text: 'Updates for users in "Share with friends"' },
+        { type: 'p', text: 'In "Share with friends" users who have servers see the menu item "Updates". It lists only their own VMs (Linux, Windows) and containers with "Check", "Install" and, when "Restart required" shows, a "Restart" button. They do not see nodes, backup servers or security settings, and there is no "Install all".' },
+        { type: 'list', items: [
+          'Check and Install need the console right (owner, Full access, Resource manager, Console operator or servers assigned by the admin), Restart also needs the power right. Other roles can only view.',
+          'Nothing runs by itself: user servers are not checked daily, not updated automatically and never restarted automatically.',
+          'Install and Restart are written to the audit log. With PATCH_USER=0 in the .env the menu item disappears.'
+        ] },
         { type: 'tip', text: 'For the nodes the API token needs Sys.Audit on /nodes to read and Sys.Modify to refresh the package lists. If something is missing, the row says so.' }
       ]
     }

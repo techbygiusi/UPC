@@ -33,5 +33,13 @@ If a system needs a restart after the update (for example a new kernel), "Restar
 
 If the nodes of a cluster should not appear here (for example because you maintain them yourself), switch off "Node updates" under Clusters › Edit. The nodes are then not checked, reported or patched, not even automatically. Servers on these nodes are not affected.
 
+## Updates for users in "Share with friends"
+
+In "Share with friends" users who have servers see the menu item "Updates". It lists only their own VMs (Linux, Windows) and containers with "Check", "Install" and, when "Restart required" shows, a "Restart" button. They do not see nodes, backup servers or security settings, and there is no "Install all".
+
+- Check and Install need the console right (owner, Full access, Resource manager, Console operator or servers assigned by the admin), Restart also needs the power right. Other roles can only view.
+- Nothing runs by itself: user servers are not checked daily, not updated automatically and never restarted automatically.
+- Install and Restart are written to the audit log. With PATCH_USER=0 in the .env the menu item disappears.
+
 > [!TIP]
 > For the nodes the API token needs Sys.Audit on /nodes to read and Sys.Modify to refresh the package lists. If something is missing, the row says so.
