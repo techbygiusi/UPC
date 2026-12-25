@@ -76,7 +76,7 @@ An `exitCode` of `0` confirms the node can execute inside that guest. Otherwise,
 
 ## Updates
 
-Tiks have their own version, independent of UPC (current: agent **1.8.2**, helper **1.8.2**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
+Tiks have their own version, independent of UPC (current: agent **1.8.4**, helper **1.8.4**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
 
 When a new UPC version brings a new Tik, click **Update** for one node or **Update all**. The node downloads the two scripts from your portal, checks their SHA-256 against the values UPC sends, replaces them and restarts the service. Running commands finish first. Nothing else on the node changes.
 
@@ -104,6 +104,19 @@ A Tik that is shown as **Via IP** (the domain does not answer from the nodes, fo
 
 When connected Tiks run an older version, the admin overview shows a banner with the affected nodes and a button that opens the Tik updates of the cluster.
 
+## Reverse proxy with a login in front of the portal URL
+
+When a reverse proxy with a login (for example Pangolin) answers for the portal URL, it sends a redirect to its login page instead of an error. The Tik never follows such a redirect: a redirect or an answer that is not JSON counts as "not reachable", the Tik goes on to the fallback address and tries the portal URL again every 5 minutes.
+
+**Tiks 1.8.2 or older** followed the redirect, stopped with `JSONDecodeError: Expecting value` and did not try the fallback address; after a restart the node stayed offline. On such a node set the IP of UPC as the portal URL, then update the Tik (online nodes with **Update all**, the others with **Copy manual update**):
+
+```bash
+sed -i 's#^PORTAL_URL=.*#PORTAL_URL=http://192.168.1.20:3000#' /etc/portal-tiks-connector.env
+systemctl restart portal-tiks-connector
+```
+
+Plain http is fine only in a network you trust. After the update you can set `PORTAL_URL` back to the domain.
+
 ## Change the address of the Portal
 
 Each node keeps `PORTAL_URL` in `/etc/portal-tiks-connector.env`. When you move UPC to a new domain, UPC moves the Tiks for you:
@@ -129,6 +142,7 @@ Tiks only run fixed actions; UPC never sends free shell commands to the Proxmox 
 - **Commands inside containers** of users (App Store installations, tasks, scripts, SSH keys) through `pct exec`, only for running containers with the tag `client-lxc`. Containers tagged `portal-managed` only when the node allows it with `TIKS_ALLOW_MANAGED=1`.
 - **File manager:** fixed file actions (list, read, write, rename, upload, download) inside the container. Every path is checked to stay inside the allowed folder. Transfers run through the node, the container needs no internet access. `FILE_MANAGER_AGENT_FS=0` in UPC switches this off.
 - **Container updates** (page Updates, section Containers (LXC)): `lxcpatch <vmid> check|install` runs one of two fixed scripts inside a running container (apt or dnf); nothing from the request is executed. Restarting the container is a normal Proxmox restart from UPC. `TIKS_ALLOW_LXC_PATCH=0` in `/etc/portal-tiks-connector.env` makes the node refuse it; `LXC_PATCH=0` in UPC hides containers on the Updates page.
+- **Template copies** (Admin › Templates): `node_template_send` reads a CT template or ISO image of the node's own storage, only below `template/cache/` or `template/iso/`, and sends it over HTTPS to a one-time transfer address of UPC. UPC checks size and SHA-256 and uploads the file to the target nodes with the Proxmox API (permission `Datastore.AllocateTemplate`). Only the node that holds the file needs Tik 1.8.4; files from the Proxmox catalog or a known download URL are downloaded again on each target node without a Tik.
 - **Node updates** (page Updates): `apt-get update` and `apt-get -y dist-upgrade` in their own systemd unit, keeping changed config files. The Tik never restarts the node; UPC restarts a node only after you click **Restart**, one node per cluster at a time. `TIKS_ALLOW_NODE_PATCH=0` in `/etc/portal-tiks-connector.env` makes the node refuse updates (then `systemctl restart portal-tiks-connector`).
 
 ## Container updates repair an interrupted dpkg run

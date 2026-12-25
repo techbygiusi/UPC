@@ -4,7 +4,8 @@ import { safeHttpUrl } from '../utils/safeUrl';
 import { adminApi, getErrorMessage } from '../services/api';
 import { InlineNotice, SectionCard } from './UiBits';
 import Modal from './Modal';
-import { CopyIcon, EditIcon, EyeIcon, EyeOffIcon, TrashIcon } from './Icons';
+import { CopyIcon, EditIcon, EyeIcon, EyeOffIcon } from './Icons';
+import TrashButton from './TrashButton';
 
 const EMPTY_FORM = {
   id: null,
@@ -213,7 +214,7 @@ export default function AdminResourceCredentials({ resourceId, adminUrl = '', ma
                 <div className="mac-cred-tags">
                   {credential.useForSshConsole ? <span className="mac-pill done">SSH</span> : null}
                   {credential.canManage && !asking ? <button type="button" className="mac-icon-btn" title={L('Edit', 'Bearbeiten')} aria-label={L('Edit', 'Bearbeiten')} onClick={() => startEdit(credential)}><EditIcon size={14} /></button> : null}
-                  {credential.canManage && !asking ? <button type="button" className="mac-icon-btn danger" title={L('Delete', 'Löschen')} aria-label={L('Delete', 'Löschen')} onClick={() => setConfirmDelete(credential.id)}><TrashIcon size={14} /></button> : null}
+                  {credential.canManage && !asking ? <TrashButton label={L('Delete', 'Löschen')} onClick={() => setConfirmDelete(credential.id)} /> : null}
                 </div>
               </div>
               {asking ? (
@@ -280,7 +281,7 @@ export default function AdminResourceCredentials({ resourceId, adminUrl = '', ma
                 {credential.username ? <button type="button" className="btn-secondary btn-small" onClick={() => copyText(credential.username, 'Username')}>Copy username</button> : null}
                 {credential.canReveal !== false ? <button type="button" className="btn-secondary btn-small" onClick={() => copyPassword(credential)}>Copy password</button> : null}
                 {credential.canManage ? <button type="button" className="btn-secondary btn-small" onClick={() => startEdit(credential)}>Edit</button> : null}
-                {credential.canManage ? <button type="button" className="btn-danger btn-small" onClick={() => remove(credential)}>Delete</button> : null}
+                {credential.canManage ? <TrashButton label="Delete" small onClick={() => remove(credential)} /> : null}
               </div>
             </article>
           ))}

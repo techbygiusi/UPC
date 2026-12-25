@@ -55,7 +55,7 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `PORTAL_TIMEZONE` | `Europe/Berlin` | Time zone for schedules. |
 | `VULN_CHECK` | `1` | `0` stops the comparison with [OSV](https://osv.dev) (only package names and versions are sent). |
 | `PATCH_AUTO_INSTALL` | `1` | `0` locks "Install security updates automatically". Nothing is ever restarted automatically. |
-| `PATCH_INSTALL_ALL` | `1` | `0` removes "Install all" from the lists of the Updates page; each system is installed on its own. |
+| `PATCH_INSTALL_ALL` | `1` | `0` removes "Install all" from the lists of the Updates page, for the administrator and for users; each system is installed on its own. |
 | `PATCH_USER` | `1` | `0` hides the menu item "Updates" for users in "Share with friends" (they can then no longer check or install the updates of their own servers). Nothing runs in a user's server by itself either way. |
 | `PATCH_APT_REPAIR` | `1` | `0`: updates in VMs and update tasks no longer repair an interrupted dpkg run themselves (`dpkg --configure -a`). Containers repair it in the Tik; to avoid that, leave the Tik on 1.8.0. |
 | `SEARCH_ACTIONS` | `1` | `0`: no actions (start, restart, snapshot, new container …) in the search (Ctrl K) for anybody, and no switch for them in the settings. |
@@ -79,6 +79,7 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `ORION_MAX_STEPS` | `12` | Tool calls per answer when Orion uses a model API directly (1 to 40). |
 | `OIDC_PROVIDER_ICON` | `1` | `0` shows a key symbol instead of the icon of the Pocket ID instance. |
 | `UPC_APP_LINK_GUARD` | `true` | `false` stops checking app installations against the real Proxmox guests (no warnings, relink as before). See [Troubleshooting](troubleshooting.md#an-app-shows-a-server-that-is-not-an-app). |
+| `UPC_THEME_DEFAULT_ONLY` | `false` | `true`: with "Share with friends" one theme applies to everyone; users cannot pick their own. |
 | `UPC_THEMES_LEGACY_CSS` | `false` | `true` builds the themes from the older theme style sheet instead of the theme tokens. Neon looks the same either way. |
 
 ## File manager and console

@@ -6,10 +6,11 @@ import PillTabs from './PillTabs';
 import PortalSelect from './PortalSelect';
 import { ActionMenu, EmptyState, InlineNotice, SectionCard, SwitchCard, SwitchCards } from './UiBits';
 import { adminApi, getErrorMessage, translateMessage } from '../services/api';
-import { CheckIcon, RefreshIcon, SearchIcon, TrashIcon } from './Icons';
+import { CheckIcon, RefreshIcon, SearchIcon } from './Icons';
 import { AppIcon } from './AppStoreShared';
 import { useAuth } from '../context/AuthContext';
 import { useSearchParams } from 'react-router-dom';
+import TrashButton from './TrashButton';
 const VARIABLE_TYPES = ['text', 'email', 'password', 'secret', 'number', 'select'];
 const BUILTINS = ['HOSTNAME', 'CONTAINER_IP', 'APP_DIR', 'APP_SLUG', 'PUBLIC_URL', 'PUBLIC_HOST', 'TZ', 'MEMORY_MB', 'JAVA_MEMORY', 'JAVA_MEMORY_MB', 'URL_<PORT>', 'HOST_<PORT>', 'PUBLIC_PORT_<PORT>'];
 
@@ -817,7 +818,7 @@ function SourcesCard({ L, sources, busy, onAdd, onSync, onToggle, onRemove }) {
                 <div className="asrc-actions">
                   <Toggle checked={source.enabled} onChange={(value) => onToggle(source, value)} label={L('Use this server', 'Server nutzen')} disabled={busy} />
                   <button type="button" className="asrc-icon-btn" onClick={() => onSync(source)} disabled={busy || !source.enabled} title={L('Load now', 'Jetzt laden')} aria-label={L('Load now', 'Jetzt laden')}><RefreshIcon size={16} /></button>
-                  <button type="button" className="asrc-icon-btn is-danger" onClick={() => onRemove(source)} disabled={busy} title={L('Remove', 'Entfernen')} aria-label={L('Remove', 'Entfernen')}><TrashIcon size={16} /></button>
+                  <TrashButton label={L('Remove', 'Entfernen')} onClick={() => onRemove(source)} disabled={busy} />
                 </div>
               </div>
             );

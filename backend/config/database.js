@@ -173,6 +173,8 @@ function migrateUserAvatarColumns(database, callback) {
     if (!existing.has('custom_themes')) statements.push('ALTER TABLE users ADD COLUMN custom_themes TEXT');
     if (!existing.has('theme_effects')) statements.push('ALTER TABLE users ADD COLUMN theme_effects INTEGER DEFAULT 1');
     if (!existing.has('admin_session_theme')) statements.push('ALTER TABLE users ADD COLUMN admin_session_theme TEXT');
+    // 1.5.152: 1 = the account picked its own theme, 0 = it follows the default of the administrator, NULL = unknown
+    if (!existing.has('theme_own')) statements.push('ALTER TABLE users ADD COLUMN theme_own INTEGER');
     if (!statements.length) return callback();
     database.exec(statements.join(';') + ';', (error) => {
       if (error || !ipamColumnNew) return callback(error);
@@ -606,6 +608,11 @@ async function initDatabase() {
       // 1.4.12: logo uploaded by the admin (data URL) and a cache-busting version.
       database.run(`ALTER TABLE template_profiles ADD COLUMN logo TEXT`, () => {});
       database.run(`ALTER TABLE template_profiles ADD COLUMN logo_version INTEGER NOT NULL DEFAULT 0`, () => {});
+      // 1.5.152: where UPC installed a template from (Proxmox catalog name or download URL with
+      // optional SHA-256), so a copy to other nodes can load it again the same way.
+      database.run(`ALTER TABLE template_profiles ADD COLUMN source_catalog TEXT`, () => {});
+      database.run(`ALTER TABLE template_profiles ADD COLUMN source_url TEXT`, () => {});
+      database.run(`ALTER TABLE template_profiles ADD COLUMN source_checksum TEXT`, () => {});
 
       // v3.1.71: persistent self-service provisioning jobs and user-safe logs.
       database.run(`

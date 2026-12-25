@@ -52,17 +52,12 @@ const THEMES = { light: KIT, dark: KIT };
 
 // 1.5.127: the theme param of the templates stays for compatibility; the look comes from the portal theme.
 // 1.5.141: when every account has its own theme (edition), the mail stays in the kit with a marker and
-// emailService.sendEmail gives it the theme of the recipient (mailForRecipient)
+// emailService.sendEmail gives it the theme of the recipient (mailForRecipient). Since 1.5.152 for every mail.
 const RECIPIENT_MARK = '<!--upc-mail-theme:recipient-->';
 function themedMail(html) {
-  try {
-    const { getMailTheme, themePerUser } = require('./themeService');
-    if (themePerUser()) return `${RECIPIENT_MARK}${html}`;
-    const { applyMailTheme } = require('./mailTheme');
-    return applyMailTheme(html, getMailTheme(), KIT, { sans: FONT_SANS, display: FONT_DISPLAY, mono: FONT_MONO });
-  } catch (_) {
-    return html;
-  }
+  // 1.5.152: accounts in "Share with friends" may have their own theme too, so every mail gets the marker;
+  // without a single known recipient mailForRecipient uses the portal theme as before.
+  return `${RECIPIENT_MARK}${html}`;
 }
 
 /** html with the marker: the theme ({ id, custom }) of the recipient, else the portal theme. */

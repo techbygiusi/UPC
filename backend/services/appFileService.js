@@ -213,10 +213,51 @@ function relayPart(entry, req) {
   });
 }
 
+// 1.5.152: parts of a file a Tik sends from its node (template copy). Each PUT carries the next
+// part (?size=<total>), the last one ends the transfer (?done=<total>); the parts are appended to
+// entry.file, entry.bytes counts them and entry.finished is set when the total matches.
+function filePart(entry, req) {
+  return new Promise((resolve, reject) => {
+    if (entry.expires < Date.now() || entry.finished || entry.failed) { req.resume(); reject(bad('Not found', HTTP_STATUS.NOT_FOUND)); return; }
+    entry.expires = Date.now() + TRANSFER_TTL_MS;
+    if (req.query?.done !== undefined) {
+      req.resume();
+      const total = Number(req.query.done);
+      if (!Number.isFinite(total) || total !== entry.bytes) { entry.failed = true; reject(bad('Size mismatch', HTTP_STATUS.CONFLICT)); return; }
+      entry.finished = true;
+      resolve();
+      return;
+    }
+    if (entry.busy) { req.resume(); reject(bad('Busy', HTTP_STATUS.CONFLICT)); return; }
+    entry.busy = true;
+    const out = fs.createWriteStream(entry.file, { flags: 'a', mode: 0o600 });
+    let failed = false;
+    const fail = (error) => {
+      if (failed) return;
+      failed = true;
+      entry.busy = false;
+      entry.failed = true;
+      out.destroy();
+      req.resume();
+      reject(error);
+    };
+    req.on('data', (chunk) => {
+      entry.bytes += chunk.length;
+      if (entry.bytes > entry.maxBytes) fail(bad('File is too large', 413));
+    });
+    req.on('error', () => fail(bad('Transfer interrupted', HTTP_STATUS.BAD_REQUEST)));
+    req.on('aborted', () => fail(bad('Transfer interrupted', HTTP_STATUS.BAD_REQUEST)));
+    out.on('error', () => fail(bad('The portal could not store the file', 507)));
+    out.on('finish', () => { if (failed) return; entry.busy = false; if (typeof entry.onBytes === 'function') entry.onBytes(entry.bytes); resolve(); });
+    req.pipe(out);
+  });
+}
+
 // PUT from the container: receive a file for download.
 function receiveTransfer(token, req) {
   const relay = transfers.get(String(token || ''));
   if (relay && relay.kind === 'relay') return relayPart(relay, req);
+  if (relay && relay.kind === 'file') return filePart(relay, req);
   return new Promise((resolve, reject) => {
     const entry = transfers.get(String(token || ''));
     if (!entry || entry.kind !== 'put' || entry.expires < Date.now() || entry.received) {
@@ -1348,6 +1389,13 @@ async function restartApp(deploymentId, { userId }) {
 }
 
 module.exports = {
+  // 1.5.152: transfer files for template copies between nodes (templateManageService)
+  createTransfer,
+  dropTransfer,
+  getTransfer: (token) => transfers.get(String(token || '')),
+  newTempFile,
+  removeFile,
+  TRANSFER_DIR,
   isServer,
   refKey,
   // 1.5.4: shared with the drivers for Windows VMs and SFTP

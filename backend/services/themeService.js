@@ -1,14 +1,14 @@
 // 1.5.127: themes. 9 fixed themes plus one custom theme per account (only values: colours,
 // fonts, corners, bars, background, effect; never CSS). "Only for me": every account chooses
-// its own theme. "Share with friends": only an administrator chooses, in the admin mode under
-// Portal settings, and the theme applies to everyone. E-mails use the portal theme
-// (in "Only for me" the theme the owner chose last).
+// its own theme. "Share with friends": the administrator sets the default theme in the admin mode
+// under Portal settings; since 1.5.152 every other account may pick its own, which then wins.
+// E-mails use the theme of the recipient (in "Only for me" the theme the owner chose last).
 const { get, run } = require('../config/database');
 
 const THEME_IDS = ['neon', 'klar', 'nordlicht', 'crimson', 'blaupause', 'zeitung', 'studio', 'tiefsee', 'phosphor'];
 const COLOR_KEYS = ['bg', 'surface', 'line', 'text', 'accent', 'ok', 'warn', 'danger'];
 const FONTS = ['Chakra Petch', 'IBM Plex Sans', 'JetBrains Mono', 'Archivo', 'Barlow', 'Barlow Condensed', 'DM Mono', 'Figtree', 'Inter', 'Lexend', 'Newsreader', 'Roboto Condensed', 'Share Tech Mono', 'Source Sans 3', 'Space Mono'];
-const BARS = ['squares', 'dots', 'lines', 'diamonds', 'center', 'solid'];
+const BARS = ['squares', 'dots', 'lines', 'diamonds', 'center', 'solid', 'solid-round'];
 const BACKGROUNDS = ['plain', 'noise', 'paper', 'grid', 'scanlines', 'dots'];
 const EFFECTS = ['glitch', 'bloom', 'aurora', 'type', 'draw', 'press', 'level', 'wave', 'tube', 'focus', 'pulse', 'fade'];
 // 1.5.141: an edition can bring its own fixed themes, a start theme, one theme per account in
@@ -62,8 +62,16 @@ function normalizeCustomTheme(input) {
     // 1.5.142: app tiles with the real logo instead of the monogram
     logos: src.logos === true,
     // 1.5.145: strength of the background pattern in per cent (0 to 200); missing = 100 as before
-    backgroundStrength: strengthOf(src.backgroundStrength)
+    backgroundStrength: strengthOf(src.backgroundStrength),
+    // 1.5.152: spacing of the dots and grid patterns in per cent (50 to 300); missing = 100 as before
+    backgroundSpacing: spacingOf(src.backgroundSpacing)
   };
+}
+
+function spacingOf(value) {
+  const n = Number(value);
+  if (value === undefined || value === null || value === '' || !Number.isFinite(n)) return 100;
+  return Math.max(50, Math.min(300, Math.round(n / 10) * 10));
 }
 
 function strengthOf(value) {
@@ -93,6 +101,38 @@ function themePerUser() {
   return !!editionThemes()?.perUser;
 }
 
+// 1.5.152: in "Share with friends" (and in an edition) the portal theme of the administrator is only the
+// default. An account that picked its own theme keeps it; the administrator always uses the default.
+// users.theme_own: 1 = own choice, 0 = follows the default, NULL = never saved since 1.5.152 (an edition
+// with one theme per account keeps the stored choice, plain UPC follows the default).
+// UPC_THEME_DEFAULT_ONLY=true brings back one theme for everyone (as before 1.5.152; edition: as 1.5.151).
+function defaultOnly() {
+  return String(process.env.UPC_THEME_DEFAULT_ONLY || '').trim().toLowerCase() === 'true';
+}
+
+/** true when the account may pick its own theme in a shared portal (never the administrator). */
+function mayChooseOwn(user) {
+  if (!user) return false;
+  if (defaultOnly()) return themePerUser(); // as 1.5.151, the administrator of an edition included
+  return user.role !== 'admin';
+}
+
+/** true when the account uses its own theme in a shared portal. */
+function themeChosen(user) {
+  if (!mayChooseOwn(user)) return false;
+  if (defaultOnly()) return true; // edition as in 1.5.151
+  const own = user.theme_own;
+  if (own === null || own === undefined || own === '') return themePerUser();
+  return Number(own) === 1;
+}
+
+/** { id, custom } that the account sees: "Only for me" its own, else its own choice or the portal default. */
+async function effectiveThemeOfUser(user, personal) {
+  if (personal) return themeOfUser(user);
+  if (themeChosen(user)) return themeOfUser(user);
+  return getPortalTheme();
+}
+
 let mailTheme = { id: 'neon', custom: null };
 
 async function getPortalTheme() {
@@ -118,4 +158,4 @@ function getMailTheme() {
   return mailTheme;
 }
 
-module.exports = { THEME_IDS, normalizeThemeId, normalizeCustomTheme, themeOfUser, themePerUser, getPortalTheme, setPortalTheme, getMailTheme };
+module.exports = { THEME_IDS, normalizeThemeId, normalizeCustomTheme, themeOfUser, themePerUser, mayChooseOwn, themeChosen, effectiveThemeOfUser, getPortalTheme, setPortalTheme, getMailTheme };

@@ -4,6 +4,7 @@ import { adminApi, getErrorMessage } from '../services/api';
 import { Breadcrumb, EmptyState, InlineNotice, SectionCard } from './UiBits';
 import PortalSelect from './PortalSelect';
 import { ClockIcon } from './Icons';
+import TrashButton from './TrashButton';
 
 function toLocalInput(value) {
   if (!value) return '';
@@ -171,7 +172,7 @@ export default function MaintenanceManager() {
             </div>
             <div className="admin-service-list-action">
               <button type="button" className="btn-secondary btn-small" onClick={() => openEdit(item)}>Edit</button>
-              <button type="button" className="btn-danger btn-small" onClick={() => remove(item)} disabled={busy}>Delete</button>
+              <TrashButton label="Delete" small onClick={() => remove(item)} disabled={busy} />
             </div>
           </article>
         );

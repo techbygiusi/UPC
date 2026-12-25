@@ -49,11 +49,11 @@ html body .settings-v8.upc-te-open > :not(.upc-te) { display: none !important; }
 html body.upc-te-page .portal-page-heading { display: none !important; }
 html body .upc-te { color: var(--text); padding: 0 0 18px; min-width: 0; }
 html body .upc-te * { box-sizing: border-box; }
-html body .upc-te-head { padding: 6px 0 18px; border-bottom: 1px solid var(--line); }
+html body .upc-te-head { padding: 6px 0 18px; } /* 1.5.152: no lines above and below the live note */
 html body .upc-te-head h1 { color: var(--heading); font-size: clamp(28px, 3.4vw, 44px); line-height: 1.1; margin: 10px 0 12px; }
 html body .upc-te-head p { color: var(--text-soft); margin: 0; font-size: .95rem; }
 html body .upc-te-back { appearance: none; background: transparent; border: 0; padding: 3px 0; cursor: pointer; color: var(--neon); font: inherit; font-size: .84rem; white-space: nowrap; }
-html body .upc-te-live { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: .86rem; color: var(--text-soft); }
+html body .upc-te-live { display: flex; align-items: center; gap: 10px; padding: 0 0 12px; font-size: .86rem; color: var(--text-soft); }
 html body .upc-te-live i { width: 8px; height: 8px; flex: none; background: var(--neon); box-shadow: var(--status-light-glow); }
 html:root body:not(#upc-a):not(#upc-b) .upc-te-live i { border-radius: 50% !important; }
 html body .upc-te-row { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
@@ -96,7 +96,9 @@ html body .upc-te-bar.dots i { flex: none; width: 7px; }
 html:root body:not(#upc-a):not(#upc-b) .upc-te-bar.dots i { border-radius: 50% !important; }
 html body .upc-te-bar.lines i { flex: none; width: 3px; height: 11px; }
 html body .upc-te-bar.diamonds i { flex: none; width: 6px; height: 6px; transform: rotate(45deg); margin: 0 1px; }
-html body .upc-te-bar.solid i { flex: none; width: 82%; }
+html body .upc-te-bar:is(.solid, .solid-round) i { flex: none; width: 82%; }
+html:root body:not(#upc-a):not(#upc-b) .upc-te-bar.solid i { border-radius: 0 !important; }
+html:root body:not(#upc-a):not(#upc-b) .upc-te-bar.solid-round i { border-radius: 999px !important; } /* theme-fest: the sample shows round ends in every theme */
 html body .upc-te-bar.center i { height: 4px; opacity: .35; }
 html body .upc-te-bar.center i:nth-child(n+3):nth-child(-n+7) { opacity: 1; height: 7px; }
 html body .upc-te-bg { display: block; height: 34px; outline: 1px solid var(--line); }

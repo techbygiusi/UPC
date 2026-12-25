@@ -3081,6 +3081,65 @@ router.put('/templates/:id', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// 1.5.152: install templates from the Proxmox catalog or a URL, copy them to other nodes and
+// clean up unused ones (templateManageService). Long work runs as jobs, the page polls /templates/jobs.
+const templateManage = require('../services/templateManageService');
+const clusterParam = (value) => {
+  const clusterId = Number(value);
+  if (!Number.isSafeInteger(clusterId) || clusterId < 1) throw new AppError('Cluster is required', HTTP_STATUS.BAD_REQUEST);
+  return clusterId;
+};
+
+router.get('/templates/catalog', async (req, res, next) => {
+  try { res.json(await templateManage.catalog(clusterParam(req.query.clusterId))); } catch (err) { next(err); }
+});
+
+router.get('/templates/jobs', async (req, res, next) => {
+  try { res.json({ jobs: templateManage.listJobs(clusterParam(req.query.clusterId)) }); } catch (err) { next(err); }
+});
+
+router.get('/templates/usage', async (req, res, next) => {
+  try { res.json(await templateManage.analyse(clusterParam(req.query.clusterId))); } catch (err) { next(err); }
+});
+
+router.post('/templates/install', async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const job = await templateManage.startInstall({
+      clusterId: clusterParam(body.clusterId), kind: body.kind, source: body.source, template: body.template,
+      url: body.url, fileName: body.fileName, checksum: body.checksum, displayName: body.displayName,
+      osFamily: body.osFamily, osVersion: body.osVersion, nodes: body.nodes, offer: !!body.offer
+    });
+    await logAudit(req, 'template.install', `cluster:${job.clusterId}`, `${job.volid} on ${job.targets.map((item) => item.node).join(', ')}`);
+    res.status(202).json({ job });
+  } catch (err) { next(err); }
+});
+
+router.get('/templates/cleanup', async (req, res, next) => {
+  try { res.json(await templateManage.cleanupList(clusterParam(req.query.clusterId))); } catch (err) { next(err); }
+});
+
+router.post('/templates/cleanup', async (req, res, next) => {
+  try {
+    const clusterId = clusterParam(req.body?.clusterId);
+    const job = await templateManage.startCleanup(clusterId, req.body?.ids);
+    await logAudit(req, 'template.cleanup', `cluster:${clusterId}`, job.log.split('\n')[0] || job.title);
+    res.status(202).json({ job });
+  } catch (err) { next(err); }
+});
+
+router.get('/templates/:id/copy-plan', async (req, res, next) => {
+  try { res.json({ plan: await templateManage.copyPlan(req.params.id) }); } catch (err) { next(err); }
+});
+
+router.post('/templates/:id/copy', async (req, res, next) => {
+  try {
+    const job = await templateManage.startCopy(req.params.id, { nodes: req.body?.nodes });
+    await logAudit(req, 'template.copy', `template:${req.params.id}`, `${job.volid} to ${job.targets.map((item) => item.node).join(', ')}`);
+    res.status(202).json({ job });
+  } catch (err) { next(err); }
+});
+
 router.get('/provisioning-jobs', async (req, res, next) => {
   try {
     const rows = await all(`SELECT j.id, j.status, j.phase, j.progress, j.hostname, j.vmid, j.ip, j.node, j.error_message AS error, j.created_at AS createdAt, j.finished_at AS finishedAt, u.name AS userName, u.email AS userEmail, c.name AS clusterName, tp.display_name AS templateName FROM provisioning_jobs j JOIN users u ON u.id = j.user_id JOIN proxmox_clusters c ON c.id = j.cluster_id LEFT JOIN template_profiles tp ON tp.id = j.template_profile_id ORDER BY j.id DESC LIMIT 100`);

@@ -1182,6 +1182,7 @@ function startPatchScheduler() {
 // installation and never a restart; checks and installations start only from the user. PATCH_USER=0 hides it.
 const userPatchEnabled = () => process.env.PATCH_MANAGEMENT !== '0' && process.env.PATCH_USER !== '0';
 const userChecks = new Map(); // user id -> promise of "Check all"
+const userBulk = new Set(); // 1.5.152: "Install all" of a user, `${userId}:${group}`
 
 // entries: [{ resourceId, clusterId, vmid, name, canManage, canRestart }] from the routes (access already checked)
 async function userGuests(entries) {
@@ -1247,6 +1248,9 @@ async function userOverview(userId, entries) {
   return {
     targets,
     checking: userChecks.has(String(userId)),
+    // 1.5.152: "Install all" per list in the user view
+    installAllDisabled: process.env.PATCH_INSTALL_ALL === '0',
+    installAllRunning: BULK_GROUPS.filter((group) => userBulk.has(`${userId}:${group}`)),
     lxcDisabled: !lxcEnabled(),
     windowsDisabled: !windowsEnabled(),
     vulnOnline: vuln.enabled()
@@ -1282,6 +1286,42 @@ async function userCheckAll(userId, entries) {
   return { started: true };
 }
 
+// 1.5.152: "Install all" of one user for one list (linux, windows, lxc): only his own servers that he may
+// update (entries already filtered by the route), one after another, never a restart.
+async function userInstallAll(userId, group, entries) {
+  if (process.env.PATCH_INSTALL_ALL === '0') throw httpError('"Install all" is switched off (PATCH_INSTALL_ALL=0).', 404);
+  if (!['linux', 'windows', 'lxc'].includes(group)) throw httpError('Unknown list.');
+  if (group === 'lxc' && !lxcEnabled()) throw httpError('Unknown target.');
+  const bulkKey = `${userId}:${group}`;
+  if (userBulk.has(bulkKey)) throw httpError('"Install all" is already running for this list.', 409);
+  const { targets } = await userOverview(userId, entries);
+  const list = targets.filter((target) => target.canManage && bulkGroupOf(target) === group && bulkReady(target));
+  if (!list.length) throw httpError('There is nothing to install in this list.', 409);
+  list.forEach((target) => queued.add(target.key));
+  userBulk.add(bulkKey);
+  (async () => {
+    try {
+      for (const target of list) {
+        queued.delete(target.key);
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await act(target.kind, target.clusterId, target.vmid, 'install', { owner: true });
+          // eslint-disable-next-line no-await-in-loop
+          for (let waited = 0; running.has(target.key) && waited < INSTALL_TIMEOUT_MS; waited += 3000) await new Promise((resolve) => setTimeout(resolve, 3000));
+        } catch (error) {
+          console.warn(`[patches] user install all, ${target.name}:`, error.message);
+          // eslint-disable-next-line no-await-in-loop
+          await save(target.key, { message: String(error.message || error).slice(0, 300) }).catch(() => {});
+        }
+      }
+    } finally {
+      list.forEach((target) => queued.delete(target.key));
+      userBulk.delete(bulkKey);
+    }
+  })();
+  return { started: true, count: list.length, names: list.map((target) => target.name) };
+}
+
 module.exports = {
-  userPatchEnabled, userOverview, userAct, userCheckAll,
+  userPatchEnabled, userOverview, userAct, userCheckAll, userInstallAll,
   NODE_OFF_FILTER, ensureSchema, overview, recheckTikErrors, act, installAll, startCheckAll, startPatchScheduler, parseVmCheck, parseWindowsCheck, fixUtf8, notifyWindowsRestart, WIN_CHECK, WIN_INSTALL, vmInstall, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };

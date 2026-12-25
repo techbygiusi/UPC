@@ -4,8 +4,10 @@ import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import PortalSelect from './PortalSelect';
 import Modal from './Modal';
 import { AppIcon } from './AppStoreShared';
-import { ServerIcon, SearchIcon, RefreshIcon } from './Icons';
+import { ServerIcon, SearchIcon, RefreshIcon, EditIcon } from './Icons';
 import { shrinkLogo } from '../utils/logo';
+import SegmentBar from './SegmentBar';
+import { InstallTemplateModal, CopyTemplateModal, CleanupTemplatesModal, TemplateJobModal, JobStateBadge, jobRunning, jobPercent, jobSummary } from './TemplateTools';
 
 /*
  * 1.4.60: templates and ISO images as a compact list (logo, name, source,
@@ -75,6 +77,12 @@ export default function TemplateManager({ clusters = [] }) {
   const [state, setState] = useState('all');
   const [editing, setEditing] = useState(null);
   const [savingId, setSavingId] = useState(null);
+  // 1.5.152: install, copy, clean up (TemplateTools.jsx), jobs and usage of every template
+  const [tool, setTool] = useState(null); // 'install' | 'cleanup' | { copy: template }
+  const [jobs, setJobs] = useState([]);
+  const [jobOpen, setJobOpen] = useState(null);
+  const [usage, setUsage] = useState({});
+  const [renaming, setRenaming] = useState(null); // { id, value }
 
   useEffect(() => {
     if (!clusterId && clusters[0]) setClusterId(String(clusters[0].id));
@@ -100,6 +108,7 @@ export default function TemplateManager({ clusters = [] }) {
       }
       setTemplates(response.data?.templates || []);
       if (sync && !silent) setNotice('Templates refreshed from Proxmox.');
+      adminApi.getTemplateUsage(clusterId).then((result) => setUsage(result.data?.usage || {})).catch(() => {});
     } catch (err) {
       setError(getErrorMessage(err, 'Templates could not be loaded.'));
     } finally {
@@ -112,6 +121,41 @@ export default function TemplateManager({ clusters = [] }) {
     if (clusterId) load(true, { silent: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clusterId]);
+
+  // Jobs: every 2 s while one runs, otherwise every 15 s; a finished job reloads the list once.
+  const runningCount = jobs.filter(jobRunning).length;
+  useEffect(() => {
+    if (!clusterId) return undefined;
+    let alive = true;
+    let before = null;
+    const poll = async () => {
+      try {
+        const response = await adminApi.getTemplateJobs(clusterId);
+        if (!alive) return;
+        const next = response.data?.jobs || [];
+        const running = next.filter(jobRunning).map((job) => job.id);
+        if (before && before.some((id) => !running.includes(id))) load(false);
+        before = running;
+        setJobs(next);
+      } catch (_) { /* next round */ }
+    };
+    poll();
+    const timer = window.setInterval(poll, runningCount ? 2000 : 15000);
+    return () => { alive = false; window.clearInterval(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clusterId, runningCount > 0]);
+  const started = (job) => {
+    setTool(null);
+    if (!job) return;
+    setJobs((current) => [job, ...current.filter((entry) => entry.id !== job.id)]);
+    setJobOpen(job.id);
+  };
+  const saveRename = async (item) => {
+    const value = String(renaming?.value || '').trim();
+    if (!value) return;
+    const ok = await persist({ ...item, displayName: value }, `Renamed to ${value}.`);
+    if (ok) setRenaming(null);
+  };
 
   const persist = async (template, message) => {
     setSavingId(template.id);
@@ -200,6 +244,8 @@ export default function TemplateManager({ clusters = [] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templates, kind, query, state]);
 
+  const cleanupCount = Object.entries(usage).filter(([id, entry]) => entry.unused && templates.some((item) => String(item.id) === String(id) && item.present && ['archive', 'iso'].includes(item.sourceType))).length;
+
   const needsMoreDisk = (item) => item.enabled && item.osKind !== 'driver' && Math.max(Number(item.minDiskGb) || 4, 4) > clusterDiskLimit;
   const logoOf = (item) => (item.logoDraft !== undefined ? item.logoDraft : item.logoUrl);
 
@@ -214,11 +260,6 @@ export default function TemplateManager({ clusters = [] }) {
         subtitle={kind === 'vm'
           ? `Offered images let users create a VM and install the system in the graphical console${selectedClusterRow ? ` · ${selectedClusterRow.name}` : ''}`
           : `Offered templates appear in Self-service when users create a container${selectedClusterRow ? ` · ${selectedClusterRow.name}` : ''}`}
-        action={(
-          <button type="button" className="btn-secondary tpl-sync-button" disabled={!clusterId || busy} onClick={() => load(true)}>
-            <span className={`tpl-sync-icon ${syncing ? 'is-spinning' : ''}`} aria-hidden="true"><RefreshIcon size={15} /></span>{syncing ? 'Syncing…' : 'Sync from Proxmox'}
-          </button>
-        )}
       >
         {!clusters.length ? <EmptyState title="No clusters configured" text="Add a Proxmox cluster before managing templates." /> : (
           <>
@@ -250,48 +291,105 @@ export default function TemplateManager({ clusters = [] }) {
               : <EmptyState title="No templates found" text="Use Sync from Proxmox to discover CT archives and prepared LXC templates." />) : null}
             {ofKind.length && !visible.length ? <EmptyState title="No matches" text="Try another search or filter." /> : null}
 
-            {visible.length ? (
-              <div className="admin-service-list tpl-list">
-                {visible.map((item) => (
-                  <article key={item.id} className={`admin-service-list-item tpl-item ${!item.present ? 'is-missing' : ''} ${item.enabled ? '' : 'is-off'}`}>
-                    <div className="admin-service-list-identity has-logo">
-                      {logoOf(item) ? <span className="tpl-logo"><AppIcon src={logoOf(item)} name={item.displayName} size={36} logo /></span> : <span className="tpl-logo-empty" aria-hidden="true"><ServerIcon size={18} /></span>}
-                      <div className="admin-service-list-identity-text">
-                        <div className="admin-service-list-title">
-                          <strong title={item.displayName || item.name || item.volid}>{item.displayName || item.name || item.volid}</strong>
-                          {!item.present ? <span className="status-badge danger">Missing</span> : item.enabled ? <span className="status-badge success">Offered</span> : <span className="status-badge neutral">Not offered</span>}
-                          {item.present && imageNodes(item)?.partial ? <span className="status-badge warning" title={`Missing on ${imageNodes(item).missing.join(', ')}`}>Not on all nodes</span> : null}
-                        </div>
-                        <span className="mono" title={item.volid}>{item.volid}</span>
-                      </div>
-                    </div>
-
-                    <div className="admin-service-list-metrics" aria-label="Template details">
-                      <div><span>Type</span><strong>{typeLabel(item)}</strong></div>
-                      <div><span>System</span><strong title={[item.osFamily, item.osVersion].filter(Boolean).join(' ')}>{[item.osFamily, item.osVersion].filter(Boolean).join(' ') || '—'}</strong></div>
-                      <div><span>Min. disk</span><strong>{`${Math.max(Number(item.minDiskGb) || 4, 4)} GB`}</strong></div>
-                    </div>
-
-                    <div className="admin-service-list-assignment">
-                      <div><span>Storage</span><strong title={item.storage || 'local'}>{item.storage || 'local'}</strong></div>
-                      <div><span>Cluster</span><strong>{selectedClusterRow?.name || '—'}</strong></div>
-                      {imageNodes(item) ? <div><span>Nodes</span><strong title={imageNodes(item).on.join(', ')}>{`${imageNodes(item).on.length} of ${imageNodes(item).total}`}</strong></div> : null}
-                      {needsMoreDisk(item) ? <small className="tpl-warn" title={`Users can request at most ${clusterDiskLimit} GB on this cluster.`}>Needs more disk than the self-service limit ({clusterDiskLimit} GB)</small> : null}
-                    </div>
-
-                    <div className="admin-service-list-action tpl-item-action">
-                      {item.present ? (
-                        <button type="button" className={`toggle-clean ${item.enabled ? 'active' : ''}`} onClick={() => toggleEnabled(item)} disabled={savingId === item.id || item.osKind === 'driver'} aria-pressed={!!item.enabled} aria-label={`Offer ${item.displayName || item.name} to users`} title={item.osKind === 'driver' ? 'Driver ISOs are attached to Windows VMs automatically' : (item.enabled ? 'Offered to users' : 'Not offered')}><span /></button>
-                      ) : null}
-                      <button type="button" className="btn-secondary btn-small" onClick={() => { setLogoUrlInput(''); setEditing({ ...item }); }}>Edit</button>
-                    </div>
-                  </article>
+            {jobs.filter((job) => jobRunning(job) || job.status !== 'done').length ? (
+              <div className="tpl-jobs">
+                {jobs.filter((job) => jobRunning(job) || job.status !== 'done').map((job) => (
+                  <div key={job.id} className={`tpl-jobline is-${job.status}`}>
+                    <span className="tpl-jobline-dot" aria-hidden="true" />
+                    <strong title={job.title}>{job.title}</strong>
+                    <JobStateBadge job={job} />
+                    <SegmentBar value={jobRunning(job) ? jobPercent(job) : 100} size="small" tone={job.status === 'failed' ? 'high' : job.status === 'partial' ? 'mid' : ''} label={job.title} />
+                    <small className="tpl-jobline-nodes">{jobSummary(job)}</small>
+                    <button type="button" className="btn-secondary btn-small" onClick={() => setJobOpen(job.id)}>Details</button>
+                  </div>
                 ))}
               </div>
             ) : null}
+
+            {visible.length ? (
+              <div className="tpl-grid" role="table" aria-label="Templates">
+                <div className="tpl-grid-row tpl-grid-head" role="row">
+                  <span role="columnheader" aria-hidden="true" />
+                  <span role="columnheader">Name</span>
+                  <span role="columnheader">System</span>
+                  <span role="columnheader">Type</span>
+                  <span role="columnheader">Disk</span>
+                  <span role="columnheader">Nodes</span>
+                  <span role="columnheader">Offered</span>
+                  <span role="columnheader" aria-hidden="true" />
+                </div>
+                {visible.map((item) => {
+                  const nodesInfo = imageNodes(item);
+                  const use = usage[item.id] || {};
+                  const name = item.displayName || item.name || item.volid;
+                  // at most one hint per row: missing, too large for self-service, older version, unused
+                  const hint = !item.present ? ['bad', 'Missing in Proxmox']
+                    : needsMoreDisk(item) ? ['warn', `Needs more disk than the self-service limit (${clusterDiskLimit} GB)`]
+                      : use.older ? ['warn', `Older version, ${use.newer} is present`]
+                        : use.unused && item.sourceType !== 'lxc-template' ? ['soft', 'Unused'] : null;
+                  return (
+                    <div key={item.id} className={`tpl-grid-row ${!item.present ? 'is-missing' : ''} ${item.enabled ? '' : 'is-off'}`} role="row">
+                      <span className="tpl-grid-logo" role="cell">{logoOf(item) ? <AppIcon src={logoOf(item)} name={item.displayName} size={34} logo /> : <span className="tpl-logo-empty" aria-hidden="true"><ServerIcon size={17} /></span>}</span>
+                      <div className="tpl-grid-name" role="cell">
+                        {renaming?.id === item.id ? (
+                          <form className="tpl-rename" onSubmit={(event) => { event.preventDefault(); saveRename(item); }}>
+                            <input value={renaming.value} onChange={(event) => setRenaming({ id: item.id, value: event.target.value })} onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); setRenaming(null); } }} aria-label="Display name" autoFocus maxLength={120} />
+                            <button type="submit" className="btn-primary btn-small" disabled={savingId === item.id || !renaming.value.trim()}>Save</button>
+                            <button type="button" className="btn-secondary btn-small" onClick={() => setRenaming(null)}>Cancel</button>
+                          </form>
+                        ) : (
+                          <div className="tpl-grid-title">
+                            <strong title={name}>{name}</strong>
+                            <button type="button" className="tpl-rename-button" onClick={() => setRenaming({ id: item.id, value: name })} aria-label="Rename" title="Rename"><EditIcon size={13} /></button>
+                          </div>
+                        )}
+                        <span className="mono" title={item.volid}>{item.volid}</span>
+                        {hint ? <small className={`tpl-grid-hint is-${hint[0]}`}>{hint[1]}</small> : null}
+                      </div>
+                      <span role="cell" className="tpl-grid-system" title={[item.osFamily, item.osVersion].filter(Boolean).join(' ')}>{[item.osFamily, item.osVersion].filter(Boolean).join(' ') || '—'}</span>
+                      <span role="cell" className="tpl-grid-soft">{typeLabel(item)}</span>
+                      <span role="cell" className="tpl-grid-soft">{`${Math.max(Number(item.minDiskGb) || 4, 4)} GB`}</span>
+                      <span role="cell" className="tpl-grid-nodes">
+                        {nodesInfo ? (
+                          <>
+                            <strong title={nodesInfo.on.join(', ')}>{nodesInfo.shared ? item.storage || 'shared' : `${nodesInfo.on.length} / ${nodesInfo.total}`}</strong>
+                            {item.present && nodesInfo.partial && !nodesInfo.shared ? (
+                              <button type="button" className="tpl-grid-link" onClick={() => setTool({ copy: item })} title={`Missing on ${nodesInfo.missing.join(', ')}`}>
+                                {nodesInfo.missing.length === 1 ? <><span>Copy to</span> <span>{nodesInfo.missing[0]}</span></> : `Copy to ${nodesInfo.missing.length} nodes`}
+                              </button>
+                            ) : null}
+                          </>
+                        ) : <strong title={item.storage}>{item.storage || '—'}</strong>}
+                      </span>
+                      <span role="cell" className="tpl-grid-toggle">
+                        {item.present ? (
+                          <button type="button" className={`toggle-clean ${item.enabled ? 'active' : ''}`} onClick={() => toggleEnabled(item)} disabled={savingId === item.id || item.osKind === 'driver'} aria-pressed={!!item.enabled} aria-label={`Offer ${name} to users`} title={item.osKind === 'driver' ? 'Driver ISOs are attached to Windows VMs automatically' : (item.enabled ? 'Offered to users' : 'Not offered')}><span /></button>
+                        ) : null}
+                      </span>
+                      <span role="cell" className="tpl-grid-action">
+                        <button type="button" className="btn-secondary btn-small" onClick={() => { setLogoUrlInput(''); setEditing({ ...item }); }}>Edit</button>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            <div className="svc-panel-actions tpl-list-actions">
+              <button type="button" className="btn-secondary tpl-sync-button" disabled={!clusterId || busy} onClick={() => load(true)}>
+                <span className={`tpl-sync-icon ${syncing ? 'is-spinning' : ''}`} aria-hidden="true"><RefreshIcon size={15} /></span>{syncing ? 'Syncing…' : 'Sync from Proxmox'}
+              </button>
+              <button type="button" className="btn-secondary" disabled={!clusterId} onClick={() => setTool('cleanup')}>{cleanupCount ? `Clean up (${cleanupCount})` : 'Clean up'}</button>
+              <button type="button" className="btn-primary" disabled={!clusterId} onClick={() => setTool('install')}>Install template</button>
+            </div>
           </>
         )}
       </SectionCard>
+
+      {tool === 'install' ? <InstallTemplateModal clusterId={clusterId} initialKind={kind} onClose={() => setTool(null)} onStarted={started} /> : null}
+      {tool === 'cleanup' ? <CleanupTemplatesModal clusterId={clusterId} onClose={() => setTool(null)} onStarted={started} /> : null}
+      {tool?.copy ? <CopyTemplateModal template={tool.copy} onClose={() => setTool(null)} onStarted={started} /> : null}
+      {jobOpen && jobs.find((job) => job.id === jobOpen) ? <TemplateJobModal job={jobs.find((job) => job.id === jobOpen)} onClose={() => setJobOpen(null)} /> : null}
 
       <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif,image/x-icon" hidden onChange={onLogoFile} />
       {editing ? (

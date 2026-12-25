@@ -37,13 +37,19 @@ export const BACKGROUNDS = [
 ];
 // 1.5.145: strength of the background pattern in a custom theme, in per cent (100 = as designed)
 export const BG_STRENGTH = { min: 0, max: 200, step: 5, start: 100 };
+// 1.5.152: spacing of the dots and grid patterns in a custom theme, in per cent of the designed size (100 = 14 px dots, 24 px grid)
+export const BG_SPACING = { min: 50, max: 300, step: 10, start: 100 };
+export const BG_SPACED = ['dots', 'grid'];
+export const BG_SPACING_PX = { dots: 14, grid: 24 };
 export const BAR_STYLES = [
   { id: 'squares', de: 'Vierecke', en: 'Squares' },
   { id: 'dots', de: 'Punkte', en: 'Dots' },
   { id: 'lines', de: 'Striche', en: 'Lines' },
   { id: 'diamonds', de: 'Rauten', en: 'Diamonds' },
   { id: 'center', de: 'Mittellinie', en: 'Centre line' },
-  { id: 'solid', de: 'Durchgehend', en: 'Solid' }
+  { id: 'solid', de: 'Durchgehend', en: 'Solid' },
+  // 1.5.152: solid with round ends; the editor shows it as the switch "Rounded" under Solid, not as its own tile
+  { id: 'solid-round', de: 'Durchgehend rund', en: 'Solid rounded', hidden: true }
 ];
 // Only fonts that ship with UPC (styles/theme-fonts.css and the kit fonts).
 export const FONTS = ['Chakra Petch', 'IBM Plex Sans', 'JetBrains Mono', 'Archivo', 'Barlow', 'Barlow Condensed', 'DM Mono', 'Figtree', 'Inter', 'Lexend', 'Newsreader', 'Roboto Condensed', 'Share Tech Mono', 'Source Sans 3', 'Space Mono'];
@@ -95,7 +101,8 @@ export function customFromTheme(id, name = '') {
     background: t.id === 'studio' ? 'noise' : t.id === 'zeitung' ? 'paper' : t.id === 'phosphor' ? 'scanlines' : 'plain',
     effect: t.fx || 'glitch',
     logos: t.logos === 'real',
-    backgroundStrength: BG_STRENGTH.start
+    backgroundStrength: BG_STRENGTH.start,
+    backgroundSpacing: BG_SPACING.start
   });
 }
 
@@ -125,8 +132,15 @@ export function normalizeCustom(input) {
     // 1.5.142: app tiles with the real logo instead of the monogram
     logos: src.logos === true,
     // 1.5.145: strength of the background pattern in per cent; missing (older files and themes) = 100
-    backgroundStrength: strength(src.backgroundStrength)
+    backgroundStrength: strength(src.backgroundStrength),
+    // 1.5.152: spacing of the dots and grid patterns in per cent; missing (older files and themes) = 100
+    backgroundSpacing: spacing(src.backgroundSpacing)
   };
+}
+function spacing(value) {
+  const n = Number(value);
+  if (value === undefined || value === null || value === '' || !Number.isFinite(n)) return BG_SPACING.start;
+  return Math.max(BG_SPACING.min, Math.min(BG_SPACING.max, Math.round(n / BG_SPACING.step) * BG_SPACING.step));
 }
 function strength(value) {
   const n = Number(value);
@@ -188,7 +202,8 @@ function customToDefinition(custom) {
     deco: 'none', cards: 'box', pattern: n.background, bars: n.bars, logos: n.logos ? 'real' : 'monogram',
     // 1.5.135: the grid background is drawing paper too (fine lines, a stronger line every 5 cells)
     // 1.5.145: backgroundStrength scales the pattern (1 = as before)
-    grid: rgba(k.line, Number(Math.min(1, 0.35 * f).toFixed(3))), gridMajor: rgba(k.line, Number(Math.min(1, 0.8 * f).toFixed(3))), gridSize: 24, gridEvery: 5, strength: f,
+    grid: rgba(k.line, Number(Math.min(1, 0.35 * f).toFixed(3))), gridMajor: rgba(k.line, Number(Math.min(1, 0.8 * f).toFixed(3))), gridSize: Math.round(BG_SPACING_PX.grid * n.backgroundSpacing / 100), gridEvery: 5, strength: f,
+    dotSize: Math.round(BG_SPACING_PX.dots * n.backgroundSpacing / 100),
     c, card,
     v: { '--fill': k.accent, '--on-fill': onAccent, '--fill-soft': rgba(k.accent, 0.16), '--seg-on': 'var(--fill)', '--selection-bg': k.accent, '--selection-text': onAccent,
       '--nav-active-bg': 'var(--fill)', '--nav-active-fg': 'var(--on-fill)', '--nav-active-line': 'var(--fill)', '--nav-active-icon': 'var(--on-fill)' }
@@ -227,7 +242,8 @@ const PATTERNS = {
   dots: (t) => {
     const k = st(t);
     const dot = k === 1 ? t.c.line : k < 1 ? rgba(t.c.line, Number(k.toFixed(3))) : mix(t.c.line, t.c.text || t.c.heading, Math.min(1, (k - 1) * 0.6));
-    return [`radial-gradient(${dot} 1.2px, transparent 1.6px)`, '14px 14px'];
+    const size = t.dotSize || 14; // 1.5.152: spacing of a custom theme
+    return [`radial-gradient(${dot} 1.2px, transparent 1.6px)`, `${size}px ${size}px`];
   },
   scanlines: (t) => [`repeating-linear-gradient(0deg, ${t.light ? `rgba(0, 0, 0, ${st(t) === 1 ? '0.06' : alpha(0.06, t)})` : `rgba(0, 0, 0, ${st(t) === 1 ? '0.32' : alpha(0.32, t)})`} 0 1px, transparent 1px 4px)`, 'auto']
 };
