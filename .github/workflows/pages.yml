@@ -6,6 +6,10 @@ on:
     paths:
       - 'website/**'
       - 'wiki/**'
+      - 'frontend/src/**'
+      - 'frontend/public/**'
+      - 'frontend/index.html'
+      - 'frontend/package.json'
       - 'frontend/src/components/help/helpContent.js'
       - 'frontend/public/help/**'
       - 'CHANGELOG.md'
@@ -37,6 +41,8 @@ jobs:
           SITE_REPO: ${{ github.repository }}
         run: |
           npm install --no-audit --no-fund
+          # the live demo is built from the portal frontend
+          (cd ../frontend && npm install --legacy-peer-deps --no-audit --no-fund)
           npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

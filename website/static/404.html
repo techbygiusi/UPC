@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · UPC</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070909">
+<script>
+// A reload on a page inside the live demo (for example /demo/dashboard) lands here, because the demo is a
+// single page. Send it back into the demo, which then opens that page again.
+(function () {
+  var m = /^(.*\/demo\/)(.+)$/.exec(location.pathname);
+  if (m) location.replace(m[1] + '?p=' + encodeURIComponent(m[2] + location.search));
+})();
+</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+.lost { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; justify-items: start; gap: 22px; padding: 32px clamp(20px, 6vw, 96px); }
+.lost h1 { font-size: clamp(64px, 16vw, 200px); line-height: .9; margin: 0; }
+.lost h1 em { font-style: normal; color: var(--neon); }
+.lost p { margin: 0; max-width: 32em; font-size: 18px; }
+.lost pre { margin: 0; font: 400 14px/1.8 var(--mono); color: var(--soft); white-space: pre-wrap; }
+.lost pre b { color: var(--danger); font-weight: 500; }
+</style>
+</head>
+<body class="home">
+<main class="lost">
+  <pre>[ <b>FAIL</b> ] Reached this address</pre>
+  <h1>40<em>4</em></h1>
+  <p>This page is not in the rack. It may have moved, or the link has a typo.</p>
+  <div class="actions">
+    <a class="btn primary" href="/">Start page</a>
+    <a class="btn" href="/docs/index.html">Docs</a>
+    <a class="btn" href="/demo/">Live demo</a>
+  </div>
+</main>
+</body>
+</html>

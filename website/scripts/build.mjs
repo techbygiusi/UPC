@@ -282,5 +282,25 @@ for (const name of ['index.html', 'design.html']) {
     .replaceAll('{{VERSION}}', VERSION).replaceAll('{{GH}}', GH).replaceAll('{{CHAPTERS}}', String(guide.pages.length)).replaceAll('{{SITE}}', SITE_URL);
   writeFileSync(file, html);
 }
+{
+  // the 404 page is served for any missing address, so its own files need addresses from the root
+  const file = join(dist, '404.html');
+  writeFileSync(file, readFileSync(file, 'utf8').replace('/assets/site.css', `/${CSS}`));
+}
+
+/* ---------- for search engines: every page of the site in sitemap.xml, the live demo stays out ---------- */
+{
+  const pages = [];
+  const walk = (dir) => {
+    for (const f of readdirSync(join(dist, dir), { withFileTypes: true })) {
+      const rel = posix.join(dir, f.name);
+      if (f.isDirectory()) { if (rel !== 'demo') walk(rel); } else if (f.name.endsWith('.html') && rel !== '404.html') pages.push(rel);
+    }
+  };
+  walk('');
+  const urls = pages.sort().map((p) => `${SITE_URL}/${p === 'index.html' ? '' : p}`);
+  writeFileSync(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${esc(u)}</loc></url>`).join('\n')}\n</urlset>\n`);
+  writeFileSync(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /demo/\n\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+}
 writeFileSync(join(dist, '.nojekyll'), '');
 console.log(`site: ${pageCount} docs pages, version ${VERSION}, written to ${relative(process.cwd(), dist) || '.'}`);

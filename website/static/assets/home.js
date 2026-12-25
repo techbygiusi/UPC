@@ -79,6 +79,7 @@
     { g: 'Actions', n: 'Restart vault', p: 'Servers › vault › Actions', ic: '↻', k: 'vault reboot', run: () => 'In UPC this asks once, then restarts vault.' },
     { g: 'Actions', n: 'Back up vault now', p: 'Servers › vault › Backups', ic: 'BK', k: 'vault backup snapshot', run: () => 'In UPC this starts a backup of vault.' },
     // this website
+    { g: 'This website', n: 'Live demo', p: 'Start page › Try it', ic: 'LD', k: 'demo live try test portal sample', run: () => { go('demo'); return 'Opening the live demo.'; } },
     { g: 'This website', n: 'Install UPC', p: 'Start page › Install', ic: 'IN', k: 'install setup docker get', run: () => { go('install'); return 'Opening the install steps.'; } },
     { g: 'This website', n: 'Screenshots', p: 'Start page › Screens', ic: 'SC', k: 'screens screenshots portal', run: () => { go('screens'); return 'Opening the screenshots.'; } },
     { g: 'This website', n: 'Rack', p: 'Start page › Features', ic: 'RK', k: 'rack features hardware', run: () => { go('features'); return 'Opening the rack.'; } },
@@ -295,5 +296,24 @@
     const im = el('img'); im.src = `design/${t.id}-thumb.webp`; im.alt = `UPC in the theme ${t.name}`; im.width = 640; im.height = 360; im.loading = 'lazy';
     a.append(im, el('span', '', t.name)); li.append(a); make.append(li);
   });
+  /* ---------- live demo: loads the portal into the frame on request; phones open it as a page ---------- */
+  const demoBox = $('[data-demo]');
+  if (demoBox) {
+    const frameBox = $('.demo-frame', demoBox); let frame = null;
+    const wide = () => matchMedia('(min-width: 761px)').matches;
+    const mark = (page) => $$('[data-demo-go]', demoBox).forEach((a) => a.setAttribute('aria-current', String(a.dataset.demoGo === page)));
+    const startDemo = (page) => {
+      if (!wide()) { location.href = `demo/#${page}`; return; }
+      // a new address each time, so the demo starts on the chosen page
+      if (!frame) { frame = el('iframe'); frame.title = 'UPC live demo'; frame.setAttribute('allow', 'clipboard-write'); frameBox.append(frame); demoBox.classList.add('live'); }
+      frame.src = `demo/?embed=1&v=${Date.now().toString(36)}#${page}`; mark(page);
+    };
+    $$('[data-demo-start]').forEach((b) => b.addEventListener('click', (e) => {
+      e.preventDefault(); go('demo');
+      if (wide()) { if (!frame) startDemo('user'); } else if (b.closest('[data-demo]')) startDemo('user');
+    }));
+    $$('[data-demo-go]', demoBox).forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); startDemo(a.dataset.demoGo); frameBox.scrollIntoView({ behavior: fx() ? 'smooth' : 'auto', block: 'nearest' }); }));
+  }
+
   $$('[data-run-top]').forEach((b) => b.addEventListener('click', () => { go('top'); runQuery(b.dataset.runTop); }));
 })();

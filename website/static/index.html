@@ -12,6 +12,7 @@
 <meta property="og:url" content="{{SITE}}/">
 <link rel="canonical" href="{{SITE}}/">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"UPC","alternateName":"Ultimate Private Cloud for Proxmox VE","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, Docker","softwareVersion":"{{VERSION}}","license":"https://www.gnu.org/licenses/agpl-3.0.html","url":"{{SITE}}/","downloadUrl":"{{GH}}/releases","codeRepository":"{{GH}}","image":"{{SITE}}/og.jpg","description":"Self-hosted portal for Proxmox VE: servers, apps, console, backups, updates and vulnerabilities in one place. For you alone or shared with friends.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/chakra-petch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -39,6 +40,7 @@
   <a class="brand" href="#top" aria-label="UPC home"><span class="wordmark">UPC<i>.</i></span></a>
   <button class="menu-btn" aria-label="Open the menu" aria-expanded="false" data-menu><span></span><span></span></button>
   <nav class="top-nav">
+    <a href="#demo">Demo</a>
     <a href="#screens">Screens</a>
     <a href="#features">Features</a>
     <a href="design.html">Design</a>
@@ -57,7 +59,8 @@
       <h1>Ultimate<br>Private <em>Cloud</em></h1>
       <p class="lead">Your own cloud on your own Proxmox. Servers, apps, console, backups and updates in one portal, for you alone or shared with friends.</p>
       <div class="actions">
-        <a class="btn primary" href="#install">Install UPC</a>
+        <a class="btn primary" href="#demo" data-demo-start>Try the live demo</a>
+        <a class="btn" href="#install">Install UPC</a>
         <a class="btn" href="docs/index.html">Read the docs</a>
       </div>
     </div>
@@ -71,8 +74,34 @@
     </div>
   </section>
 
+  <section id="demo" class="block">
+    <header class="block-head reveal"><p class="label"><span>01</span> // Try it</p><h2>The real portal, right here</h2></header>
+    <div class="demo reveal" data-demo>
+      <div class="frame demo-frame">
+        <img src="shots/dashboard.webp" alt="" width="1920" height="1080" loading="lazy" data-demo-poster>
+        <div class="demo-start">
+          <p>No sign-up, no install. The portal runs in your browser with the sample data of a small homelab. Nothing is saved.</p>
+          <div class="actions"><a class="btn primary" href="demo/" data-demo-start>Start the live demo</a></div>
+        </div>
+      </div>
+      <div class="demo-bar">
+        <ul class="demo-jump" aria-label="Jump to a page of the demo">
+          <li><a href="demo/#user" data-demo-go="user">Dashboard</a></li>
+          <li><a href="demo/#user-services" data-demo-go="user-services">Servers</a></li>
+          <li><a href="demo/#user-appstore" data-demo-go="user-appstore">App Store</a></li>
+          <li><a href="demo/#user-racks" data-demo-go="user-racks">Racks</a></li>
+          <li><a href="demo/#user-backups" data-demo-go="user-backups">Backups</a></li>
+          <li><a href="demo/#user-updates" data-demo-go="user-updates">Updates</a></li>
+          <li><a href="demo/#admin" data-demo-go="admin">Administration</a></li>
+        </ul>
+        <a class="demo-full" href="demo/">Open full screen</a>
+      </div>
+    </div>
+    <p class="note reveal">The demo is UPC v{{VERSION}} in the mode Only for me. Switch themes under Settings, open the console of a server, press Ctrl K.</p>
+  </section>
+
   <section id="screens" class="block">
-    <header class="block-head reveal"><p class="label"><span>01</span> // See it running</p><h2>One portal for the whole cluster</h2></header>
+    <header class="block-head reveal"><p class="label"><span>02</span> // See it running</p><h2>One portal for the whole cluster</h2></header>
     <div class="gallery reveal" data-gallery>
       <div class="stage">
         <button class="nav prev" aria-label="Previous screenshot" data-prev>‹</button>
@@ -97,7 +126,7 @@
   </section>
 
   <section id="modes" class="block">
-    <header class="block-head reveal"><p class="label"><span>02</span> // Two ways to use it</p><h2>Yours, or shared</h2></header>
+    <header class="block-head reveal"><p class="label"><span>03</span> // Two ways to use it</p><h2>Yours, or shared</h2></header>
     <div class="modes">
       <article class="mode reveal">
         <p class="tag">Single user</p>
@@ -114,7 +143,7 @@
   </section>
 
   <section id="features" class="block">
-    <header class="block-head reveal"><p class="label"><span>03</span> // Everything included</p><h2>What is in the rack</h2></header>
+    <header class="block-head reveal"><p class="label"><span>04</span> // Everything included</p><h2>What is in the rack</h2></header>
     <div class="rackwrap reveal"><ol class="rack" aria-label="Rack with the functions of UPC"></ol><div class="info" id="unit-info" aria-live="polite" hidden></div></div>
     <p class="note reveal rack-note">Click a device to open it.</p>
     <noscript>
@@ -133,7 +162,7 @@
   </section>
 
   <section id="design" class="block">
-    <header class="block-head reveal"><p class="label"><span>04</span> // Make it yours</p><h2>Nine themes and your own</h2></header>
+    <header class="block-head reveal"><p class="label"><span>05</span> // Make it yours</p><h2>Nine themes and your own</h2></header>
     <div class="make reveal">
       <div class="make-text">
         <p>Neon is only the start. Pick one of nine themes, each with its own colours, fonts, corners and effect, or build your own in the live editor. Themes travel as small files: export yours, import a friend's.</p>
@@ -146,7 +175,7 @@ theme crimson</code></pre></div>
   </section>
 
   <section id="repository" class="block">
-    <header class="block-head reveal"><p class="label"><span>05</span> // Official app repository</p><h2>Apps ready to plug in</h2></header>
+    <header class="block-head reveal"><p class="label"><span>06</span> // Official app repository</p><h2>Apps ready to plug in</h2></header>
     <div class="install reveal">
       <div class="repo-text">
         <p>The official UPC app repository is a public catalog of ready-made apps. Add it to your App Store once. UPC then loads new apps and changes by itself every few hours.</p>
@@ -167,7 +196,7 @@ theme crimson</code></pre></div>
   </section>
 
   <section id="install" class="block">
-    <header class="block-head reveal"><p class="label"><span>06</span> // Install</p><h2>Running in five minutes</h2></header>
+    <header class="block-head reveal"><p class="label"><span>07</span> // Install</p><h2>Running in five minutes</h2></header>
     <div class="install reveal">
       <ol class="install-steps">
         <li><b>A Linux host with Docker.</b> A small VM or LXC next to your Proxmox is enough: 2 vCPU, 2 GB RAM.</li>
@@ -191,7 +220,7 @@ docker compose up -d --build</code></pre>
   </section>
 
   <section id="docs" class="block">
-    <header class="block-head reveal"><p class="label"><span>07</span> // Documentation</p><h2>Wiki</h2></header>
+    <header class="block-head reveal"><p class="label"><span>08</span> // Documentation</p><h2>Wiki</h2></header>
     <div class="doc-links">
       <a class="reveal" href="docs/index.html#installation"><b>Installation</b><span>Requirements, Docker Compose, first start</span></a>
       <a class="reveal" href="docs/index.html#first-setup"><b>First setup</b><span>Setup assistant and Proxmox API token</span></a>
@@ -205,7 +234,7 @@ docker compose up -d --build</code></pre>
   </section>
 
   <section id="note" class="block">
-    <header class="block-head reveal"><p class="label"><span>08</span> // From the author</p><h2>A note from Giusi</h2></header>
+    <header class="block-head reveal"><p class="label"><span>09</span> // From the author</p><h2>A note from Giusi</h2></header>
     <div class="note-grid">
       <blockquote class="author-note reveal">
         <p>UPC started with a simple idea: I wanted to build my dream tool for managing Proxmox, self-hosting services and sharing them with friends.</p>
@@ -239,7 +268,7 @@ docker compose up -d --build</code></pre>
     </div>
   </section>
   <section id="faq" class="block">
-    <header class="block-head reveal"><p class="label"><span>09</span> // Questions</p><h2>Good to know</h2></header>
+    <header class="block-head reveal"><p class="label"><span>10</span> // Questions</p><h2>Good to know</h2></header>
     <div class="faq reveal">
       <details><summary>Does UPC run on the Proxmox node?</summary><p>No. Run it in a small VM or LXC, or on any machine with Docker that reaches the Proxmox API on port 8006. UPC only uses the API with a token.</p></details>
       <details><summary>Single node or cluster?</summary><p>Both. In a cluster the address of one node is enough; UPC finds the others. You can also connect several clusters.</p></details>
@@ -253,7 +282,7 @@ docker compose up -d --build</code></pre>
 
 <footer class="foot">
   <div class="foot-brand"><span class="wordmark">UPC<i>.</i></span><p>Ultimate Private Cloud for Proxmox VE</p></div>
-  <div><p class="side-title">Project</p><a href="{{GH}}" target="_blank" rel="noopener">Source</a><a href="{{GH}}/releases" target="_blank" rel="noopener">Releases</a><a href="docs/index.html#changelog">Changelog</a></div>
+  <div><p class="side-title">Project</p><a href="{{GH}}" target="_blank" rel="noopener">Source</a><a href="demo/">Live demo</a><a href="{{GH}}/releases" target="_blank" rel="noopener">Releases</a><a href="docs/index.html#changelog">Changelog</a></div>
   <div><p class="side-title">Docs</p><a href="docs/index.html#installation">Install</a><a href="docs/index.html">User guide</a><a href="docs/index.html#troubleshooting">FAQ</a></div>
   <div><p class="side-title">Community</p><a href="{{GH}}/issues" target="_blank" rel="noopener">Issues</a><a href="{{GH}}/security/policy" target="_blank" rel="noopener">Security</a></div>
   <p class="legal">AGPL-3.0 · Proxmox is a registered trademark of Proxmox Server Solutions GmbH. UPC is not affiliated with it.</p>
