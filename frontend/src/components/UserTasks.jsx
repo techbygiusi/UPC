@@ -6,6 +6,7 @@ import PortalSelect from './PortalSelect';
 import TimePicker from './TimePicker';
 import ServiceLogo from './ServiceLogo';
 import { SearchIcon, PlayIcon, SettingsIcon, LogsIcon, TrashIcon, DownloadIcon, RefreshIcon, TerminalIcon, ClockIcon, BackupIcon } from './Icons';
+import LogOutput from './LogOutput';
 
 /**
  * 1.4.58: scheduled tasks for the user's machines – updates, reboot or an own
@@ -636,7 +637,7 @@ export default function UserTasks({ resources = [], language = 'en' }) {
                   </button>
                 ))}
               </div>
-              <pre className="task-output">{history.open ? (history.open.output || (['queued', 'running'].includes(history.open.status) ? L('Läuft…', 'Running…') : L('Keine Ausgabe.', 'No output.'))) : ''}</pre>
+              <LogOutput className="task-output" copyText={history.open?.output || ''}>{history.open ? (history.open.output || (['queued', 'running'].includes(history.open.status) ? L('Läuft…', 'Running…') : L('Keine Ausgabe.', 'No output.'))) : ''}</LogOutput>
             </div>
           ) : null}
           <div className="svc-panel-actions">

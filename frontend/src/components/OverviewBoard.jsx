@@ -13,6 +13,12 @@ import '../styles/overviewBoard.css';
  * Modules that are not available (render returns null or the module is missing) are skipped.
  */
 export const OVERVIEW_COLUMNS = 12;
+// 1.5.149: every module is 1h to 4h high (fixed row height, see overviewBoard.css), so modules side by side end at the same line
+export const OVERVIEW_MAX_H = 4;
+const clampH = (h) => Math.min(Math.max(Math.round(Number(h) || 1), 1), OVERVIEW_MAX_H);
+// smaller screens: span in the 6 column grid (tablet) and the 2 column grid (phone)
+const tabletSpan = (w) => (w <= 2 ? 2 : w <= 4 ? 3 : 6);
+const phoneSpan = (w) => (w <= 3 ? 1 : 2);
 
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const byPosition = (a, b) => a.y - b.y || a.x - b.x;
@@ -67,7 +73,7 @@ function rowTracks(grid) {
   return tracks.length ? tracks : [110];
 }
 
-export default function OverviewBoard({ scope = 'user', language = 'en', modules = [], className = '', revision = 0, retired = [], introduced = [] }) {
+export default function OverviewBoard({ scope = 'user', language = 'en', modules = [], className = '', revision = 0, retired = [], introduced = [], onActiveChange = null }) {
   const de = language === 'de';
   const available = useMemo(() => modules.filter((item) => item && typeof item.render === 'function'), [modules]);
   const byType = useMemo(() => new Map(available.map((item) => [item.type, item])), [available]);
@@ -123,8 +129,12 @@ export default function OverviewBoard({ scope = 'user', language = 'en', modules
 
   const current = useMemo(() => {
     const source = editing ? draft : (withAuto || standard);
-    return compact(source.filter((item) => byType.has(item.type)).map((item) => ({ ...item, w: Math.min(item.w, OVERVIEW_COLUMNS) })));
+    return compact(source.filter((item) => byType.has(item.type)).map((item) => ({ ...item, w: Math.min(item.w, OVERVIEW_COLUMNS), h: clampH(item.h) })));
   }, [editing, draft, withAuto, standard, byType]);
+
+  // 1.5.149: the page learns which modules are shown (the new tiles only load their data then)
+  const activeKey = stored === undefined ? '' : current.map((item) => item.type).sort().join(',');
+  useEffect(() => { if (onActiveChange && stored !== undefined) onActiveChange(activeKey ? activeKey.split(',') : []); }, [activeKey, stored, onActiveChange]);
 
   const startEdit = () => { setError(''); setDraft(current); };
   const cancel = () => { setDraft(null); setError(''); };
@@ -144,7 +154,7 @@ export default function OverviewBoard({ scope = 'user', language = 'en', modules
   const toggleModule = (definition, on) => setDraft((list) => {
     if (!on) return compact(list.filter((item) => item.type !== definition.type));
     const bottom = list.reduce((max, item) => Math.max(max, item.y + item.h), 0);
-    return [...list, { type: definition.type, x: 0, y: bottom, w: Math.min(definition.w, OVERVIEW_COLUMNS), h: definition.h }];
+    return [...list, { type: definition.type, x: 0, y: bottom, w: Math.min(definition.w, OVERVIEW_COLUMNS), h: clampH(definition.h) }];
   });
 
   const pointerCell = (event) => {
@@ -187,7 +197,7 @@ export default function OverviewBoard({ scope = 'user', language = 'en', modules
         next = { ...item, x: Math.min(Math.max(cell.x - drag.offsetX, 0), OVERVIEW_COLUMNS - item.w), y: Math.max(cell.y - drag.offsetY, 0) };
       } else {
         const minW = Math.min(definition?.minW || 2, OVERVIEW_COLUMNS);
-        next = { ...item, w: Math.min(Math.max(cell.x - item.x + 1, minW), OVERVIEW_COLUMNS - item.x), h: Math.min(Math.max(cell.y - item.y + 1, 1), 8) };
+        next = { ...item, w: Math.min(Math.max(cell.x - item.x + 1, minW), OVERVIEW_COLUMNS - item.x), h: clampH(cell.y - item.y + 1) };
       }
       if (next.x === item.x && next.y === item.y && next.w === item.w && next.h === item.h) return list;
       return resolve(list.map((entry) => (entry.type === item.type ? next : entry)), item.type);
@@ -237,13 +247,14 @@ export default function OverviewBoard({ scope = 'user', language = 'en', modules
             <div
               key={item.type}
               className={`ov-cell ov-${item.type}`}
-              style={{ gridColumn: `${item.x + 1} / span ${item.w}`, gridRow: `${item.y + 1} / span ${item.h}` }}
+              style={{ gridColumn: `${item.x + 1} / span ${item.w}`, gridRow: `${item.y + 1} / span ${item.h}`, '--ov-h': item.h, '--ov-tablet': tabletSpan(item.w), '--ov-phone': phoneSpan(item.w) }}
             >
               {editing ? (
                 <div className="ov-edit-bar">
                   <button type="button" className="ov-handle" aria-label={de ? 'Verschieben' : 'Move'} onPointerDown={(event) => down(event, item, 'move')} onKeyDown={(event) => nudge(event, item)}>
                     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5h3v3H8zM13 5h3v3h-3zM8 10.5h3v3H8zM13 10.5h3v3h-3zM8 16h3v3H8zM13 16h3v3h-3z" /></svg>
                     <span>{de ? (definition.de || definition.label) : definition.label}</span>
+                    <em className="ov-size">{item.h}h</em>
                   </button>
                   <button type="button" className="ov-remove" onClick={() => toggleModule(definition, false)}>{de ? 'Entfernen' : 'Remove'}</button>
                 </div>

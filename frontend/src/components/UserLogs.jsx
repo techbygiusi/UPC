@@ -5,6 +5,7 @@ import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import Modal from './Modal';
 import PortalSelect from './PortalSelect';
 import { SearchIcon } from './Icons';
+import LogOutput from './LogOutput';
 
 export function formatDate(value, language = 'en') {
   if (!value) return '—';
@@ -244,7 +245,7 @@ export default function UserLogs({ resources = [], language = 'en' }) {
           {logError ? <InlineNotice tone="danger">{logError}</InlineNotice> : null}
           {logLoading ? <div className="page-state-clean compact-state">{de ? 'Log wird geladen…' : 'Loading log…'}</div> : null}
           {!logLoading && !logError ? (
-            <pre className="user-service-log-output">{logLines.length ? logLines.map((line) => line.t).join('\n') : (de ? 'Keine Log-Ausgabe vorhanden.' : 'No log output available.')}</pre>
+            <LogOutput className="user-service-log-output" copyText={logLines.map((line) => line.t).join('\n')}>{logLines.length ? logLines.map((line) => line.t).join('\n') : (de ? 'Keine Log-Ausgabe vorhanden.' : 'No log output available.')}</LogOutput>
           ) : null}
           <div className="form-actions"><button type="button" className="btn-primary" onClick={() => setSelectedTask(null)}>{de ? 'Schließen' : 'Close'}</button></div>
         </Modal>

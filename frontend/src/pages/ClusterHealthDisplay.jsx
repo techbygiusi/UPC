@@ -91,7 +91,7 @@ export default function ClusterHealthDisplay() {
   return (
     <div className="cd-kiosk">
       <div className="cd-kiosk-stage" style={{ transform: `translate(-50%, -50%) scale(${scale})`, width: size.width, height: size.height }}>
-        <DashboardStage config={config} clusters={payload.clusters} system={payload.system} now={now} error={error} />
+        <DashboardStage config={config} clusters={payload.clusters} system={{ ...(payload.system || {}), tiles: payload.tiles || {} }} now={now} error={error} />
       </div>
     </div>
   );

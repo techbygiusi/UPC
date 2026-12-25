@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import PillTabs from './PillTabs';
 import Modal from './Modal';
 import PortalSelect from './PortalSelect';
 import { InlineNotice } from './UiBits';
@@ -311,10 +312,7 @@ export default function CustomAppModal({ language = 'en', deploymentId = null, t
             </aside>
 
             <section className="cam-editor">
-              <div className="cam-tabs" role="tablist" aria-label={L('Files', 'Dateien')}>
-                <button type="button" role="tab" aria-selected={editorTab === 'compose'} className={editorTab === 'compose' ? 'active' : ''} onClick={() => setEditorTab('compose')}>docker-compose.yml</button>
-                <button type="button" role="tab" aria-selected={editorTab === 'env'} className={editorTab === 'env' ? 'active' : ''} onClick={() => setEditorTab('env')}>.env{envCount ? <em>{envCount}</em> : null}</button>
-              </div>
+              <PillTabs className="cam-tabs" label={L('Files', 'Dateien')} tabs={[{ key: 'compose', label: 'docker-compose.yml' }, { key: 'env', label: '.env', count: envCount || undefined }]} active={editorTab} onChange={setEditorTab} />
               {editorTab === 'compose' ? (
                 <textarea className="app-store-code cam-code" spellCheck="false" value={composeYaml} onChange={(event) => setComposeYaml(event.target.value)} aria-label="docker-compose.yml" />
               ) : (

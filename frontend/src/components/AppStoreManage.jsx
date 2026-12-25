@@ -4,6 +4,7 @@ import { userApi, getErrorMessage } from '../services/api';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { SecretInput, downloadTextFile, AppPostInstall } from './AppStoreShared';
 import { DownloadIcon } from './Icons';
+import LogOutput from './LogOutput';
 
 function useText(language) {
   return useCallback((en, de) => (language === 'de' ? de : en), [language]);
@@ -305,10 +306,9 @@ export function AppLogsPanel({ deploymentId, language }) {
           <span className="app-store-switch-label">{L('Auto refresh', 'Automatisch aktualisieren')}</span>
         </button>
         <button type="button" className="btn-secondary btn-small" onClick={load} disabled={loading}>{loading ? L('Loading…', 'Wird geladen…') : L('Refresh', 'Aktualisieren')}</button>
-        <button type="button" className="btn-secondary btn-small" onClick={() => copyTextToClipboard(logs)} disabled={!logs}>{L('Copy', 'Kopieren')}</button>
       </div>
       {error ? <div className="alert alert-danger">{error}</div> : null}
-      <pre className="app-store-logs" ref={boxRef}>{logs || (loading ? L('Loading logs…', 'Logs werden geladen…') : L('No log output yet.', 'Noch keine Log-Ausgabe.'))}</pre>
+      <LogOutput className="app-store-logs" ref={boxRef} copyText={logs}>{logs || (loading ? L('Loading logs…', 'Logs werden geladen…') : L('No log output yet.', 'Noch keine Log-Ausgabe.'))}</LogOutput>
     </div>
   );
 }

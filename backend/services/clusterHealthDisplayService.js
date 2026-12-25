@@ -6,8 +6,11 @@ const tiksConnector = require('./tiksConnectorService');
 const { getHermesConfig, testHermesConnection } = require('./hermesService');
 
 const SETTING_KEY = 'cluster_health_display_v1';
-const ALLOWED_TYPES = new Set(['cluster', 'cpu', 'memory', 'storage', 'nodes', 'uptime', 'clock', 'logo', 'pangolin', 'services', 'location', 'connectors', 'selfservice', 'publicaccess', 'adminagent']);
-const GLOBAL_TYPES = new Set(['clock', 'logo', 'adminagent']);
+// 1.5.149: new tiles (data from dashboardTileService): backups, updates, availability, maintenance,
+// IP usage and rack ("Only for me"), top guests, network, storage forecast and a note
+const TILE_TYPES = ['backups', 'updates', 'availability', 'maintenance', 'ipusage', 'rack', 'topguests', 'network', 'forecast', 'note'];
+const ALLOWED_TYPES = new Set(['cluster', 'cpu', 'memory', 'storage', 'nodes', 'uptime', 'clock', 'logo', 'pangolin', 'services', 'location', 'connectors', 'selfservice', 'publicaccess', 'adminagent', ...TILE_TYPES]);
+const GLOBAL_TYPES = new Set(['clock', 'logo', 'adminagent', 'updates', 'availability', 'maintenance', 'ipusage', 'rack', 'note']);
 // 1.5.51: "Custom Dashboard". The grid and the resolution are free; 8 x 4 at 800 x 480 stays the default
 // so dashboards saved by older versions look the same.
 const GRID_COLUMNS = 8;
@@ -87,7 +90,8 @@ function sanitizeWidget(widget = {}, index = 0, columns = GRID_COLUMNS, rows = G
     ...(type === 'clock' ? {
       timezone: normalizeTimeZone(widget.timezone),
       timeFormat: widget.timeFormat === '12h' ? '12h' : DEFAULT_TIME_FORMAT
-    } : {})
+    } : {}),
+    ...(type === 'note' ? { text: String(widget.text || '').replace(/\r\n/g, '\n').slice(0, 600) } : {})
   };
 }
 
@@ -245,8 +249,23 @@ function emptyClusterData(cluster, error = '') {
 
 let cache = { key: '', expiresAt: 0, data: null };
 
+// 1.5.149: data of the new tiles; IP usage and rack belong to the owner ("Only for me": the first administrator)
+async function displayTiles(config) {
+  const requests = config.widgets.filter((widget) => TILE_TYPES.includes(widget.type) && widget.type !== 'note')
+    .map((widget) => ({ type: widget.type, clusterId: widget.clusterId || 0 }));
+  if (!requests.length) return {};
+  const personal = (await require('./portalModeService').getPortalMode()) === 'personal';
+  const owner = personal ? await get("SELECT id FROM users WHERE role = 'admin' AND admin_of_user_id IS NULL ORDER BY id LIMIT 1").catch(() => null) : null;
+  return require('./dashboardTileService').tileData(requests, { scope: 'display', userId: owner?.id || 0, personal: personal && !!owner });
+}
+
 async function getClusterHealthDisplayData(preloadedConfig = null) {
   const config = preloadedConfig || await getClusterHealthDisplayConfig();
+  const tiles = await displayTiles(config).catch(() => ({}));
+  return { ...(await clusterDisplayData(config)), tiles };
+}
+
+async function clusterDisplayData(config) {
   const clusterIds = Array.from(new Set(config.widgets.map((widget) => widget.clusterId).filter(Boolean))).sort((a, b) => a - b);
   const pangolinClusterIds = Array.from(new Set(config.widgets.filter((widget) => widget.type === 'pangolin').map((widget) => widget.clusterId).filter(Boolean))).sort((a, b) => a - b);
   const needsServiceCounts = config.widgets.some((widget) => widget.type === 'services');

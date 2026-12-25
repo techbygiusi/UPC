@@ -17,8 +17,8 @@ _Open, update, configure and delete installed apps._
 
 - Restart and Stop control the container of the app.
 - App details opens the detail page of the container with access, resources and sharing.
-- Public Access, Logs, Console and Files lead to that page or open the tool.
-- Settings changes the values of the app and restarts it afterwards.
+- Public Access, Console and Files lead to that page or open the tool.
+- Settings opens the app details with the settings and logs of the app.
 - Installation log shows every step of the installation or the last update.
 - Delete app removes the app with its container and all data. You confirm right in the row.
 
@@ -30,13 +30,13 @@ A click on the row opens the detail page of the app. The first section "App" sho
 
 <sub>The detail page of an app with the App section.</sub>
 
-## App logs
+## Settings and logs of the app
 
-"Logs" in the menu of an app shows the output of its services. Choose how many lines you want to see. "Auto refresh" reloads the logs continuously, "Copy" puts them on the clipboard.
+Further down in the "App" section are the settings of the app. "Save & restart" applies changed values, "Export config" downloads them. Below, "Logs" shows the output of its services: choose how many lines you want to see, "Auto refresh" reloads continuously, "Copy" at the bottom right puts everything on the clipboard. You delete an app under Danger zone.
 
-![The logs of an app.](../../frontend/public/help/en/dark/classic/app-logs.jpg)
+![Settings and logs of an app.](../../frontend/public/help/en/dark/classic/app-logs.jpg)
 
-<sub>The logs of an app.</sub>
+<sub>Settings and logs of an app.</sub>
 
 > [!TIP]
 > If an app says "not responding yet", it is still starting. Some apps need a few minutes after the installation.

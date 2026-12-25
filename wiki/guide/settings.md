@@ -14,6 +14,8 @@ The Settings page explains each section on the left and has the fields on the ri
 - E-mail address: enter the new address and click "Change e-mail".
 - Password: enter the current and the new password, at least 8 characters.
 - Sign in with Pocket ID: link your account to Pocket ID if the administrator offers it.
+- Search: "Actions in the search" switches start, restart, snapshots and the like in the search on or off.
+- Features (in "Only for me"): switch IP addresses and Racks on or off.
 
 Administrators have two pages: "User settings" for their own account (appearance, picture, e-mail, password, two-factor, devices, Pocket ID, service notifications) and "Portal settings" for the whole portal (usage mode, theme with "Share with friends", sign-in security, administrator notifications).
 

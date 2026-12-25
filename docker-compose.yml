@@ -112,6 +112,12 @@ services:
       LXC_PATCH: ${LXC_PATCH:-1}
       # 1.5.124 PATCH_TIK_RECHECK=0: containers whose Tik was offline during the check keep that error until the next check (otherwise they are checked again as soon as the Tik is back).
       PATCH_TIK_RECHECK: ${PATCH_TIK_RECHECK:-1}
+      # 1.5.149 PATCH_APT_REPAIR=0: updates in VMs and update tasks no longer repair an interrupted dpkg run themselves (dpkg --configure -a). Containers repair it in the Tik (1.8.1); to avoid that, leave the Tik on 1.8.0.
+      PATCH_APT_REPAIR: ${PATCH_APT_REPAIR:-1}
+      # 1.5.149 SEARCH_ACTIONS=0: no actions in the search (Ctrl K) for anybody and no switch for it in the settings.
+      SEARCH_ACTIONS: ${SEARCH_ACTIONS:-1}
+      # 1.5.149 DASHBOARD_AVAILABILITY=0: the monitoring no longer records the hourly availability of clusters, nodes and Pangolin (tile "Availability 24 h" stays empty).
+      DASHBOARD_AVAILABILITY: ${DASHBOARD_AVAILABILITY:-1}
       # 1.5.114 PBS_UPDATES=0: no section "Backup Servers" on the Updates page (pending updates of the connected Proxmox Backup Servers).
       PBS_UPDATES: ${PBS_UPDATES:-1}
       # 1.5.114 TIKS_IP_FALLBACK=0: the Tiks get no fallback address (the one saved under Clusters, Tiks) and forget a stored one.

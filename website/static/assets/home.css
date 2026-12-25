@@ -184,3 +184,20 @@ html:not(.js) .find, html:not(.js) .rackwrap, html:not(.js) .rack-note { display
 .make-grid img { width: 100%; }
 .make-grid span { position: absolute; left: 0; bottom: 0; padding: 3px 8px; background: rgba(7,9,9,.85); font: 600 11px var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--heading); }
 @media (max-width: 900px) { .make { grid-template-columns: minmax(0, 1fr); } }
+
+/* 9. a note from the author, roadmap */
+.note-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
+.author-note { margin: 0; padding: 4px 0 4px clamp(18px, 2vw, 28px); border-left: 2px solid var(--neon); color: var(--text); font-size: 17px; line-height: 1.7; }
+.author-note p { margin: 0 0 14px; }
+.author-note h3 { font-size: 20px; margin: 28px 0 12px; }
+.author-note b { color: var(--heading); }
+.author-note footer { margin-top: 18px; font: 500 13px var(--mono); color: var(--soft); text-transform: uppercase; letter-spacing: .16em; }
+.author-note footer::before { content: "// "; color: var(--neon); }
+.roadmap { border-top: 1px solid var(--line); padding-top: 18px; color: var(--text); }
+.roadmap > p { margin: 0 0 14px; }
+.roadmap ul { list-style: none; margin: 0 0 18px; padding: 0; }
+.roadmap li { position: relative; padding: 12px 0 12px 28px; border-bottom: 1px solid var(--line); color: var(--soft); font-size: 15px; line-height: 1.55; }
+.roadmap li b { display: block; color: var(--heading); font-weight: 600; }
+.roadmap li::before { content: ""; position: absolute; left: 2px; top: 17px; width: 10px; height: 10px; border: 1px solid var(--line-strong); }
+.roadmap li.done::before { background: var(--neon); border-color: var(--neon); }
+@media (max-width: 900px) { .note-grid { grid-template-columns: 1fr; } .author-note { font-size: 16px; } }

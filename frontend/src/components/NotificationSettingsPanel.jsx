@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { userApi, getErrorMessage } from '../services/api';
 import { BellIcon } from './Icons';
 import { SettingsSection, SettingsMessage } from './SettingsLayout';
+import EmailSetupHint from './EmailSetupHint'; // 1.5.149
 
 const NOTIFICATION_TRANSLATIONS = {
   en: {
@@ -150,6 +151,7 @@ export default function NotificationSettingsPanel({ language = 'en', title }) {
         </>
       )}
     >
+      <EmailSetupHint language={language} />
       {loading || !prefs ? (
         <div className="loading inline-loading settings-v8-loading"><span className="spinner" /><span>{labels.loading}</span></div>
       ) : (

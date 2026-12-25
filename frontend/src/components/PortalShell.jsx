@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import BrandLogo from './BrandLogo';
 import AccountMenu from './AccountMenu';
 import Avatar from './Avatar';
-import GlobalSearch from './GlobalSearch';
+import GlobalSearch, { rememberSearchVisit } from './GlobalSearch';
+import { searchPath } from '../utils/settingsSearch';
 import MaintenanceBanner from './MaintenanceBanner';
 import WebsiteRocket from './WebsiteRocket';
 import { EditionSlot, editionBrand } from '../editions'; // 1.5.141
@@ -28,6 +29,9 @@ export default function PortalShell({
   onLanguageChange,
   searchItems = [],
   searchPlaceholder = 'Search services, users, clusters or pages…',
+  // 1.5.149: favourites and recently visited pages per account and view; actions in the search (User settings)
+  searchScope = '',
+  searchActions = true,
   // 1.3.161: until the page data is loaded, the menu shows placeholders and
   // then appears complete at once (no entries popping in one after another).
   navLoading = false
@@ -133,10 +137,12 @@ export default function PortalShell({
     const menuItems = navItems.map((item) => ({
       id: `menu-${item.key}`,
       label: item.label,
-      description: item.section ? `${item.section} menu` : 'Portal menu',
+      // 1.5.149: where the page is in the menu ("Admin › Infrastructure"), in German as the menu says it
+      description: searchPath([String(searchScope).endsWith('-admin') ? 'Admin' : 'Menu', item.section || ''], language === 'de'),
       category: 'Menu',
+      group: 'page',
       icon: item.icon,
-      keywords: `${item.label} ${item.section || ''}`,
+      keywords: `${item.label} ${item.section || ''} ${searchPath([item.label, item.section || ''], true)}`, // 1.5.149: German names too
       onSelect: () => goTo(item.key)
     }));
     const customItems = searchItems.map((item) => ({
@@ -149,9 +155,15 @@ export default function PortalShell({
       }
     }));
     return [...customItems, ...menuItems];
-  }, [navItems, searchItems, activeKey]);
+  }, [navItems, searchItems, activeKey, language, searchScope]);
 
   // 1.4.140: Ctrl K lives in GlobalSearch now (works on the desktop too).
+  // 1.5.149: every page that is shown counts as recently visited
+  const scope = searchScope || `${user?.id || 'user'}`;
+  const navKeys = navItems.map((item) => item.key).join(',');
+  useEffect(() => {
+    if (activeKey && navKeys.split(',').includes(activeKey)) rememberSearchVisit(scope, `menu-${activeKey}`);
+  }, [activeKey, scope, navKeys]);
 
   // On mobile the logo (which led back home) is hidden, so the first page
   // (Dashboard / Overview) is pinned as "Dashboard" at the top of the menu.
@@ -266,7 +278,7 @@ export default function PortalShell({
             <BrandLogo compact />
           </div>
           <div className="portal-topbar-search-wrap">
-            <GlobalSearch items={mergedSearchItems} placeholder={searchPlaceholder} />
+            <GlobalSearch items={mergedSearchItems} placeholder={searchPlaceholder} scope={scope} actionsEnabled={searchActions} />
           </div>
           <div className="portal-topbar-actions">
             {actions}
@@ -317,7 +329,8 @@ export default function PortalShell({
           {renderNavigation(true)}
 
           <div className="mobile-drawer-footer">
-            {onOpenSettings ? (
+            {/* 1.5.149: no second settings entry when the menu already has "Settings" */}
+            {onOpenSettings && !navItems.some((item) => item.key === 'settings') ? (
               <button type="button" className="mobile-account-action" onClick={() => { setMobileOpen(false); openSettings(); }}>
                 <SettingsIcon size={18} /><span>{settingsLabel}</span>
               </button>

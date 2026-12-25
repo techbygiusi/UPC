@@ -329,6 +329,10 @@ function normalizeNavStyle(value) {
   return ['list', 'collapsible'].includes(value) ? value : 'list'; // 1.5.48: 'tabs' removed, shown as list
 }
 
+function searchActionsAvailable() {
+  return String(process.env.SEARCH_ACTIONS ?? '1').trim() !== '0';
+}
+
 // 1.5.69: optional features of the account; the server switch (IPAM=0, RACKS=0) wins
 function userFeatures(user = {}) {
   const ipamAvailable = String(process.env.IPAM ?? '1').trim() !== '0';
@@ -339,7 +343,10 @@ function userFeatures(user = {}) {
     ipam: ipamAvailable && Number(user.ipam_enabled || 0) === 1,
     racks: racksAvailable && Number(user.racks_enabled || 0) === 1,
     // 1.5.102: BACKUP_CENTER=0 brings back the old backups page
-    backupCenter: String(process.env.BACKUP_CENTER ?? '1').trim() !== '0'
+    backupCenter: String(process.env.BACKUP_CENTER ?? '1').trim() !== '0',
+    // 1.5.149: actions in the search; SEARCH_ACTIONS=0 switches them off for everybody
+    searchActionsAvailable: searchActionsAvailable(),
+    searchActions: searchActionsAvailable() && Number(user.search_actions ?? 1) !== 0
   };
 }
 
@@ -474,7 +481,7 @@ router.get('/verify', authMiddleware, async (req, res, next) => {
   try {
     const setupState = await getSetupState();
     if (req.user.role === ROLES.ADMIN) rememberPortalUrl(req);
-    const storedUser = await get('SELECT id, email, name, role, preferred_language, preferred_theme, custom_theme, custom_themes, nav_style, motion_style, ipam_enabled, racks_enabled, avatar_mime, avatar_data, avatar_updated_at FROM users WHERE id = ?', [req.user.id]);
+    const storedUser = await get('SELECT id, email, name, role, preferred_language, preferred_theme, custom_theme, custom_themes, nav_style, motion_style, ipam_enabled, racks_enabled, search_actions, avatar_mime, avatar_data, avatar_updated_at FROM users WHERE id = ?', [req.user.id]);
     res.json({
       valid: true,
       user: storedUser ? {

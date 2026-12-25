@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import PillTabs from './PillTabs';
 import { adminApi, getErrorMessage, translateMessage } from '../services/api';
 import { ChevronDownIcon, ChevronRightIcon, EditIcon, LockIcon, PlayIcon, PlusIcon, RefreshIcon, RestoreIcon, TrashIcon } from './Icons';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
@@ -8,6 +9,8 @@ import DangerConfirm from './DangerConfirm';
 import PageSkeleton from './PageSkeleton';
 import PbsServers from './PbsServers';
 import { Segments } from './ClusterOverview';
+import LogOutput from './LogOutput';
+import SegmentBar from './SegmentBar';
 
 // 1.5.102: backup center. "Only for me": the owner's Backups page. "Share with friends": the administrators'
 // page Backup Server (the users keep their Backups page with backups and snapshots of their own servers).
@@ -346,7 +349,7 @@ function JobsView({ state, de, language, busy, act, clusterId }) {
                     <strong>{taskName(task)}{task.vmid ? ` · ${names.get(task.vmid) || task.vmid}` : ''}</strong>
                     <span>{task.node} · {formatDate(task.start, de)}{task.end ? ` · ${Math.max(1, task.end - task.start)} s` : ''}</span>
                   </button>
-                  {log?.upid === task.upid ? <pre className="bc-log">{log.lines.join('\n') || '—'}</pre> : null}
+                  {log?.upid === task.upid ? <LogOutput className="bc-log" copyText={log.lines.join('\n')}>{log.lines.join('\n') || '—'}</LogOutput> : null}
                 </div>
               );
             })}
@@ -672,22 +675,146 @@ function ServerView({ state, de, language, busy, act, clusterId, showSettings, o
 
 /* ------------------------------------------------------------------- page */
 // 1.5.103: snapshots of one server or app on its detail page ("Only for me", owner only)
+// 1.5.149: snapshots on the server detail page: readouts like the overview tab, then one list row per
+// snapshot like the server list (name and description, created, age, type, memory, actions), and an empty state.
+const SNAP_AUTO_PREFIX = 'portal-';
+function SnapshotIcon({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" />
+    </svg>
+  );
+}
+function snapAge(seconds, de) {
+  if (!seconds) return '—';
+  const diff = Math.max(0, Date.now() / 1000 - seconds);
+  if (diff < 3600) { const m = Math.max(1, Math.round(diff / 60)); return de ? `${m} Min.` : `${m} min`; }
+  if (diff < DAY) { const h = Math.round(diff / 3600); return de ? `${h} Std.` : `${h} h`; }
+  const d = Math.round(diff / DAY); return de ? `${d} ${d === 1 ? 'Tag' : 'Tage'}` : `${d} d`;
+}
+
 export function GuestSnapshots({ clusterId, vmid, name = '', status = '', language = 'en' }) {
   const de = language === 'de';
+  const guestName = name || `#${vmid}`;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [list, setList] = useState(null);
+  const [limits, setLimits] = useState({ maxSnapshots: 3, snapshotRetentionDays: 14 });
+  const [confirm, setConfirm] = useState(null); // { name, action }
+  const [creating, setCreating] = useState(false);
+  const [snapName, setSnapName] = useState('');
+  const [description, setDescription] = useState('');
+  const load = useCallback(async () => {
+    try { setList((await adminApi.guestSnapshots(clusterId, vmid)).data?.snapshots || []); } catch (_) { setList([]); }
+  }, [clusterId, vmid]);
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let alive = true;
+    adminApi.getBackupSettings().then((response) => {
+      const hit = (response.data?.clusters || []).find((item) => String(item.clusterId) === String(clusterId));
+      if (alive && hit) setLimits({ maxSnapshots: hit.maxSnapshots || 3, snapshotRetentionDays: hit.snapshotRetentionDays || 14 });
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [clusterId]);
   const act = useCallback(async (task, success) => {
     setBusy(true); setError(''); setNotice('');
     try { await task(); if (success) setNotice(success); return true; }
     catch (err) { setError(translateMessage(getErrorMessage(err, de ? 'Die Aktion ist fehlgeschlagen.' : 'The action failed.'))); return false; }
     finally { setBusy(false); }
   }, [de]);
+  const run = async (task, message) => { const ok = await act(task, message); await load(); return ok; };
+
+  const snaps = list || [];
+  const max = limits.maxSnapshots;
+  const newest = snaps[0];
+  const oldest = snaps[snaps.length - 1];
+  const none = de ? 'noch keiner' : 'none yet';
+  const readouts = [
+    { key: 'count', label: 'Snapshots', value: list === null ? '…' : String(snaps.length), usage: Math.min(100, (snaps.length / max) * 100), tone: snaps.length > max ? 'mid' : '', hint: de ? `${snaps.length} von ${max}, Limit des Clusters` : `${snaps.length} of ${max}, the cluster limit` },
+    { key: 'newest', label: de ? 'Neuester' : 'Newest', value: newest ? snapAge(newest.time, de) : '—', hint: newest ? formatDate(newest.time, de) : none },
+    { key: 'oldest', label: de ? 'Ältester' : 'Oldest', value: oldest ? snapAge(oldest.time, de) : '—', hint: oldest ? formatDate(oldest.time, de) : none },
+    { key: 'kept', label: de ? 'Aufbewahrung' : 'Kept for', value: de ? `${limits.snapshotRetentionDays} ${limits.snapshotRetentionDays === 1 ? 'Tag' : 'Tage'}` : `${limits.snapshotRetentionDays} d`, hint: de ? 'danach werden automatische entfernt' : 'then automatic ones are removed' }
+  ];
+
   return (
-    <div className="bc-page bc-embedded">
-      {error ? <InlineNotice tone="danger" onClose={() => setError('')}>{error}</InlineNotice> : null}
-      {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
-      <Snapshots guest={{ vmid: Number(vmid), name: name || `#${vmid}`, status }} de={de} language={language} busy={busy} act={act} clusterId={clusterId} embedded />
+    <div className="bc-page bc-embedded svd-snaps">
+      <section className="svd-readouts" aria-label="Snapshots">
+        {readouts.map((item) => (
+          <div key={item.key} className="svd-readout">
+            <span className="svd-label">{item.label}</span>
+            <strong>{item.value}</strong>
+            {item.usage !== undefined ? <SegmentBar value={item.usage} tone={item.tone} className="svd-segments" /> : null}
+            <em>{item.hint}</em>
+          </div>
+        ))}
+      </section>
+      <section className="svd-section">
+        <div className="svd-section-head"><h3>Snapshots</h3><span>{de ? 'Stand des Servers sichern und später dorthin zurückkehren. Rollback überschreibt den aktuellen Zustand.' : 'Save the state of the server and return to it later. A rollback overwrites the current state.'}</span></div>
+        {error ? <InlineNotice tone="danger" onClose={() => setError('')}>{error}</InlineNotice> : null}
+        {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
+        {list === null ? null : snaps.length ? (
+          <div className="svd-snap-wrap">
+            <div className="svd-snap-table">
+              <div className="svd-snap-row svd-snap-head">
+                <span>Name</span><span>{de ? 'Erstellt' : 'Created'}</span><span>{de ? 'Alter' : 'Age'}</span><span>{de ? 'Typ' : 'Type'}</span><span>{de ? 'Arbeitsspeicher' : 'Memory'}</span><span className="svd-snap-actions-head">{de ? 'Aktionen' : 'Actions'}</span>
+              </div>
+              {snaps.map((snap) => {
+                const auto = String(snap.name || '').startsWith(SNAP_AUTO_PREFIX);
+                return (
+                  <React.Fragment key={snap.name}>
+                    <div className="svd-snap-row">
+                      <span className="svd-snap-name">
+                        <span className="svd-snap-icon"><SnapshotIcon /></span>
+                        <span className="svd-snap-text"><strong>{snap.name}</strong><span>{snap.description || '—'}</span></span>
+                      </span>
+                      <span className="svd-snap-created">{formatDate(snap.time, de)}</span>
+                      <span>{snapAge(snap.time, de)}</span>
+                      <span><span className={`status-badge ${auto ? '' : 'svd-snap-manual'}`}>{auto ? (de ? 'Automatisch' : 'Automatic') : (de ? 'Manuell' : 'Manual')}</span></span>
+                      <span>{snap.vmstate ? (de ? 'Mit RAM' : 'With RAM') : (de ? 'Nur Disk' : 'Disk only')}</span>
+                      <span className="svd-snap-actions bc-actions">
+                        <button type="button" className="bc-icon-btn" disabled={busy} onClick={() => setConfirm({ name: snap.name, action: 'rollback' })} aria-label="Rollback" title="Rollback"><RestoreIcon size={15} /></button>
+                        <button type="button" className="bc-icon-btn is-danger" disabled={busy} onClick={() => setConfirm({ name: snap.name, action: 'delete' })} aria-label={de ? 'Löschen' : 'Delete'} title={de ? 'Löschen' : 'Delete'}><TrashIcon size={15} /></button>
+                      </span>
+                    </div>
+                    {confirm?.name === snap.name && confirm.action === 'rollback' ? (
+                      <div className="svd-snap-confirm patch-confirm is-danger">
+                        <p>{de ? `${guestName} wird auf den Stand von „${snap.name}“ zurückgesetzt. Alles, was danach geändert wurde, geht verloren.` : `${guestName} is reset to the state of "${snap.name}". Everything changed after it is lost.`}</p>
+                        <div className="patch-confirm-actions">
+                          <button type="button" className="btn-secondary" onClick={() => setConfirm(null)} disabled={busy}>{de ? 'Abbrechen' : 'Cancel'}</button>
+                          <button type="button" className="btn-danger" disabled={busy} onClick={async () => { await run(() => adminApi.guestSnapshotRollback(clusterId, vmid, snap.name, { start: status === 'running' }), de ? 'Der Rollback läuft.' : 'The rollback is running.'); setConfirm(null); }}>Rollback</button>
+                        </div>
+                      </div>
+                    ) : null}
+                    {confirm?.name === snap.name && confirm.action === 'delete' ? (
+                      <div className="svd-snap-confirm">
+                        <DangerConfirm language={language} busy={busy} title={de ? `Snapshot „${snap.name}“ löschen?` : `Delete snapshot "${snap.name}"?`} onCancel={() => setConfirm(null)}
+                          onConfirm={async () => { await run(() => adminApi.guestSnapshotDelete(clusterId, vmid, snap.name), de ? 'Der Snapshot wird gelöscht.' : 'The snapshot is being deleted.'); setConfirm(null); }} />
+                      </div>
+                    ) : null}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="svd-snap-empty">
+            <span className="svd-snap-icon is-large"><SnapshotIcon size={26} /></span>
+            <strong>{de ? 'Noch keine Snapshots' : 'No snapshots yet'}</strong>
+            <span>{de ? 'Vor einem Update oder einer Konfigurationsänderung einen Snapshot machen. Mit einem Klick geht es dorthin zurück.' : 'Take a snapshot before an update or a config change. You can roll back to it in one click.'}</span>
+          </div>
+        )}
+        {creating ? (
+          <form className="bc-notes-edit bc-snapshot-new" onSubmit={async (event) => { event.preventDefault(); const ok = await run(() => adminApi.guestSnapshotCreate(clusterId, vmid, { name: snapName.trim(), description }), de ? 'Der Snapshot wird erstellt.' : 'The snapshot is being created.'); if (ok) { setCreating(false); setSnapName(''); setDescription(''); } }}>
+            <input value={snapName} onChange={(event) => setSnapName(event.target.value.replace(/[^A-Za-z0-9_-]/g, ''))} placeholder={de ? 'Name (leer = automatisch)' : 'Name (empty = automatic)'} maxLength={40} aria-label="Name" />
+            <input value={description} onChange={(event) => setDescription(event.target.value)} placeholder={de ? 'Beschreibung' : 'Description'} maxLength={200} aria-label={de ? 'Beschreibung' : 'Description'} />
+            <button type="button" className="btn-secondary" onClick={() => setCreating(false)} disabled={busy}>{de ? 'Abbrechen' : 'Cancel'}</button>
+            <button type="submit" className="btn-primary" disabled={busy}>{de ? 'Erstellen' : 'Create'}</button>
+          </form>
+        ) : (
+          <div className="bc-snapshot-foot"><button type="button" className="btn-primary" disabled={busy} onClick={() => setCreating(true)}>{de ? 'Snapshot erstellen' : 'Create snapshot'}</button></div>
+        )}
+      </section>
     </div>
   );
 }
@@ -766,7 +893,7 @@ export default function BackupCenter({ language = 'en', showSettings = false, on
       ) : null}
 
       <div className="bc-toolbar">
-        <Seg value={view} label={de ? 'Ansicht' : 'View'} onChange={setView} options={[{ value: 'backups', label: 'Backups' }, { value: 'jobs', label: de ? 'Backup-Jobs' : 'Backup jobs' }, { value: 'server', label: 'Backup Server' }]} />
+        <PillTabs label={de ? 'Ansicht' : 'View'} language={de ? 'de' : 'en'} active={view} onChange={setView} tabs={[{ key: 'backups', label: 'Backups' }, { key: 'jobs', label: de ? 'Backup-Jobs' : 'Backup jobs' }, { key: 'server', label: 'Backup Server' }]} />
         <div className="bc-toolbar-end">
           {clusters.length > 1 ? (
             <PortalSelect value={clusterId} onChange={(event) => setClusterId(event.target.value)} aria-label="Cluster">

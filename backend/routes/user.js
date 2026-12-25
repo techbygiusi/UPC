@@ -10,6 +10,7 @@ const { getDatabase, get, run, all } = require('../config/database');
 const ipam = require('../services/ipamService');
 const { getPortalMode } = require('../services/portalModeService'); // 1.5.86
 const racks = require('../services/rackService');
+const resourceAddresses = require('../services/resourceAddressService'); // 1.5.149
 const { HTTP_STATUS } = require('../config/constants');
 const { AppError } = require('../middleware/errorHandler');
 const {
@@ -272,7 +273,7 @@ function decorateResourceForUser(resource, row, userId, caps = {}, publishingCon
   const canManageManualPublicPage = mayPublish && !pangolinAvailable;
   const effectivePublicUrl = adminManaged
     ? (resource.adminPublicUrl || resource.publicUrl || resource.webUrl || '')
-    : (resource.manualPublicUrl || resource.pangolinPublicUrl || '');
+    : (resource.openUrl ?? (resource.manualPublicUrl || resource.pangolinPublicUrl || ''));
   const manualConsole = !!(resource.canConfigureManualIp && resource.manualIp && !isWindowsResource(resource));
 
   return {
@@ -590,12 +591,15 @@ async function attachPublications(resources) {
     acc[key].push(mapPublicationRow(row));
     return acc;
   }, {});
+  const manualByResource = await resourceAddresses.manualAddressesFor(ids).catch(() => ({}));
   return resources.map(resource => {
     const publications = byResource[String(resource.id)] || [];
     const primaryHttpPublication = publications.find(item => item.protocol === 'http' && item.publicUrl) || null;
     const pangolinPublicUrl = primaryHttpPublication?.publicUrl || '';
     const manualPublicUrl = resource.manualPublicUrl || '';
     const adminPublicUrl = resource.source === 'admin' ? (resource.publicUrl || resource.webUrl || '') : '';
+    // 1.5.149: list of addresses (Pangolin + own), the starred one is the "Open" address
+    const { addresses, openUrl } = resourceAddresses.buildAddressList(publications, manualByResource[String(resource.id)] || [], manualPublicUrl);
     return {
       ...resource,
       publications,
@@ -604,8 +608,10 @@ async function attachPublications(resources) {
       pangolinPublicUrl,
       manualPublicUrl,
       adminPublicUrl,
-      publicUrl: adminPublicUrl || manualPublicUrl || pangolinPublicUrl,
-      webUrl: adminPublicUrl || manualPublicUrl || pangolinPublicUrl
+      addresses,
+      openUrl,
+      publicUrl: adminPublicUrl || openUrl,
+      webUrl: adminPublicUrl || openUrl
     };
   });
 }
@@ -745,6 +751,20 @@ router.put('/preferences/features', async (req, res, next) => {
         racks: racks.enabled() && Number(row?.racks_enabled || 0) === 1
       }
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// 1.5.149: actions in the portal search (Ctrl K), per account; SEARCH_ACTIONS=0 switches them off for everybody.
+router.put('/preferences/search-actions', async (req, res, next) => {
+  try {
+    const available = String(process.env.SEARCH_ACTIONS ?? '1').trim() !== '0';
+    if (!available) throw new AppError('Actions in the search are switched off on this server (SEARCH_ACTIONS=0)', HTTP_STATUS.BAD_REQUEST);
+    const enabled = req.body?.enabled === true;
+    await run('UPDATE users SET search_actions = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [enabled ? 1 : 0, req.user.id]);
+    await logAudit(req, 'profile.search-actions', `user:${req.user.id}`, enabled ? 'on' : 'off');
+    res.json({ features: { searchActionsAvailable: true, searchActions: enabled } });
   } catch (err) {
     next(err);
   }
@@ -1018,6 +1038,18 @@ router.get('/resources', async (req, res, next) => {
   }
 });
 
+
+// 1.5.149: data of the new tiles of the user dashboard (tasks, maintenance, public links, app updates)
+router.get('/dashboard-tiles', async (req, res, next) => {
+  try {
+    const tiles = require('../services/dashboardTileService');
+    const types = String(req.query.types || '').split(',').map((type) => type.trim()).filter(Boolean).slice(0, 20);
+    const rows = await getResourceRowsForUser(req.user.id);
+    const resourceIds = [...new Set(rows.map((row) => Number(row.id)).filter(Number.isInteger))];
+    res.set('Cache-Control', 'no-store');
+    res.json({ tiles: await tiles.tileData(types.map((type) => ({ type, clusterId: 0 })), { scope: 'user', userId: req.user.id, resourceIds }) });
+  } catch (err) { next(err); }
+});
 
 router.get('/resource-metrics', async (req, res, next) => {
   try {
@@ -1297,6 +1329,9 @@ async function updateResourcePublication(req, resource, config, existing, input)
     [result.pangolinResourceId, result.pangolinTargetId, result.protocol, result.subdomain || null, result.publicPort, result.targetPort, result.targetMethod || null, result.publicUrl, input.healthCheck === false ? 1 : 0, result.domainId || null, result.baseDomain || null, existing.id, resource.id]
   );
   await syncResourcePrimaryPublicationUrl(resource.id);
+  if (existing.public_url && result.publicUrl && existing.public_url !== result.publicUrl) {
+    await resourceAddresses.followRenamedUrl(resource.id, existing.public_url, result.publicUrl).catch(() => {});
+  }
   await logAudit(req, 'resource.publication.update', `resource:${resource.id}:publication:${existing.id}`, result.publicUrl);
   return { ...result, id: existing.id, resourceId: resource.id, status: 'active', lastError: '' };
 }
@@ -1377,6 +1412,7 @@ async function syncPublicationsFromPangolin(req, resource) {
     if (!diff.length) continue;
     if (diff.includes('public_url') && row.public_url && next.public_url) {
       await require('../services/appStoreService').replaceDeploymentUrl(resource.id, row.public_url, next.public_url).catch(() => {});
+      await resourceAddresses.followRenamedUrl(resource.id, row.public_url, next.public_url).catch(() => {});
     }
     await run(
       `UPDATE resource_publications SET ${diff.map((key) => `${key} = ?`).join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
@@ -1631,6 +1667,13 @@ router.put('/resources/:id/public-page', async (req, res, next) => {
   try {
     const resource = await getOwnedManualPublicPageResource(req.user.id, req.params.id);
     const publicUrl = normalizeManualPublicUrl(req.body?.url);
+    // 1.5.149: an address set this way also lands in the address list
+    if (publicUrl) {
+      const pubs = await all('SELECT public_url FROM resource_publications WHERE resource_id = ?', [resource.id]);
+      if (!pubs.some((pub) => resourceAddresses.normalizeUrl(pub.public_url) === resourceAddresses.normalizeUrl(publicUrl))) {
+        await resourceAddresses.addAddress(resource.id, publicUrl, '', req.user.id);
+      }
+    }
     await run(
       'UPDATE resources SET manual_public_url = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
       [publicUrl, resource.id]
@@ -1656,6 +1699,70 @@ router.delete('/resources/:id/public-page', async (req, res, next) => {
   }
 });
 
+
+// 1.5.149: list of addresses per server ("Addresses"): Pangolin publications come in by themselves,
+// own addresses are added and removed here, the star chooses the address of the "Open" button.
+async function addressStateFor(userId, resourceId) {
+  const rows = await getResourceRowsForUser(userId, resourceId);
+  if (!rows.length) throw new AppError('Resource not accessible', HTTP_STATUS.FORBIDDEN);
+  const [resource] = await attachPublications(await enrichResources(rows));
+  return { addresses: resource?.addresses || [], openUrl: resource?.openUrl || '' };
+}
+
+router.get('/resources/:id/addresses', async (req, res, next) => {
+  try {
+    res.json(await addressStateFor(req.user.id, req.params.id));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/resources/:id/addresses', async (req, res, next) => {
+  try {
+    const resource = await getOwnedManualPublicPageResource(req.user.id, req.params.id);
+    let url = normalizeManualPublicUrl(req.body?.url);
+    if (!url) throw new AppError('Address must be a valid http:// or https:// URL', HTTP_STATUS.BAD_REQUEST);
+    // shown as typed: no slash after the host alone
+    const parsedUrl = new URL(url);
+    if (parsedUrl.pathname === '/' && !parsedUrl.search && !parsedUrl.hash) url = url.replace(/\/$/, '');
+    const label = String(req.body?.label || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 80);
+    await resourceAddresses.addAddress(resource.id, url, label, req.user.id);
+    if (req.body?.star === true) {
+      await run('UPDATE resources SET manual_public_url = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [url, resource.id]);
+    }
+    await logAudit(req, 'resource.address.add', `resource:${resource.id}`, url);
+    res.json({ message: 'Address added', ...(await addressStateFor(req.user.id, resource.id)) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/resources/:id/addresses/:addressId', async (req, res, next) => {
+  try {
+    const resource = await getOwnedManualPublicPageResource(req.user.id, req.params.id);
+    const removed = await resourceAddresses.removeAddress(resource.id, Number(req.params.addressId));
+    if (!removed) throw new AppError('Address not found', HTTP_STATUS.NOT_FOUND);
+    await logAudit(req, 'resource.address.remove', `resource:${resource.id}`, removed.url);
+    res.json({ message: 'Address removed', ...(await addressStateFor(req.user.id, resource.id)) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/resources/:id/open-address', async (req, res, next) => {
+  try {
+    const resource = await getOwnedManualPublicPageResource(req.user.id, req.params.id);
+    const state = await addressStateFor(req.user.id, resource.id);
+    const wanted = resourceAddresses.normalizeUrl(req.body?.url);
+    const match = state.addresses.find((item) => resourceAddresses.normalizeUrl(item.url) === wanted);
+    if (!match) throw new AppError('Address not found', HTTP_STATUS.NOT_FOUND);
+    await run('UPDATE resources SET manual_public_url = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [match.url, resource.id]);
+    await logAudit(req, 'resource.address.open', `resource:${resource.id}`, match.url);
+    res.json({ message: 'Open address saved', ...(await addressStateFor(req.user.id, resource.id)) });
+  } catch (err) {
+    next(err);
+  }
+});
 
 async function assertSelfServiceShareManager(userId, resourceId) {
   const rows = await getResourceRowsForUser(userId, resourceId);

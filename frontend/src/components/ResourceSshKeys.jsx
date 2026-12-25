@@ -118,12 +118,10 @@ export default function ResourceSshKeys({ resource, language = 'en', mac = false
         <div className="ssh-endpoint-row">
           <span className="ssh-endpoint-label">{text.command}</span>
           <code className="upc-copy">{sshCommand}</code>
-          <button type="button" className="mac-tool icon" onClick={() => copy('cmd', sshCommand)} title={text.copy} aria-label={text.copy}>{copied === 'cmd' ? <span className="mac-copied">✓</span> : <CopyIcon size={15} />}</button>
         </div>
         <div className="ssh-endpoint-row">
           <span className="ssh-endpoint-label">{text.config}<small>{text.configHint.replace('{cmd}', `ssh ${alias}`)}</small></span>
           <pre className="upc-copy">{sshConfig}</pre>
-          <button type="button" className="mac-tool icon" onClick={() => copy('cfg', sshConfig)} title={text.copy} aria-label={text.copy}>{copied === 'cfg' ? <span className="mac-copied">✓</span> : <CopyIcon size={15} />}</button>
         </div>
       </div>
     </>

@@ -1,0 +1,85 @@
+/* 1.5.149: new dashboard tiles (components/dashboard/DashboardTiles.jsx). Only theme variables:
+   lines only between list rows, segment bars from SegmentBar, glow only on the status lights. */
+.dt-card .section-card-content { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.dt-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1; }
+.dt-big { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; color: var(--text-soft); font-size: 13px; }
+.dt-big strong { font: 600 clamp(24px, 2.2vw, 34px)/1 var(--font-numbers, var(--font-display)); color: var(--heading); letter-spacing: 0; }
+.dt-soft, .dt-empty { margin: 0; color: var(--text-soft); font-size: 13px; line-height: 19px; }
+.dt-line-text { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--heading); min-width: 0; }
+.dt-line-text .dt-dot { margin-right: -2px; }
+.dt-title-line { margin: 0; display: grid; gap: 2px; }
+.dt-title-line strong { color: var(--heading); font-weight: 600; }
+.dt-title-line small { color: var(--text-soft); font-size: 13px; }
+.dt-rows { list-style: none; margin: 0; padding: 0; display: grid; min-width: 0; }
+.dt-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; min-width: 0; }
+.dt-row:first-child { padding-top: 0; }
+.dt-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.dt-row-main { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.dt-row-main > span { display: grid; min-width: 0; }
+.dt-row-main strong { font-weight: 500; color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-row-main strong a { color: inherit; text-decoration: none; }
+.dt-row-main strong a:hover { text-decoration: underline; }
+.dt-row-main small { color: var(--text-soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-row-side { flex: none; color: var(--text); white-space: nowrap; font-size: 13px; margin: 0; }
+.dt-row-side.is-ok { color: var(--ok); }
+.dt-row-side.is-warning { color: var(--warn); }
+.dt-row-side.is-danger { color: var(--danger); white-space: normal; }
+.dt-row-side.is-soft { color: var(--text-soft); }
+.dt-feed { justify-content: flex-start; align-items: baseline; }
+.dt-time { flex: none; min-width: 74px; color: var(--text-soft); font: 12px var(--font-mono); }
+.dt-feed-text { min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+.dt-feed-text strong { color: var(--heading); font-weight: 500; }
+.dt-feed-text small { display: block; color: var(--text-soft); font-size: 12px; }
+.dt-dot { flex: none; display: inline-block; width: 8px; height: 8px; background: var(--status-light); box-shadow: var(--status-light-glow); }
+.dt-dot.is-warning { background: var(--warn); box-shadow: none; }
+.dt-dot.is-danger { background: var(--danger); box-shadow: none; }
+.dt-dot.is-off { background: var(--line-strong); box-shadow: none; }
+html[data-shape="round"] body .dt-dot { border-radius: 50%; } /* theme-fest: Statuslicht rund wie .status-dot */
+@media (prefers-reduced-motion: no-preference) { .dt-dot.is-pulse { animation: dt-pulse 2s ease-in-out infinite; } }
+@keyframes dt-pulse { 50% { opacity: .35; } }
+.dt-meter { display: grid; gap: 6px; min-width: 0; }
+.dt-meter-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--text-soft); min-width: 0; }
+.dt-meter-head span:first-child { color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-meter-head span:last-child { flex: none; }
+.dt-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 4px; }
+.dt-actions > * { min-height: 34px; }
+.dt-loading { padding: 8px 0; }
+/* availability: one strip per node, cluster or Pangolin connection, one segment per hour */
+.dt-strips { display: grid; grid-template-columns: minmax(64px, max-content) minmax(0, 1fr); gap: 7px 12px; align-items: center; font-size: 12px; }
+.dt-strip-label { color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-strip { min-width: 0; }
+html body:not(#upc-g1):not(#upc-g2) .upc-seg.dt-strip { --seg-h: 14px; }
+html body .upc-seg.dt-strip > i.on.is-warning { background: var(--warn); }
+html body .upc-seg.dt-strip > i.on.is-danger { background: var(--danger); }
+.dt-axis { display: flex; justify-content: space-between; gap: 10px; color: var(--text-soft); font-size: 12px; }
+/* network: line chart, frame like the card frames */
+.dt-net-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; }
+.dt-chart { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-control); overflow: hidden; }
+.dt-chart svg { display: block; }
+.dt-line { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.dt-line.is-in { stroke: var(--ok); }
+.dt-line.is-out { stroke: var(--text-soft); stroke-dasharray: 5 4; }
+/* rack: the components from top to bottom as a list with their status light (no frame in the card) */
+.dt-rack { display: grid; }
+.dt-u { display: flex; align-items: center; gap: 10px; min-height: calc(26px * var(--dt-u-size, 1)); border-bottom: 1px solid var(--line); font-size: 13px; color: var(--text); min-width: 0; }
+.dt-u:last-child { border-bottom: 0; }
+.dt-u > span { flex: none; min-width: 34px; color: var(--text-soft); font: 12px var(--font-mono); }
+.dt-u > strong { font-weight: 500; color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-u > .dt-dot { margin-left: auto; }
+.dt-u.is-empty { color: var(--text-soft); min-height: 26px; font: 12px var(--font-mono); }
+.dt-u.is-filler > strong { color: var(--text-soft); font-weight: 400; }
+/* note */
+.dt-note { margin: 0; white-space: pre-line; color: var(--text); font-size: 14px; line-height: 21px; overflow-wrap: anywhere; }
+.dt-note-input { width: 100%; min-height: 84px; resize: vertical; font: inherit; }
+/* server tile */
+.dt-select { max-width: 200px; min-height: 34px; }
+.dt-ip { margin-left: auto; background: none; border: 0; padding: 0; color: var(--heading); font: 13px var(--font-mono); cursor: copy; }
+.dt-ip:hover, .dt-ip:focus-visible { text-decoration: underline; }
+@media (max-width: 760px) {
+  .dt-time { min-width: 64px; }
+  .dt-select { max-width: 150px; }
+}
+/* shared Dashboard: the tile body fills the tile and is cut at its edge */
+.cdw-tile { overflow: hidden; }
+.cdw-tile .dt-body { gap: clamp(4px, 2.5cqh, 12px); }
+.cd-note-field textarea { width: 100%; resize: vertical; font: inherit; }

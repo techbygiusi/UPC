@@ -27,8 +27,14 @@ Allowed for every running container unless the node says TIKS_ALLOW_LXC_PATCH=0.
 
 1.7.1: no change in the helper itself; same version as the agent (fallback address of the Portal).
 1.8.0: no change in the helper itself; same version as the agent (new portal address after a change of the domain).
+1.8.1: container updates repair an interrupted dpkg run ("dpkg was interrupted, you must manually run
+'dpkg --configure -a'") before the installation and once more after a failed one: dpkg --configure -a
+(existing config files are kept), then apt-get -f install without removing packages. Waits up to ten
+minutes for the apt lock. The check reports such a container (PM_DPKG_BROKEN). Live output keeps
+umlauts that fall on the border of two chunks.
 """
 import base64
+import codecs
 import json
 import os
 import re
@@ -39,7 +45,7 @@ import sys
 import threading
 import time
 
-HELPER_VERSION = '1.8.0'
+HELPER_VERSION = '1.8.1'
 PCT = '/usr/sbin/pct'
 LXC_INFO = '/usr/bin/lxc-info'
 CONF_DIR = '/etc/pve/lxc'
@@ -187,6 +193,24 @@ def run_task(vmid, encoded, progress):
 
 # ---------------------------------------------------------------- 1.7.0: container updates
 
+# 1.8.1: repair of an interrupted dpkg run (same text as LXC repair in the Portal, guestText.js)
+LXC_APT_REPAIR = r'''
+  pm_opts="-o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
+  pm_broken() { [ -n "$(dpkg --audit 2>/dev/null)" ] || ! apt-get check >/dev/null 2>&1; }
+  pm_repair() {
+    echo "PM_REPAIR an earlier package installation was interrupted or left broken packages, repairing (dpkg --configure -a)"
+    pm_try=0
+    while :; do
+      pm_out=$(LC_ALL=C dpkg --force-confdef --force-confold --configure -a 2>&1); pm_rc=$?
+      [ -n "$pm_out" ] && printf "%s\n" "$pm_out"
+      case "$pm_out" in *lock*) if [ $pm_try -lt 60 ]; then pm_try=$((pm_try+1)); sleep 10; continue; fi ;; esac
+      break
+    done
+    apt-get -y -q $pm_opts --no-remove -f install || pm_rc=1
+    return $pm_rc
+  }
+'''
+
 LXC_PATCH_SCRIPTS = {
     'check': r"""
 if command -v apt-get >/dev/null 2>&1; then
@@ -194,6 +218,7 @@ if command -v apt-get >/dev/null 2>&1; then
   apt-get update -qq >/dev/null 2>&1 || echo PM_WARN=update-failed
   apt list --upgradable 2>/dev/null | sed -n 's#^\([^/]*\)/[^ ]* \([^ ]*\) [^ ]* \[upgradable from: \([^]]*\)\]#PM_PKG \1 \3 \2#p'
   apt list --upgradable 2>/dev/null | sed -n 's#^\([^/]*\)/.*#\1#p' | xargs -r dpkg-query -W -f='PM_SRC ${Package} ${source:Package}\n' 2>/dev/null
+  [ -n "$(dpkg --audit 2>/dev/null)" ] && echo PM_DPKG_BROKEN
 elif command -v dnf >/dev/null 2>&1; then
   echo PM_MANAGER=dnf
   dnf -q check-update 2>/dev/null | awk 'NF==3 && $1 ~ /\./ {print "PM_PKG", $1, "-", $2}'
@@ -206,7 +231,11 @@ exit 0
     'install': r"""
 if command -v apt-get >/dev/null 2>&1; then
   export DEBIAN_FRONTEND=noninteractive
-  apt-get update -q && apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade && apt-get -y -q autoremove; code=$?
+""" + LXC_APT_REPAIR + r"""
+  pm_apt() { apt-get update -q $pm_opts && apt-get -y -q $pm_opts dist-upgrade && apt-get -y -q $pm_opts autoremove; }
+  if pm_broken; then pm_repair; fi
+  pm_apt; code=$?
+  if [ $code -ne 0 ] && pm_broken; then pm_repair && { pm_apt; code=$?; }; fi
 elif command -v dnf >/dev/null 2>&1; then
   dnf -y upgrade; code=$?
   if command -v needs-restarting >/dev/null 2>&1; then needs-restarting -r >/dev/null 2>&1 || echo PM_REBOOT=1; fi
@@ -623,6 +652,8 @@ def stream_command(vmid, command, progress, max_seconds, idle_timeout, timeout_m
     deadline = started + max_seconds
     idle_deadline = started + idle_timeout if idle_timeout else deadline
     failure = None
+    # 1.8.1: a character such as "ü" can fall on the border of two chunks
+    decoders = {name: codecs.getincrementaldecoder('utf-8')('replace') for name in ('stdout', 'stderr')}
     while selector.get_map():
         now = time.monotonic()
         if now > deadline or now > idle_deadline:
@@ -637,7 +668,7 @@ def stream_command(vmid, command, progress, max_seconds, idle_timeout, timeout_m
                 idle_deadline = time.monotonic() + idle_timeout
             if progress is not None:
                 try:
-                    progress(key.data, chunk.decode('utf-8', 'replace'))
+                    progress(key.data, decoders[key.data].decode(chunk))
                 except Exception:
                     pass
             target = output[key.data]

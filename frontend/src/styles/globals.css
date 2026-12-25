@@ -15826,8 +15826,9 @@ body .settings-v8 .settings-v8-field input[readonly] {
   padding: 16px 0;
   margin: 0;
 }
+/* 1.5.149: settings rows stand without lines between them (lines only in lists such as sessions) */
 .settings-v8 .settings-v8-row + .settings-v8-row {
-  border-top: 1px solid var(--sv-divider);
+  border-top: 0;
 }
 .settings-v8 .settings-v8-row-text {
   display: flex;
@@ -21455,8 +21456,9 @@ html body .bug-admin-settings label.bug-user-search input { flex: 1 1 auto; min-
 .pg-plain { gap: 12px; }
 .pg-row {
   display: flex; align-items: center; justify-content: space-between; gap: 18px;
-  padding: 14px 0; border-bottom: 1px solid var(--portal-border); min-width: 0;
+  padding: 14px 0; min-width: 0;
 }
+/* 1.5.149: settings rows and fields stand without lines between them; lines stay only in lists (sites, publications) */
 .pg-rows > :last-child { border-bottom: 0; }
 .pg-row-text { display: grid; gap: 3px; min-width: 0; flex: 1 1 auto; }
 .pg-row-text strong { color: var(--portal-heading); font-weight: 700; overflow-wrap: anywhere; }
@@ -21465,7 +21467,7 @@ html body .bug-admin-settings label.bug-user-search input { flex: 1 1 auto; min-
 .pg-row-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; flex: 0 1 auto; }
 .pg-row-control .pg-select, .pg-row-control .portal-select { min-width: 220px; }
 .pg-row.pg-sub { padding-left: 18px; }
-.pg-field { display: grid; gap: 7px; padding: 14px 0; border-bottom: 1px solid var(--portal-border); }
+.pg-field { display: grid; gap: 7px; padding: 14px 0; }
 .pg-field > span { font-weight: 700; color: var(--portal-heading); font-size: .9rem; }
 .pg-field input, .pg-row-control input {
   width: 100%; padding: 11px 13px; border-radius: var(--r-control); border: 1px solid var(--portal-border-strong);
@@ -21942,9 +21944,9 @@ html body .setup-wizard-body { flex: none; }
 .patch-row-note.is-error { color: var(--portal-danger); }
 .patch-confirm {
   margin: 10px 0 0 40px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-  border-left: 3px solid var(--portal-primary); background: var(--portal-primary-soft); border-radius: 0 var(--r-control) var(--r-control) 0;
+  background: var(--portal-primary-soft); border-radius: var(--r-control);
 }
-.patch-confirm.is-danger { border-left-color: var(--portal-danger); background: var(--portal-danger-soft); }
+.patch-confirm.is-danger { background: var(--portal-danger-soft); }
 .patch-confirm p { margin: 0; flex: 1 1 320px; color: var(--portal-heading); font-size: .84rem; }
 .patch-confirm-actions { display: flex; gap: 8px; margin-left: auto; }
 .patch-confirm-actions button { min-height: 34px; }

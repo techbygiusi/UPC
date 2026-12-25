@@ -13,4 +13,4 @@ _Read the operations and console sessions of your servers._
 - On the right you choose the server or app.
 - Each entry shows time, operation, node, status and user. Long lists are paged at the bottom.
 
-Click an entry to open the full log.
+Click an entry to open the full log. "Copy" at the bottom right of every log output (also for backups, tasks, updates and app logs) puts the whole output on the clipboard.

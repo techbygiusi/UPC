@@ -12,8 +12,9 @@ export function StatCard({ label, value, hint, tone = 'neutral' }) {
   );
 }
 
-export function SectionCard({ title, subtitle, action, lead = null, children, className = '' }) {
+export function SectionCard({ title, subtitle, action, lead = null, before = null, children, className = '' }) {
   const hasHeader = !!(title || subtitle || action || lead);
+  const hasContent = children !== null && children !== undefined && children !== false;
   return (
     <section className={`section-card ${hasHeader ? 'has-header' : ''} ${className}`.replace(/\s+/g, ' ').trim()}>
       {hasHeader ? (
@@ -28,8 +29,36 @@ export function SectionCard({ title, subtitle, action, lead = null, children, cl
       ) : null}
       {/* The content wrapper is layout-neutral (display: contents) unless a page
           places the heading outside the panel (ui-elevated-panels). */}
-      {hasHeader ? <div className="section-card-content">{children}</div> : children}
+      {/* 1.5.149: switch cards (SwitchCards) stand between the heading and the panel, never inside it */}
+      {before}
+      {hasHeader ? (hasContent ? <div className="section-card-content">{children}</div> : null) : children}
     </section>
+  );
+}
+
+/**
+ * 1.5.149: a switch as a card of its own (no box in a box). Title and switch on top, the explanation below.
+ * Several of them sit side by side in SwitchCards and move below each other on narrow screens.
+ * Without onChange the card shows children (for example a select) in place of the switch.
+ */
+export function SwitchCards({ children, className = '' }) {
+  return <div className={`switch-cards ${className}`.trim()}>{children}</div>;
+}
+
+export function SwitchCard({ title, hint, checked, onChange, disabled = false, icon = null, tone = '', className = '', children = null }) {
+  const isSwitch = typeof onChange === 'function';
+  return (
+    <div className={`switch-card ${isSwitch && checked ? 'is-on' : ''} ${tone ? `is-${tone}` : ''} ${className}`.replace(/\s+/g, ' ').trim()}>
+      <div className="switch-card-head">
+        {icon ? <span className="switch-card-icon" aria-hidden="true">{icon}</span> : null}
+        <strong>{title}</strong>
+        {isSwitch ? (
+          <button type="button" role="switch" aria-checked={!!checked} aria-label={title} disabled={disabled} className={`toggle-clean ${checked ? 'active' : ''}`} onClick={() => onChange(!checked)}><span /></button>
+        ) : null}
+      </div>
+      {hint ? <small>{hint}</small> : null}
+      {!isSwitch && children ? <div className="switch-card-body">{children}</div> : null}
+    </div>
   );
 }
 

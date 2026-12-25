@@ -28,7 +28,7 @@ async function pve(client, method, path, data) {
   if (response.status >= 300) {
     const detail = response.data?.errors ? Object.values(response.data.errors).join(' ') : '';
     const message = String(response.data?.message || '').trim() || `Proxmox answered with HTTP ${response.status}.`;
-    throw httpError(`${message}${detail ? ` ${detail}` : ''}`.trim(), response.status === 403 ? 403 : 502);
+    throw httpError(`${message}${detail ? ` ${detail}` : ''}`.trim(), response.status === 403 ? 403 : 424);
   }
   return response.data?.data;
 }

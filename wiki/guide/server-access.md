@@ -1,20 +1,28 @@
 # Access & SSH
 
-_IP, SSH, links and stored credentials._
+_Addresses, IP, SSH and stored credentials._
 
 ![The Access & SSH section.](../../frontend/public/help/en/dark/classic/server-access.jpg)
 
 <sub>The Access & SSH section.</sub>
 
+## Addresses
+
+All addresses of the server are in one list. Addresses from Public Access (Pangolin) come in by themselves and carry the tag "Public Access"; they are changed or removed there. With "Add address" you add more addresses, for example when the server runs several sites; they carry the tag "Own" and can be removed with the trash button.
+
+- The star sets which address the Open button at the top takes. The starred address is shown in color.
+- Without a star, Open takes the first address of the list. If the starred address is removed, the star moves to the first one.
+- The copy button copies the address.
+
 ## Connection
 
-- Website and admin page: open the stored pages in a new tab.
+- Admin page: opens the stored admin page in a new tab.
 - IP address: the internal address of the server.
 - SSH: address and port for SSH.
 
-## Links
+## Admin page
 
-Enter the "Website URL" and the "Admin page URL" and save with "Save links". If the website URL stays empty, the address from public access is used automatically.
+Enter the "Admin page URL" and save with "Save links".
 
 ## Credentials
 

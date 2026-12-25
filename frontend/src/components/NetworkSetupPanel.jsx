@@ -21,16 +21,13 @@ function ValueRow({ label, value, onType, copiedKey, setCopiedKey, id, mono = tr
   return (
     <div className={`netsetup-row ${wide ? 'is-wide' : ''}`}>
       <span className="netsetup-label">{label}</span>
-      <code className={`netsetup-value ${mono ? 'mono' : ''}`}>{value}</code>
+      <code className={`netsetup-value upc-copy ${mono ? 'mono' : ''}`}>{value}</code>
       <span className="netsetup-actions">
         {onType ? (
           <button type="button" className="btn-secondary btn-small" onClick={() => onType(value)} title={zl('In die VM tippen', 'Type into the VM')}>
             {zl('Tippen', 'Type')}
           </button>
         ) : null}
-        <button type="button" className={`btn-secondary btn-small netsetup-copy ${copied ? 'is-copied' : ''}`} onClick={copy} aria-label={`${label} ${zl('kopieren', 'copy')}`} title={zl('Kopieren', 'Copy')}>
-          {copied ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
-        </button>
       </span>
     </div>
   );

@@ -461,3 +461,17 @@ export const PlusIcon = (props) => (
 export const RestoreIcon = (props) => (
   <Icon {...props}><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4v4.5h4.5" /><path d="M12 8v4l2.8 1.8" /></Icon>
 );
+
+// 1.5.149: portal search (favourites, actions, missing setup, single settings)
+export const StarIcon = ({ filled = false, ...props }) => (
+  <Icon {...props}><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8Z" fill={filled ? 'currentColor' : 'none'} /></Icon>
+);
+export const BoltIcon = (props) => (
+  <Icon {...props}><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z" /></Icon>
+);
+export const AlertIcon = (props) => (
+  <Icon {...props}><path d="M12 4 21 20H3L12 4Z" /><path d="M12 10v4" /><path d="M12 17h.01" /></Icon>
+);
+export const SlidersIcon = (props) => (
+  <Icon {...props}><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></Icon>
+);

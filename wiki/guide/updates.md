@@ -21,6 +21,8 @@ Under "Updates" you see which packages on your Proxmox nodes and Linux VMs are o
 - Nodes: updates are installed through the Tik on the node (version 1.5.0 or later). If it is missing or older, the row says so.
 - Linux VMs: checked and installed through the QEMU guest agent with apt or dnf. Windows VMs: through the guest agent with Windows Update (software updates only, no drivers); Windows never restarts automatically, there is a warning and a mail instead. In "Share with friends" the VMs belong to the users: there the page in the admin area is called "Node updates" and the administrator patches only the nodes.
 
+If an earlier update in a Linux VM or a container was interrupted ("dpkg was interrupted"), UPC repairs that by itself before installing (dpkg --configure -a, the configuration is kept) and waits up to 10 minutes when apt is busy. Containers need the Tik 1.8.1 or later for this, otherwise the row says so. Proxmox nodes are not repaired automatically.
+
 ## Restart
 
 If a system needs a restart after the update (for example a new kernel), "Restart required" and a "Restart" button appear. You confirm it in the dialog in the middle as well.

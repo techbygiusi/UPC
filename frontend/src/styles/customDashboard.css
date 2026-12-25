@@ -147,3 +147,79 @@ html body .cd-builder .pg-status { margin-bottom: 4px; }
   .cdw-node-head strong { font-size: clamp(10px, 18cqh, 18px); }
   .cdw-node .cdw-meter { display: none; }
 }
+
+/* 1.5.149: Dashboard › Sharing, Copy and Open (and New link) sit next to each other beside the
+   link field; the field shrinks instead of pushing Open into a second line. Phones keep the
+   wrap (field on its own line, buttons below in one row). */
+@media (min-width: 761px) {
+  html body .cd-settings .pg-row-control:has(> .cd-share-link) { flex: 1 1 auto; min-width: 0; }
+  html body .cd-settings .cd-share-link { flex-wrap: nowrap; }
+  html body .cd-settings .cd-share-link input { flex: 1 1 360px; width: auto; min-width: 160px; max-width: 520px; }
+  html body .cd-settings .cd-share-link .btn-secondary { flex: 0 0 auto; white-space: nowrap; }
+}
+@media (max-width: 760px) {
+  html body .cd-settings .cd-share-link input { flex: 1 1 100%; }
+}
+
+/* 1.5.149: Dashboard › Anzeige. Der Knopf unten rechts hat dieselbe Breite wie die Felder darüber
+   (gemeinsame Feldbreite --pg-control-w, siehe selfhosted.css), bei Spalten × Zeilen teilen sich zwei Felder die Breite. */
+html body .cd-display-card .pg-actions > .btn-primary { width: var(--pg-control-w, 360px); max-width: 100%; justify-content: center; }
+@media (max-width: 760px) { html body .cd-display-card .pg-actions > .btn-primary { width: 100%; } }
+
+/* 1.5.149: Editor in drei Spalten gleicher Höhe. Links Kacheln (Suche,
+   Symbolraster ohne Scrollleiste), mittig die Vorschau, rechts die gewählte Kachel mit Größe und Knöpfen. */
+html body .cd-editor-v2 { display: grid; grid-template-columns: 260px minmax(0, 1fr) 320px; gap: 18px; align-items: stretch; }
+html body .cd-editor-v2 > * { min-width: 0; min-height: 0; }
+html body .cd-editor-v2 > .section-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; margin: 0; }
+html body .cd-editor-v2 .cd-pane-title { margin: 0; font-size: 14px; color: var(--heading); }
+html body .cd-palette-search { width: 100%; box-sizing: border-box; min-height: 40px; padding: 0 12px; }
+html body .cd-editor-v2 .cd-palette { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; flex: 1 1 0; min-height: 0; max-height: none; overflow: auto; padding: 0; scrollbar-width: none; }
+html body .cd-editor-v2 .cd-palette::-webkit-scrollbar { display: none; }
+html body .cd-editor-v2 .cd-palette-item { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 10px; min-height: 76px; padding: 10px; border: var(--bw-control, 1px) solid var(--line); border-radius: var(--r-control); background: var(--surface); text-align: left; }
+html body .cd-editor-v2 .cd-palette-item:hover { border-color: var(--line-strong); }
+html body .cd-editor-v2 .cd-palette-item strong { font-size: 12px; line-height: 1.25; color: var(--heading); overflow-wrap: anywhere; }
+html body .cd-editor-v2 .cd-palette-item.is-used strong { color: var(--text-soft); }
+html body .cd-editor-v2 .cd-palette-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto; border: var(--bw-control, 1px) solid var(--line); border-radius: var(--r-control); color: var(--neon); }
+html body .cd-stage-pane { display: flex; flex-direction: column; gap: 10px; }
+html body .cd-stage-pane .cd-editor-meta { margin: 0; }
+html body .cd-stage-pane .cd-editor-frame { border-radius: var(--r-card); }
+html body .cd-editor-hint { margin: 0; }
+html body .cd-inspector-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+html body .cd-inspector-head strong { display: block; color: var(--heading); }
+html body .cd-inspector-head small { display: block; color: var(--text-soft); font-size: 12px; }
+html body .cd-inspector-fields { display: flex; flex-direction: column; gap: 14px; }
+html body .cd-inspector-fields label, html body .cd-inspector-field { display: flex; flex-direction: column; gap: 6px; }
+html body .cd-inspector-fields label > span, html body .cd-inspector-field > span { font-size: 13px; font-weight: 600; color: var(--heading); }
+html body .cd-inspector-field > small { color: var(--text-soft); font-size: 12px; }
+html body .cd-inspector-fields input, html body .cd-inspector-fields textarea { width: 100%; box-sizing: border-box; }
+html body .cd-size-seg { display: flex; gap: 4px; padding: 3px; border: var(--bw-control, 1px) solid var(--line-strong); border-radius: var(--r-control); }
+html body .cd-size-seg button { flex: 1 1 0; min-width: 0; height: 32px; padding: 0; border: 0 !important; border-radius: max(0px, calc(var(--r-control) - 3px)); background: transparent; color: var(--text-soft); font-family: var(--font-mono); font-size: 12px; cursor: pointer; }
+html body .cd-size-seg button:hover:not(:disabled) { color: var(--heading); }
+html body .cd-size-seg button.is-active { background: var(--subnav-active-bg); color: var(--subnav-active-fg, var(--heading)); }
+html body .cd-size-seg button:disabled { opacity: .35; cursor: not-allowed; }
+html body .cd-inspector-empty { margin: 0; padding: 24px 6px; text-align: center; }
+html body .cd-inspector-actions { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 1180px) {
+  html body .cd-editor-v2 { grid-template-columns: minmax(0, 1fr); }
+  html body .cd-editor-v2 .cd-palette { display: flex; flex: none; overflow-x: auto; }
+  html body .cd-editor-v2 .cd-palette-item { flex: 0 0 120px; }
+  html body .cd-inspector-actions { margin-top: 0; }
+}
+@media (max-width: 760px) {
+  html body .cd-inspector-actions > * { flex: 1 1 0; justify-content: center; }
+}
+html body .cd-editor-v2 { grid-template-columns: 260px minmax(0, 1fr) 340px; }
+html body .cd-editor-v2 .cd-palette-item { justify-content: flex-start; min-height: 0; }
+html body .cd-inspector-actions > * { flex: 1 1 auto; min-width: 0; justify-content: center; white-space: nowrap; }
+@media (max-width: 1180px) { html body .cd-editor-v2 { grid-template-columns: minmax(0, 1fr); } }
+html body .cd-editor-v2 .cd-palette { grid-auto-rows: max-content; }
+html body .cd-editor-v2 .cd-palette-item { min-height: 76px; }
+
+/* 1.5.149: Dashboard (Anzeige und Editor) mit denselben Kacheln wie die Dashboard-Seite: Kartenrahmen
+   in --line mit Theme-Rundung, keine Box in der Box. Die Nodes in der Nodes-Kachel stehen nebeneinander,
+   nur durch eine Linie getrennt. */
+html body .cd-card { border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); background-color: var(--surface); }
+html body .cdw-node-list { gap: 0; }
+html body .cdw-node { border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+html body .cdw-node + .cdw-node { border-left: 1px solid var(--line) !important; }
+html body .cdw-node.is-offline .cdw-node-head strong { color: var(--danger); }

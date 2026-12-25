@@ -10,7 +10,7 @@ UPC works differently in its two usage modes, so the chapters are listed per mod
 
 - [Welcome](welcome.md): What UPC is and how this help is organised.
 - [Navigation and account](navigation.md): Sidebar, account menu, admin mode, themes and effects.
-- [Search](search.md): Find servers, apps, pages and settings with Ctrl K.
+- [Search](search.md): Find servers, apps, pages, settings and actions with Ctrl K, favourites.
 - [Dashboard](dashboard.md): All servers, apps and usage at a glance.
 - [Own overview](overview-custom.md): Choose modules and arrange them freely in a grid.
 
@@ -20,7 +20,7 @@ UPC works differently in its two usage modes, so the chapters are listed per mod
 - [Create a new server](server-create.md): A container from a template or a VM from an ISO image.
 - [Clone a server](server-clone.md): Quickly copy a container with the same size and the same SSH keys.
 - [Server details](server-detail.md): Start, stop, console, files and the sections of a server.
-- [Access & SSH](server-access.md): IP, SSH, links and stored credentials.
+- [Access & SSH](server-access.md): Addresses, IP, SSH and stored credentials.
 - [Resources & start](server-resources.md): Automatic start and expanding CPU, RAM and storage.
 - [Console and files](console.md): Terminal, graphical console, Remote Desktop and file manager.
 
@@ -36,6 +36,8 @@ UPC works differently in its two usage modes, so the chapters are listed per mod
 - [Updates (patch management)](updates.md): Install pending updates of the Proxmox nodes and Linux VMs and restart them.
 - [Vulnerabilities](vulnerabilities.md): Which security issues the pending updates fix, with CVSS, warning and mail.
 - [Tasks](tasks.md): Run updates, restarts and your own scripts on a schedule.
+- [IP addresses](ip-addresses.md): Which addresses are used in your networks, with servers and your own devices.
+- [Racks](racks.md): Rebuild your server cabinets with nodes, devices and connections.
 - [Logs](logs.md): Read the operations and console sessions of your servers.
 
 ### Account
@@ -62,7 +64,7 @@ UPC works differently in its two usage modes, so the chapters are listed per mod
 
 - [Welcome](welcome.md): What UPC is and how this help is organised.
 - [Navigation and account](navigation.md): Sidebar, account menu, admin mode, themes and effects.
-- [Search](search.md): Find servers, apps, pages and settings with Ctrl K.
+- [Search](search.md): Find servers, apps, pages, settings and actions with Ctrl K, favourites.
 - [Dashboard](dashboard.md): All servers, apps and usage at a glance.
 - [Own overview](overview-custom.md): Choose modules and arrange them freely in a grid.
 
@@ -72,7 +74,7 @@ UPC works differently in its two usage modes, so the chapters are listed per mod
 - [Create a new server](server-create.md): A container from a template or a VM from an ISO image.
 - [Clone a server](server-clone.md): Quickly copy a container with the same size and the same SSH keys.
 - [Server details](server-detail.md): Start, stop, console, files and the sections of a server.
-- [Access & SSH](server-access.md): IP, SSH, links and stored credentials.
+- [Access & SSH](server-access.md): Addresses, IP, SSH and stored credentials.
 - [Resources & start](server-resources.md): Automatic start and expanding CPU, RAM and storage.
 - [Sharing and danger zone](server-sharing.md): Invite other users, hand over ownership, delete a server.
 - [Console and files](console.md): Terminal, graphical console, Remote Desktop and file manager.

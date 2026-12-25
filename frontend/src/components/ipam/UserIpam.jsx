@@ -159,6 +159,14 @@ export default function UserIpam({ resources = [], language = 'en' }) {
       const barBottom = bar.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top;
       const top = Math.max(0, Math.round(barBottom - padTop));
       layout.style.setProperty('--ipam-sticky-top', `${top}px`);
+      // 1.5.149: the sticky head draws the top of the card frame, so it needs the card's own padding and border
+      const card = layout.querySelector('.ipam-net-main');
+      if (card) {
+        const cs = window.getComputedStyle(card);
+        layout.style.setProperty('--ipam-card-pt', cs.paddingTop);
+        layout.style.setProperty('--ipam-card-px', cs.paddingLeft);
+        layout.style.setProperty('--ipam-card-bw', cs.borderTopWidth);
+      }
     };
     measure();
     window.addEventListener('resize', measure);

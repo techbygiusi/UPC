@@ -203,8 +203,7 @@ export function OidcAdminPanel({ language = 'en' }) {
             </SettingsField>
             <SettingsField label={de ? 'Callback URL für Pocket ID' : 'Callback URL for Pocket ID'} hint={de ? 'In Pocket ID unter OIDC Clients beim Client eintragen.' : 'Enter it for the client in Pocket ID under OIDC Clients.'}>
               <span className="sso-redirect-field">
-                <input value={redirectUri} readOnly />
-                <button type="button" className="btn-secondary btn-small" onClick={copyRedirect} disabled={!redirectUri} title={de ? 'Kopieren' : 'Copy'} aria-label={de ? 'Kopieren' : 'Copy'}>{copied ? '✓' : <CopyIcon size={14} />}</button>
+                <code className="upc-copy sso-redirect-value" data-no-i18n="true">{redirectUri || '—'}</code>
               </span>
             </SettingsField>
           </div>

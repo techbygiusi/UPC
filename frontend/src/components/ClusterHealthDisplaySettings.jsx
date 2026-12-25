@@ -1,9 +1,11 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import PillTabs from './PillTabs';
 import { adminApi, displayApi, getErrorMessage } from '../services/api';
 import ClusterHealthWidget from './ClusterHealthWidget';
 import { InlineNotice, SectionCard } from './UiBits';
 import { DashboardIcon, ServerIcon, ClockIcon, LinkIcon, GlobeIcon, BotIcon, CopyIcon, OpenExternalIcon, RefreshIcon } from './Icons';
 import PortalSelect from './PortalSelect';
+import { useAuth } from '../context/AuthContext'; // 1.5.149: IP usage and rack only in "Only for me"
 // 1.5.55: built like Pangolin and the other tabs (tabs, cards with rows), not like Settings.
 function Row({ label, hint, children }) {
   return <div className="pg-row"><span className="pg-row-text"><strong>{label}</strong>{hint ? <small>{hint}</small> : null}</span><div className="pg-row-control">{children}</div></div>;
@@ -70,7 +72,18 @@ const WIDGET_TYPES = [
   { type: 'selfservice', label: 'Self-service', de: 'Self-service', hint: 'Self-service provisioning status', hintDe: 'Stand der Self-service-Bereitstellung', w: 2, h: 1, icon: ServerIcon },
   { type: 'publicaccess', label: 'Public access', de: 'Öffentlicher Zugriff', hint: 'Publishing permission status', hintDe: 'Freigabe für Veröffentlichungen', w: 2, h: 1, icon: GlobeIcon },
   { type: 'adminagent', label: 'Orion', de: 'Orion', hint: 'Orion agent reachability', hintDe: 'Erreichbarkeit des Orion-Agents', w: 2, h: 1, icon: BotIcon, global: true },
-  { type: 'clock', label: 'Clock', de: 'Uhr', hint: 'Local time', hintDe: 'Lokale Uhrzeit', w: 2, h: 1, icon: ClockIcon, global: true }
+  { type: 'clock', label: 'Clock', de: 'Uhr', hint: 'Local time', hintDe: 'Lokale Uhrzeit', w: 2, h: 1, icon: ClockIcon, global: true },
+  // 1.5.149: new tiles
+  { type: 'backups', label: 'Backups', de: 'Backups', hint: 'Backup runs of the last 24 hours and backup storage', hintDe: 'Sicherungsläufe der letzten 24 Stunden und Backup-Speicher', w: 3, h: 2, icon: ServerIcon },
+  { type: 'updates', label: 'Updates and restarts', de: 'Updates und Neustart', hint: 'Pending updates and nodes that need a restart', hintDe: 'Offene Updates und Nodes, die einen Neustart brauchen', w: 3, h: 2, icon: ServerIcon, global: true },
+  { type: 'availability', label: 'Availability 24 h', de: 'Verfügbarkeit 24 h', hint: 'One strip per node and connection, one segment per hour', hintDe: 'Ein Streifen je Node und Verbindung, ein Segment pro Stunde', w: 4, h: 2, icon: DashboardIcon, global: true },
+  { type: 'maintenance', label: 'Maintenance', de: 'Wartung', hint: 'Next maintenance window with countdown', hintDe: 'Nächstes Wartungsfenster mit Countdown', w: 2, h: 2, icon: ClockIcon, global: true },
+  { type: 'ipusage', label: 'IP usage', de: 'IP-Auslastung', hint: 'Free addresses per network (Only for me)', hintDe: 'Freie Adressen je Netz (Only for me)', w: 2, h: 2, icon: GlobeIcon, global: true, personal: true },
+  { type: 'rack', label: 'Rack', de: 'Rack', hint: 'The first rack with a status light per component (Only for me)', hintDe: 'Das erste Rack mit Statuslicht je Komponente (Only for me)', w: 2, h: 3, icon: ServerIcon, global: true, personal: true },
+  { type: 'topguests', label: 'Top consumers', de: 'Top-Verbraucher', hint: 'The five guests with the highest load', hintDe: 'Die fünf Gäste mit der höchsten Last', w: 2, h: 2, icon: DashboardIcon },
+  { type: 'network', label: 'Network traffic', de: 'Netzwerkverkehr', hint: 'Traffic of all nodes in the last 24 hours', hintDe: 'Verkehr aller Nodes der letzten 24 Stunden', w: 4, h: 2, icon: LinkIcon },
+  { type: 'forecast', label: 'Storage forecast', de: 'Speicher-Prognose', hint: 'When a storage gets full', hintDe: 'Wann ein Storage voll ist', w: 4, h: 2, icon: ServerIcon },
+  { type: 'note', label: 'Note', de: 'Notiz', hint: 'Own text, for example for a wall screen', hintDe: 'Eigener Text, etwa für einen Wandbildschirm', w: 3, h: 1, icon: DashboardIcon, global: true }
 ];
 const GLOBAL_TYPES = new Set(WIDGET_TYPES.filter((item) => item.global).map((item) => item.type));
 const MIN_SIZE = { nodes: { w: 2, h: 1 }, cluster: { w: 2, h: 1 } };
@@ -122,7 +135,8 @@ function reflow(widgets, grid) {
 function normalizeWidget(widget) {
   return {
     ...widget,
-    ...(widget.type === 'clock' ? { timezone: widget.timezone || DEFAULT_TIME_ZONE, timeFormat: widget.timeFormat === '12h' ? '12h' : DEFAULT_TIME_FORMAT } : {})
+    ...(widget.type === 'clock' ? { timezone: widget.timezone || DEFAULT_TIME_ZONE, timeFormat: widget.timeFormat === '12h' ? '12h' : DEFAULT_TIME_FORMAT } : {}),
+    ...(widget.type === 'note' ? { text: String(widget.text || '') } : {})
   };
 }
 function buildStarterLayout(clusterId) {
@@ -162,6 +176,8 @@ function GridProbe({ gridRef }) {
 
 export default function ClusterHealthDisplaySettings({ clusters = [], clusterStats = [], language = 'en' }) {
   const de = language === 'de';
+  const { user } = useAuth();
+  const personalMode = user?.portalMode === 'personal';
   const frameRef = useRef(null);
   const gridRef = useRef(null);
   const pointerRef = useRef(null);
@@ -179,6 +195,7 @@ export default function ClusterHealthDisplaySettings({ clusters = [], clusterSta
   const [frameWidth, setFrameWidth] = useState(800);
   const [customSize, setCustomSize] = useState(null);
   const [now, setNow] = useState(new Date());
+  const [paletteQuery, setPaletteQuery] = useState('');
   const grid = { columns: Number(config.columns) || 8, rows: Number(config.rows) || 4 };
 
   useEffect(() => {
@@ -208,7 +225,7 @@ export default function ClusterHealthDisplaySettings({ clusters = [], clusterSta
       try {
         const response = await displayApi.getClusterHealth();
         if (!active) return;
-        setLiveDisplayData({ clusters: Array.isArray(response.data?.clusters) ? response.data.clusters : [], system: response.data?.system || {} });
+        setLiveDisplayData({ clusters: Array.isArray(response.data?.clusters) ? response.data.clusters : [], system: { ...(response.data?.system || {}), tiles: response.data?.tiles || {} } });
       } catch (_) { /* cluster stats from the admin page stay as fallback */ }
     };
     loadLive();
@@ -283,7 +300,8 @@ export default function ClusterHealthDisplaySettings({ clusters = [], clusterSta
     const widget = {
       id: newId(), type: definition.type, clusterId: definition.global ? null : (Number(clusters[0]?.id) || null), label: '',
       ...position, w, h,
-      ...(definition.type === 'clock' ? { timezone: DEFAULT_TIME_ZONE, timeFormat: DEFAULT_TIME_FORMAT } : {})
+      ...(definition.type === 'clock' ? { timezone: DEFAULT_TIME_ZONE, timeFormat: DEFAULT_TIME_FORMAT } : {}),
+      ...(definition.type === 'note' ? { text: '' } : {})
     };
     setConfig((current) => ({ ...current, widgets: [...current.widgets, widget] }));
     setSelectedId(widget.id);
@@ -431,14 +449,10 @@ export default function ClusterHealthDisplaySettings({ clusters = [], clusterSta
         <span>{config.width} × {config.height}</span>
         <span>{grid.columns} × {grid.rows} {de ? 'Raster' : 'grid'}</span>
       </div>
-      <nav className="svc-tabs pg-tabs" role="tablist" aria-label="Dashboard">
-        {[['layout', 'Layout', 'Layout'], ['display', 'Anzeige', 'Display'], ['share', 'Teilen', 'Sharing']].map(([key, deLabel, enLabel]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} className={`svc-tab ${tab === key ? 'active' : ''}`} onClick={() => setTab(key)}>{de ? deLabel : enLabel}</button>
-        ))}
-      </nav>
+      <PillTabs className="pg-tabs" label="Dashboard" language={de ? 'de' : 'en'} tabs={[['layout', 'Layout', 'Layout'], ['display', 'Anzeige', 'Display'], ['share', 'Teilen', 'Sharing']].map(([key, deLabel, enLabel]) => ({ key, label: de ? deLabel : enLabel }))} active={tab} onChange={setTab} />
 
       {tab === 'display' ? (
-        <SectionCard title={de ? 'Anzeige' : 'Display'} subtitle={de ? 'Titel, Sprache, Aktualisierung und die Auflösung des Bildschirms, auf dem das Dashboard läuft.' : 'Title, language, refresh and the resolution of the screen the dashboard runs on.'} className="pg-card cd-settings">
+        <SectionCard title={de ? 'Anzeige' : 'Display'} subtitle={de ? 'Titel, Sprache, Aktualisierung und die Auflösung des Bildschirms, auf dem das Dashboard läuft.' : 'Title, language, refresh and the resolution of the screen the dashboard runs on.'} className="pg-card cd-settings cd-display-card">
           <div className="pg-rows">
             <Row label={de ? 'Titel' : 'Title'} hint={de ? 'Steht oben auf dem Dashboard.' : 'Shown at the top of the dashboard.'}>
               <input value={config.title || ''} maxLength={80} onChange={(event) => setConfig((current) => ({ ...current, title: event.target.value }))} />
@@ -498,8 +512,7 @@ export default function ClusterHealthDisplaySettings({ clusters = [], clusterSta
             </Row>
             <Row label="Link" hint={config.public ? (shareUrl ? (de ? 'Für Kiosk-Bildschirme und Freunde. Ein neuer Link macht den alten ungültig.' : 'For kiosk screens and friends. A new link turns the old one off.') : (de ? 'Der Link entsteht beim Speichern.' : 'The link is created when you save.')) : (de ? 'Nur für Administratoren, mit Anmeldung.' : 'For administrators only, with sign in.')}>
               <div className="cd-share-link">
-                <input readOnly value={linkUrl} onFocus={(event) => event.target.select()} aria-label="Link" />
-                <button type="button" className="btn-secondary" onClick={() => navigator.clipboard?.writeText(linkUrl)}><CopyIcon size={15} />{de ? 'Kopieren' : 'Copy'}</button>
+                <code className="upc-copy cd-share-value" data-no-i18n="true" aria-label="Link">{linkUrl}</code>
                 <a className="btn-secondary" href={linkUrl} target="_blank" rel="noreferrer"><OpenExternalIcon size={15} />{de ? 'Öffnen' : 'Open'}</a>
                 {config.public && shareUrl ? <button type="button" className="btn-secondary" disabled={saving} onClick={() => persist(config, true)}><RefreshIcon size={15} />{de ? 'Neuer Link' : 'New link'}</button> : null}
               </div>
@@ -509,26 +522,31 @@ export default function ClusterHealthDisplaySettings({ clusters = [], clusterSta
         </SectionCard>
       ) : null}
 
-      {tab === 'layout' ? <>
-      <SectionCard
-        title="Layout"
-        subtitle={de ? 'Kacheln links anklicken oder ins Raster ziehen. Verschieben per Ziehen, Größe über die Ecke unten rechts, Entf entfernt.' : 'Click tiles on the left or drag them into the grid. Drag to move, resize with the bottom right corner, Delete removes.'}
-        className="cluster-health-section cd-layout-section"
-      >
-        <div className="cd-editor-workspace">
-          <aside className="cd-palette" aria-label={de ? 'Kacheln' : 'Tiles'}>
-            {WIDGET_TYPES.map((definition) => {
-              const Icon = definition.icon;
-              return (
-                <button type="button" className="cd-palette-item" key={definition.type} onPointerDown={(event) => paletteDown(event, definition)} onPointerMove={paletteMove} onPointerUp={paletteUp} onPointerCancel={() => { pointerRef.current = null; setDragPreview(null); }}>
-                  <span><Icon size={16} /></span>
-                  <div><strong>{de ? definition.de : definition.label}</strong><small>{de ? (definition.hintDe || definition.hint) : definition.hint}</small></div>
-                  <em>{Math.min(definition.w, grid.columns)}×{Math.min(definition.h, grid.rows)}</em>
-                </button>
-              );
-            })}
+      {tab === 'layout' ? (
+        // 1.5.149: drei Spalten gleicher Höhe. Links die Kacheln zum Hinzufügen
+        // (Suche, Raster aus Symbolen, ohne Scrollleiste), mittig die Vorschau, rechts die gewählte Kachel
+        // mit Größe, „Entfernen“ und „Dashboard speichern“. Unter 1180 px untereinander, die Kacheln als Reihe.
+        <div className="cd-editor-workspace cd-editor-v2">
+          <aside className="section-card cd-palette-card" aria-label={de ? 'Kacheln' : 'Tiles'}>
+            <h3 className="cd-pane-title">{de ? 'Kacheln' : 'Tiles'}</h3>
+            <input className="cd-palette-search" value={paletteQuery} onChange={(event) => setPaletteQuery(event.target.value)} placeholder={de ? 'Kachel suchen…' : 'Search tiles…'} aria-label={de ? 'Kachel suchen' : 'Search tiles'} />
+            <div className="cd-palette">
+              {WIDGET_TYPES.filter((definition) => personalMode || !definition.personal).filter((definition) => {
+                const q = paletteQuery.trim().toLowerCase();
+                return !q || `${definition.label} ${definition.de || ''}`.toLowerCase().includes(q);
+              }).map((definition) => {
+                const Icon = definition.icon;
+                const used = config.widgets.some((widget) => widget.type === definition.type);
+                return (
+                  <button type="button" className={`cd-palette-item ${used ? 'is-used' : ''}`} key={definition.type} title={de ? (definition.hintDe || definition.hint) : definition.hint} onPointerDown={(event) => paletteDown(event, definition)} onPointerMove={paletteMove} onPointerUp={paletteUp} onPointerCancel={() => { pointerRef.current = null; setDragPreview(null); }}>
+                    <span className="cd-palette-icon"><Icon size={16} /></span>
+                    <strong>{de ? definition.de : definition.label}</strong>
+                  </button>
+                );
+              })}
+            </div>
           </aside>
-          <div>
+          <div className="cd-stage-pane">
             <div className="cd-editor-meta">
               <span><strong>{config.width} × {config.height}</strong> · {grid.columns} × {grid.rows} {de ? 'Raster' : 'grid'} · {config.widgets.length} {de ? 'Kacheln' : 'tiles'}</span>
               <button type="button" className="btn-secondary btn-small" onClick={() => { setConfig((current) => ({ ...current, widgets: reflow(buildStarterLayout(Number(clusters[0]?.id) || null), grid).widgets })); setSelectedId(''); }}>{de ? 'Standardlayout' : 'Default layout'}</button>
@@ -560,37 +578,58 @@ export default function ClusterHealthDisplaySettings({ clusters = [], clusterSta
                 </DashboardStage>
               </div>
             </div>
+            <p className="hint-text cd-editor-hint">{de ? 'Kacheln links antippen oder ins Raster ziehen. Verschieben per Ziehen, Größe über die Ecke unten rechts oder rechts im Fenster, Entf entfernt.' : 'Tap tiles on the left or drag them into the grid. Drag to move, resize with the bottom right corner or on the right, Delete removes.'}</p>
           </div>
-        </div>
-      </SectionCard>
-
-      <SectionCard
-        title={de ? 'Ausgewählte Kachel' : 'Selected tile'}
-        subtitle={selected ? `${de ? definitionFor(selected.type)?.de : definitionFor(selected.type)?.label} · ${selected.w} × ${selected.h}` : (de ? 'Klicke eine Kachel im Raster an.' : 'Select a tile in the grid.')}
-        className="cluster-health-section cd-selected-section"
-      >
-        {selected ? (
-          <div className="cd-selected-grid">
-            {!GLOBAL_TYPES.has(selected.type) ? (
-              <label><span>Cluster</span><PortalSelect value={selected.clusterId || ''} onChange={(event) => updateWidget(selected.id, { clusterId: Number(event.target.value) || null })}><option value="">—</option>{clusters.map((cluster) => <option value={cluster.id} key={cluster.id}>{cluster.name}</option>)}</PortalSelect></label>
-            ) : null}
-            {selected.type === 'clock' ? (
+          <aside className="section-card cd-inspector" aria-label={de ? 'Ausgewählte Kachel' : 'Selected tile'}>
+            {selected ? (() => {
+              const definition = definitionFor(selected.type);
+              const Icon = definition?.icon || DashboardIcon;
+              const seg = (key, current, max, min, suffix) => (max > 12 ? (
+                <PortalSelect value={current} onChange={(event) => changeSelectedSize({ [key]: Number(event.target.value) })}>{sizeOptions(max, min).map((value) => <option key={value} value={value}>{value}{suffix}</option>)}</PortalSelect>
+              ) : (
+                <div className="cd-size-seg" role="radiogroup" aria-label={key === 'w' ? (de ? 'Breite' : 'Width') : (de ? 'Höhe' : 'Height')}>
+                  {Array.from({ length: max }, (_, index) => index + 1).map((value) => (
+                    <button key={value} type="button" role="radio" aria-checked={value === current} className={value === current ? 'is-active' : ''} disabled={value < min} onClick={() => changeSelectedSize({ [key]: value })}>{value}{suffix}</button>
+                  ))}
+                </div>
+              ));
+              return (
+                <>
+                  <div className="cd-inspector-head">
+                    <span className="cd-palette-icon"><Icon size={16} /></span>
+                    <div><strong>{de ? definition?.de : definition?.label}</strong><small>{selected.w} × {selected.h}h · {de ? 'Spalte' : 'Column'} {selected.x + 1}, {de ? 'Zeile' : 'Row'} {selected.y + 1}</small></div>
+                  </div>
+                  <div className="cd-inspector-fields">
+                    {!GLOBAL_TYPES.has(selected.type) ? (
+                      <label><span>Cluster</span><PortalSelect value={selected.clusterId || ''} onChange={(event) => updateWidget(selected.id, { clusterId: Number(event.target.value) || null })}><option value="">—</option>{clusters.map((cluster) => <option value={cluster.id} key={cluster.id}>{cluster.name}</option>)}</PortalSelect></label>
+                    ) : null}
+                    {selected.type === 'clock' ? (
+                      <>
+                        <label><span>{de ? 'Zeitzone' : 'Time zone'}</span><PortalSelect value={selected.timezone || DEFAULT_TIME_ZONE} onChange={(event) => updateWidget(selected.id, { timezone: event.target.value })}>{TIME_ZONE_OPTIONS.map((timezone) => <option value={timezone} key={timezone}>{timezone.replaceAll('_', ' ')}</option>)}</PortalSelect></label>
+                        <label><span>{de ? 'Zeitformat' : 'Time format'}</span><PortalSelect value={selected.timeFormat === '12h' ? '12h' : DEFAULT_TIME_FORMAT} onChange={(event) => updateWidget(selected.id, { timeFormat: event.target.value })}><option value="24h">24h</option><option value="12h">12h (AM/PM)</option></PortalSelect></label>
+                      </>
+                    ) : null}
+                    {selected.type === 'note' ? <label className="cd-note-field"><span>Text</span><textarea value={selected.text || ''} maxLength={600} rows={4} onChange={(event) => updateWidget(selected.id, { text: event.target.value })} /></label> : null}
+                    {selected.type !== 'logo' ? <label><span>{de ? 'Eigener Titel' : 'Custom label'}</span><input value={selected.label || ''} maxLength={80} onChange={(event) => updateWidget(selected.id, { label: event.target.value })} placeholder="Optional" /></label> : null}
+                    <div className="cd-inspector-field"><span>{de ? 'Breite' : 'Width'}</span>{seg('w', selected.w, grid.columns, Math.min(selectedMin.w, grid.columns), '')}</div>
+                    <div className="cd-inspector-field"><span>{de ? 'Höhe' : 'Height'}</span>{seg('h', selected.h, grid.rows, Math.min(selectedMin.h, grid.rows), 'h')}<small>{de ? 'Kacheln nebeneinander enden auf derselben Linie.' : 'Tiles side by side end on the same line.'}</small></div>
+                  </div>
+                  <div className="form-actions cd-inspector-actions">
+                    <button type="button" className="btn-danger" onClick={() => removeWidget(selected.id)}>{de ? 'Entfernen' : 'Remove'}</button>
+                    {saveButton}
+                  </div>
+                </>
+              );
+            })() : (
               <>
-                <label><span>{de ? 'Zeitzone' : 'Time zone'}</span><PortalSelect value={selected.timezone || DEFAULT_TIME_ZONE} onChange={(event) => updateWidget(selected.id, { timezone: event.target.value })}>{TIME_ZONE_OPTIONS.map((timezone) => <option value={timezone} key={timezone}>{timezone.replaceAll('_', ' ')}</option>)}</PortalSelect></label>
-                <label><span>{de ? 'Zeitformat' : 'Time format'}</span><PortalSelect value={selected.timeFormat === '12h' ? '12h' : DEFAULT_TIME_FORMAT} onChange={(event) => updateWidget(selected.id, { timeFormat: event.target.value })}><option value="24h">24h</option><option value="12h">12h (AM/PM)</option></PortalSelect></label>
+                <h3 className="cd-pane-title">{de ? 'Kachel' : 'Tile'}</h3>
+                <p className="hint-text cd-inspector-empty">{de ? 'Kachel im Raster antippen, um sie einzustellen oder zu entfernen.' : 'Tap a tile in the grid to set it up or remove it.'}</p>
+                <div className="form-actions cd-inspector-actions">{saveButton}</div>
               </>
-            ) : null}
-            {selected.type !== 'logo' ? <label><span>{de ? 'Eigener Titel' : 'Custom label'}</span><input value={selected.label || ''} maxLength={80} onChange={(event) => updateWidget(selected.id, { label: event.target.value })} placeholder="Optional" /></label> : null}
-            <label><span>{de ? 'Breite' : 'Width'}</span><PortalSelect value={selected.w} onChange={(event) => changeSelectedSize({ w: Number(event.target.value) })}>{sizeOptions(grid.columns, Math.min(selectedMin.w, grid.columns)).map((value) => <option key={value} value={value}>{value}</option>)}</PortalSelect></label>
-            <label><span>{de ? 'Höhe' : 'Height'}</span><PortalSelect value={selected.h} onChange={(event) => changeSelectedSize({ h: Number(event.target.value) })}>{sizeOptions(grid.rows, Math.min(selectedMin.h, grid.rows)).map((value) => <option key={value} value={value}>{value}</option>)}</PortalSelect></label>
-          </div>
-        ) : <p className="hint-text section-empty-hint">{de ? 'Noch keine Kachel ausgewählt.' : 'No tile selected yet.'}</p>}
-        <div className="form-actions cluster-health-builder-actions">
-          {selected ? <button type="button" className="btn-danger" onClick={() => removeWidget(selected.id)}>{de ? 'Kachel entfernen' : 'Remove tile'}</button> : null}
-          {saveButton}
+            )}
+          </aside>
         </div>
-      </SectionCard>
-      </> : null}
+      ) : null}
     </div>
   );
 }

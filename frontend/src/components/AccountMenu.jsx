@@ -106,7 +106,7 @@ export default function AccountMenu({ user, language = 'en', onOpenSettings, onL
 
           {/* 1.5.49: only the dark theme exists, so the menu has no theme switch. */}
           {onOpenSettings ? (
-            <button type="button" className="account-menu-item" role="menuitem" onClick={() => { setOpen(false); onOpenSettings(); }}>
+            <button type="button" className="account-menu-item account-menu-item-settings" role="menuitem" onClick={() => { setOpen(false); onOpenSettings(); }}>
               <SettingsIcon size={18} />{text.settings}
             </button>
           ) : null}

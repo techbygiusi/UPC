@@ -12,6 +12,7 @@ const { decrypt } = require('./cryptoService');
 const proxmox = require('./proxmoxService');
 const nodeAgent = require('./tiksConnectorService');
 const vuln = require('./vulnService');
+const { fixUtf8, aptRepair, aptRepairEnabled, needsDpkgRepair } = require('./guestText');
 
 const NODE_PATCH_MIN_AGENT = '1.5.0';
 const INSTALL_TIMEOUT_MS = 2 * 60 * 60 * 1000;
@@ -262,6 +263,8 @@ const VM_CHECK = [
   "  apt list --upgradable 2>/dev/null | sed -n 's#^\\([^/]*\\)/[^ ]* \\([^ ]*\\) [^ ]* \\[upgradable from: \\([^]]*\\)\\]#PM_PKG \\1 \\3 \\2#p'",
   // 1.5.100: source package of each pending package (vulnerability data is kept per source package)
   "  apt list --upgradable 2>/dev/null | sed -n 's#^\\([^/]*\\)/.*#\\1#p' | xargs -r dpkg-query -W -f='PM_SRC ${Package} ${source:Package}\\n' 2>/dev/null",
+  // 1.5.149: an interrupted dpkg run (Install repairs it first)
+  '  [ -n "$(dpkg --audit 2>/dev/null)" ] && echo PM_DPKG_BROKEN',
   'elif command -v dnf >/dev/null 2>&1; then',
   '  echo PM_MANAGER=dnf',
   "  dnf -q check-update 2>/dev/null | awk 'NF==3 && $1 ~ /\\./ {print \"PM_PKG\", $1, \"-\", $2}'",
@@ -272,10 +275,16 @@ const VM_CHECK = [
   'exit 0'
 ].join('\n');
 
-const VM_INSTALL = [
+// 1.5.149: repairs an interrupted dpkg run before the installation and once more after a failed one
+// (guestText.aptRepair, PATCH_APT_REPAIR=0 switches it off); waits up to ten minutes for the apt lock.
+const vmInstall = () => [
   'if command -v apt-get >/dev/null 2>&1; then',
   '  export DEBIAN_FRONTEND=noninteractive',
-  '  apt-get update -q && apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade && apt-get -y -q autoremove; code=$?',
+  ...aptRepair(),
+  '  pm_apt() { apt-get update -q $pm_opts && apt-get -y -q $pm_opts dist-upgrade && apt-get -y -q $pm_opts autoremove; }',
+  '  if pm_broken; then pm_repair; fi',
+  '  pm_apt; code=$?',
+  '  if [ $code -ne 0 ] && pm_broken; then pm_repair && { pm_apt; code=$?; }; fi',
   'elif command -v dnf >/dev/null 2>&1; then',
   '  dnf -y upgrade; code=$?',
   '  if command -v needs-restarting >/dev/null 2>&1; then needs-restarting -r >/dev/null 2>&1 || echo PM_REBOOT=1; fi',
@@ -298,7 +307,7 @@ function parseVmCheck(output) {
   updates.forEach((item) => { if (sources.get(item.name) && sources.get(item.name) !== item.name) item.src = sources.get(item.name); });
   const osLine = (output.match(/^PM_OS (\S+) (\S+)/m) || []);
   const os = osLine[1] ? { id: osLine[1].replace(/"/g, ''), version: osLine[2].replace(/"/g, '') } : null;
-  return { manager, updates, os, reboot: /PM_REBOOT=1/.test(output), warn: /PM_WARN=update-failed/.test(output) };
+  return { manager, updates, os, reboot: /PM_REBOOT=1/.test(output), warn: /PM_WARN=update-failed/.test(output), dpkgBroken: /PM_DPKG_BROKEN/.test(output) };
 }
 
 /* 1.5.121 Windows: the Windows Update Agent (COM object Microsoft.Update.Session) in the VM. The
@@ -365,14 +374,24 @@ const WIN_INSTALL = [...WIN_COMMON,
 ].join('\n');
 const powershell = (script) => ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')];
 
-// 1.5.122: Proxmox hands the output of the guest agent over byte by byte as Latin-1, so the UTF-8 of
-// PowerShell arrived as "fÃ¼r" and "â" plus control characters. Turn such text back into UTF-8; text
-// that is not of this kind (or would not decode cleanly) stays as it is. Also repairs stored titles.
-function fixUtf8(text) {
-  const value = String(text || '');
-  if (!/[\u00c2-\u00f4][\u0080-\u00bf]/.test(value) || /[^\u0000-\u00ff]/.test(value)) return value;
-  const decoded = Buffer.from(value, 'latin1').toString('utf8');
-  return decoded.includes('\ufffd') ? value : decoded;
+// 1.5.122: fixUtf8 (Latin-1 from the guest agent back to UTF-8) lives in guestText.js since 1.5.149.
+
+// 1.5.149: an interrupted dpkg run found by the check, and a failed installation that asks for "dpkg --configure -a"
+const DPKG_MANUAL = 'An earlier package installation was interrupted. Run dpkg --configure -a in the guest.';
+const DPKG_TIK = 'An earlier package installation was interrupted (dpkg --configure -a). Update the Tik to 1.8.1 (Clusters, Tiks, Update all), then Install repairs it.';
+function checkMessage(parsed, canRepair) {
+  if (parsed.dpkgBroken) {
+    if (!aptRepairEnabled()) return DPKG_MANUAL;
+    return canRepair ? 'An earlier package installation was interrupted. Install repairs it first (dpkg --configure -a).' : DPKG_TIK;
+  }
+  return parsed.warn ? 'The package lists could not be refreshed; the list may be old.' : null;
+}
+function failedMessage(exitCode, output, canRepair) {
+  if (needsDpkgRepair(output)) {
+    if (!aptRepairEnabled()) return DPKG_MANUAL;
+    return canRepair ? 'The automatic repair of an interrupted package installation (dpkg --configure -a) did not help. See the log.' : DPKG_TIK;
+  }
+  return `Installation failed (exit code ${exitCode}).`;
 }
 
 function parseWindowsCheck(output) {
@@ -482,7 +501,7 @@ async function checkVm(cluster, guest) {
     const restartedSince = uptime > 0 && previous?.installed_at && Date.now() - uptime * 1000 > new Date(previous.installed_at).getTime();
     const keepReboot = Number(previous?.reboot_required || 0) === 1 && !restartedSince;
     await save(key, { ...base, state: parsed.updates.length ? 'updates' : 'current', manager: parsed.manager, updates_json: JSON.stringify(parsed.updates), os_json: parsed.os ? JSON.stringify(parsed.os) : null,
-      reboot_required: parsed.reboot || keepReboot ? 1 : 0, message: parsed.warn ? 'The package lists could not be refreshed; the list may be old.' : null });
+      reboot_required: parsed.reboot || keepReboot ? 1 : 0, message: checkMessage(parsed, true) });
     await scanTarget(key);
   } catch (error) {
     const agentMissing = /agent|QEMU guest agent|not running/i.test(String(error.message));
@@ -509,10 +528,11 @@ async function installVm(cluster, vmid) {
   const before = await get('SELECT updates_json FROM patch_targets WHERE target_key = ?', [key]);
   let updates = [];
   try { updates = JSON.parse(before?.updates_json || '[]'); } catch (_) { updates = []; }
-  const result = await proxmox.vmAgentExec(cluster.url, cluster.token, guest.node, guest.vmid, ['/bin/sh', '-c', VM_INSTALL], { timeoutMs: INSTALL_TIMEOUT_MS });
-  const output = `${result.out || ''}${result.err ? `\n${result.err}` : ''}`.trim();
+  const result = await proxmox.vmAgentExec(cluster.url, cluster.token, guest.node, guest.vmid, ['/bin/sh', '-c', vmInstall()], { timeoutMs: INSTALL_TIMEOUT_MS });
+  // 1.5.149: umlauts of a German guest (Latin-1 from the guest agent)
+  const output = fixUtf8(`${result.out || ''}${result.err ? `\n${result.err}` : ''}`.trim());
   if (result.exitcode !== 0) {
-    await save(key, { state: 'error', message: `Installation failed (exit code ${result.exitcode}).`, action_log: output.slice(-20000) });
+    await save(key, { state: 'error', message: failedMessage(result.exitcode, output, true), action_log: output.slice(-20000) });
     throw httpError(`Installing the updates in ${guest.name} failed. See the log.`, 502);
   }
   const reboot = /PM_REBOOT=1/.test(output) || needsReboot(updates);
@@ -645,7 +665,7 @@ async function checkLxc(cluster, guest) {
     const restartedSince = uptime > 0 && previous?.installed_at && Date.now() - uptime * 1000 > new Date(previous.installed_at).getTime();
     const keepReboot = Number(previous?.reboot_required || 0) === 1 && !restartedSince;
     await save(key, { ...base, state: parsed.updates.length ? 'updates' : 'current', manager: parsed.manager, updates_json: JSON.stringify(parsed.updates), os_json: parsed.os ? JSON.stringify(parsed.os) : null,
-      reboot_required: parsed.reboot || keepReboot ? 1 : 0, message: parsed.warn ? 'The package lists could not be refreshed; the list may be old.' : null });
+      reboot_required: parsed.reboot || keepReboot ? 1 : 0, message: checkMessage(parsed, nodeAgent.supportsLxcRepair(cluster.id, guest.node)) });
     await scanTarget(key);
   } catch (error) {
     await save(key, { ...base, state: 'error', message: String(error.message || error).slice(0, 300) });
@@ -670,7 +690,7 @@ async function installLxc(cluster, guest) {
   const result = await nodeAgent.runLxcPatch({ clusterId: cluster.id, node: guest.node, vmid: guest.vmid, mode: 'install', timeoutMs: INSTALL_TIMEOUT_MS });
   const output = `${result.stdout || ''}${result.stderr ? `\n${result.stderr}` : ''}`.trim();
   if (result.exitCode !== 0) {
-    await save(key, { state: 'error', message: `Installation failed (exit code ${result.exitCode}).`, action_log: output.slice(-20000) });
+    await save(key, { state: 'error', message: failedMessage(result.exitCode, output, nodeAgent.supportsLxcRepair(cluster.id, guest.node)), action_log: output.slice(-20000) });
     throw httpError(`Installing the updates in ${guest.name} failed. See the log.`, 502);
   }
   const reboot = /PM_REBOOT=1/.test(output) || needsReboot(updates);
@@ -838,7 +858,8 @@ function present(row, base) {
     rebootRequired: Number(row?.reboot_required || 0) === 1,
     message: row?.message || null,
     action: running.get(base.key) || (queued.has(base.key) ? 'queued' : null) || row?.action || null,
-    log: row?.manager === 'windows' ? fixUtf8(row?.action_log || '') : (row?.action_log || ''),
+    // 1.5.149: also Linux logs stored with broken umlauts (guest agent); correct text stays as it is
+    log: fixUtf8(row?.action_log || ''),
     checkedAt: row?.checked_at || null,
     installedAt: row?.installed_at || null,
     os: parseJson(row?.os_json, null),
@@ -1151,4 +1172,4 @@ function startPatchScheduler() {
 }
 
 module.exports = {
-  NODE_OFF_FILTER, ensureSchema, overview, recheckTikErrors, act, installAll, startCheckAll, startPatchScheduler, parseVmCheck, parseWindowsCheck, fixUtf8, notifyWindowsRestart, WIN_CHECK, WIN_INSTALL, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };
+  NODE_OFF_FILTER, ensureSchema, overview, recheckTikErrors, act, installAll, startCheckAll, startPatchScheduler, parseVmCheck, parseWindowsCheck, fixUtf8, notifyWindowsRestart, WIN_CHECK, WIN_INSTALL, vmInstall, checkDue, securitySettings, setSecuritySettings, securityAlerts, afterCheck };

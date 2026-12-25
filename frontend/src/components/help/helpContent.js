@@ -112,28 +112,60 @@ export const HELP_ARTICLES = [
   {
     key: 'search', group: 'start', icon: 'search',
     de: {
-      title: 'Suche', summary: 'Server, Apps, Seiten und Einstellungen mit Ctrl K finden.',
+      title: 'Suche', summary: 'Server, Apps, Seiten, Einstellungen und Aktionen mit Ctrl K finden, Favoriten.',
       blocks: [
         { type: 'p', text: 'Das Suchfeld oben auf jeder Seite findet Server, Apps und Bereiche des Portals. Du öffnest es mit einem Klick oder mit Ctrl K (auf dem Mac Cmd K).' },
         { type: 'img', src: 'classic/search', caption: 'Die Suche mit einem Treffer.' },
         { type: 'list', items: [
           'Gesucht wird nach Name, Cluster, IP und Art, bei Seiten auch nach Stichworten.',
-          'Auch einzelne Einstellungen werden gefunden, etwa „Passwort“, „Zwei-Faktor“ oder „SSH-Keys“. Ein Klick springt direkt zum Abschnitt in den Einstellungen.',
-          'Mit den Pfeiltasten wählst du einen Treffer, Enter öffnet ihn, Esc schließt die Suche.',
-          'Ein Server oder eine App öffnet direkt die Detailseite.'
+          'Jede Einstellung aller Seiten wird gefunden, etwa „Passwort“, „Maximaler Datenträger“ oder „Callback-URL“. Unter dem Namen steht der genaue Ort, z. B. „Admin › Self-Service › Speicher und Limits“. Ein Klick öffnet Seite und Reiter und lässt das Feld kurz in der Akzentfarbe aufleuchten, auch aus der Benutzeransicht heraus in die Verwaltung.',
+          'Ein Server oder eine App öffnet direkt die Detailseite.',
+          'Mit den Pfeiltasten wählst du einen Treffer, Tab springt zur nächsten Gruppe (Shift Tab zur vorigen), Enter öffnet, Esc schließt die Suche.',
+          'Auf dem Handy nimmt die Suche die ganze Seite ein.'
+        ] },
+        { type: 'img', src: 'classic/search-settings', caption: 'Einstellungen mit ihrem Ort in der Verwaltung.' },
+        { type: 'h', text: 'Favoriten und zuletzt besucht' },
+        { type: 'p', text: 'Ohne Eingabe zeigt die Suche deine Favoriten als Kacheln (höchstens zwei Reihen) und darunter die zuletzt besuchten Seiten und Server.' },
+        { type: 'img', src: 'classic/search-favorites', caption: 'Favoriten als Kacheln, darunter zuletzt besucht.' },
+        { type: 'list', items: [
+          'Der Stern an einem Treffer oder Ctrl D macht ihn zum Favoriten.',
+          'Am PC ziehst du Favoriten in die gewünschte Reihenfolge. Rechtsklick (am Handy langes Drücken) bietet Verschieben, Icon ändern und Entfernen.',
+          'Favoriten und Verlauf gelten je Konto und Ansicht und bleiben in diesem Browser gespeichert.'
+        ] },
+        { type: 'h', text: 'Aktionen und Hinweise' },
+        { type: 'list', items: [
+          'Aktionen: Server starten, neu starten oder herunterfahren, Snapshot anlegen, neuer Container, Server hinzufügen und als Administrator Benutzer oder Cluster hinzufügen. Was etwas verändert, fragt direkt in der Zeile nach.',
+          'Die Aktionen schaltest du unter Einstellungen › Suche aus.',
+          'Fehlt für eine Funktion noch eine Einrichtung (z. B. App Store ohne IP-Pool, Public Access ohne Pangolin, kein E-Mail-Anbieter), zeigt die Suche den Grund und einen Knopf, der direkt an die richtige Stelle führt.'
         ] }
       ]
     },
     en: {
-      title: 'Search', summary: 'Find servers, apps, pages and settings with Ctrl K.',
+      title: 'Search', summary: 'Find servers, apps, pages, settings and actions with Ctrl K, favourites.',
       blocks: [
         { type: 'p', text: 'The search field at the top of every page finds servers, apps and areas of the portal. Open it with a click or with Ctrl K (Cmd K on a Mac).' },
         { type: 'img', src: 'classic/search', caption: 'The search with one result.' },
         { type: 'list', items: [
           'It searches name, cluster, IP and kind, and for pages also keywords.',
-          'Single settings are found too, such as "password", "two-factor" or "SSH keys". A click jumps straight to the section in Settings.',
-          'Use the arrow keys to pick a result, Enter opens it, Esc closes the search.',
-          'A server or an app opens its detail page directly.'
+          'Every setting of every page is found, such as "password", "Maximum disk" or "Callback URL". Below the name you see exactly where it is, e.g. "Admin › Self-Service › Storage & limits". A click opens the page and the tab and lights up the field briefly in the accent colour, also from the user view into the administration.',
+          'A server or an app opens its detail page directly.',
+          'Use the arrow keys to pick a result, Tab jumps to the next group (Shift Tab to the previous one), Enter opens, Esc closes the search.',
+          'On a phone the search takes the whole screen.'
+        ] },
+        { type: 'img', src: 'classic/search-settings', caption: 'Settings with their place in the administration.' },
+        { type: 'h', text: 'Favourites and recently visited' },
+        { type: 'p', text: 'Without a query the search shows your favourites as tiles (two rows at most) and below them the pages and servers you visited last.' },
+        { type: 'img', src: 'classic/search-favorites', caption: 'Favourites as tiles, recently visited below.' },
+        { type: 'list', items: [
+          'The star on a result or Ctrl D makes it a favourite.',
+          'On a computer you drag favourites into the order you like. A right click (a long press on a phone) offers Move, Change icon and Remove.',
+          'Favourites and history are kept per account and view in this browser.'
+        ] },
+        { type: 'h', text: 'Actions and hints' },
+        { type: 'list', items: [
+          'Actions: start, restart or shut down a server, take a snapshot, new container, add a server and, as an administrator, add a user or a cluster. Anything that changes something asks right in the row.',
+          'You switch the actions off under Settings › Search.',
+          'If a feature still needs setting up (e.g. App Store without an IP pool, Public Access without Pangolin, no e-mail provider), the search shows the reason and a button that leads straight to the right place.'
         ] }
       ]
     }
@@ -218,11 +250,34 @@ export const HELP_ARTICLES = [
           ]
         },
         {
+          "type": "h",
+          "text": "Weitere Kacheln"
+        },
+        {
+          "type": "p",
+          "text": "Unter „Module“ gibt es zusätzliche Kacheln, die du nach Bedarf einschaltest. Nur eingeschaltete Kacheln laden Daten."
+        },
+        {
+          "type": "img",
+          "src": "classic/overview-tiles",
+          "caption": "Server-Kachel, geplante Aufgaben, öffentliche Links und App-Updates."
+        },
+        {
           "type": "list",
           "items": [
-            "Das Raster hat 12 Spalten. Eine Kennzahl ist 3 Spalten breit, die Listen nehmen die volle Breite.",
+            "Server-Kachel: ein wählbarer Server mit Status, CPU und RAM, IP zum Kopieren und den Knöpfen Details, Konsole, Neustart und Start bzw. Stopp.",
+            "Geplante Aufgaben: die nächsten Läufe deiner Aufgaben mit dem letzten Ergebnis.",
+            "Wartung: das nächste Wartungsfenster mit Countdown.",
+            "Öffentliche Links: alle veröffentlichten Adressen deiner Server und Apps.",
+            "App-Updates: welche deiner Apps ein Update haben."
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "Das Raster hat 12 Spalten. Eine Kennzahl ist 3 Spalten breit, die Listen nehmen die volle Breite. Jedes Modul ist 1h bis 4h hoch (beim Bearbeiten steht die Höhe am Griff), Module nebeneinander enden auf derselben Linie.",
             "Gespeichert wird an deinem Konto, nicht im Browser. Auf jedem Gerät siehst du dieselbe Übersicht.",
-            "Auf dem Handy stehen die Module in deiner Reihenfolge untereinander.",
+            "Auf dem Tablet hat das Raster 6 Spalten, auf dem Handy 2: kleine Kacheln stehen dort zu zweit, große untereinander.",
             "Als Administrator hast du zusätzlich eine eigene Übersicht in der Verwaltung, mit eigenen Modulen (siehe „Übersicht der Verwaltung“)."
           ]
         }
@@ -252,11 +307,34 @@ export const HELP_ARTICLES = [
           ]
         },
         {
+          "type": "h",
+          "text": "More tiles"
+        },
+        {
+          "type": "p",
+          "text": "Under \"Modules\" there are extra tiles that you switch on when you need them. Only tiles that are switched on load data."
+        },
+        {
+          "type": "img",
+          "src": "classic/overview-tiles",
+          "caption": "Server tile, scheduled tasks, public links and app updates."
+        },
+        {
           "type": "list",
           "items": [
-            "The grid has 12 columns. A key figure is 3 columns wide, the lists use the full width.",
+            "Server tile: a server of your choice with status, CPU and RAM, its IP to copy and the buttons Details, Console, Restart and Start or Stop.",
+            "Scheduled tasks: the next runs of your tasks with the last result.",
+            "Maintenance: the next maintenance window with a countdown.",
+            "Public links: every published address of your servers and apps.",
+            "App updates: which of your apps have an update."
+          ]
+        },
+        {
+          "type": "list",
+          "items": [
+            "The grid has 12 columns. A key figure is 3 columns wide, the lists use the full width. Every module is 1h to 4h high (while editing the height is shown at the handle), modules side by side end on the same line.",
             "It is saved to your account, not to the browser. Every device shows the same overview.",
-            "On a phone the modules are stacked in your order.",
+            "On a tablet the grid has 6 columns, on a phone 2: small tiles sit in pairs there, large ones are stacked.",
             "As an administrator you also have an own overview in the administration, with its own modules (see \"Administration overview\")."
           ]
         }
@@ -458,10 +536,18 @@ export const HELP_ARTICLES = [
         { type: 'p', text: 'Die Bereiche stehen links untereinander, nummeriert. Darunter siehst du Cluster, Node, ID und deine Rolle. Auf dem Handy werden die Bereiche zu einer Leiste zum Wischen. Welche Bereiche erscheinen, hängt von deiner Rolle für diesen Server ab:' },
         { type: 'list', items: [
           'Übersicht: vCPU, RAM, Speicher und Laufzeit mit Segmentbalken und Details wie Cluster, Node, Typ, ID und Status.',
+          'Snapshots: Zwischenstände des Servers anlegen, zurücksetzen und löschen.',
           'Zugriff & SSH: Verbindungsdaten, Links und Zugangsdaten.',
           'Ressourcen & Start: Autostart und Ressourcen erweitern.',
           'Freigabe: den Server mit anderen Benutzern teilen (nur im Modus „Mit Freunden teilen“).',
           'Gefahrenzone: Eigentum übertragen und den Server löschen, nur für den Eigentümer.'
+        ] },
+        { type: 'h', text: 'Snapshots' },
+        { type: 'p', text: 'Der Bereich Snapshots zeigt oben die Anzahl im Verhältnis zur erlaubten Anzahl, den neuesten und den ältesten Snapshot und wie lange sie aufbewahrt werden. Darunter steht jeder Snapshot als Zeile mit Erstellt, Alter, Typ (automatisch oder manuell) und ob der Arbeitsspeicher mitgesichert ist.' },
+        { type: 'img', src: 'classic/snapshots', caption: 'Der Bereich Snapshots eines Servers.' },
+        { type: 'list', items: [
+          '„Rollback“ setzt den Server auf den Snapshot zurück, der Papierkorb löscht ihn. Beides bestätigst du direkt in der Zeile.',
+          '„Snapshot erstellen“ unten rechts legt einen neuen an, wahlweise mit Arbeitsspeicher.'
         ] },
         { type: 'tip', text: 'Die Segmentbalken werden gelb ab 70 % und rot ab 90 % Auslastung. Bei VMs braucht die Anzeige des belegten Speichers den QEMU Guest Agent.' }
       ]
@@ -486,8 +572,16 @@ export const HELP_ARTICLES = [
           'Overview: vCPU, RAM, storage and uptime with segment bars and details such as cluster, node, type, ID and status.',
           'Access & SSH: connection data, links and credentials.',
           'Resources & start: automatic start and expanding resources.',
+          'Snapshots: take, roll back and delete snapshots of the server.',
           'Sharing: share the server with other users (only in "Share with friends").',
           'Danger zone: transfer ownership and delete the server, owner only.'
+        ] },
+        { type: 'h', text: 'Snapshots' },
+        { type: 'p', text: 'The Snapshots section shows at the top how many snapshots exist compared to the allowed number, the newest and the oldest one and how long they are kept. Below, every snapshot is a row with Created, Age, Type (automatic or manual) and whether the memory is included.' },
+        { type: 'img', src: 'classic/snapshots', caption: 'The Snapshots section of a server.' },
+        { type: 'list', items: [
+          '"Rollback" sets the server back to the snapshot, the bin deletes it. You confirm both right in the row.',
+          '"Create snapshot" at the bottom right takes a new one, with memory if you like.'
         ] },
         { type: 'tip', text: 'The segment bars turn yellow from 70 % and red from 90 % usage. For VMs the used storage needs the QEMU Guest Agent.' }
       ]
@@ -496,17 +590,24 @@ export const HELP_ARTICLES = [
   {
     key: 'server-access', group: 'servers', icon: 'link', app: 'services',
     de: {
-      title: 'Zugriff & SSH', summary: 'IP, SSH, Links und gespeicherte Zugangsdaten.',
+      title: 'Zugriff & SSH', summary: 'Adressen, IP, SSH und gespeicherte Zugangsdaten.',
       blocks: [
         { type: 'img', src: 'classic/server-access', caption: 'Der Bereich Zugriff & SSH.' },
+        { type: 'h', text: 'Adressen' },
+        { type: 'p', text: 'Alle Adressen des Servers stehen in einer Liste. Adressen aus Public Access (Pangolin) kommen von selbst dazu und tragen den Tag „Public Access“; ändern oder löschen lassen sie sich nur dort. Mit „Adresse hinzufügen“ trägst du weitere Adressen ein, etwa wenn auf dem Server mehrere Seiten laufen; sie tragen den Tag „Eigene“ und lassen sich mit dem Mülleimer wieder entfernen.' },
+        { type: 'list', items: [
+          'Der Stern legt fest, welche Adresse der Knopf „Öffnen“ oben nimmt. Die Adresse mit Stern ist farbig hervorgehoben.',
+          'Ohne Stern nimmt „Öffnen“ die erste Adresse der Liste. Wird die Adresse mit Stern entfernt, wandert der Stern zur ersten.',
+          'Der Kopierknopf kopiert die Adresse.'
+        ] },
         { type: 'h', text: 'Verbindung' },
         { type: 'list', items: [
-          'Webseite und Admin-Seite: öffnen die hinterlegten Seiten in einem neuen Tab.',
+          'Admin-Seite: öffnet die hinterlegte Verwaltungsseite in einem neuen Tab.',
           'IP-Adresse: die interne Adresse des Servers.',
           'SSH: Adresse und Port für SSH.'
         ] },
-        { type: 'h', text: 'Links' },
-        { type: 'p', text: 'Trage die „Webseiten-URL“ und die „Admin-Seiten-URL“ ein und speichere mit „Links speichern“. Bleibt die Webseiten-URL leer, wird automatisch die Adresse aus dem öffentlichen Zugriff verwendet.' },
+        { type: 'h', text: 'Admin-Seite' },
+        { type: 'p', text: 'Trage die „Admin-Seiten-URL“ ein und speichere mit „Links speichern“.' },
         { type: 'h', text: 'Zugangsdaten' },
         { type: 'p', text: 'Weiter unten liegen Benutzernamen und Passwörter für den Server. Einträge vom Administrator sind schreibgeschützt, du kannst sie aber ansehen und kopieren.' },
         { type: 'list', items: [
@@ -518,17 +619,24 @@ export const HELP_ARTICLES = [
       ]
     },
     en: {
-      title: 'Access & SSH', summary: 'IP, SSH, links and stored credentials.',
+      title: 'Access & SSH', summary: 'Addresses, IP, SSH and stored credentials.',
       blocks: [
         { type: 'img', src: 'classic/server-access', caption: 'The Access & SSH section.' },
+        { type: 'h', text: 'Addresses' },
+        { type: 'p', text: 'All addresses of the server are in one list. Addresses from Public Access (Pangolin) come in by themselves and carry the tag "Public Access"; they are changed or removed there. With "Add address" you add more addresses, for example when the server runs several sites; they carry the tag "Own" and can be removed with the trash button.' },
+        { type: 'list', items: [
+          'The star sets which address the Open button at the top takes. The starred address is shown in color.',
+          'Without a star, Open takes the first address of the list. If the starred address is removed, the star moves to the first one.',
+          'The copy button copies the address.'
+        ] },
         { type: 'h', text: 'Connection' },
         { type: 'list', items: [
-          'Website and admin page: open the stored pages in a new tab.',
+          'Admin page: opens the stored admin page in a new tab.',
           'IP address: the internal address of the server.',
           'SSH: address and port for SSH.'
         ] },
-        { type: 'h', text: 'Links' },
-        { type: 'p', text: 'Enter the "Website URL" and the "Admin page URL" and save with "Save links". If the website URL stays empty, the address from public access is used automatically.' },
+        { type: 'h', text: 'Admin page' },
+        { type: 'p', text: 'Enter the "Admin page URL" and save with "Save links".' },
         { type: 'h', text: 'Credentials' },
         { type: 'p', text: 'Further down are user names and passwords for the server. Entries from the administrator are read only, but you can view and copy them.' },
         { type: 'list', items: [
@@ -725,17 +833,17 @@ export const HELP_ARTICLES = [
         { type: 'list', items: [
           'Neustarten und Stoppen steuern den Container der App.',
           'App-Details öffnet die Detailseite des Containers mit Zugriff, Ressourcen und Freigabe.',
-          'Public Access, Logs, Konsole und Dateien führen zur jeweiligen Seite bzw. öffnen das Werkzeug.',
-          'Einstellungen ändert die Werte der App und startet sie danach neu.',
+          'Public Access, Konsole und Dateien führen zur jeweiligen Seite bzw. öffnen das Werkzeug.',
+          'Einstellungen öffnet die App-Details mit den Einstellungen und Logs der App.',
           'Installationsprotokoll zeigt alle Schritte der Installation bzw. des letzten Updates.',
           'App löschen entfernt die App mit Container und allen Daten. Du bestätigst das direkt in der Zeile.'
         ] },
         { type: 'h', text: 'App-Details' },
         { type: 'p', text: 'Ein Klick auf die Zeile öffnet die Detailseite der App. Der erste Bereich „App“ zeigt die Adresse, den Status, den Update-Stand mit „Jetzt prüfen“, den Schalter für automatische Updates und das Installationsdatum. „Container“ und die weiteren Bereiche sind wie bei einem Server (Kapitel Server Details).' },
         { type: 'img', src: 'classic/app-detail', caption: 'Die Detailseite einer App mit dem Bereich App.' },
-        { type: 'h', text: 'App-Logs' },
-        { type: 'p', text: '„Logs“ im Menü einer App zeigt die Ausgabe ihrer Dienste. Wähle, wie viele Zeilen du sehen willst. „Automatisch aktualisieren“ lädt die Logs laufend neu, „Kopieren“ legt sie in die Zwischenablage.' },
-        { type: 'img', src: 'classic/app-logs', caption: 'Die Logs einer App.' },
+        { type: 'h', text: 'Einstellungen und Logs der App' },
+        { type: 'p', text: 'Weiter unten im Bereich „App“ stehen die Einstellungen der App. „Speichern & neu starten“ übernimmt geänderte Werte, „Konfiguration exportieren“ lädt sie herunter. Darunter zeigt „Logs“ die Ausgabe ihrer Dienste: wähle, wie viele Zeilen du sehen willst, „Automatisch aktualisieren“ lädt laufend neu, „Kopieren“ unten rechts legt alles in die Zwischenablage. Gelöscht wird eine App unter Gefahrenzone.' },
+        { type: 'img', src: 'classic/app-logs', caption: 'Einstellungen und Logs einer App.' },
         { type: 'tip', text: 'Sagt eine App „antwortet noch nicht“, startet sie noch. Manche Apps brauchen nach der Installation einige Minuten.' }
       ]
     },
@@ -754,17 +862,17 @@ export const HELP_ARTICLES = [
         { type: 'list', items: [
           'Restart and Stop control the container of the app.',
           'App details opens the detail page of the container with access, resources and sharing.',
-          'Public Access, Logs, Console and Files lead to that page or open the tool.',
-          'Settings changes the values of the app and restarts it afterwards.',
+          'Public Access, Console and Files lead to that page or open the tool.',
+          'Settings opens the app details with the settings and logs of the app.',
           'Installation log shows every step of the installation or the last update.',
           'Delete app removes the app with its container and all data. You confirm right in the row.'
         ] },
         { type: 'h', text: 'App details' },
         { type: 'p', text: 'A click on the row opens the detail page of the app. The first section "App" shows the address, the status, the update state with "Check now", the switch for automatic updates and the installation date. "Container" and the other sections work like for a server (chapter Server details).' },
         { type: 'img', src: 'classic/app-detail', caption: 'The detail page of an app with the App section.' },
-        { type: 'h', text: 'App logs' },
-        { type: 'p', text: '"Logs" in the menu of an app shows the output of its services. Choose how many lines you want to see. "Auto refresh" reloads the logs continuously, "Copy" puts them on the clipboard.' },
-        { type: 'img', src: 'classic/app-logs', caption: 'The logs of an app.' },
+        { type: 'h', text: 'Settings and logs of the app' },
+        { type: 'p', text: 'Further down in the "App" section are the settings of the app. "Save & restart" applies changed values, "Export config" downloads them. Below, "Logs" shows the output of its services: choose how many lines you want to see, "Auto refresh" reloads continuously, "Copy" at the bottom right puts everything on the clipboard. You delete an app under Danger zone.' },
+        { type: 'img', src: 'classic/app-logs', caption: 'Settings and logs of an app.' },
         { type: 'tip', text: 'If an app says "not responding yet", it is still starting. Some apps need a few minutes after the installation.' }
       ]
     }
@@ -906,6 +1014,7 @@ export const HELP_ARTICLES = [
           'Nodes: installiert wird über den Tik auf dem Node (ab Version 1.5.0). Fehlt er oder ist er älter, steht der Hinweis direkt an der Zeile.',
           'Linux VMs: geprüft und installiert über den QEMU Guest Agent mit apt oder dnf. Windows VMs: über den Guest Agent mit Windows Update (nur Software-Updates, keine Treiber); Windows startet nie automatisch neu, stattdessen gibt es eine Warnung und eine Mail. Bei „Share with friends“ gehören die VMs den Benutzern: dort heißt die Seite im Adminbereich „Node Updates“ und der Administrator patcht nur die Nodes.'
         ] },
+        { type: 'p', text: 'Wurde ein früheres Update in einer Linux-VM oder einem Container unterbrochen („dpkg was interrupted“), repariert UPC das vor der Installation selbst (dpkg --configure -a, die Konfiguration bleibt erhalten) und wartet bis zu 10 Minuten, wenn apt gerade belegt ist. Container brauchen dafür den Tik ab Version 1.8.1, sonst steht der Hinweis an der Zeile. Proxmox Nodes werden nicht automatisch repariert.' },
         { type: 'h', text: 'Neustart' },
         { type: 'p', text: 'Braucht ein System nach dem Update einen Neustart (z. B. neuer Kernel), erscheint „Neustart nötig“ und der Knopf „Neu starten“. Auch den bestätigst du im Fenster in der Mitte.' },
         { type: 'list', items: [
@@ -933,6 +1042,7 @@ export const HELP_ARTICLES = [
           'Nodes: updates are installed through the Tik on the node (version 1.5.0 or later). If it is missing or older, the row says so.',
           'Linux VMs: checked and installed through the QEMU guest agent with apt or dnf. Windows VMs: through the guest agent with Windows Update (software updates only, no drivers); Windows never restarts automatically, there is a warning and a mail instead. In "Share with friends" the VMs belong to the users: there the page in the admin area is called "Node updates" and the administrator patches only the nodes.'
         ] },
+        { type: 'p', text: 'If an earlier update in a Linux VM or a container was interrupted ("dpkg was interrupted"), UPC repairs that by itself before installing (dpkg --configure -a, the configuration is kept) and waits up to 10 minutes when apt is busy. Containers need the Tik 1.8.1 or later for this, otherwise the row says so. Proxmox nodes are not repaired automatically.' },
         { type: 'h', text: 'Restart' },
         { type: 'p', text: 'If a system needs a restart after the update (for example a new kernel), "Restart required" and a "Restart" button appear. You confirm it in the dialog in the middle as well.' },
         { type: 'list', items: [
@@ -1066,6 +1176,71 @@ export const HELP_ARTICLES = [
       ]
     }
   },
+  // 1.5.149
+  {
+    key: 'ip-addresses', personalOnly: true, group: 'ops', icon: 'network', app: 'ipam',
+    de: {
+      title: 'IP-Adressen', summary: 'Welche Adressen in deinen Netzen belegt sind, mit Servern und eigenen Geräten.',
+      blocks: [
+        { type: 'p', text: 'Die Seite IP-Adressen gibt es im Modus „Nur für mich“. Sie zeigt je Netzwerk, welche Adressen belegt sind. Deine Server kommen von selbst dazu, Geräte wie Router, Drucker oder NAS trägst du selbst ein.' },
+        { type: 'img', src: 'classic/ip-addresses', caption: 'Netzwerke links, rechts Belegung und Liste des gewählten Netzes.' },
+        { type: 'list', items: [
+          'Links stehen die Netzwerke mit Anzahl und Segmentbalken. Netzmaske und Gateway erkennt UPC aus der Netzwerk-Konfiguration der Nodes und der Gäste, das steht oben rechts („Erkannt · Proxmox-Konfiguration“).',
+          'Das Raster zeigt jede Adresse des Netzes als Kästchen: belegt, Gateway oder frei. Ein Klick zeigt die Adresse, eine freie trägst du gleich ein.',
+          'Die Liste darunter lässt sich durchsuchen (IP, Name, Notiz) und nach Alle, Verknüpft (Server aus Proxmox) und Manuell filtern. Ein Klick auf die IP kopiert sie.',
+          '„IP eintragen“ legt ein eigenes Gerät an, wahlweise mit Maschine, Subnetzmaske, Gateway und Notiz. Über „⋯“ bearbeitest oder löschst du einen Eintrag.'
+        ] },
+        { type: 'tip', text: 'Die Seite schaltest du unter Einstellungen › Funktionen ein oder aus.' }
+      ]
+    },
+    en: {
+      title: 'IP addresses', summary: 'Which addresses are used in your networks, with servers and your own devices.',
+      blocks: [
+        { type: 'p', text: 'The IP addresses page exists in "Only for me" mode. It shows per network which addresses are in use. Your servers are added by themselves, devices such as a router, printer or NAS you enter yourself.' },
+        { type: 'img', src: 'classic/ip-addresses', caption: 'Networks on the left, occupancy and list of the selected network on the right.' },
+        { type: 'list', items: [
+          'On the left are the networks with their count and a segment bar. UPC detects mask and gateway from the network configuration of the nodes and guests, shown at the top right ("Detected · Proxmox config").',
+          'The grid shows every address of the network as a square: used, gateway or free. A click shows the address, a free one can be added right away.',
+          'The list below can be searched (IP, name, note) and filtered by All, Linked (servers from Proxmox) and Manual. A click on the IP copies it.',
+          '"Add IP" creates your own device, optionally with machine, subnet mask, gateway and note. Use "⋯" to edit or delete an entry.'
+        ] },
+        { type: 'tip', text: 'You switch the page on or off under Settings › Features.' }
+      ]
+    }
+  },
+  {
+    key: 'racks', personalOnly: true, group: 'ops', icon: 'rack', app: 'racks',
+    de: {
+      title: 'Racks', summary: 'Deine Server-Schränke mit Nodes, Geräten und Verbindungen nachbauen.',
+      blocks: [
+        { type: 'p', text: 'Unter Racks baust du deine Schränke nach, im Modus „Nur für mich“. Vorder- und Rückseite stehen nebeneinander, jede Höheneinheit (U) ist eine Zeile.' },
+        { type: 'img', src: 'classic/racks', caption: 'Ein Rack mit 24 U, vorne und hinten.' },
+        { type: 'list', items: [
+          'Oben wählst du das Rack, rechts steht sein Standort. „Rack anlegen“ und „Rack bearbeiten“ (Name, Höhe in U, Standort, Löschen) stehen unten rechts.',
+          'Eine freie Einheit antippen baut eine Komponente ein: Server, PCs, Switch, Router, Patchfeld, USV, KVM, Ablage, Blende, Kabelführung und mehr.',
+          'Komponenten, die das können, baust du mit halber oder voller Tiefe ein. Volle Tiefe belegt dieselben Einheiten auch auf der anderen Seite und ist gesperrt, wenn dort schon etwas sitzt.',
+          'An eine Komponente schließt du Geräte an: Nodes und Server aus Proxmox oder eigene Objekte, etwa ein NAS. Verbindungen zeigen, welcher Switch oder welche USV welche Geräte versorgt.',
+          'Eine belegte Einheit antippen öffnet die Komponente zum Bearbeiten, Verschieben oder Entfernen.'
+        ] },
+        { type: 'tip', text: 'Das Rack passt sich der Bildschirmhöhe an, bis 18 U ohne Scrollen. Die Seite schaltest du unter Einstellungen › Funktionen ein oder aus.' }
+      ]
+    },
+    en: {
+      title: 'Racks', summary: 'Rebuild your server cabinets with nodes, devices and connections.',
+      blocks: [
+        { type: 'p', text: 'Under Racks you rebuild your cabinets, in "Only for me" mode. Front and rear are side by side, every rack unit (U) is a row.' },
+        { type: 'img', src: 'classic/racks', caption: 'A rack with 24 U, front and rear.' },
+        { type: 'list', items: [
+          'At the top you choose the rack, its location is on the right. "Create rack" and "Edit rack" (name, height in U, location, delete) are at the bottom right.',
+          'Tap a free unit to install a component: servers, PCs, switch, router, patch panel, UPS, KVM, shelf, blank, cable management and more.',
+          'Components that support it are installed at half or full depth. Full depth takes the same units on the other side too and is blocked when something already sits there.',
+          'You connect devices to a component: nodes and servers from Proxmox or your own objects, such as a NAS. Connections show which switch or UPS serves which devices.',
+          'Tap a used unit to edit, move or remove the component.'
+        ] },
+        { type: 'tip', text: 'The rack adapts to the screen height, up to 18 U without scrolling. You switch the page on or off under Settings › Features.' }
+      ]
+    }
+  },
   {
     key: 'logs', group: 'ops', icon: 'logs', app: 'logs',
     de: {
@@ -1079,7 +1254,7 @@ export const HELP_ARTICLES = [
           'Rechts wählst du den Server oder die App.',
           'Jeder Eintrag zeigt Zeitpunkt, Vorgang, Node, Status und Benutzer. Lange Listen blätterst du unten.'
         ] },
-        { type: 'p', text: 'Ein Klick auf einen Eintrag öffnet das vollständige Log.' }
+        { type: 'p', text: 'Ein Klick auf einen Eintrag öffnet das vollständige Log. „Kopieren“ unten rechts in jeder Log-Ausgabe (auch bei Backups, Aufgaben, Updates und App-Logs) legt die ganze Ausgabe in die Zwischenablage.' }
       ]
     },
     en: {
@@ -1093,7 +1268,7 @@ export const HELP_ARTICLES = [
           'On the right you choose the server or app.',
           'Each entry shows time, operation, node, status and user. Long lists are paged at the bottom.'
         ] },
-        { type: 'p', text: 'Click an entry to open the full log.' }
+        { type: 'p', text: 'Click an entry to open the full log. "Copy" at the bottom right of every log output (also for backups, tasks, updates and app logs) puts the whole output on the clipboard.' }
       ]
     }
   },
@@ -1112,7 +1287,9 @@ export const HELP_ARTICLES = [
           'Darstellung & Sprache: Theme, Effekt an oder aus und Deutsch oder Englisch, gilt sofort.',
           'E-Mail-Adresse: neue Adresse eintragen und „E-Mail ändern“ klicken.',
           'Passwort: aktuelles und neues Passwort eintragen, mindestens 8 Zeichen.',
-          'Anmeldung mit Pocket ID: dein Konto mit Pocket ID verknüpfen, falls der Administrator das anbietet.'
+          'Anmeldung mit Pocket ID: dein Konto mit Pocket ID verknüpfen, falls der Administrator das anbietet.',
+          'Suche: „Aktionen in der Suche“ schaltet Starten, Neustarten, Snapshots und Co. in der Suche ein oder aus.',
+          'Funktionen (bei „Nur für mich“): IP-Adressen und Racks ein- oder ausschalten.'
         ] },
         { type: 'p', text: 'Administratoren haben zwei Seiten: „Benutzereinstellungen“ für das eigene Konto (Darstellung, Profilbild, E-Mail, Passwort, Zwei-Faktor, Geräte, Pocket ID, Dienst-Benachrichtigungen) und „Portal-Einstellungen“ für das ganze Portal (Nutzungsmodus, Theme bei „Share with friends“, Anmeldesicherheit, Administrator-Benachrichtigungen).' },
         { type: 'tip', text: 'Zwei-Faktor, Geräte, Benachrichtigungen, Netzwerk und SSH-Keys haben eigene Kapitel.' }
@@ -1129,7 +1306,9 @@ export const HELP_ARTICLES = [
           'Appearance & language: theme, effect on or off and German or English, applies right away.',
           'E-mail address: enter the new address and click "Change e-mail".',
           'Password: enter the current and the new password, at least 8 characters.',
-          'Sign in with Pocket ID: link your account to Pocket ID if the administrator offers it.'
+          'Sign in with Pocket ID: link your account to Pocket ID if the administrator offers it.',
+          'Search: "Actions in the search" switches start, restart, snapshots and the like in the search on or off.',
+          'Features (in "Only for me"): switch IP addresses and Racks on or off.'
         ] },
         { type: 'p', text: 'Administrators have two pages: "User settings" for their own account (appearance, picture, e-mail, password, two-factor, devices, Pocket ID, service notifications) and "Portal settings" for the whole portal (usage mode, theme with "Share with friends", sign-in security, administrator notifications).' },
         { type: 'tip', text: 'Two-factor, devices, notifications, network and SSH keys have their own chapters.' }
@@ -1533,6 +1712,26 @@ export const HELP_ARTICLES = [
           "caption": "Die Übersicht der Verwaltung."
         },
         {
+          "type": "h",
+          "text": "Weitere Kacheln"
+        },
+        {
+          "type": "img",
+          "src": "classic/admin-tiles",
+          "caption": "Backups, Updates und Neustart, geplante Aufgaben, letzte Aktivität und Verfügbarkeit."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Backups: Läufe der letzten 24 Stunden, Fehler, Belegung der Backup-Speicher und der nächste Lauf.",
+            "Updates und Neustart: offene Updates, Sicherheitslücken und Systeme, die einen Neustart brauchen.",
+            "Geplante Aufgaben, Letzte Aktivität (Audit-Protokoll ohne Anmeldungen) und Wartung mit Countdown.",
+            "Verfügbarkeit 24 h: je Stunde, ob Cluster, Nodes und Pangolin erreichbar waren.",
+            "IP-Auslastung und Rack (nur bei „Nur für mich“), Top-Verbraucher, Netzwerkverkehr der letzten 24 Stunden und eine Speicher-Prognose aus dem Verlauf eines Monats.",
+            "Öffentliche Links, App-Updates und eine Notiz, die du direkt in der Kachel schreibst."
+          ]
+        },
+        {
           "type": "p",
           "text": "Auch diese Übersicht stellst du mit „Übersicht anpassen“ selbst zusammen, genau wie in der Benutzersicht (Kapitel „Eigene Übersicht“). Die Anordnung wird getrennt von der Benutzersicht gespeichert. Bei „Nur für mich“ fehlen die Kennzahlen zu Benutzern, Gruppen und Self-Service."
         }
@@ -1550,6 +1749,26 @@ export const HELP_ARTICLES = [
           "type": "img",
           "src": "classic/admin-overview",
           "caption": "The administration overview."
+        },
+        {
+          "type": "h",
+          "text": "More tiles"
+        },
+        {
+          "type": "img",
+          "src": "classic/admin-tiles",
+          "caption": "Backups, updates and restart, scheduled tasks, recent activity and availability."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Backups: runs of the last 24 hours, errors, usage of the backup storages and the next run.",
+            "Updates and restart: pending updates, vulnerabilities and systems that need a restart.",
+            "Scheduled tasks, Recent activity (audit log without sign-ins) and Maintenance with a countdown.",
+            "Availability 24 h: per hour, whether clusters, nodes and Pangolin were reachable.",
+            "IP usage and Rack (only in \"Only for me\"), Top consumers, network traffic of the last 24 hours and a storage forecast from the trend of one month.",
+            "Public links, app updates and a note that you write right in the tile."
+          ]
         },
         {
           "type": "p",
@@ -1774,7 +1993,7 @@ export const HELP_ARTICLES = [
         {
           "type": "list",
           "items": [
-            "Layout: Kacheln auswählen und im Raster anordnen.",
+            "Layout: der Editor in drei Spalten. Links die Kacheln mit Suche (antippen fügt hinzu, ziehen setzt sie an eine Stelle), in der Mitte die Vorschau, rechts die gewählte Kachel mit Cluster, Titel, Breite, Höhe, „Entfernen“ und „Dashboard speichern“. Neben den Cluster-Kacheln gibt es Backups, Updates, Verfügbarkeit, Wartung, IP-Auslastung, Rack, Top-Verbraucher, Netzwerk, Speicher-Prognose und eine Notiz.",
             "Anzeige: Titel, Sprache, wie oft die Werte neu geladen werden, Auflösung des Bildschirms und Raster.",
             "Teilen: einen Link erzeugen, der das Dashboard ohne Anmeldung zeigt. Diesen Link öffnest du auf dem Display."
           ]
@@ -1801,7 +2020,7 @@ export const HELP_ARTICLES = [
         {
           "type": "list",
           "items": [
-            "Layout: choose tiles and arrange them in the grid.",
+            "Layout: the editor in three columns. On the left the tiles with a search (tap adds one, drag puts it in place), in the middle the preview, on the right the selected tile with cluster, title, width, height, \"Remove\" and \"Save dashboard\". Besides the cluster tiles there are Backups, Updates, Availability, Maintenance, IP usage, Rack, Top consumers, Network, Storage forecast and a note.",
             "Display: title, language, how often the values reload, resolution of the screen and grid.",
             "Sharing: create a link that shows the dashboard without signing in. Open this link on the display."
           ]
