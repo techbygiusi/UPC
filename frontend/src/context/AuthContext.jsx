@@ -110,7 +110,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!user) { applyPublicTheme(); return; }
     applyTheme(effectiveTheme(user));
-  }, [user?.id, user?.portalMode, JSON.stringify(user?.ownTheme || null), JSON.stringify(user?.portalTheme || null)]);
+  }, [user?.id, user?.portalMode, user?.ownThemeChosen, JSON.stringify(user?.ownTheme || null), JSON.stringify(user?.portalTheme || null)]);
 
 
   // 1.4.2: menu layout per account (list / rail / tabs) – applied at once,

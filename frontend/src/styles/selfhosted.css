@@ -2353,7 +2353,7 @@ html body .settings-v8 .settings-v8-footer { padding-top: 0 !important; }
    1.5.130: theme layer. Every theme only sets tokens (themes/themeCss.js); these kit rules read them.
    Neon defaults reproduce the Neon look. Variants that are a style, not a colour, hang on attributes
    of <html> set by utils/theme.js: data-deco (neon | brackets | none), data-shape (square | round),
-   data-cards (box | rule), data-bars (squares | dots | lines | diamonds | center | solid),
+   data-cards (box | rule), data-bars (squares | dots | lines | diamonds | center | solid | solid-round),
    data-bg (plain | grid | noise | paper | scanlines | dots).
    ===================================================================== */
 /* Corners: one rounding per kind of part. Cards, dialogs, menus, popups and the sidebar take --r-card;
@@ -2450,6 +2450,10 @@ html[data-bars="solid"] body:not(#upc-g1):not(#upc-g2) .upc-seg { gap: 0 !import
 html[data-bars="solid"] body:not(#upc-g1):not(#upc-g2) .upc-seg > i { border-radius: 0 !important; }
 html[data-bars="solid"] body:not(#upc-g1):not(#upc-g2) .upc-seg > i:first-child { border-radius: var(--r-seg) 0 0 var(--r-seg) !important; }
 html[data-bars="solid"] body:not(#upc-g1):not(#upc-g2) .upc-seg > i:last-child { border-radius: 0 var(--r-seg) var(--r-seg) 0 !important; }
+/* 1.5.152: solid with round ends (custom themes); the bar keeps its round ends at every fill level */
+html[data-bars="solid-round"] body:not(#upc-g1):not(#upc-g2) .upc-seg { gap: 0 !important; border-radius: var(--seg-h) !important; overflow: hidden !important; }
+html[data-bars="solid-round"] body:not(#upc-g1):not(#upc-g2) .upc-seg > i { border-radius: 0 !important; }
+html[data-bars="solid-round"] body:not(#upc-g1):not(#upc-g2) .upc-seg > i.on:has(+ i:not(.on)) { border-radius: 0 var(--seg-h) var(--seg-h) 0 !important; }
 
 /* Page patterns (grid, dots, noise, paper, scanlines) lie on the body as --page-pattern; everything above is
    --surface or transparent, so a pattern never covers fields, dialogs or the terminal. */
@@ -2805,6 +2809,105 @@ html body .svc-credential-actions > .btn-small { min-height: 34px; justify-conte
   html body .patch-list .patch-row-checked { grid-column: 2; grid-row: 2; font-size: .72rem; }
 }
 
+/* 1.5.152: Templates verwalten (TemplateTools.jsx). Knöpfe der Liste unten rechts, Aufträge mit
+   Segmentbalken, Umbenennen direkt in der Zeile, Popups für Installieren, Kopieren und Aufräumen.
+   Nur Variablen, Listen durch Linien getrennt, keine Box in der Box. */
+html body .tpl-list-actions { margin-top: 16px; flex-wrap: wrap; }
+/* Liste als Tabelle: Spaltenköpfe einmal oben, ein Hinweis pro Zeile unter dem Namen, Zeilen durch Linien getrennt */
+html body .tpl-grid { display: grid; grid-template-columns: 58px minmax(220px, 2.6fr) minmax(100px, 1fr) minmax(100px, 1fr) minmax(70px, max-content) minmax(140px, 1.2fr) 74px max-content; border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); min-width: 0; }
+html body .tpl-grid-row { display: contents; }
+html body .tpl-grid-row > * { display: flex; align-items: center; min-width: 0; padding: 12px 8px; border-top: 1px solid var(--line); }
+html body .tpl-grid-head > * { border-top: 0; padding-top: 10px; padding-bottom: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: var(--label-transform); color: var(--text-soft); }
+html body .tpl-grid-row > :first-child { padding-left: 16px; }
+html body .tpl-grid-row > :last-child { padding-right: 16px; justify-content: flex-end; }
+html body .tpl-grid-name { flex-direction: column; align-items: flex-start !important; gap: 2px; }
+html body .tpl-grid-title { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+html body .tpl-grid-title strong { color: var(--heading); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .tpl-grid-row.is-off .tpl-grid-title strong { color: var(--text); }
+html body .tpl-grid-row.is-missing > * { opacity: .7; }
+html body .tpl-grid-name > .mono { max-width: 100%; color: var(--text-soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .tpl-grid-hint { font-size: 12px; color: var(--text-soft); }
+html body .tpl-grid-hint.is-warn { color: var(--warn); }
+html body .tpl-grid-hint.is-bad { color: var(--danger-text); }
+html body .tpl-grid-system { color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .tpl-grid-soft { color: var(--text-soft); white-space: nowrap; }
+html body .tpl-grid-nodes { gap: 10px; flex-wrap: wrap; }
+html body .tpl-grid-nodes strong { color: var(--heading); font-weight: 600; }
+html body .tpl-grid-link { padding: 0; border: 0 !important; background: transparent; color: var(--warn); font: inherit; font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+html body .tpl-grid-link:hover, html body .tpl-grid-link:focus-visible { color: var(--heading); }
+html body .tpl-grid-logo .tpl-logo-empty { width: 34px; height: 34px; }
+html body .tpl-grid-row .tpl-rename-button { opacity: 0; }
+html body .tpl-grid-row:hover .tpl-rename-button, html body .tpl-rename-button:focus-visible { opacity: 1; }
+html body .tpl-jobs { display: grid; gap: 8px; margin-bottom: 12px; }
+html body .tpl-jobline { display: grid; grid-template-columns: 8px auto auto minmax(120px, 1fr) auto auto; gap: 14px; align-items: center; padding: 10px 16px; border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); min-width: 0; }
+html body .tpl-jobline strong { color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .tpl-jobline-dot { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--info); }
+html body .tpl-jobline.is-done .tpl-jobline-dot { background: var(--ok); }
+html body .tpl-jobline:is(.is-failed, .is-partial) .tpl-jobline-dot { background: var(--danger); }
+/* Glow nur an kleinen Statuslichtern und nur im Neon-Theme */
+html:where([data-deco="neon"]) body .tpl-jobline-dot { box-shadow: 0 0 6px currentColor; color: var(--info); }
+html body .tpl-jobline-nodes { color: var(--text-soft); font-family: var(--font-mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1100px) {
+  html body .tpl-grid { grid-template-columns: 58px minmax(0, 1fr) minmax(110px, auto) 64px max-content; }
+  html body .tpl-grid-row > :is(:nth-child(3), :nth-child(4), :nth-child(5)) { display: none; }
+  html body .tpl-jobline { grid-template-columns: 8px minmax(0, 1fr) auto; }
+  html body .tpl-jobline > :is(.upc-seg, .tpl-jobline-nodes) { grid-column: 2 / -1; }
+}
+@media (max-width: 640px) {
+  /* Handy: Name über die volle Breite, darunter Nodes (mit Kopieren), Schalter und Edit */
+  html body .tpl-grid { grid-template-columns: 48px minmax(0, 1fr) auto auto; }
+  html body .tpl-grid-head { display: none; }
+  html body .tpl-grid-row > :first-child { grid-row: span 2; align-items: flex-start; }
+  html body .tpl-grid-row > :nth-child(2) { grid-column: 2 / -1; padding-right: 16px; }
+  html body .tpl-grid-row > :nth-child(6) { grid-column: 2; }
+  html body .tpl-grid-row > :is(:nth-child(6), :nth-child(7), :nth-child(8)) { border-top: 0; padding-top: 0; }
+}
+html body .tpl-rename-button { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: var(--text-soft); cursor: pointer; }
+html body .tpl-rename-button:hover, html body .tpl-rename-button:focus-visible { color: var(--neon); }
+html body .tpl-rename { display: flex; gap: 8px; align-items: center; min-width: 0; flex-wrap: wrap; }
+html body .tpl-rename input { flex: 1 1 220px; min-width: 0; max-width: 360px; height: 34px; padding: 0 10px; background: var(--field, var(--bg)); border: var(--bw-control, 1px) solid var(--line-strong); border-radius: var(--r-control); color: var(--heading); font: inherit; }
+html body .tpl-rename input:focus { outline: none; border-color: var(--neon); }
+html body .modal-card.tpl-tool-modal { width: min(820px, 100%); }
+html body .tpl-tool { display: grid; gap: 18px; min-width: 0; }
+html body .tpl-tool-sub { margin: 0; color: var(--text-soft); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; overflow-wrap: anywhere; }
+html body .tpl-tool-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+html body .tpl-tool-field { display: grid; gap: 8px; min-width: 0; }
+html body .tpl-tool-search { width: 100%; max-width: none; }
+html body .tpl-tool-catalog { display: flex; flex-direction: column; max-height: 260px; overflow: auto; background: var(--field, var(--bg)); border: var(--bw-control, 1px) solid var(--line-strong); border-radius: var(--r-control); }
+html body .tpl-tool-catalog-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 10px 12px; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; background: transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+html body .tpl-tool-catalog-row:first-child { border-top: 0 !important; }
+html body .tpl-tool-catalog-row:focus-visible { outline: 2px solid var(--neon); outline-offset: -2px; }
+html body .tpl-tool-catalog-row:hover strong, html body .tpl-tool-catalog-row.is-chosen strong { color: var(--neon); }
+html body .tpl-tool-catalog-name { display: grid; gap: 2px; min-width: 0; }
+html body .tpl-tool-catalog-name strong { color: var(--heading); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .tpl-tool-catalog-name small { color: var(--text-soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .tpl-tool-radio { width: 14px; height: 14px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); }
+html body .tpl-tool-catalog-row.is-chosen .tpl-tool-radio { border: 4px solid var(--neon); }
+html body .tpl-tool-nodes { margin: 0 !important; }
+html body .tpl-tool-progress { display: grid; }
+html body .tpl-tool-progress-row { display: grid; grid-template-columns: minmax(80px, 140px) minmax(0, 1fr) minmax(90px, 200px); gap: 14px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+html body .tpl-tool-progress-row:first-child { border-top: 0; }
+html body .tpl-tool-progress-row strong { color: var(--heading); }
+html body .tpl-tool-progress-row small { color: var(--text-soft); text-align: right; font-family: var(--font-mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .tpl-tool-progress-row small.is-bad { color: var(--danger-text); }
+html body .tpl-tool-log { max-height: 220px; overflow: auto; white-space: pre-wrap; margin: 0; }
+html body :is(.tpl-tool-ways, .tpl-tool-clean) { list-style: none; margin: 0; padding: 0; display: grid; }
+html body :is(.tpl-tool-ways, .tpl-tool-clean) > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+html body .tpl-tool-ways > li { grid-template-columns: minmax(0, 1fr) auto; }
+html body :is(.tpl-tool-ways, .tpl-tool-clean) > li:first-child { border-top: 0; }
+html body :is(.tpl-tool-ways, .tpl-tool-clean) > li > div { display: grid; gap: 2px; min-width: 0; }
+html body :is(.tpl-tool-ways, .tpl-tool-clean) strong { color: var(--heading); font-weight: 600; overflow-wrap: anywhere; }
+html body :is(.tpl-tool-ways, .tpl-tool-clean) small { color: var(--text-soft); font-size: 12.5px; }
+html body .tpl-tool-ways > li:not(.is-used) strong { color: var(--text-soft); }
+html body .tpl-tool-lock { display: inline-grid; place-items: center; width: 40px; color: var(--text-soft); }
+html body .tpl-tool-confirm { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; color: var(--danger-text); }
+html body .tpl-tool-confirm > span { flex: 1 1 260px; text-align: right; }
+@media (max-width: 760px) {
+  html body .tpl-tool-progress-row { grid-template-columns: minmax(70px, 100px) minmax(0, 1fr); }
+  html body .tpl-tool-progress-row small { grid-column: 2; text-align: left; }
+  html body .tpl-tool-confirm > span { text-align: left; }
+}
+
 /* 1.5.149: Inhalte, die man nicht bearbeiten kann (Befehle, SSH-Zeilen, Callback-URLs, Freigabelink,
    MFA-Schlüssel, Netzwerkwerte), haben keinen eigenen Kopierknopf mehr: das Feld nimmt die volle Breite,
    ein Klick kopiert (services/copyCommands.js). Bearbeitbare Felder behalten den schwebenden Knopf. */
@@ -2820,3 +2923,25 @@ html body .netsetup-value.upc-copy {
 html body .sso-redirect-field { display: flex; width: 100%; }
 html body .app-store-command-box > pre.upc-copy { width: 100%; box-sizing: border-box; padding-right: 14px; }
 @media (max-width: 760px) { html body .ssh-endpoint-row { grid-template-columns: minmax(0, 1fr) !important; } }
+
+/* 1.5.152: ein Lösch-Knopf überall (components/TrashButton.jsx), gestaltet wie früher bei den SSH-Keys:
+   quadratisch, Rahmen wie die Knöpfe daneben (--line-strong), nur der Mülleimer in der Fehlerfarbe des Themes. Beim Überfahren werden Rahmen
+   und Fläche rot getönt. Gleich hoch wie die Knöpfe daneben (normal und klein). Farben nur über Theme-Variablen. */
+html body:not(#upc-tr1) .upc-trash-btn {
+  flex: none; display: inline-grid; place-items: center; box-sizing: border-box;
+  width: var(--control-height); height: var(--control-height); min-width: var(--control-height); min-height: var(--control-height);
+  padding: 0 !important; margin: 0; line-height: 0; vertical-align: middle;
+  color: var(--danger-text) !important; background: transparent !important;
+  border: var(--bw-control, 1px) solid var(--line-strong) !important; border-radius: var(--r-control) !important;
+  box-shadow: none !important; transform: none !important; filter: none !important; cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+}
+html body:not(#upc-tr1) .upc-trash-btn.is-small { width: var(--control-height-small); height: var(--control-height-small); min-width: var(--control-height-small); min-height: var(--control-height-small); }
+html body:not(#upc-tr1) .upc-trash-btn > svg { width: 18px; height: 18px; margin: 0; flex: none; color: inherit; stroke: currentColor; }
+html body:not(#upc-tr1) .upc-trash-btn.is-small > svg { width: 16px; height: 16px; }
+html body:not(#upc-tr1) .upc-trash-btn:hover:not(:disabled),
+html body:not(#upc-tr1) .upc-trash-btn[aria-expanded="true"] { color: var(--danger-text) !important; border-color: var(--danger) !important; background: var(--danger-soft) !important; }
+html body:not(#upc-tr1) .upc-trash-btn:focus-visible { outline: var(--bw-control, 1px) solid var(--danger); outline-offset: 2px; }
+html body:not(#upc-tr1) .upc-trash-btn:disabled { opacity: .4; cursor: not-allowed; }
+/* SSH-Keys: Schlüssel-Symbol links so hoch wie der Lösch-Knopf */
+html body:not(#upc-g1) .settings-v8 .ssh-key-row .ssh-key-badge { width: var(--control-height); height: var(--control-height); min-width: var(--control-height); }

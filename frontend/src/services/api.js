@@ -17,6 +17,28 @@ export function apiAssetUrl(path) {
 }
 
 const MESSAGE_TRANSLATIONS = {
+  // 1.5.152: template management
+  'Choose a template from the catalog': 'Wähle ein Template aus dem Katalog.',
+  'This template is not in the Proxmox catalog of the nodes': 'Dieses Template steht nicht im Proxmox-Katalog der Nodes.',
+  'Enter a valid download URL': 'Gib eine gültige Download-URL ein.',
+  'The download URL must start with https://': 'Die Download-URL muss mit https:// beginnen.',
+  'The file name may only contain letters, digits, dots, plus, minus and underscores': 'Der Dateiname darf nur Buchstaben, Ziffern, Punkte, Plus, Minus und Unterstriche enthalten.',
+  'An ISO image needs a file name ending in .iso or .img': 'Ein ISO-Image braucht einen Dateinamen mit .iso oder .img am Ende.',
+  'A CT archive needs a file name ending in .tar.gz, .tar.xz or .tar.zst': 'Ein CT-Archiv braucht einen Dateinamen mit .tar.gz, .tar.xz oder .tar.zst am Ende.',
+  'The checksum must be a SHA-256 value (64 hex characters)': 'Die Prüfsumme muss ein SHA-256-Wert sein (64 Hex-Zeichen).',
+  'This template is already being installed, copied or deleted. Wait until that job has finished.': 'Dieses Template wird gerade installiert, kopiert oder gelöscht. Warte, bis der Auftrag fertig ist.',
+  'Only CT archives and ISO images can be copied': 'Nur CT-Archive und ISO-Images lassen sich kopieren.',
+  'The template is missing in Proxmox': 'Das Template fehlt in Proxmox.',
+  'This image lies on a shared storage and is available on every node': 'Dieses Image liegt auf einem geteilten Storage und ist auf jeder Node verfügbar.',
+  'No online node has this image; use Sync from Proxmox': 'Keine Node, die online ist, hat dieses Image. Nutze „Sync from Proxmox“.',
+  'Choose at least one node without this image': 'Wähle mindestens eine Node ohne dieses Image.',
+  'Choose at least one template to delete': 'Wähle mindestens ein Template zum Löschen.',
+  'None of the chosen templates can be deleted any more; they are in use or gone': 'Keines der gewählten Templates kann noch gelöscht werden, sie werden benutzt oder sind weg.',
+  'The file did not arrive completely at the portal': 'Die Datei ist nicht vollständig im Portal angekommen.',
+  'Checksum of the copied file does not match': 'Die Prüfsumme der kopierten Datei stimmt nicht.',
+  'The Proxmox template catalog could not be read': 'Der Proxmox-Template-Katalog konnte nicht gelesen werden.',
+  'The Proxmox task did not finish in time': 'Der Proxmox-Task ist nicht rechtzeitig fertig geworden.',
+  'Cluster is required': 'Wähle einen Cluster.',
   // 1.5.149: addresses per server
   'Address must be a valid http:// or https:// URL': 'Die Adresse muss eine gültige http://- oder https://-Adresse sein.',
   'Address not found': 'Die Adresse wurde nicht gefunden.',
@@ -635,6 +657,15 @@ export const adminApi = {
   getTemplates: (clusterId) => apiClient.get(`/admin/templates?clusterId=${encodeURIComponent(clusterId)}`),
   syncTemplates: (clusterId) => apiClient.post('/admin/templates/sync', { clusterId }),
   updateTemplate: (templateId, data) => apiClient.put(`/admin/templates/${templateId}`, data),
+  // 1.5.152: install, copy and clean up templates (jobs run in the background)
+  getTemplateCatalog: (clusterId) => apiClient.get(`/admin/templates/catalog?clusterId=${encodeURIComponent(clusterId)}`),
+  getTemplateJobs: (clusterId) => apiClient.get(`/admin/templates/jobs?clusterId=${encodeURIComponent(clusterId)}`),
+  getTemplateUsage: (clusterId) => apiClient.get(`/admin/templates/usage?clusterId=${encodeURIComponent(clusterId)}`),
+  installTemplate: (data) => apiClient.post('/admin/templates/install', data),
+  getTemplateCleanup: (clusterId) => apiClient.get(`/admin/templates/cleanup?clusterId=${encodeURIComponent(clusterId)}`),
+  cleanupTemplates: (clusterId, ids) => apiClient.post('/admin/templates/cleanup', { clusterId, ids }),
+  getTemplateCopyPlan: (templateId) => apiClient.get(`/admin/templates/${templateId}/copy-plan`),
+  copyTemplate: (templateId, nodes) => apiClient.post(`/admin/templates/${templateId}/copy`, { nodes }),
   getProvisioningJobs: () => apiClient.get('/admin/provisioning-jobs'),
   updateClusterProvisioning: (clusterId, data) => apiClient.put(`/admin/clusters/${clusterId}/provisioning`, data),
   testRdpGateway: (clusterId, data) => apiClient.post(`/admin/clusters/${clusterId}/rdp-gateway/test`, data, { timeout: 20000 }),
@@ -742,6 +773,7 @@ export const userApi = {
   getPatches: () => apiClient.get('/user/patches'),
   checkPatches: () => apiClient.post('/user/patches/check', {}),
   patchAction: (resourceId, action) => apiClient.post(`/user/patches/${encodeURIComponent(resourceId)}/${encodeURIComponent(action)}`, {}),
+  patchInstallAll: (group) => apiClient.post(`/user/patches/install-all/${encodeURIComponent(group)}`, {}), // 1.5.152
   getResourceMetrics: (timeframe = 'hour') => apiClient.get(`/user/resource-metrics?timeframe=${encodeURIComponent(timeframe)}`),
   getResourceDetails: (resourceId) => apiClient.get(`/user/resources/${resourceId}`),
   getPublishingOptions: (resourceId) => apiClient.get(`/user/publishing/options${resourceId ? `?resourceId=${encodeURIComponent(resourceId)}` : ''}`),

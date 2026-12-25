@@ -222,7 +222,7 @@ async function listClusterTemplates(clusterId) {
       os_family AS osFamily, os_version AS osVersion, profile_type AS profileType,
       description, tags, enabled, present, source_type AS sourceType,
       source_node AS sourceNode, source_vmid AS sourceVmid, min_disk_gb AS minDiskGb, os_kind AS osKind,
-      source_nodes AS sourceNodes,
+      source_nodes AS sourceNodes, source_catalog AS sourceCatalog, source_url AS sourceUrl,
       CASE WHEN COALESCE(logo, '') <> '' THEN '/app-store/logos/template/' || id || '?v=' || logo_version ELSE '' END AS logoUrl,
       created_at AS createdAt, updated_at AS updatedAt
     FROM template_profiles

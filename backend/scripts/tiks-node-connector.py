@@ -48,7 +48,7 @@ ROOT = os.environ.get('PORTAL_URL', '').rstrip('/')
 CLUSTER = env('CLUSTER_ID')
 NODE = env('NODE_NAME')
 TOKEN = env('CONNECTOR_TOKEN')
-CONNECTOR_VERSION = '1.8.2'  # 1.8.2: self-updates also over the fallback address (private IP), files checked by SHA-256
+CONNECTOR_VERSION = '1.8.4'  # 1.8.4: fixed action node_template_send (copies a CT archive or ISO image of this node to the Portal, for template copies to other nodes); 1.8.3: a redirect or a non-JSON answer (login page of a reverse proxy) counts as not reachable, the fallback address is tried
 # 1.2.2: an own User-Agent. Bot protection such as Cloudflare blocks the
 # default "Python-urllib" agent on some paths (seen: 403 on download and
 # update-result while poll worked).
@@ -315,11 +315,28 @@ def switch_route(root):
     print('Portal agent: now using {} ({})'.format(root, 'portal URL' if root == ROOT else 'fallback address'), flush=True)
 
 
+class NotPortalAnswer(Exception):
+    """1.8.3: something other than the Portal answered (redirect to a login page, HTML instead of JSON)."""
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    # 1.8.3: requests to the Portal API never follow a redirect. A reverse proxy with a login
+    # (for example Pangolin) answers 302; following it turned the POST into a GET of an HTML page.
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+API_OPENER = urllib.request.build_opener(NoRedirect, urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+
+
 def unreachable(error):
     """True when the address itself does not answer (as opposed to an answer of the Portal)."""
+    if isinstance(error, NotPortalAnswer):
+        return True
     if isinstance(error, urllib.error.HTTPError):
         # a proxy or tunnel in front of the Portal answers for a Portal it cannot reach
-        return error.code in (502, 503, 504, 521, 522, 523, 525, 526, 530)
+        # (1.8.3: also a redirect, usually to the login page of a reverse proxy)
+        return 300 <= error.code < 400 or error.code in (502, 503, 504, 521, 522, 523, 525, 526, 530)
     return isinstance(error, (urllib.error.URLError, OSError, TimeoutError, ssl.SSLError))
 
 
@@ -363,7 +380,7 @@ def post_api(root, endpoint, data, timeout=35):
     try:
         return post_once(endpoint, data, timeout, root)
     except urllib.error.HTTPError as error:
-        if error.code in (502, 503, 504, 521, 522, 523, 525, 526, 530):
+        if unreachable(error):
             raise
         if error.code == 404 and API_BASE[0] != LEGACY_API_BASE:
             API_BASE[0] = LEGACY_API_BASE
@@ -384,8 +401,12 @@ def post_once(endpoint, data, timeout=35, root=None):
         method='POST')
     # 1.2.1: post() keeps the HTTP status and a short body in the journal, so a
     # blocked request (proxy, WAF, rate limit) is visible.
-    with urllib.request.urlopen(request, timeout=timeout, context=ssl.create_default_context()) as response:
-        data = json.load(response)
+    with API_OPENER.open(request, timeout=timeout) as response:
+        try:
+            data = json.load(response)
+        except ValueError:
+            raise NotPortalAnswer('no JSON answer (HTTP {}, {}): not the Portal API'.format(
+                response.status, response.headers.get('Content-Type', 'no content type'))) from None
         LAST_CONTACT[0] = time.monotonic()
         return data
 
@@ -608,8 +629,58 @@ def execute_node_patch(job):
         NODE_PATCH_LOCK.release()
 
 
+def execute_template_send(job):
+    """1.8.4: sends one CT archive or ISO image of this node to the Portal, which uploads it to
+    other nodes through the Proxmox API (template copy). Only files in a template folder of a
+    Proxmox storage (template/cache or template/iso) can be read; the path comes from pvesm."""
+    import hashlib
+    try:
+        request = json.loads(job.get('command') or '')
+    except ValueError:
+        request = None
+    volid = request.get('volid') if isinstance(request, dict) else None
+    if not isinstance(volid, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,63}:(vztmpl|iso)/[A-Za-z0-9][A-Za-z0-9._+-]{0,200}', volid):
+        return {'id': job['id'], 'exitCode': 2, 'stdout': '', 'stderr': 'PORTAL:Invalid template volume'}
+    try:
+        located = subprocess.run(['pvesm', 'path', volid], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as error:
+        return {'id': job['id'], 'exitCode': 3, 'stdout': '', 'stderr': 'PORTAL:pvesm failed: {}'.format(error)}
+    real = os.path.realpath(located.stdout.strip()) if located.returncode == 0 else ''
+    if not real or not re.search(r'/template/(cache|iso)/[^/]+$', real) or not os.path.isfile(real):
+        return {'id': job['id'], 'exitCode': 4, 'stdout': '', 'stderr': 'PORTAL:Template file not found on this node'}
+    size = os.path.getsize(real)
+    last_beat = [0.0]
+
+    def beat(done):
+        now = time.monotonic()
+        if now - last_beat[0] < 5:
+            return
+        last_beat[0] = now
+        try:
+            post('progress', {'id': job['id'], 'stream': 'stderr', 'chunk': 'PORTAL-FS {}\n'.format(done)}, timeout=8)
+        except Exception:
+            pass
+    digest = hashlib.sha256()
+    try:
+        upload = PortalUpload(request.get('token'), request.get('partBytes'), size, beat)
+        with open(real, 'rb') as handle:
+            while True:
+                chunk = handle.read(1024 * 1024)
+                if not chunk:
+                    break
+                digest.update(chunk)
+                upload.write(chunk)
+        upload.finish()
+    except Exception as error:
+        return {'id': job['id'], 'exitCode': 5, 'stdout': '', 'stderr': 'PORTAL:The file could not be sent to the Portal: {}'.format(explain(error))}
+    return {'id': job['id'], 'exitCode': 0, 'stdout': '{} {}'.format(size, digest.hexdigest()), 'stderr': ''}
+
+
 def execute(helper, job):
     action = job.get('action') if isinstance(job, dict) else None
+    if (action == 'node_template_send' and isinstance(job, dict) and re.fullmatch(r'[a-f0-9]{40}', str(job.get('id', '')))
+            and job.get('node') == NODE and isinstance(job.get('command'), str) and len(job['command']) <= 2000):
+        return execute_template_send(job)
     if (action == 'node_patch' and isinstance(job, dict) and re.fullmatch(r'[a-f0-9]{40}', str(job.get('id', '')))
             and job.get('node') == NODE):
         return execute_node_patch(job)

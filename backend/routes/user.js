@@ -868,13 +868,20 @@ router.put('/language', async (req, res, next) => {
 
 /* ----------------------------------------------------------- THEME ---- */
 // 1.5.127: theme of the account ("Only for me"). In "Share with friends" the administrator sets
-// one theme for everyone (PUT /admin/portal-theme), so the account cannot change it here.
+// the default theme (PUT /admin/settings/portal-theme).
+// 1.5.152: in "Share with friends" every account except the administrator may pick its own theme, which
+// wins over the default. theme "default" goes back to the default of the administrator.
 router.put('/theme', async (req, res, next) => {
   try {
     const themes = require('../services/themeService');
     const personal = (await getPortalMode()) === 'personal';
-    // 1.5.141: an edition can let every account choose its own theme in "Share with friends" too
-    if (!personal && !themes.themePerUser()) throw new AppError('The theme is set by the administrator', HTTP_STATUS.FORBIDDEN);
+    const account = await get('SELECT id, role FROM users WHERE id = ?', [req.user.id]);
+    if (!personal && !themes.mayChooseOwn(account || req.user)) throw new AppError('The theme is set by the administrator', HTTP_STATUS.FORBIDDEN);
+    if (!personal && String(req.body?.theme || '').trim().toLowerCase() === 'default') {
+      await run('UPDATE users SET theme_own = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [req.user.id]);
+      const row = await get('SELECT preferred_theme, custom_theme, custom_themes, theme_own, role FROM users WHERE id = ?', [req.user.id]);
+      return res.json({ preferredTheme: themes.themeOfUser(row).id, ownTheme: themes.themeOfUser(row), ownThemeChosen: false });
+    }
     const id = themes.normalizeThemeId(req.body?.theme);
     const custom = req.body?.custom === undefined ? undefined : themes.normalizeCustomTheme(req.body.custom);
     if (id === 'custom' && !custom) {
@@ -882,15 +889,15 @@ router.put('/theme', async (req, res, next) => {
       if (!themes.normalizeCustomTheme(row?.custom_theme)) throw new AppError('Custom theme missing', HTTP_STATUS.BAD_REQUEST);
     }
     if (custom !== undefined) {
-      await run('UPDATE users SET preferred_theme = ?, custom_theme = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [id, custom ? JSON.stringify(custom) : null, req.user.id]);
+      await run('UPDATE users SET preferred_theme = ?, custom_theme = ?, theme_own = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [id, custom ? JSON.stringify(custom) : null, req.user.id]);
     } else {
-      await run('UPDATE users SET preferred_theme = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [id, req.user.id]);
+      await run('UPDATE users SET preferred_theme = ?, theme_own = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [id, req.user.id]);
     }
-    const row = await get('SELECT preferred_theme, custom_theme FROM users WHERE id = ?', [req.user.id]);
+    const row = await get('SELECT preferred_theme, custom_theme, custom_themes, theme_own, role FROM users WHERE id = ?', [req.user.id]);
     const theme = themes.themeOfUser(row);
     // "Only for me": e-mails follow the owner's theme
     if (personal) await themes.setPortalTheme(theme);
-    res.json({ preferredTheme: theme.id, ownTheme: theme });
+    res.json({ preferredTheme: theme.id, ownTheme: theme, ownThemeChosen: personal ? true : themes.themeChosen(row) });
   } catch (err) {
     next(err);
   }
@@ -2214,6 +2221,20 @@ router.post('/patches/check', async (req, res, next) => {
     const entries = (await userPatchEntries(req.user.id)).filter((entry) => entry.canManage);
     res.json(await userPatches().userCheckAll(req.user.id, entries));
   } catch (err) { next(err); }
+});
+// 1.5.152: "Install all" per list (linux, windows, lxc), only the own servers the user may update
+router.post('/patches/install-all/:group', async (req, res, next) => {
+  try {
+    requireUserPatches();
+    const group = String(req.params.group || '');
+    const entries = (await userPatchEntries(req.user.id)).filter((entry) => entry.canManage);
+    const result = await userPatches().userInstallAll(req.user.id, group, entries);
+    await logAudit(req, 'patches.user_install_all', `patches:${group}`, (result.names || []).join(', ').slice(0, 300));
+    res.json(result);
+  } catch (err) {
+    if (err.status && !(err instanceof AppError)) return res.status(err.status).json({ message: err.message });
+    next(err);
+  }
 });
 router.post('/patches/:resourceId/:action', async (req, res, next) => {
   try {

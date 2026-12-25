@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.3 (2026-12-25)
+
+- Templates: install CT templates and ISO images from the Proxmox catalog or an https URL, copy them to nodes that lack them, clean up unused files, rename the display name.
+- Tik 1.8.4: a redirect to a login page counts as "not reachable", the Tik uses the fallback address; new action for template copies between nodes.
+- "Share with friends": users may pick their own theme, the administrator sets the default (`UPC_THEME_DEFAULT_ONLY=true` for one theme for everyone); e-mails use the theme of the recipient.
+- Theme editor: *Solid* rounded or square, pattern spacing for dots and grid.
+- Same red trash button for every delete in lists and tables; *Install all* on the Updates page of users; e-mail hint fixed for an empty sender; no maintenance switch in "Only for me".
+
 ## 1.1.2 (2026-12-25)
 
 - Tik 1.8.2: Tiks on the fallback address (Via IP) update themselves over the internal IP, files checked by SHA-256 (`TIKS_UPDATE_OVER_FALLBACK=0` on the node). Tiks 1.8.1 on the fallback address need the manual update once.

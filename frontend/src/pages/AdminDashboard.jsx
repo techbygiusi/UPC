@@ -63,6 +63,7 @@ import ServiceLogo from '../components/ServiceLogo';
 import ResourceIconPicker from '../components/ResourceIconPicker'; // 1.5.120
 import { editionNavItems, renderEditionTab, editionTabAlias, useEditionRefresh, EditionShell } from '../editions'; // 1.5.140, 1.5.141: aliases, refresh
 import AppLinkWarnings from '../components/AppLinkWarnings'; // 1.5.130
+import TrashButton from '../components/TrashButton';
 
 function formatPercent(value) {
   const number = Number(value || 0);
@@ -136,7 +137,7 @@ function AdminEntityList({ type, rows, resources = [], groups = [], users = [], 
               </div>
               <div className="admin-service-list-action">
                 <button type="button" className="btn-secondary btn-small" onClick={() => onEdit(row)}>Edit</button>
-                <button type="button" className="btn-danger btn-small" onClick={() => onDelete(row)}>Delete</button>
+                <TrashButton label="Delete" small onClick={() => onDelete(row)} />
               </div>
             </article>
           );
@@ -162,7 +163,7 @@ function AdminEntityList({ type, rows, resources = [], groups = [], users = [], 
             </div>
             <div className="admin-service-list-action">
               <button type="button" className="btn-secondary btn-small" onClick={() => onEdit(row)}>Edit</button>
-              <button type="button" className="btn-danger btn-small" onClick={() => onDelete(row)}>Delete</button>
+              <TrashButton label="Delete" small onClick={() => onDelete(row)} />
             </div>
           </article>
         );
@@ -289,8 +290,8 @@ function AdminClusterList({ rows, clusterStats = [], resources = [], onEdit, onD
                 {features.length ? features.map((item) => <span key={item}>{item}</span>) : <em>No features</em>}
               </div>
               <div className="cluster-card-actions">
-                <button type="button" className="btn-danger btn-small" onClick={() => setDeleting(row)}>Delete</button>
                 <button type="button" className="btn-secondary btn-small" onClick={() => onEdit(row)}>Edit</button>
+                <TrashButton label="Delete" small onClick={() => setDeleting(row)} />
               </div>
             </footer>
           </article>
@@ -1702,7 +1703,7 @@ export default function AdminDashboard() {
             return (
               <>
                 <button type="button" className="btn-secondary btn-small" onClick={() => onEdit(entry)}>Edit</button>
-                <button type="button" className="btn-danger btn-small" onClick={() => removeEntry(type, entry)}>Delete</button>
+                <TrashButton label="Delete" small onClick={() => removeEntry(type, entry)} />
               </>
             );
           }}

@@ -4,8 +4,8 @@ import { userApi, getErrorMessage } from '../services/api';
 import { InlineNotice, DetailPanel } from './UiBits';
 import PortalSelect from './PortalSelect';
 import Avatar from './Avatar';
-import { TrashIcon } from './Icons';
 import DangerConfirm from './DangerConfirm';
+import TrashButton from './TrashButton';
 
 const TEXT = {
   en: {
@@ -186,7 +186,7 @@ export default function ResourceSharing({ resource, language = 'en', mac = false
                 <PortalSelect className="mac-select" value={share.role} onChange={(event) => updateRole(share, event.target.value)} disabled={!!busy}>
                   {roles.map((item) => <option key={item.key} value={item.key}>{text[item.key] || item.label}</option>)}
                 </PortalSelect>
-                <button type="button" className="mac-icon-btn danger" title={text.remove} aria-label={text.remove} disabled={!!busy} onClick={() => setRemoveAsk(share)}><TrashIcon size={14} /></button>
+                <TrashButton label={text.remove} disabled={!!busy} onClick={() => setRemoveAsk(share)} />
               </dd>
             </div>
           ))}

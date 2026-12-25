@@ -29,9 +29,9 @@ All fonts ship with UPC and load from your own server, nothing is fetched from o
 It depends on the usage mode.
 
 - **Only for me:** you pick the theme under Settings · Appearance & language · Theme. It applies at once and follows you to every device.
-- **Share with friends:** one theme applies to everyone. The administrator picks it in the admin mode under Portal settings · Theme, a custom theme included. Users see the theme the administrator chose and cannot change it.
+- **Share with friends:** the administrator picks the default theme in the admin mode under Portal settings · Theme, a custom theme included. It applies to everyone who has not picked their own. Each user can choose a theme under Settings · Appearance & language · Theme; their choice wins over the default. **Use default** follows the default again. The administrator account always uses the default theme.
 
-E-mails from UPC and the sign-in page use the same theme as the portal.
+Every e-mail from UPC uses the theme of its recipient. The sign-in page uses the default theme.
 
 ## Effects
 
@@ -57,13 +57,14 @@ Click the tile **Custom theme** in the theme picker. The editor opens over the w
 | Colours | Page, card, line, text, accent, OK, warning and error. UPC keeps text readable and derives every other shade from these eight. Page and card may differ in brightness, for example a dark page with light cards: the text then adapts on each of the two, so it stays readable everywhere. |
 | Fonts | One font each for headings, text and numbers, from the fonts that ship with UPC. |
 | Corners | Rounding of cards and of buttons and fields, from 0 (square like Neon) to 24 px. |
-| Bars | Shape of the segments in every bar: squares, dots, lines, diamonds, centre line or solid. |
+| Bars | Shape of the segments in every bar: squares, dots, lines, diamonds, centre line or solid. Solid has a switch **Rounded** for bars with round ends. |
 | Background | A subtle pattern on the page colour: plain, noise, paper, grid, scanlines or dots. |
 | Background strength | How strong the pattern is, from 0 % (off) to 200 %. 100 % is the pattern as designed. |
+| Pattern spacing | Only for dots and grid: how far apart the dots or lines are, from 50 % to 300 % (100 % = 14 px dots, 24 px grid). |
 | Effect | One of the effects of the themes, or Focus or Fade. |
 | App logos | Real app logos on the app tiles instead of the monogram. |
 
-**Save** keeps the theme and takes you back to the settings. **Cancel** brings the previous theme back. There is one custom theme per account; with "Share with friends" the administrator has one for the whole portal.
+**Save** keeps the theme and takes you back to the settings. **Cancel** brings the previous theme back. There is one custom theme per account; with "Share with friends" the administrator also has one for the default theme of the portal.
 
 **Delete theme** at the bottom right of the editor removes a saved custom theme. UPC asks once in the same place (Cancel or Delete). If the custom theme was active, Neon takes over; an active built-in theme stays. The tile then shows **+ New** again. Export the theme first if you may want it back.
 
@@ -91,6 +92,7 @@ A theme file holds only values, no code and no pictures. UPC checks every value 
   "bars": "squares",
   "background": "plain",
   "backgroundStrength": 100,
+  "backgroundSpacing": 100,
   "effect": "pulse"
 }
 ```
@@ -102,9 +104,10 @@ A theme file holds only values, no code and no pictures. UPC checks every value 
 | `colors` | `bg`, `surface`, `line`, `text`, `accent`, `ok`, `warn`, `danger` as `#rrggbb`. |
 | `fonts` | `heading`, `text`, `numbers`: Chakra Petch, IBM Plex Sans, JetBrains Mono, Archivo, Barlow, Barlow Condensed, DM Mono, Figtree, Inter, Lexend, Newsreader, Roboto Condensed, Share Tech Mono, Source Sans 3 or Space Mono. |
 | `radius`, `buttonRadius` | 0 to 24. |
-| `bars` | `squares`, `dots`, `lines`, `diamonds`, `center` or `solid`. |
+| `bars` | `squares`, `dots`, `lines`, `diamonds`, `center`, `solid` or `solid-round`. |
 | `background` | `plain`, `noise`, `paper`, `grid`, `scanlines` or `dots`. |
 | `backgroundStrength` | 0 to 200 (per cent). Missing means 100. |
+| `backgroundSpacing` | 50 to 300 (per cent), used by `dots` and `grid`. Missing means 100. |
 | `effect` | `glitch`, `bloom`, `aurora`, `type`, `draw`, `press`, `level`, `wave`, `tube`, `focus`, `pulse` or `fade`. |
 
 Try it with the sample file [My Crimson](../website/static/themes/my-crimson.upc-theme.json): Crimson as a theme file, ready to change.

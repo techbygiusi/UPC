@@ -2,12 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import PillTabs from './PillTabs';
 import PortalSelect from './PortalSelect';
 import PangolinIcon from './PangolinIcon';
-import { GlobeIcon, LinkIcon, ServerIcon, SettingsIcon, TrashIcon } from './Icons';
+import { GlobeIcon, LinkIcon, ServerIcon, SettingsIcon } from './Icons';
 import { InlineNotice, SectionCard } from './UiBits';
 import { adminApi } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { PANGOLIN_DEFAULTS, PANGOLIN_TEXT, RAW_PORT_POLICY, pangolinErrorText } from './PangolinSettingsPanel';
 import '../styles/app-panels.css';
+import TrashButton from './TrashButton';
 
 // 1.5.11: building blocks with one markup per look (outside the component, so fields keep
 // their focus while typing). Group: a titled block of rows. Row: text left, control right.
@@ -314,7 +315,7 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
                     {publication.lastError ? <small className="pg-error">{publication.lastError}</small> : null}
                   </span>
                   <span className={`status-badge ${publication.status === 'active' ? 'success' : 'danger'}`}>{publication.status === 'active' ? L('Aktiv', 'Active') : L('Fehler', 'Error')}</span>
-                  <button type="button" className="btn-secondary pg-icon-btn" title={text.remove} aria-label={text.remove} disabled={!!busy} onClick={() => setConfirm(asking ? '' : String(publication.id))}><TrashIcon size={15} /></button>
+                  <TrashButton label={text.remove} disabled={!!busy} onClick={() => setConfirm(asking ? '' : String(publication.id))} />
                   {asking ? (
                     <div className="pg-pub-confirm">
                       <span>{text.removeConfirm(publication.resourceName)}</span>
@@ -344,7 +345,7 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
                 {publication.lastError ? <small className="mac-pa-error">{publication.lastError}</small> : null}
               </span>
               <span className={`mac-pill ${publication.status === 'active' ? 'done' : 'failed'}`}>{publication.status === 'active' ? L('Aktiv', 'Active') : L('Fehler', 'Error')}</span>
-              <span className="mac-pa-actions"><button type="button" className="mac-tool icon danger" title={text.remove} aria-label={text.remove} disabled={!!busy} onClick={() => setConfirm(asking ? '' : String(publication.id))}><TrashIcon size={15} /></button></span>
+              <span className="mac-pa-actions"><TrashButton label={text.remove} disabled={!!busy} onClick={() => setConfirm(asking ? '' : String(publication.id))} /></span>
               {asking ? (
                 <div className="mac-pa-confirm">
                   <span>{text.removeConfirm(publication.resourceName)}</span>

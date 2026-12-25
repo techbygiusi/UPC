@@ -35,7 +35,7 @@ If the nodes of a cluster should not appear here (for example because you mainta
 
 ## Updates for users in "Share with friends"
 
-In "Share with friends" users who have servers see the menu item "Updates". It lists only their own VMs (Linux, Windows) and containers with "Check", "Install" and, when "Restart required" shows, a "Restart" button. They do not see nodes, backup servers or security settings, and there is no "Install all".
+In "Share with friends" users who have servers see the menu item "Updates". It lists only their own VMs (Linux, Windows) and containers with "Check", "Install" and, when "Restart required" shows, a "Restart" button. They do not see nodes, backup servers or security settings. "Install all" at the top right of each list installs all own servers they may update, one after another; nothing is ever restarted.
 
 - Check and Install need the console right (owner, Full access, Resource manager, Console operator or servers assigned by the admin), Restart also needs the power right. Other roles can only view.
 - Nothing runs by itself: user servers are not checked daily, not updated automatically and never restarted automatically.

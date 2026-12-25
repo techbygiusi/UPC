@@ -11,8 +11,9 @@ import LogOutput from './LogOutput';
  * Linux VMs and (1.5.113) LXC containers (checked once a day by the Portal), installs them on request and restarts when
  * a restart is required. Nodes restart one at a time per cluster.
  * 1.5.151: scope="user": the same page in the user view of "Share with friends" for the own VMs and
- * containers only (no nodes, no Backup Servers, no security settings, no "Install all"). Nothing there
+ * containers only (no nodes, no Backup Servers, no security settings). Nothing there
  * runs by itself: checks and installations start only from the user, a restart only on his click.
+ * 1.5.152: "Install all" also in the user view, for the own servers the user may update.
  */
 
 function formatWhen(value, de) {
@@ -380,7 +381,7 @@ export default function PatchManagement({ language = 'en', scope = 'admin' }) {
   };
 
   // 1.5.146: "Install all" at the top right of each list: installs every system with updates, one after another
-  const installable = (target) => target.online && target.state === 'updates' && target.updates.length > 0 && !target.action && (target.kind !== 'node' || target.agent === 'ready');
+  const installable = (target) => target.online && target.state === 'updates' && target.updates.length > 0 && !target.action && (target.kind !== 'node' || target.agent === 'ready') && (!own || target.canManage);
   const allText = (group, n) => {
     const list = de ? { node: `${n} ${n === 1 ? 'Node' : 'Nodes'}`, linux: `${n} Linux ${n === 1 ? 'VM' : 'VMs'}`, windows: `${n} Windows ${n === 1 ? 'VM' : 'VMs'}`, lxc: `${n} Container` }
       : { node: `${n} node${n === 1 ? '' : 's'}`, linux: `${n} Linux VM${n === 1 ? '' : 's'}`, windows: `${n} Windows VM${n === 1 ? '' : 's'}`, lxc: `${n} container${n === 1 ? '' : 's'}` };
@@ -399,7 +400,7 @@ export default function PatchManagement({ language = 'en', scope = 'admin' }) {
     if (!confirmed) return;
     setBusy(true); setNotice(''); setError('');
     try {
-      const response = await adminApi.patchInstallAll(group);
+      const response = await (own ? userApi : adminApi).patchInstallAll(group);
       const n = response?.data?.count || ready.length;
       setNotice(de ? `Installation auf ${n} ${n === 1 ? 'System' : 'Systemen'} gestartet, eins nach dem anderen.` : `Installation started on ${n} system${n === 1 ? '' : 's'}, one after another.`);
       await load();
@@ -409,7 +410,7 @@ export default function PatchManagement({ language = 'en', scope = 'admin' }) {
     } finally { setBusy(false); }
   };
   const allButton = (group, list) => {
-    if (!data || data.installAllDisabled || own) return null;
+    if (!data || data.installAllDisabled) return null;
     const runningAll = (data.installAllRunning || []).includes(group);
     const count = list.filter(installable).length;
     if (!runningAll && !count) return null;
@@ -448,18 +449,18 @@ export default function PatchManagement({ language = 'en', scope = 'admin' }) {
 
         {!targets.length ? <SectionCard><EmptyState title={de ? 'Keine Server' : 'No servers'} text={de ? 'Du hast noch keine VMs oder Container.' : 'You have no VMs or containers yet.'} /></SectionCard> : null}
 
-        {vms.length ? <SectionCard title="Linux VMs" subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent (apt oder dnf). Dienste können kurz neu starten, die VM selbst startet nie automatisch neu.' : 'Checked and installed through the QEMU guest agent (apt or dnf). Services may restart briefly, the VM itself never restarts automatically.'}>
+        {vms.length ? <SectionCard title="Linux VMs" action={allButton('linux', vms)} subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent (apt oder dnf). Dienste können kurz neu starten, die VM selbst startet nie automatisch neu.' : 'Checked and installed through the QEMU guest agent (apt or dnf). Services may restart briefly, the VM itself never restarts automatically.'}>
           <div className="patch-list">{rowsFor(vms)}</div>
         </SectionCard> : null}
 
-        {winVms.length ? <SectionCard title="Windows VMs" subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent mit Windows Update. Nur Software-Updates, keine Treiber. Windows startet nie automatisch neu.' : 'Checked and installed through the QEMU guest agent with Windows Update. Software updates only, no drivers. Windows never restarts automatically.'}>
+        {winVms.length ? <SectionCard title="Windows VMs" action={allButton('windows', winVms)} subtitle={de ? 'Geprüft und installiert über den QEMU Guest Agent mit Windows Update. Nur Software-Updates, keine Treiber. Windows startet nie automatisch neu.' : 'Checked and installed through the QEMU guest agent with Windows Update. Software updates only, no drivers. Windows never restarts automatically.'}>
           {winRestart.length ? <InlineNotice tone="warning" persistent>{de
             ? `${winRestart.length === 1 ? `${winRestart[0].name} braucht` : `${winRestart.length} Windows VMs brauchen`} einen Neustart, damit die Updates wirken. Starte sie neu, wenn es dir passt.`
             : `${winRestart.length === 1 ? `${winRestart[0].name} needs` : `${winRestart.length} Windows VMs need`} a restart for the updates to take effect. Restart when it suits you.`}</InlineNotice> : null}
           <div className="patch-list">{rowsFor(winVms)}</div>
         </SectionCard> : null}
 
-        {lxcs.length && !data.lxcDisabled ? <SectionCard title={de ? 'Container (LXC)' : 'Containers (LXC)'} subtitle={de ? 'Geprüft und installiert über den Tik des Nodes (apt oder dnf). Ein Neustart startet nur deinen Container neu.' : 'Checked and installed through the Tik of the node (apt or dnf). A restart only restarts your container.'}>
+        {lxcs.length && !data.lxcDisabled ? <SectionCard title={de ? 'Container (LXC)' : 'Containers (LXC)'} action={allButton('lxc', lxcs)} subtitle={de ? 'Geprüft und installiert über den Tik des Nodes (apt oder dnf). Ein Neustart startet nur deinen Container neu.' : 'Checked and installed through the Tik of the node (apt or dnf). A restart only restarts your container.'}>
           <div className="patch-list">{rowsFor(lxcs)}</div>
         </SectionCard> : null}
 

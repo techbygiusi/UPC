@@ -3,6 +3,7 @@ import { userApi, getErrorMessage } from '../services/api';
 import { BellIcon } from './Icons';
 import { SettingsSection, SettingsMessage } from './SettingsLayout';
 import EmailSetupHint from './EmailSetupHint'; // 1.5.149
+import { useAuth } from '../context/AuthContext';
 
 const NOTIFICATION_TRANSLATIONS = {
   en: {
@@ -72,6 +73,9 @@ export function SettingsToggleRow({ label, description, checked, onChange, disab
 
 export default function NotificationSettingsPanel({ language = 'en', title }) {
   const labels = NOTIFICATION_TRANSLATIONS[language] || NOTIFICATION_TRANSLATIONS.en;
+  // 1.5.152: maintenance announcements go to other users; with "Only for me" there is nobody to announce to.
+  const { user } = useAuth();
+  const personal = user?.portalMode === 'personal';
   const [prefs, setPrefs] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -170,13 +174,15 @@ export default function NotificationSettingsPanel({ language = 'en', title }) {
             onChange={(value) => setPref('notifyResourceRecovered', value)}
             disabled={saving || testSending}
           />
-          <SettingsToggleRow
-            label={labels.maintenance}
-            description={labels.maintenanceText}
-            checked={prefs.notifyMaintenance}
-            onChange={(value) => setPref('notifyMaintenance', value)}
-            disabled={saving || testSending}
-          />
+          {!personal && (
+            <SettingsToggleRow
+              label={labels.maintenance}
+              description={labels.maintenanceText}
+              checked={prefs.notifyMaintenance}
+              onChange={(value) => setPref('notifyMaintenance', value)}
+              disabled={saving || testSending}
+            />
+          )}
         </div>
       )}
       <SettingsMessage tone="danger">{error}</SettingsMessage>

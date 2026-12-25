@@ -1,7 +1,7 @@
 // 1.5.127: theme choice. "Only for me": every account picks its theme under Appearance & language.
-// "Share with friends": only an administrator picks it, in the admin mode under Portal settings,
-// and it applies to everyone (the other accounts see which theme is set). The setup has no theme
-// choice: every portal starts with Neon.
+// "Share with friends": the administrator picks the default theme in the admin mode under Portal settings.
+// 1.5.152: every other account may pick its own theme, which wins over the default ("Use default" goes
+// back); the administrator always uses the default. The setup has no theme choice: every portal starts with Neon.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ThemePicker, { ThemeMini, effectName } from './ThemePicker';
@@ -11,24 +11,32 @@ import { SunIcon } from './Icons';
 import { useAuth } from '../context/AuthContext';
 import { adminApi, userApi, getErrorMessage } from '../services/api';
 import { applyMotion, getMotion } from '../utils/motion';
-import { applyTheme, effectiveTheme } from '../utils/theme';
+import { applyTheme, effectiveTheme, ownThemeChosen } from '../utils/theme';
 import { effectOf, themeById, themeLabel } from '../themes/themeCss';
 
 const TEXT = {
   de: {
     theme: 'Theme', themeText: 'Farben, Schriften und Formen des Portals. Gilt sofort, auch für E-Mails.',
     byAdmin: 'Vom Admin festgelegt. Bei „Share with friends“ wählt der Administrator das Theme für alle.',
-    byAdminSelf: 'Bei „Share with friends“ gilt ein Theme für alle. Ändern im Admin-Modus unter Portal settings.',
+    byAdminSelf: 'Als Admin nutzt du immer das Standard-Theme. Ändern im Admin-Modus unter Portal settings, es gilt für alle, die kein eigenes gewählt haben.',
+    ownText: 'Farben, Schriften und Formen des Portals. Wählst du ein Theme, gilt deins statt des Standards. Gilt sofort, auch für E-Mails.',
+    standard: 'Standard', standardOwn: 'Du nutzt dein eigenes Theme. Der Standard kommt vom Admin.',
+    standardUsed: 'Du nutzt den Standard, den der Admin festlegt. Wählst du oben ein Theme, gilt deins.',
+    useStandard: 'Standard verwenden',
     effect: 'Effekt', effectOff: 'Aus: sanfte Übergänge.',
-    title: 'Theme', intro: 'Farben, Schriften und Formen für alle Benutzer. Gilt sofort, auch für E-Mails.',
+    title: 'Theme', intro: 'Standard-Theme für alle, die kein eigenes gewählt haben, für dich als Admin, die Anmeldeseite und E-Mails. Gilt sofort.',
     failed: 'Das Theme konnte nicht gespeichert werden.'
   },
   en: {
     theme: 'Theme', themeText: 'Colours, fonts and shapes of the portal. Applies at once, e-mails too.',
     byAdmin: 'Set by the administrator. With "Share with friends" the administrator picks the theme for everyone.',
-    byAdminSelf: 'With "Share with friends" one theme applies to everyone. Change it in the admin mode under Portal settings.',
+    byAdminSelf: 'As the administrator you always use the default theme. Change it in the admin mode under Portal settings; it applies to everyone who has not picked their own.',
+    ownText: 'Colours, fonts and shapes of the portal. A theme you pick wins over the default. Applies at once, e-mails too.',
+    standard: 'Default', standardOwn: 'You use your own theme. The default comes from the administrator.',
+    standardUsed: 'You use the default the administrator sets. Pick a theme above and yours applies.',
+    useStandard: 'Use default',
     effect: 'Effect', effectOff: 'Off: soft fades.',
-    title: 'Theme', intro: 'Colours, fonts and shapes for every user. Applies at once, e-mails too.',
+    title: 'Theme', intro: 'Default theme for everyone who has not picked their own, for you as the administrator, the sign-in page and e-mails. Applies at once.',
     failed: 'The theme could not be saved.'
   }
 };
@@ -82,7 +90,7 @@ export function EffectRow({ language = 'en', theme }) {
  * Theme row with tiles and the editor. save({ id, custom }) stores the choice and returns
  * the stored { id, custom }.
  */
-function ThemeChooser({ language, theme, save, description }) {
+function ThemeChooser({ language, theme, save, description, allowSame = false }) {
   const text = TEXT[language] || TEXT.en;
   const anchorRef = useRef(null);
   const [editing, setEditing] = useState(false);
@@ -90,7 +98,7 @@ function ThemeChooser({ language, theme, save, description }) {
   const rounded = theme?.id === 'custom' ? (theme.custom?.radius || 0) > 0 : (themeById(theme?.id)?.r || 0) > 0;
 
   const choose = async (id) => {
-    if (id === theme?.id) return;
+    if (id === theme?.id && !allowSame) return; // 1.5.152: the tile of the default can be picked as own choice
     setError('');
     const before = theme;
     applyTheme({ id, custom: theme?.custom || null });
@@ -148,24 +156,55 @@ function ThemeChooser({ language, theme, save, description }) {
 export function ThemeRows({ language = 'en' }) {
   const text = TEXT[language] || TEXT.en;
   const { user, applyUserPatch } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const theme = effectiveTheme(user);
   const personal = user?.portalMode === 'personal';
-  const perUser = !personal && !!user?.edition?.themePerUser; // 1.5.141: edition with one theme per account
+  // 1.5.152: in "Share with friends" every account except the administrator may pick its own theme
+  // (an older backend without the field: only an edition with one theme per account, as 1.5.151)
+  const allowed = typeof user?.ownThemeAllowed === 'boolean' ? user.ownThemeAllowed : !!user?.edition?.themePerUser;
+  const perUser = !personal && allowed;
+  const chosen = ownThemeChosen(user);
+  const portal = user?.portalTheme || { id: 'neon', custom: null };
+  const own = user?.ownTheme || { id: 'neon', custom: null };
+  // tiles: the theme the account sees; the custom tile keeps the account's own values unless the default is custom
+  const shown = perUser && !chosen && theme?.id !== 'custom' ? { id: theme?.id || 'neon', custom: own.custom || null } : theme;
   const save = async ({ id, custom }) => {
     const response = await userApi.updateTheme(id, custom);
-    const own = response.data?.ownTheme || { id, custom: custom || null };
-    applyUserPatch(perUser ? { ownTheme: own, preferredTheme: own.id } : { ownTheme: own, preferredTheme: own.id, portalTheme: own });
-    return own;
+    const saved = response.data?.ownTheme || { id, custom: custom || null };
+    const patch = { ownTheme: saved, preferredTheme: saved.id };
+    if (typeof response.data?.ownThemeChosen === 'boolean') patch.ownThemeChosen = response.data.ownThemeChosen;
+    applyUserPatch(perUser ? patch : { ...patch, portalTheme: saved });
+    return saved;
+  };
+  const useStandard = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const response = await userApi.updateTheme('default');
+      applyUserPatch({ ownThemeChosen: false, ownTheme: response.data?.ownTheme || own });
+      applyTheme(portal);
+    } catch (err) {
+      setError(getErrorMessage(err, text.failed));
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <>
       {personal || perUser ? (
-        <ThemeChooser language={language} theme={theme} save={save} description={text.themeText} />
+        <ThemeChooser language={language} theme={shown} save={save} allowSame={perUser && !chosen} description={perUser ? text.ownText : text.themeText} />
       ) : (
         <SettingsRow title={`${text.theme}: ${themeName(theme, language)}`} description={user?.role === 'admin' ? text.byAdminSelf : text.byAdmin}>
           <span className="upc-theme-chip"><ThemeMini theme={theme?.id === 'custom' && theme.custom ? theme.custom : (theme?.id || 'neon')} /></span>
         </SettingsRow>
       )}
+      {perUser ? (
+        <SettingsRow title={`${text.standard}: ${themeName(portal, language)}`} description={chosen ? text.standardOwn : text.standardUsed}>
+          {chosen ? <button type="button" className="btn-secondary" onClick={useStandard} disabled={busy}>{text.useStandard}</button> : null}
+        </SettingsRow>
+      ) : null}
+      {error ? <SettingsMessage tone="danger">{error}</SettingsMessage> : null}
       <EffectRow language={language} theme={theme} />
     </>
   );

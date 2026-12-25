@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { portalConfirm } from '../services/confirm';
 import { safeHttpUrl } from '../utils/safeUrl';
-import { CopyIcon, EditIcon, EyeIcon, EyeOffIcon, TrashIcon } from './Icons';
+import { CopyIcon, EditIcon, EyeIcon, EyeOffIcon } from './Icons';
 import { userApi, getErrorMessage } from '../services/api';
 import { InlineNotice, DetailPanel } from './UiBits';
 import Modal from './Modal';
 import ResourceAddresses from './ResourceAddresses';
+import TrashButton from './TrashButton';
 
 const EMPTY_FORM = {
   id: null,
@@ -485,12 +486,12 @@ export default function ResourceAccessDetails({ resource, language = 'en', onRes
               {showAddresses ? null : (
               <div>
                 <dt>{text.websiteUrl}<small>{text.websiteAutoHint}</small></dt>
-                <dd><input className="mac-input" type="url" value={websiteUrl} onChange={(event) => setWebsiteUrl(event.target.value)} placeholder="https://" />{websiteUrl ? <button type="button" className="mac-icon-btn danger" title={text.removeWebsite} aria-label={text.removeWebsite} onClick={removeWebsiteLink} disabled={linkSaving}><TrashIcon size={14} /></button> : null}</dd>
+                <dd><input className="mac-input" type="url" value={websiteUrl} onChange={(event) => setWebsiteUrl(event.target.value)} placeholder="https://" />{websiteUrl ? <TrashButton label={text.removeWebsite} onClick={removeWebsiteLink} disabled={linkSaving} /> : null}</dd>
               </div>
               )}
               <div>
                 <dt>{text.adminUrl}{managementPage.fromAdmin ? <small>{text.readOnly}</small> : null}</dt>
-                <dd><input className="mac-input" type="url" value={adminPageUrl} onChange={(event) => setAdminPageUrl(event.target.value)} placeholder="https://" disabled={managementPage.fromAdmin} />{adminPageUrl && !managementPage.fromAdmin ? <button type="button" className="mac-icon-btn danger" title={text.removeAdmin} aria-label={text.removeAdmin} onClick={removeAdminLink} disabled={linkSaving}><TrashIcon size={14} /></button> : null}</dd>
+                <dd><input className="mac-input" type="url" value={adminPageUrl} onChange={(event) => setAdminPageUrl(event.target.value)} placeholder="https://" disabled={managementPage.fromAdmin} />{adminPageUrl && !managementPage.fromAdmin ? <TrashButton label={text.removeAdmin} onClick={removeAdminLink} disabled={linkSaving} /> : null}</dd>
               </div>
             </dl>
             <div className="mac-actions-right"><button type="submit" className="btn-primary" disabled={linkSaving}>{linkSaving ? text.saving : text.saveLinks}</button></div>
@@ -525,7 +526,7 @@ export default function ResourceAccessDetails({ resource, language = 'en', onRes
                       {credential.useForSshConsole ? <span className="mac-pill done">{text.sshLogin}</span> : null}
                       {credential.useForRdp ? <span className="mac-pill done">{text.rdpLogin}</span> : null}
                       {credential.canManage && !asking ? <button type="button" className="mac-icon-btn" title={text.edit} aria-label={text.edit} onClick={() => editCredential(credential)}><EditIcon size={14} /></button> : null}
-                      {credential.canManage && !asking ? <button type="button" className="mac-icon-btn danger" title={text.remove} aria-label={text.remove} onClick={() => setConfirmDelete(credential.id)}><TrashIcon size={14} /></button> : null}
+                      {credential.canManage && !asking ? <TrashButton label={text.remove} onClick={() => setConfirmDelete(credential.id)} /> : null}
                     </div>
                   </div>
                   {asking ? (

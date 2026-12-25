@@ -23,16 +23,25 @@ let lastApplied = null;
 // 1.5.141: counts applied themes, so a late answer for the sign-in page cannot replace the theme of the account
 let generation = 0;
 
-/** Theme that applies to this account: in "Share with friends" the portal theme, else its own. */
+/** Theme that applies to this account: "Only for me" its own; "Share with friends" its own choice, else the portal theme. */
 export function effectiveTheme(user) {
   if (!user) return { id: 'neon', custom: null };
   legacyCss = !!user.themesLegacyCss;
-  // 1.5.141: an edition can let every account keep its own theme in "Share with friends" too
-  const own = user.portalMode === 'personal' || !!user.edition?.themePerUser;
+  const own = user.portalMode === 'personal' || ownThemeChosen(user);
   const source = own ? user.ownTheme : user.portalTheme;
   const fallback = themeById(user.edition?.defaultTheme) ? user.edition.defaultTheme : 'neon';
   const id = source?.id === 'custom' && source?.custom ? 'custom' : (themeById(source?.id) ? source.id : fallback);
   return { id, custom: source?.custom ? normalizeCustom(source.custom) : null };
+}
+
+/**
+ * 1.5.152: true when the account uses its own theme in "Share with friends" (the backend decides; the
+ * administrator always uses the portal theme, the default). An older backend without the field: as 1.5.151.
+ */
+export function ownThemeChosen(user) {
+  if (!user || user.portalMode === 'personal') return false;
+  if (typeof user.ownThemeChosen === 'boolean') return user.ownThemeChosen;
+  return !!user.edition?.themePerUser;
 }
 
 /** { id, custom } → selection for themeCss (an id or the custom object). */

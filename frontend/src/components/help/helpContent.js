@@ -79,7 +79,7 @@ export const HELP_ARTICLES = [
           'Abmelden beendet die Sitzung auf diesem Gerät.'
         ] },
         { type: 'h', text: 'Themes und Effekte' },
-        { type: 'p', text: 'Unter Einstellungen · Darstellung & Sprache wählst du eines von neun Themes (Neon, Klar, Nordlicht, Crimson, Blaupause, Zeitung, Studio, Tiefsee, Phosphor) oder legst mit „Eigenes“ ein eigenes an: Farben, Schriften, Rundung, Leisten, Hintergrund und Effekt. Das ganze Portal zeigt die Änderung sofort, auch die E-Mails folgen dem Theme. Eigene Themes lassen sich als .upc-theme.json exportieren und importieren. Bei „Share with friends“ legt nur der Administrator im Admin mode unter Portal-Einstellungen · Theme ein Theme für alle fest.' },
+        { type: 'p', text: 'Unter Einstellungen · Darstellung & Sprache wählst du eines von neun Themes (Neon, Klar, Nordlicht, Crimson, Blaupause, Zeitung, Studio, Tiefsee, Phosphor) oder legst mit „Eigenes“ ein eigenes an: Farben, Schriften, Rundung, Leisten, Hintergrund und Effekt. Das ganze Portal zeigt die Änderung sofort, auch die E-Mails folgen dem Theme. Eigene Themes lassen sich als .upc-theme.json exportieren und importieren. Bei „Share with friends“ legt der Administrator im Admin mode unter Portal-Einstellungen · Theme das Standard-Theme fest. Es gilt für alle, die kein eigenes gewählt haben, für den Administrator selbst, die Anmeldeseite und E-Mails. Wer ein eigenes Theme wählt, sieht seins; „Standard verwenden“ führt zurück zum Standard.' },
         { type: 'p', text: 'Jedes Theme hat einen eigenen Effekt beim Öffnen von Seiten und Menüs. Der Schalter „Effekt“ schaltet ihn ein oder aus. Aus heißt: sanfte Übergänge.' },
         { type: 'h', text: 'Die Rakete' },
         { type: 'p', text: 'Die Rakete unten links startet beim Klick und öffnet die UPC Webseite in einem neuen Tab. Ist der Effekt aus, öffnet sich die Webseite sofort.' },
@@ -100,7 +100,7 @@ export const HELP_ARTICLES = [
           'Log out ends the session on this device.'
         ] },
         { type: 'h', text: 'Themes and effects' },
-        { type: 'p', text: 'Under Settings · Appearance & language you pick one of nine themes (Neon, Clear, Northern Light, Crimson, Blueprint, Newsprint, Studio, Deep Sea, Phosphor) or create your own with "Own": colours, fonts, radius, bars, background and effect. The whole portal shows the change at once, and e-mails follow the theme too. Own themes can be exported and imported as .upc-theme.json. With "Share with friends" only the administrator sets one theme for everyone, in admin mode under Portal settings · Theme.' },
+        { type: 'p', text: 'Under Settings · Appearance & language you pick one of nine themes (Neon, Clear, Northern Light, Crimson, Blueprint, Newsprint, Studio, Deep Sea, Phosphor) or create your own with "Own": colours, fonts, radius, bars, background and effect. The whole portal shows the change at once, and e-mails follow the theme too. Own themes can be exported and imported as .upc-theme.json. With "Share with friends" the administrator sets the default theme in admin mode under Portal settings · Theme. It applies to everyone who has not picked their own, to the administrator, the sign-in page and e-mails. Whoever picks their own theme sees theirs; "Use default" goes back to the default.' },
         { type: 'p', text: 'Every theme has its own effect when pages and menus open. The switch "Effect" turns it on or off. Off means soft fades.' },
         { type: 'h', text: 'The rocket' },
         { type: 'p', text: 'The rocket at the bottom left takes off when you click it and opens the UPC website in a new tab. With the effect off the website opens right away.' },
@@ -1024,7 +1024,7 @@ export const HELP_ARTICLES = [
         ] },
         { type: 'p', text: 'Sollen die Nodes eines Clusters hier nicht erscheinen (zum Beispiel weil du sie selbst pflegst), schalte unter Clusters › Bearbeiten „Node Updates“ aus. Die Nodes werden dann weder geprüft noch gemeldet noch gepatcht, auch nicht automatisch. Server auf diesen Nodes sind nicht betroffen.' },
         { type: 'h', text: 'Updates der Benutzer bei „Share with friends“' },
-        { type: 'p', text: 'Bei „Share with friends“ sehen Benutzer mit eigenen Servern in ihrem Menü den Punkt „Updates“. Dort stehen nur ihre eigenen VMs (Linux, Windows) und Container mit „Prüfen“, „Installieren“ und bei „Neustart nötig“ dem Knopf „Neu starten“. Nodes, Backup Server und Sicherheits-Einstellungen sehen sie nicht, „Alle installieren“ gibt es dort nicht.' },
+        { type: 'p', text: 'Bei „Share with friends“ sehen Benutzer mit eigenen Servern in ihrem Menü den Punkt „Updates“. Dort stehen nur ihre eigenen VMs (Linux, Windows) und Container mit „Prüfen“, „Installieren“ und bei „Neustart nötig“ dem Knopf „Neu starten“. Nodes, Backup Server und Sicherheits-Einstellungen sehen sie nicht. „Alle installieren“ oben rechts in jeder Liste installiert nacheinander alle eigenen Server, die sie aktualisieren dürfen; neu gestartet wird dabei nie.' },
         { type: 'list', items: [
           'Prüfen und Installieren braucht das Recht Konsole (Besitzer, Full access, Resource manager, Console operator oder vom Admin zugewiesene Server), Neu starten zusätzlich das Recht Power. Andere Rollen dürfen nur ansehen.',
           'Nichts läuft von selbst: Benutzer-Server werden nicht täglich geprüft, nicht automatisch aktualisiert und nie automatisch neu gestartet.',
@@ -1059,7 +1059,7 @@ export const HELP_ARTICLES = [
         ] },
         { type: 'p', text: 'If the nodes of a cluster should not appear here (for example because you maintain them yourself), switch off "Node updates" under Clusters › Edit. The nodes are then not checked, reported or patched, not even automatically. Servers on these nodes are not affected.' },
         { type: 'h', text: 'Updates for users in "Share with friends"' },
-        { type: 'p', text: 'In "Share with friends" users who have servers see the menu item "Updates". It lists only their own VMs (Linux, Windows) and containers with "Check", "Install" and, when "Restart required" shows, a "Restart" button. They do not see nodes, backup servers or security settings, and there is no "Install all".' },
+        { type: 'p', text: 'In "Share with friends" users who have servers see the menu item "Updates". It lists only their own VMs (Linux, Windows) and containers with "Check", "Install" and, when "Restart required" shows, a "Restart" button. They do not see nodes, backup servers or security settings. "Install all" at the top right of each list installs all own servers they may update, one after another; nothing is ever restarted.' },
         { type: 'list', items: [
           'Check and Install need the console right (owner, Full access, Resource manager, Console operator or servers assigned by the admin), Restart also needs the power right. Other roles can only view.',
           'Nothing runs by itself: user servers are not checked daily, not updated automatically and never restarted automatically.',
@@ -1305,7 +1305,7 @@ export const HELP_ARTICLES = [
           'Suche: „Aktionen in der Suche“ schaltet Starten, Neustarten, Snapshots und Co. in der Suche ein oder aus.',
           'Funktionen (bei „Nur für mich“): IP-Adressen und Racks ein- oder ausschalten.'
         ] },
-        { type: 'p', text: 'Administratoren haben zwei Seiten: „Benutzereinstellungen“ für das eigene Konto (Darstellung, Profilbild, E-Mail, Passwort, Zwei-Faktor, Geräte, Pocket ID, Dienst-Benachrichtigungen) und „Portal-Einstellungen“ für das ganze Portal (Nutzungsmodus, Theme bei „Share with friends“, Anmeldesicherheit, Administrator-Benachrichtigungen).' },
+        { type: 'p', text: 'Administratoren haben zwei Seiten: „Benutzereinstellungen“ für das eigene Konto (Darstellung, Profilbild, E-Mail, Passwort, Zwei-Faktor, Geräte, Pocket ID, Dienst-Benachrichtigungen) und „Portal-Einstellungen“ für das ganze Portal (Nutzungsmodus, Standard-Theme bei „Share with friends“, Anmeldesicherheit, Administrator-Benachrichtigungen).' },
         { type: 'tip', text: 'Zwei-Faktor, Geräte, Benachrichtigungen, Netzwerk und SSH-Keys haben eigene Kapitel.' }
       ]
     },
@@ -1324,7 +1324,7 @@ export const HELP_ARTICLES = [
           'Search: "Actions in the search" switches start, restart, snapshots and the like in the search on or off.',
           'Features (in "Only for me"): switch IP addresses and Racks on or off.'
         ] },
-        { type: 'p', text: 'Administrators have two pages: "User settings" for their own account (appearance, picture, e-mail, password, two-factor, devices, Pocket ID, service notifications) and "Portal settings" for the whole portal (usage mode, theme with "Share with friends", sign-in security, administrator notifications).' },
+        { type: 'p', text: 'Administrators have two pages: "User settings" for their own account (appearance, picture, e-mail, password, two-factor, devices, Pocket ID, service notifications) and "Portal settings" for the whole portal (usage mode, default theme with "Share with friends", sign-in security, administrator notifications).' },
         { type: 'tip', text: 'Two-factor, devices, notifications, network and SSH keys have their own chapters.' }
       ]
     }

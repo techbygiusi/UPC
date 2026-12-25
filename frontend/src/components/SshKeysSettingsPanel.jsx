@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { userApi, getErrorMessage } from '../services/api';
-import { KeyIcon, TrashIcon } from './Icons';
+import { KeyIcon } from './Icons';
 import { SettingsSection, SettingsField, SettingsMessage } from './SettingsLayout';
 import DangerConfirm from './DangerConfirm';
+import TrashButton from './TrashButton';
 
 /**
  * 1.4.171: the user's SSH public keys. Keys marked "new servers" are put into new
@@ -125,7 +126,7 @@ export default function SshKeysSettingsPanel({ language = 'en' }) {
                 <span className="toggle-knob" aria-hidden="true" />
               </span>
             </label>
-            <button type="button" className="mac-icon-btn danger" title={text.remove} aria-label={text.remove} disabled={!!busy} onClick={() => setAsk(key)}><TrashIcon size={14} /></button>
+            <TrashButton label={text.remove} disabled={!!busy} onClick={() => setAsk(key)} />
           </div>
         ))}
       </div>

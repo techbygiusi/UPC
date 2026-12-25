@@ -85,7 +85,11 @@ async function recipientThemed(to, html) {
   if (list.length === 1) {
     try {
       const row = await get('SELECT * FROM users WHERE lower(email) = lower(?) LIMIT 1', [list[0]]);
-      if (row) theme = require('./themeService').themeOfUser(row);
+      // 1.5.152: the theme the recipient sees in the portal (own choice or the default of the administrator)
+      if (row) {
+        const personal = (await require('./portalModeService').getPortalMode()) === 'personal';
+        theme = await require('./themeService').effectiveThemeOfUser(row, personal);
+      }
     } catch (_) {
       theme = null;
     }

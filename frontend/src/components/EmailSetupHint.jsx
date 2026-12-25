@@ -20,9 +20,11 @@ export default function EmailSetupHint({ language = 'en' }) {
     let stopped = false;
     adminApi.getSettings().then((response) => {
       const settings = response.data?.settings || {};
+      // 1.5.152: same rule as the mail service. SMTP needs host and port only; an empty sender email
+      // falls back to the SMTP user, so it must not count as "not set up".
       const ready = settings.email_provider === 'cloudflare'
         ? !!settings.cloudflare_email_token && !!settings.smtp_from_email
-        : !!settings.smtp_host && !!settings.smtp_from_email;
+        : !!String(settings.smtp_host || '').trim() && !!String(settings.smtp_port || '').trim();
       if (!stopped) setMissing(!ready);
     }).catch(() => {});
     return () => { stopped = true; };

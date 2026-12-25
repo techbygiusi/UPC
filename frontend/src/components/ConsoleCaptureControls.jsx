@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Modal from './Modal';
-import { CameraIcon, RecordIcon, FilmIcon, DownloadIcon, TrashIcon, PlayIcon, CloseIcon } from './Icons';
+import { CameraIcon, RecordIcon, FilmIcon, DownloadIcon, PlayIcon, CloseIcon } from './Icons';
 import { userApi, getErrorMessage } from '../services/api';
 import { readStoredLanguage } from './LanguageSwitch';
 import { createConsoleRecorder, recordingSupported, takeScreenshot, MAX_RECORDING_MS } from '../services/consoleCapture';
+import TrashButton from './TrashButton';
 
 // 1.4.2: screenshot, manual session recording and the recordings list for the
 // web console (terminal and VM screen). Recordings are kept 14 days.
@@ -96,9 +97,7 @@ function RecordingsModal({ resourceId, activeId = null, onClose }) {
                   <a className={`btn-secondary btn-small ${item.status !== 'ready' ? 'is-disabled' : ''}`} href={item.status === 'ready' ? userApi.recordingDownloadUrl(item.id) : undefined} download aria-disabled={item.status !== 'ready'}>
                     <DownloadIcon size={15} /> {zl('Herunterladen', 'Download')}
                   </a>
-                  <button type="button" className="btn-secondary btn-small console-recordings-delete" onClick={() => remove(item.id)} disabled={busyId === item.id || item.id === activeId} aria-label={item.status === 'recording' ? zl('Abbrechen und löschen', 'Cancel and delete') : zl('Löschen', 'Delete')} title={item.id === activeId ? zl('Läuft in diesem Tab, oben beenden oder abbrechen', 'Running in this tab, stop or cancel it above') : (item.status === 'recording' ? zl('Abbrechen und löschen', 'Cancel and delete') : zl('Löschen', 'Delete'))}>
-                    <TrashIcon size={15} />
-                  </button>
+                  <TrashButton label={item.status === 'recording' ? zl('Abbrechen und löschen', 'Cancel and delete') : zl('Löschen', 'Delete')} small className="console-recordings-delete" onClick={() => remove(item.id)} disabled={busyId === item.id || item.id === activeId} title={item.id === activeId ? zl('Läuft in diesem Tab, oben beenden oder abbrechen', 'Running in this tab, stop or cancel it above') : (item.status === 'recording' ? zl('Abbrechen und löschen', 'Cancel and delete') : zl('Löschen', 'Delete'))} />
                 </div>
               </li>
             );

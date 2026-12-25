@@ -18,7 +18,7 @@ Click your name at the top right to open the account menu:
 
 ## Themes and effects
 
-Under Settings · Appearance & language you pick one of nine themes (Neon, Clear, Northern Light, Crimson, Blueprint, Newsprint, Studio, Deep Sea, Phosphor) or create your own with "Own": colours, fonts, radius, bars, background and effect. The whole portal shows the change at once, and e-mails follow the theme too. Own themes can be exported and imported as .upc-theme.json. With "Share with friends" only the administrator sets one theme for everyone, in admin mode under Portal settings · Theme.
+Under Settings · Appearance & language you pick one of nine themes (Neon, Clear, Northern Light, Crimson, Blueprint, Newsprint, Studio, Deep Sea, Phosphor) or create your own with "Own": colours, fonts, radius, bars, background and effect. The whole portal shows the change at once, and e-mails follow the theme too. Own themes can be exported and imported as .upc-theme.json. With "Share with friends" the administrator sets the default theme in admin mode under Portal settings · Theme. It applies to everyone who has not picked their own, to the administrator, the sign-in page and e-mails. Whoever picks their own theme sees theirs; "Use default" goes back to the default.
 
 Every theme has its own effect when pages and menus open. The switch "Effect" turns it on or off. Off means soft fades.
 

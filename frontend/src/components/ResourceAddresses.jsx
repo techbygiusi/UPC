@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { CopyIcon, OpenExternalIcon, StarIcon, TrashIcon } from './Icons';
+import { CopyIcon, OpenExternalIcon, StarIcon } from './Icons';
 import { userApi, getErrorMessage } from '../services/api';
 import { InlineNotice, DetailPanel } from './UiBits';
+import TrashButton from './TrashButton';
 
 // 1.5.149: "Addresses" on the server page. Pangolin publications come in by themselves (source Public Access),
 // own addresses are added here. The star chooses the address that the "Open" button takes.
@@ -158,7 +159,7 @@ export default function ResourceAddresses({ resource, language = 'en', canManage
         <span className="svd-addr-actions">
           <button type="button" className="svd-addr-btn" onClick={() => copy(item)} aria-label={text.copy} title={text.copy}><CopyIcon size={15} /></button>
           {item.source === 'manual' && canManage ? (
-            <button type="button" className="svd-addr-btn is-danger" onClick={() => setAsking(isAsking ? null : item.key)} aria-label={text.remove} title={text.remove} aria-expanded={isAsking} disabled={busy}><TrashIcon size={15} /></button>
+            <TrashButton label={text.remove} onClick={() => setAsking(isAsking ? null : item.key)} aria-expanded={isAsking} disabled={busy} />
           ) : null}
           {item.source === 'pangolin' && onOpenPublicAccess ? (
             <button type="button" className="svd-addr-btn" onClick={() => onOpenPublicAccess(resource.id)} aria-label={text.editInPublicAccess} title={text.editInPublicAccess}><OpenExternalIcon size={15} /></button>

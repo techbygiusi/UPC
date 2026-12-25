@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { adminApi, getErrorMessage } from '../services/api';
-import { EditIcon, PlusIcon, TrashIcon } from './Icons';
+import { EditIcon, PlusIcon } from './Icons';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import DangerConfirm from './DangerConfirm';
+import TrashButton from './TrashButton';
 
 // 1.5.102: connections to Proxmox Backup Servers (address, API token, optional certificate fingerprint).
 // The secret is stored encrypted and never shown again; leaving it empty when editing keeps it.
@@ -136,7 +137,7 @@ export default function PbsServers({ language = 'en', onChanged }) {
                 <div className="patch-row-name"><span>{de ? 'Zertifikat' : 'Certificate'}</span><strong className="bc-mono">{server.fingerprint ? `${server.fingerprint.slice(0, 23)}…` : (de ? 'nicht festgelegt' : 'not pinned')}</strong></div>
                 <div className="patch-row-actions">
                   <button type="button" className="btn-secondary" onClick={() => { setForm({ id: server.id, name: server.name, url: server.url, tokenId: server.tokenId, secret: '', fingerprint: server.fingerprint }); setTestResult(null); }} disabled={busy}><EditIcon size={14} />{de ? 'Bearbeiten' : 'Edit'}</button>
-                  <button type="button" className="btn-secondary" onClick={() => setConfirmDelete(server)} disabled={busy} aria-label={de ? 'Entfernen' : 'Remove'}><TrashIcon size={14} /></button>
+                  <TrashButton label={de ? 'Entfernen' : 'Remove'} onClick={() => setConfirmDelete(server)} disabled={busy} />
                 </div>
               </div>
               {confirmDelete?.id === server.id ? (

@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { portalConfirm } from '../services/confirm';
 import { userApi, getErrorMessage } from '../services/api';
-import { BackupIcon, TrashIcon } from './Icons';
+import { BackupIcon } from './Icons';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import PortalSelect from './PortalSelect';
 import TimePicker from './TimePicker';
 import PageSkeleton from './PageSkeleton';
+import TrashButton from './TrashButton';
 
 function formatBytes(value) {
   const bytes = Number(value || 0);
@@ -186,10 +187,10 @@ export default function UserBackups({ language = 'en' }) {
 
         <div className={`backup-lists-grid ${showSnapshots ? '' : 'is-single'}`}>
           {showSnapshots ? <SectionCard title={de ? 'Snapshots' : 'Snapshots'}>
-            <div className="backup-item-list">{state.snapshots?.length ? state.snapshots.map((item) => <div className="backup-item-row" key={item.name}><div><strong>{item.name}</strong><span>{formatDate(item.snaptime)}</span></div><div className="backup-item-actions">{item.portalManaged ? <><button type="button" className="btn-secondary backup-restore-button" disabled={!!busy} onClick={() => confirmSnapshotRestore(item)}>{de ? 'Wiederherstellen' : 'Restore'}</button><button type="button" className="icon-button danger" title="Delete snapshot" disabled={!!busy} onClick={() => act(`del-snap-${item.name}`, () => userApi.deleteSnapshot(resourceId, item.name), de ? 'Snapshot wurde gelöscht.' : 'Snapshot deleted.')}><TrashIcon size={16} /></button></> : <span className="status-badge neutral">External</span>}</div></div>) : <EmptyState title={de ? 'Keine Snapshots' : 'No snapshots'} text={snapshotSupported ? (de ? 'Noch keine Snapshots vorhanden.' : 'No snapshots yet.') : snapshotReason} />}</div>
+            <div className="backup-item-list">{state.snapshots?.length ? state.snapshots.map((item) => <div className="backup-item-row" key={item.name}><div><strong>{item.name}</strong><span>{formatDate(item.snaptime)}</span></div><div className="backup-item-actions">{item.portalManaged ? <><button type="button" className="btn-secondary backup-restore-button" disabled={!!busy} onClick={() => confirmSnapshotRestore(item)}>{de ? 'Wiederherstellen' : 'Restore'}</button><TrashButton label={de ? 'Snapshot löschen' : 'Delete snapshot'} disabled={!!busy} onClick={() => act(`del-snap-${item.name}`, () => userApi.deleteSnapshot(resourceId, item.name), de ? 'Snapshot wurde gelöscht.' : 'Snapshot deleted.')} /></> : <span className="status-badge neutral">External</span>}</div></div>) : <EmptyState title={de ? 'Keine Snapshots' : 'No snapshots'} text={snapshotSupported ? (de ? 'Noch keine Snapshots vorhanden.' : 'No snapshots yet.') : snapshotReason} />}</div>
           </SectionCard> : null}
           <SectionCard title={de ? 'Gespeicherte Backups' : 'Saved backups'}>
-            <div className="backup-item-list">{state.backups?.length ? state.backups.map((item) => <div className="backup-item-row" key={item.volid}><div><strong>{formatDate(item.ctime)}</strong><span>{formatBytes(item.size)} · {item.volid}</span></div><div className="backup-item-actions"><button type="button" className="btn-secondary backup-restore-button" disabled={!!busy} onClick={() => confirmBackupRestore(item)}>{de ? 'Wiederherstellen' : 'Restore'}</button>{item.protected ? <span className="status-badge neutral">Protected</span> : <button type="button" className="icon-button danger" title="Delete backup" disabled={!!busy} onClick={() => act(`del-backup-${item.volid}`, () => userApi.deleteBackup(resourceId, item.volid), de ? 'Backup gelöscht.' : 'Backup deleted.')}><TrashIcon size={16} /></button>}</div></div>) : <EmptyState title={de ? 'Keine Backups' : 'No backups'} text={de ? 'Noch keine Backups vorhanden.' : 'No backups yet.'} />}</div>
+            <div className="backup-item-list">{state.backups?.length ? state.backups.map((item) => <div className="backup-item-row" key={item.volid}><div><strong>{formatDate(item.ctime)}</strong><span>{formatBytes(item.size)} · {item.volid}</span></div><div className="backup-item-actions"><button type="button" className="btn-secondary backup-restore-button" disabled={!!busy} onClick={() => confirmBackupRestore(item)}>{de ? 'Wiederherstellen' : 'Restore'}</button>{item.protected ? <span className="status-badge neutral">Protected</span> : <TrashButton label={de ? 'Backup löschen' : 'Delete backup'} disabled={!!busy} onClick={() => act(`del-backup-${item.volid}`, () => userApi.deleteBackup(resourceId, item.volid), de ? 'Backup gelöscht.' : 'Backup deleted.')} />}</div></div>) : <EmptyState title={de ? 'Keine Backups' : 'No backups'} text={de ? 'Noch keine Backups vorhanden.' : 'No backups yet.'} />}</div>
           </SectionCard>
         </div>
       </> : <SectionCard><div className="page-state-clean">{de ? 'Backup-Status wird geladen…' : 'Loading backup state…'}</div></SectionCard>}

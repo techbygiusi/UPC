@@ -3,7 +3,7 @@
 // theme that was active before. Export and import use a .upc-theme.json file with values only.
 import React, { useEffect, useRef, useState } from 'react';
 import PortalSelect from './PortalSelect';
-import { THEMES, EFFECTS, BACKGROUNDS, BG_STRENGTH, BAR_STYLES, FONTS, COLOR_KEYS, customFromTheme, needsTwoInks, normalizeCustom, themeLabel } from '../themes/themeCss';
+import { THEMES, EFFECTS, BACKGROUNDS, BG_STRENGTH, BG_SPACING, BG_SPACED, BG_SPACING_PX, BAR_STYLES, FONTS, COLOR_KEYS, customFromTheme, needsTwoInks, normalizeCustom, themeLabel } from '../themes/themeCss';
 import { NOISE, PAPER } from '../themes/themeData';
 import { applyTheme } from '../utils/theme';
 
@@ -18,7 +18,9 @@ const TEXT = {
     fontsTitle: 'Schriften', fontsText: 'Nur lokal mitgelieferte Schriften.', heading: 'Überschriften', body: 'Text', numbers: 'Zahlen',
     radiusTitle: 'Rundung', radiusText: '0 ist eckig wie Neon.', cards: 'Karten', buttons: 'Knöpfe',
     barsTitle: 'Leisten', barsText: 'Form der Segmente in allen Balken.',
+    roundTitle: 'Abgerundet', roundText: 'An: durchgehende Balken haben runde Enden. Aus: eckig.',
     bgTitle: 'Hintergrund', bgText: 'Muster auf der Seitenfarbe, immer dezent.',
+    spacingTitle: 'Abstand Muster', spacingText: 'Wie weit Punkte oder Rasterlinien auseinander liegen. 100 % wie vorgesehen.', spacing: 'Abstand',
     strengthTitle: 'Stärke Hintergrund', strengthText: 'Wie kräftig das Muster ist. 100 % wie vorgesehen, 0 % aus.', strengthPlain: 'Bei „Glatt“ gibt es kein Muster.', strength: 'Stärke',
     fxTitle: 'Effekt', fxText: 'Statt Glitch. Aus: sanfte Übergänge.', logosTitle: 'App-Logos', logosText: 'An: App-Kacheln zeigen das echte Logo. Aus: Monogramm.',
     file: 'Datei', import: 'Importieren', export: 'Exportieren', cancel: 'Abbrechen', save: 'Speichern', saving: 'Speichert…',
@@ -37,7 +39,9 @@ const TEXT = {
     fontsTitle: 'Fonts', fontsText: 'Only fonts that ship with UPC.', heading: 'Headings', body: 'Text', numbers: 'Numbers',
     radiusTitle: 'Corners', radiusText: '0 is square like Neon.', cards: 'Cards', buttons: 'Buttons',
     barsTitle: 'Bars', barsText: 'Shape of the segments in every bar.',
+    roundTitle: 'Rounded', roundText: 'On: solid bars have round ends. Off: square.',
     bgTitle: 'Background', bgText: 'Pattern on the page colour, always subtle.',
+    spacingTitle: 'Pattern spacing', spacingText: 'How far apart the dots or grid lines are. 100 % as designed.', spacing: 'Spacing',
     strengthTitle: 'Background strength', strengthText: 'How strong the pattern is. 100 % as designed, 0 % off.', strengthPlain: 'Plain has no pattern.', strength: 'Strength',
     fxTitle: 'Effect', fxText: 'Instead of glitch. Off: soft fades.', logosTitle: 'App logos', logosText: 'On: app tiles show the real logo. Off: monogram.',
     file: 'File', import: 'Import', export: 'Export', cancel: 'Cancel', save: 'Save', saving: 'Saving…',
@@ -51,7 +55,7 @@ const TEXT = {
 const fileName = (name) => `${String(name || 'theme').toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-+|-+$/g, '') || 'theme'}.upc-theme.json`;
 
 function BarSample({ kind, color, line }) {
-  if (kind === 'solid') return <span className="upc-te-bar solid"><i style={{ background: color }} /></span>;
+  if (kind === 'solid' || kind === 'solid-round') return <span className={`upc-te-bar ${kind}`}><i style={{ background: color }} /></span>;
   return (
     <span className={`upc-te-bar ${kind}`}>
       {Array.from({ length: 9 }, (_, index) => <i key={index} style={{ background: kind === 'center' || index < 6 ? color : line }} />)}
@@ -97,8 +101,8 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
   const setFont = (key, value) => setDraft((current) => normalizeCustom({ ...current, fonts: { ...current.fonts, [key]: value } }));
 
   const exportFile = () => {
-    const { name, base, colors, fonts, radius, buttonRadius, bars, background, backgroundStrength, effect, logos } = draft;
-    const blob = new Blob([JSON.stringify({ upcTheme: 1, name, base, colors, fonts, radius, buttonRadius, bars, background, backgroundStrength, effect, logos }, null, 2)], { type: 'application/json' });
+    const { name, base, colors, fonts, radius, buttonRadius, bars, background, backgroundStrength, backgroundSpacing, effect, logos } = draft;
+    const blob = new Blob([JSON.stringify({ upcTheme: 1, name, base, colors, fonts, radius, buttonRadius, bars, background, backgroundStrength, backgroundSpacing, effect, logos }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -167,6 +171,7 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
     </div>
   );
   const effectName = (effect) => (de ? effect.de : effect.en);
+  const solid = draft.bars === 'solid' || draft.bars === 'solid-round';
 
   return (
     <div className="upc-te glitch-in">
@@ -181,7 +186,7 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
         <>
           <label className="upc-te-field"><span>{text.name}</span><input value={draft.name} maxLength={40} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value.replace(/[<>]/g, '') }))} onBlur={() => set({})} /></label>
           <label className="upc-te-field"><span>{text.base}</span>
-            <PortalSelect value={draft.base} onChange={(event) => setDraft(normalizeCustom({ ...customFromTheme(event.target.value, draft.name), effect: draft.effect, logos: draft.logos, backgroundStrength: draft.backgroundStrength }))}>
+            <PortalSelect value={draft.base} onChange={(event) => setDraft(normalizeCustom({ ...customFromTheme(event.target.value, draft.name), effect: draft.effect, logos: draft.logos, backgroundStrength: draft.backgroundStrength, backgroundSpacing: draft.backgroundSpacing }))}>
               {THEMES.map((t) => <option key={t.id} value={t.id}>{themeLabel(t.id, language)}</option>)}
             </PortalSelect>
           </label>
@@ -214,12 +219,21 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
         </div>
       )))}
 
-      {row(text.barsTitle, text.barsText, BAR_STYLES.map((bar) => (
-        <button key={bar.id} type="button" role="radio" aria-checked={draft.bars === bar.id} className={`upc-te-option${draft.bars === bar.id ? ' active' : ''}`} onClick={() => set({ bars: bar.id })}>
-          <BarSample kind={bar.id} color={draft.colors.accent} line={draft.colors.line} />
-          <span>{de ? bar.de : bar.en}</span>
-        </button>
-      )), 'options')}
+      {row(text.barsTitle, text.barsText, BAR_STYLES.filter((bar) => !bar.hidden).map((bar) => {
+        // 1.5.152: "Solid" stands for both solid styles, the switch below picks the ends
+        const active = bar.id === 'solid' ? solid : draft.bars === bar.id;
+        return (
+          <button key={bar.id} type="button" role="radio" aria-checked={active} className={`upc-te-option${active ? ' active' : ''}`} onClick={() => { if (!active) set({ bars: bar.id }); }}>
+            <BarSample kind={bar.id === 'solid' && solid ? draft.bars : bar.id} color={draft.colors.accent} line={draft.colors.line} />
+            <span>{de ? bar.de : bar.en}</span>
+          </button>
+        );
+      }), 'options')}
+
+      {/* 1.5.152: round or square ends, only for solid bars */}
+      {solid ? row(text.roundTitle, text.roundText, (
+        <button type="button" role="switch" aria-checked={draft.bars === 'solid-round'} aria-label={text.roundTitle} className={`toggle-clean ${draft.bars === 'solid-round' ? 'active' : ''}`} onClick={() => set({ bars: draft.bars === 'solid-round' ? 'solid' : 'solid-round' })}><span /></button>
+      )) : null}
 
       {row(text.bgTitle, text.bgText, BACKGROUNDS.map((bg) => (
         <button key={bg.id} type="button" role="radio" aria-checked={draft.background === bg.id} className={`upc-te-option${draft.background === bg.id ? ' active' : ''}`} onClick={() => set({ background: bg.id })}>
@@ -236,6 +250,15 @@ export default function ThemeEditor({ language = 'en', initial = null, startFrom
           <output>{draft.backgroundStrength} %</output>
         </div>
       ))}
+
+      {/* 1.5.152: spacing of the pattern, only for dots and grid */}
+      {BG_SPACED.includes(draft.background) ? row(text.spacingTitle, text.spacingText, (
+        <div className="upc-te-slider upc-te-spacing">
+          <span>{text.spacing}</span>
+          <input type="range" min={BG_SPACING.min} max={BG_SPACING.max} step={BG_SPACING.step} value={draft.backgroundSpacing} aria-label={text.spacingTitle} style={{ '--pct': `${((draft.backgroundSpacing - BG_SPACING.min) / (BG_SPACING.max - BG_SPACING.min)) * 100}%` }} onChange={(event) => set({ backgroundSpacing: Number(event.target.value) })} />
+          <output>{Math.round((BG_SPACING_PX[draft.background] * draft.backgroundSpacing) / 100)} px</output>
+        </div>
+      )) : null}
 
       {row(text.fxTitle, text.fxText, (
         <div className="upc-te-seg" role="radiogroup" aria-label={text.fxTitle}>

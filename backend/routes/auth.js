@@ -363,6 +363,8 @@ function publicUser(user) {
     navStyle: normalizeNavStyle(user.nav_style),
     motionStyle: user.motion_style === 'soft' ? 'soft' : 'glitch',
     ownTheme: require('../services/themeService').themeOfUser(user), // 1.5.127
+    ownThemeChosen: require('../services/themeService').themeChosen(user), // 1.5.152
+    ownThemeAllowed: require('../services/themeService').mayChooseOwn(user), // 1.5.152
     features: userFeatures(user),
     edition: require('../editions').publicEdition(), // 1.5.140
     avatarUrl: buildAvatarUrl(user),
@@ -483,7 +485,7 @@ router.get('/verify', authMiddleware, async (req, res, next) => {
   try {
     const setupState = await getSetupState();
     if (req.user.role === ROLES.ADMIN) rememberPortalUrl(req);
-    const storedUser = await get('SELECT id, email, name, role, preferred_language, preferred_theme, custom_theme, custom_themes, nav_style, motion_style, ipam_enabled, racks_enabled, search_actions, avatar_mime, avatar_data, avatar_updated_at FROM users WHERE id = ?', [req.user.id]);
+    const storedUser = await get('SELECT id, email, name, role, preferred_language, preferred_theme, custom_theme, custom_themes, theme_own, nav_style, motion_style, ipam_enabled, racks_enabled, search_actions, avatar_mime, avatar_data, avatar_updated_at FROM users WHERE id = ?', [req.user.id]);
     res.json({
       valid: true,
       user: storedUser ? {
@@ -496,6 +498,8 @@ router.get('/verify', authMiddleware, async (req, res, next) => {
         navStyle: normalizeNavStyle(storedUser.nav_style),
         motionStyle: storedUser.motion_style === 'soft' ? 'soft' : 'glitch',
         ownTheme: require('../services/themeService').themeOfUser(storedUser), // 1.5.127
+        ownThemeChosen: require('../services/themeService').themeChosen(storedUser), // 1.5.152
+        ownThemeAllowed: require('../services/themeService').mayChooseOwn(storedUser), // 1.5.152
         features: userFeatures(storedUser),
         edition: require('../editions').publicEdition(), // 1.5.140
         portalMode: await getPortalMode(), portalTheme: await require('../services/themeService').getPortalTheme(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1', themesLegacyCss: String(process.env.UPC_THEMES_LEGACY_CSS || '').trim().toLowerCase() === 'true',

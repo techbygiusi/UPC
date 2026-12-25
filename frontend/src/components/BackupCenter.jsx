@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import PillTabs from './PillTabs';
 import { adminApi, getErrorMessage, translateMessage } from '../services/api';
-import { ChevronDownIcon, ChevronRightIcon, EditIcon, LockIcon, PlayIcon, PlusIcon, RefreshIcon, RestoreIcon, TrashIcon } from './Icons';
+import { ChevronDownIcon, ChevronRightIcon, EditIcon, LockIcon, PlayIcon, PlusIcon, RefreshIcon, RestoreIcon } from './Icons';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import PortalSelect from './PortalSelect';
 import TimePicker from './TimePicker';
@@ -11,6 +11,7 @@ import PbsServers from './PbsServers';
 import { Segments } from './ClusterOverview';
 import LogOutput from './LogOutput';
 import SegmentBar from './SegmentBar';
+import TrashButton from './TrashButton';
 
 // 1.5.102: backup center. "Only for me": the owner's Backups page. "Share with friends": the administrators'
 // page Backup Server (the users keep their Backups page with backups and snapshots of their own servers).
@@ -324,7 +325,7 @@ function JobsView({ state, de, language, busy, act, clusterId }) {
                     <div className="bc-actions">
                       <button type="button" className="bc-small-btn" disabled={busy} onClick={() => act(() => adminApi.backupJobRun(clusterId, job.id), de ? 'Der Job wurde gestartet.' : 'The job was started.')}><PlayIcon size={13} />{de ? 'Jetzt ausführen' : 'Run now'}</button>
                       <button type="button" className="bc-icon-btn" disabled={busy} onClick={() => setEditing(job.id)} aria-label={de ? 'Bearbeiten' : 'Edit'} title={de ? 'Bearbeiten' : 'Edit'}><EditIcon size={14} /></button>
-                      <button type="button" className="bc-icon-btn is-danger" disabled={busy} onClick={() => setConfirm(job.id)} aria-label={de ? 'Löschen' : 'Delete'} title={de ? 'Löschen' : 'Delete'}><TrashIcon size={14} /></button>
+                      <TrashButton label={de ? 'Löschen' : 'Delete'} disabled={busy} onClick={() => setConfirm(job.id)} />
                     </div>
                   </div>
                 )}
@@ -419,7 +420,7 @@ function BackupItem({ backup, guest, state, de, language, busy, act, clusterId }
             title={backup.protected ? (de ? 'Geschützt. Klicken entfernt den Schutz.' : 'Protected. Click to remove the protection.') : (de ? 'Schützen: weder ein Job noch das Aufräumen löscht dieses Backup.' : 'Protect: neither a job nor pruning deletes this backup.')}
             onClick={() => act(() => adminApi.backupUpdate(clusterId, { storage: backup.storage, volid: backup.volid, protected: !backup.protected }), !backup.protected ? (de ? 'Das Backup ist geschützt.' : 'The backup is protected.') : (de ? 'Der Schutz wurde entfernt.' : 'The protection was removed.'))}><LockIcon size={15} /></button>
           <button type="button" className={`bc-icon-btn ${mode === 'restore' ? 'is-open' : ''}`.trim()} disabled={busy || !backup.kind} onClick={() => setMode(mode === 'restore' ? null : 'restore')} aria-label={de ? 'Wiederherstellen' : 'Restore'} title={de ? 'Wiederherstellen' : 'Restore'}><RestoreIcon size={15} /></button>
-          <button type="button" className="bc-icon-btn is-danger" disabled={busy || backup.protected} onClick={() => setMode('delete')} aria-label={de ? 'Löschen' : 'Delete'} title={backup.protected ? (de ? 'Erst den Schutz entfernen' : 'Remove the protection first') : (de ? 'Löschen' : 'Delete')}><TrashIcon size={15} /></button>
+          <TrashButton label={de ? 'Löschen' : 'Delete'} disabled={busy || backup.protected} onClick={() => setMode('delete')} title={backup.protected ? (de ? 'Erst den Schutz entfernen' : 'Remove the protection first') : (de ? 'Löschen' : 'Delete')} />
         </div>
       </div>
       {mode === 'restore' ? <RestorePanel backup={backup} guest={guest} state={state} de={de} busy={busy} onCancel={() => setMode(null)} onRestore={async (input) => { const ok = await act(() => adminApi.backupRestore(clusterId, input), de ? 'Die Wiederherstellung läuft. Den Fortschritt siehst du unter Backup-Jobs bei „Letzte Läufe“.' : 'The restore is running. Its progress is shown under Backup jobs in "Recent runs".'); if (ok) setMode(null); }} /> : null}
@@ -453,7 +454,7 @@ function Snapshots({ guest, de, language, busy, act, clusterId, embedded = false
             <div className="patch-row-name"><span>{de ? 'Erstellt' : 'Created'}</span><strong>{formatDate(snap.time, de)}</strong></div>
             <div className="bc-actions">
               <button type="button" className="bc-icon-btn" disabled={busy} onClick={() => setConfirm({ name: snap.name, action: 'rollback' })} aria-label="Rollback" title="Rollback"><RestoreIcon size={15} /></button>
-              <button type="button" className="bc-icon-btn is-danger" disabled={busy} onClick={() => setConfirm({ name: snap.name, action: 'delete' })} aria-label={de ? 'Löschen' : 'Delete'} title={de ? 'Löschen' : 'Delete'}><TrashIcon size={15} /></button>
+              <TrashButton label={de ? 'Löschen' : 'Delete'} disabled={busy} onClick={() => setConfirm({ name: snap.name, action: 'delete' })} />
             </div>
           </div>
           {confirm?.name === snap.name && confirm.action === 'rollback' ? (
@@ -774,7 +775,7 @@ export function GuestSnapshots({ clusterId, vmid, name = '', status = '', langua
                       <span>{snap.vmstate ? (de ? 'Mit RAM' : 'With RAM') : (de ? 'Nur Disk' : 'Disk only')}</span>
                       <span className="svd-snap-actions bc-actions">
                         <button type="button" className="bc-icon-btn" disabled={busy} onClick={() => setConfirm({ name: snap.name, action: 'rollback' })} aria-label="Rollback" title="Rollback"><RestoreIcon size={15} /></button>
-                        <button type="button" className="bc-icon-btn is-danger" disabled={busy} onClick={() => setConfirm({ name: snap.name, action: 'delete' })} aria-label={de ? 'Löschen' : 'Delete'} title={de ? 'Löschen' : 'Delete'}><TrashIcon size={15} /></button>
+                        <TrashButton label={de ? 'Löschen' : 'Delete'} disabled={busy} onClick={() => setConfirm({ name: snap.name, action: 'delete' })} />
                       </span>
                     </div>
                     {confirm?.name === snap.name && confirm.action === 'rollback' ? (
