@@ -70,6 +70,7 @@
     { g: 'Pages', n: 'Updates', p: 'Admin › Patch management', ic: 'UP', m: '12 pending', mc: 'warn', k: 'update patch cve cvss', run: shot('updates') },
     { g: 'Pages', n: 'Files', p: 'Servers › vault › Files', ic: 'FI', k: 'files upload download edit vault', run: shot('files') },
     { g: 'Pages', n: 'Terminal', p: 'Servers › vault › Terminal', ic: 'TE', k: 'console shell ssh vault', run: shot('terminal') },
+    { g: 'Pages', n: 'Templates', p: 'Admin › Templates', ic: 'TP', m: '2 to clean up', mc: 'warn', k: 'template templates iso image ct catalog node copy', run: shot('templates') },
     { g: 'Pages', n: 'Custom Dashboard', p: 'Dashboard › Custom', ic: 'CD', k: 'dashboard wall status', run: shot('custom-dashboard') },
     { g: 'Nodes', n: 'pve1', p: 'Cluster › Nodes', ic: 'P1', m: 'restart needed', mc: 'warn', k: 'update reboot node', run: shot('dashboard') },
     { g: 'Settings', n: 'Backup Server', p: 'Admin › Portal settings › Backup Server', ic: 'PB', k: 'backup pbs datastore', run: shot('backups') },
@@ -77,6 +78,8 @@
     { g: 'Settings', n: 'Pocket ID', p: 'User settings › Pocket ID', ic: 'ID', k: 'pocket sso login oidc passkey', run: open(DOCS, 'Opening the docs.') },
     { g: 'Settings', n: 'Public address', p: 'Admin › Public Access › Pangolin', ic: 'PA', k: 'pangolin domain public', run: shot('public-access') },
     { g: 'Actions', n: 'Restart vault', p: 'Servers › vault › Actions', ic: '↻', k: 'vault reboot', run: () => 'In UPC this asks once, then restarts vault.' },
+    { g: 'Actions', n: 'Clean up templates', p: 'Admin › Templates', ic: 'TP', k: 'template cleanup clean delete unused old iso', run: () => { go('templates'); return 'In UPC this lists the files nothing uses, then deletes the ones you choose.'; } },
+    { g: 'Actions', n: 'Copy ubuntu-24.04 to 2 nodes', p: 'Admin › Templates', ic: 'TP', k: 'template copy node missing ubuntu', run: () => { go('templates'); return 'In UPC this copies the template to pve-02 and pve-03.'; } },
     { g: 'Actions', n: 'Back up vault now', p: 'Servers › vault › Backups', ic: 'BK', k: 'vault backup snapshot', run: () => 'In UPC this starts a backup of vault.' },
     // this website
     { g: 'This website', n: 'Install UPC', p: 'Start page › Install', ic: 'IN', k: 'install setup docker get', run: () => { go('install'); return 'Opening the install steps.'; } },
@@ -189,7 +192,8 @@
     wave: () => `<span class="wave">${many(20, (i) => `<span style="--h:${6 + Math.round(Math.abs(Math.sin(i * 1.3)) * 20)}px;--t:${(0.5 + (i % 5) * 0.17).toFixed(2)}s"></span>`)}</span>`,
     vents: () => `<span class="vents">${many(22, () => '<span></span>')}</span>`,
     lock: () => '<span class="lock"><b>2FA</b> on   <b>SSO</b> on</span>',
-    upd: () => '<span class="lock">3 updates, 1 with <b>CVSS</b></span>'
+    upd: () => '<span class="lock">3 updates, 1 with <b>CVSS</b></span>',
+    tpl: () => '<span class="lock">on <b>3 / 3</b> nodes   <b>2</b> to clean up</span>'
   };
   const UNITS = [
     { n: 'Cluster health', s: 'The whole cluster at a glance', u: 1, hw: 'bar', img: 'dashboard', t: 'Nodes, quorum, Ceph and storage on one screen, plus a shareable Custom Dashboard for a wall display.', log: ['nodes and quorum', 'Ceph and storage', 'Custom Dashboard'] },
@@ -197,6 +201,7 @@
     { n: 'Security', s: 'Know who signs in', u: 1, hw: 'lock', t: 'Two-factor, Pocket ID single sign-on, signed-in devices, audit log and a strict Content-Security-Policy.', log: ['second factor', 'Pocket ID single sign-on', 'signed-in devices', 'audit log'] },
     { n: 'Servers', s: 'Containers and VMs, right in the browser', u: 2, hw: 'bays', a: 14, img: 'server-detail', t: 'Containers and VMs: create, start, stop, clone, resize. Terminal, VNC and RDP right in the browser, plus a file manager.', log: ['create, start, stop, clone, resize', 'Terminal, VNC and RDP', 'file manager'] },
     { n: 'App Store', s: 'Every app in its own container', u: 2, hw: 'tiles', img: 'appstore', t: 'Docker Compose apps installed into their own container, with credentials, public address and nightly updates.', log: ['own container', 'credentials', 'public address', 'nightly updates'] },
+    { n: 'Templates', s: 'The same templates on every node', u: 1, hw: 'tpl', img: 'templates', t: 'Install CT templates and ISO images on every node at once, copy them to nodes that miss them and clean up files nothing uses.', log: ['catalog or URL on every node', 'copy to missing nodes', 'clean up unused files', 'rename for Self-service'] },
     { n: 'Orion', s: 'An assistant on your terms', u: 1, hw: 'wave', t: 'An assistant through Hermes Agent, OpenClaw or any OpenAI compatible model API, only with the permissions you switch on.', log: ['connected to your model', 'only the permissions you switch on'] },
     { n: 'Patch management', s: 'Knows what is outdated', u: 1, hw: 'upd', warn: 1, img: 'updates', t: 'Daily update check of nodes, containers and Linux VMs, vulnerability data from OSV with CVSS. Never restarts anything by itself.', log: ['daily check', 'vulnerabilities from OSV', 'no automatic restarts'] },
     { n: 'Backups', s: 'Back up, restore, roll back', u: 2, hw: 'bays', a: 10, img: 'backups', t: 'Proxmox Backup Server, backup jobs of the cluster, restore and protection. Snapshots right on the details page.', log: ['Proxmox Backup Server', 'backup jobs', 'restore and protection', 'snapshots'] },
