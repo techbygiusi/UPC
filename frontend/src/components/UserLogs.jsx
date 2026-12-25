@@ -6,6 +6,7 @@ import Modal from './Modal';
 import PortalSelect from './PortalSelect';
 import { SearchIcon } from './Icons';
 import LogOutput from './LogOutput';
+import { readStoredLanguage } from './LanguageSwitch';
 
 export function formatDate(value, language = 'en') {
   if (!value) return '—';
@@ -55,7 +56,20 @@ export function isConsoleTask(task) {
   return CONSOLE_TYPES.has(String(task?.type || '').toLowerCase());
 }
 
-export function taskLabel(type) {
+// 1.5.153: German names; callers with another language get the English ones as before
+const TASK_LABELS_DE = {
+  qmstart: 'VM starten', qmstop: 'VM stoppen', qmshutdown: 'VM herunterfahren', qmreboot: 'VM neu starten',
+  vzstart: 'Container starten', vzstop: 'Container stoppen', vzshutdown: 'Container herunterfahren', vzreboot: 'Container neu starten',
+  qmcreate: 'VM erstellen', vzcreate: 'Container erstellen', qmclone: 'VM klonen', vzclone: 'Container klonen', vzdump: 'Backup',
+  qmigrate: 'VM verschieben', vzmigrate: 'Container verschieben', qmrestore: 'VM wiederherstellen', vzrestore: 'Container wiederherstellen',
+  vzsnapshot: 'Snapshot', qmsnapshot: 'Snapshot', vzdelsnapshot: 'Snapshot löschen', qmdelsnapshot: 'Snapshot löschen', vzrollback: 'Snapshot wiederherstellen', qmrollback: 'Snapshot wiederherstellen',
+  vncproxy: 'Konsolensitzung', vncshell: 'Konsolensitzung', spiceshell: 'Konsolensitzung', spiceproxy: 'Konsolensitzung', termproxy: 'Konsolensitzung', vncwebsocket: 'Konsolensitzung',
+  'portal-rdp': 'RDP-Sitzung', 'portal-ssh': 'SSH-Sitzung', 'portal-console': 'Konsolensitzung'
+};
+
+export function taskLabel(type, language = readStoredLanguage()) {
+  const german = language === 'de' ? TASK_LABELS_DE[String(type || '').toLowerCase()] : '';
+  if (german) return german;
   const labels = {
     qmstart: 'Start VM', qmstop: 'Stop VM', qmshutdown: 'Shutdown VM', qmreboot: 'Reboot VM',
     vzstart: 'Start container', vzstop: 'Stop container', vzshutdown: 'Shutdown container', vzreboot: 'Reboot container',

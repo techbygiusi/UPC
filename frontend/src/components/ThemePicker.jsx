@@ -22,7 +22,7 @@ function bar(count, color, line, round) {
 export function ThemeMini({ theme }) {
   const custom = theme && typeof theme === 'object' ? theme : null;
   const t = custom ? null : themeById(theme) || THEMES[0];
-  const c = custom ? { bg: custom.colors.bg, surface: custom.colors.surface, line: custom.colors.line, heading: custom.colors.text } : t.c;
+  const c = custom ? { bg: custom.colors.bg, surface: custom.colors.surface, chrome: custom.colors.chrome, line: custom.colors.line, heading: custom.colors.text } : t.c;
   const accent = custom ? custom.colors.accent : (t.pal ? '#c3bff5' : (t.fill || c.accent));
   const ok = custom ? custom.colors.ok : (t.pal ? '#aee3cb' : (t.ok || c.accent));
   const warn = custom ? custom.colors.warn : (t.pal ? '#ffcfa8' : c.warn);
@@ -43,7 +43,7 @@ export function ThemeMini({ theme }) {
   const pattern = !k ? {} : background === 'noise' ? { backgroundImage: noiseImage(k), backgroundSize: '120px' } : background === 'paper' ? { backgroundImage: paperImage(k), backgroundSize: '160px' } : {};
   return (
     <span className="upc-tt-view" style={{ background: c.bg, ...pattern }} aria-hidden="true">
-      <span className="upc-tt-side" style={{ background: c.surface, border: flat ? 0 : `1px solid ${c.line}`, borderRight: `1px solid ${c.line}`, '--r': `${r}px` }}>
+      <span className="upc-tt-side" style={{ background: c.chrome || c.surface, border: flat ? 0 : `1px solid ${c.line}`, borderRight: `1px solid ${c.line}`, '--r': `${r}px` }}>
         <b style={{ background: accent, '--r': `${br}px` }} /><b style={{ background: c.line }} /><b style={{ background: c.line }} /><b style={{ background: c.line }} />
       </span>
       <span className="upc-tt-main">

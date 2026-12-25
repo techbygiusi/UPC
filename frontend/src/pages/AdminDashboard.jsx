@@ -55,9 +55,10 @@ import ClusterHealthDisplaySettings from '../components/ClusterHealthDisplaySett
 import AdminResourceCredentials from '../components/AdminResourceCredentials';
 import HermesAgentSettings from '../components/HermesAgentSettings';
 import TiksConnectorSettings from '../components/TiksConnectorSettings';
-import TiksUpdateBanner from '../components/TiksUpdateBanner';
+import AttentionPanel from '../components/AttentionPanel'; // 1.5.153
 import HermesChatBubble from '../components/HermesChatBubble';
 import PortalSelect from '../components/PortalSelect';
+import ChipFilter from '../components/ChipFilter';
 import Modal from '../components/Modal';
 import ServiceLogo from '../components/ServiceLogo';
 import ResourceIconPicker from '../components/ResourceIconPicker'; // 1.5.120
@@ -155,7 +156,6 @@ function AdminEntityList({ type, rows, resources = [], groups = [], users = [], 
               <span>{memberCount} {memberCount === 1 ? 'member' : 'members'}</span>
             </div>
             <div className="admin-service-list-metrics" aria-label="Group overview">
-              <div><span>Members</span><strong>{memberCount}</strong></div>
               <div><span>Services</span><strong>{serviceCount}</strong></div>
             </div>
             <div className="admin-service-list-assignment">
@@ -286,7 +286,7 @@ function AdminClusterList({ rows, clusterStats = [], resources = [], onEdit, onD
             {stats?.error ? <small className="cluster-card-error" title={stats.error}>{stats.error}</small> : null}
 
             <footer className="cluster-card-foot" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-              <div className="cluster-admin-features" title={features.join(', ')}>
+              <div className="cluster-admin-features">
                 {features.length ? features.map((item) => <span key={item}>{item}</span>) : <em>No features</em>}
               </div>
               <div className="cluster-card-actions">
@@ -433,11 +433,7 @@ function AdminResourceFilter({ rows, withType = false, placeholder, children }) 
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={placeholder} aria-label={placeholder} />
           </label>
           {withType ? (
-            <div className="app-store-categories">
-              {[['all', 'All'], ['vm', 'VMs'], ['ct', 'Containers']].map(([key, label]) => (
-                <button key={key} type="button" className={`app-store-chip ${type === key ? 'active' : ''}`} onClick={() => setType(key)}>{label} <span className="admin-filter-count">{counts[key]}</span></button>
-              ))}
-            </div>
+            <ChipFilter label="Type" value={type} onChange={setType} options={[['all', 'All'], ['vm', 'VMs'], ['ct', 'Containers']].map(([key, label]) => ({ value: key, label, count: counts[key] }))} />
           ) : null}
           {clusterNames.length > 1 ? (
             <PortalSelect className="toolbar-filter-select" value={activeCluster} onChange={(event) => setCluster(event.target.value)} aria-label="Cluster">
@@ -603,7 +599,7 @@ function ClusterLoadBar({ label, value }) {
   );
 }
 
-function AdminOverview({ users, clusters, resources, groups, clusterStats, overviewData, onOpen, onOpenTiks, personal = false }) {
+function AdminOverview({ users, clusters, resources, groups, clusterStats, overviewData, onOpen, onOpenTiks, onOpenUserPage, backupCenter = true, personal = false }) {
   // 1.5.149: new tiles; only the ones on the board load their data
   const [activeModules, setActiveModules] = useState([]);
   const tileDefinitions = ADMIN_TILES.filter((item) => personal || !item.personal);
@@ -644,22 +640,9 @@ function AdminOverview({ users, clusters, resources, groups, clusterStats, overv
   const statWidth = personal ? 2 : 3;
   const stat = (type, label, de, render, hidden = false) => (hidden ? null : { type, label, de, w: statWidth, h: 1, render }); // 1.5.60: six per row
   const modules = [
-    { type: 'summary', label: 'Services online', de: 'Services online', w: 12, h: 2, render: () => (
-      <section className="hero-card-clean admin-overview-hero-v9">
-        <div className="admin-running-summary-v9">
-          <p className="eyebrow-clean">Services online</p>
-          <div className="admin-running-count-v9"><strong>{runningServices}</strong><span>of {resources.length}</span></div>
-          <p>{onlineClusters} of {clusters.length} clusters reachable · {totalNodes} nodes</p>
-          <div className="admin-overview-hero-pills-v9">
-            {!personal ? <span>{selfServiceServices} Self-service</span> : null}
-            <span>{publicationCount} public endpoints</span>
-            {activeProvisioning ? <span>{activeProvisioning} active provisioning job{activeProvisioning === 1 ? '' : 's'}</span> : null}
-          </div>
-        </div>
-        <div className="admin-overview-hero-actions">
-          <button type="button" className="btn-primary" onClick={() => onOpen('services')}>Manage servers</button>
-        </div>
-      </section>
+    // 1.5.153: what needs a decision, instead of the large "7 of 8" card
+    { type: 'summary', label: 'Needs attention', de: 'Braucht Aufmerksamkeit', w: 12, h: 2, render: () => (
+      <AttentionPanel language={readStoredLanguage()} personal={personal} backupCenter={backupCenter} resources={resources} clusterStats={clusterStats} nodeCount={totalNodes} publicationCount={publicationCount} onOpen={onOpen} onOpenUserPage={onOpenUserPage} onOpenTiks={onOpenTiks} />
     ) },
     stat('stat-server', 'Server count', 'Anzahl Server', () => <StatCard label="Server" value={resources.filter((entry) => !isAppResource(entry)).length} hint="Containers and VMs" />),
     stat('stat-users', 'Users', 'Benutzer', () => <StatCard label="Users" value={users.length} hint="Portal accounts" />, personal),
@@ -677,7 +660,7 @@ function AdminOverview({ users, clusters, resources, groups, clusterStats, overv
               <div className="cluster-stat-head">
                 <div>
                   <strong>{cluster.name}</strong>
-                  <span>· {cluster.totals?.nodes || 0} nodes</span>
+                  <span>{`· ${cluster.totals?.nodes || 0} ${readStoredLanguage() === 'de' ? 'Nodes' : 'nodes'}`}</span>
                 </div>
                 <span className={`status-badge ${cluster.error ? 'danger' : 'success'}`}>{cluster.error ? 'Offline' : 'Online'}</span>
               </div>
@@ -745,7 +728,6 @@ function AdminOverview({ users, clusters, resources, groups, clusterStats, overv
 
   return (
     <>
-      <TiksUpdateBanner language={readStoredLanguage()} onOpen={onOpenTiks} />
       <AppLinkWarnings language={readStoredLanguage()} personal={personal} onChanged={overviewData?.onLinkChange} />
       <OverviewBoard scope="admin" language={readStoredLanguage()} modules={modules} className="admin-overview-v9" onActiveChange={setActiveModules} />
     </>
@@ -1462,7 +1444,7 @@ export default function AdminDashboard() {
               {(editor.data.role || 'user') === 'user' ? (
                 <div className="admin-user-hermes-toggle">
                   <ClusterToggle
-                    label={language === 'de' ? 'Hermes-Chat' : 'Hermes chat'}
+                    label={language === 'de' ? 'Orion-Chat' : 'Orion chat'}
                     hint={language === 'de'
                       ? 'Zeigt diesem Benutzer den Chat unten rechts. Achtung: Es ist derselbe Orion mit Admin-Zugriff auf das Portal – nur für Test-Benutzer oder dein eigenes Konto aktivieren.'
                       : 'Shows the chat in the bottom right corner to this user. Caution: it is the same Orion with administrator access to the portal – only enable it for test users or your own account.'}
@@ -1504,7 +1486,16 @@ export default function AdminDashboard() {
                 data={editor.data}
                 onChange={(patch) => setEditor((current) => ({ ...current, data: { ...current.data, ...patch } }))}
               />
+              <div className="cluster-api-config-grid span-full">
+                <span className="cluster-api-field-label">Proxmox API</span>
+                <label className="cluster-api-token-field">
+                  <span>API token {editor.mode === 'edit' ? '(leave empty to keep existing)' : ''}</span>
+                  <textarea rows="3" value={editor.data.apiToken || ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, apiToken: event.target.value } }))} required={editor.mode === 'create'} placeholder="root@pam!upc=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" spellCheck={false} autoComplete="off" />
+                  <small className="cluster-api-token-hint">User, token ID and secret together, for example <code>root@pam!upc=&lt;secret&gt;</code></small>
+                </label>
+              </div>
               <div className="cluster-feature-grid span-full">
+                <span className="cluster-api-field-label">Features</span>
                 <ClusterToggle
                   label="Self-service"
                   hint={personalMode ? "Create LXC containers in the user view." : "Users can create LXC containers."}
@@ -1529,25 +1520,6 @@ export default function AdminDashboard() {
                   checked={editor.data.allowNodePatch !== false}
                   onChange={(value) => setEditor((current) => ({ ...current, data: { ...current.data, allowNodePatch: value } }))}
                 />
-              </div>
-              <div className="cluster-api-config-grid span-full">
-                <div className="cluster-api-connection-field">
-                  <span className="cluster-api-field-label">Proxmox API</span>
-                  <div className="cluster-api-test-row">
-                    <div>
-                      <strong>Connection test</strong>
-                      <span>Check URL and token before saving.</span>
-                    </div>
-                    <button type="button" className="btn-secondary" onClick={testClusterConnection} disabled={testingCluster || !editor.data.url || (editor.mode === 'create' && !editor.data.apiToken)}>
-                      {testingCluster ? 'Testing…' : 'Test connection'}
-                    </button>
-                  </div>
-                </div>
-                <label className="cluster-api-token-field">
-                  <span>API token {editor.mode === 'edit' ? '(leave empty to keep existing)' : ''}</span>
-                  <textarea rows="3" value={editor.data.apiToken || ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, apiToken: event.target.value } }))} required={editor.mode === 'create'} placeholder="root@pam!upc=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" spellCheck={false} autoComplete="off" />
-                  <small className="cluster-api-token-hint">User, token ID and secret together, for example <code>root@pam!upc=&lt;secret&gt;</code></small>
-                </label>
               </div>
             </> : null}
 
@@ -1605,6 +1577,11 @@ export default function AdminDashboard() {
             </> : null}
 
             <div className="form-actions span-full">
+              {type === 'cluster' ? (
+                <button type="button" className="btn-secondary upc-foot-left" onClick={testClusterConnection} disabled={testingCluster || !editor.data.url || (editor.mode === 'create' && !editor.data.apiToken)} title="Check URL and token before saving.">
+                  {testingCluster ? 'Testing…' : 'Test connection'}
+                </button>
+              ) : null}
               <button type="button" className="btn-secondary" onClick={() => setEditor(null)}>Cancel</button>
               <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
             </div>
@@ -1720,7 +1697,7 @@ export default function AdminDashboard() {
   if (loading && ['overview', 'services', 'apps', 'users', 'groups', 'clusters'].includes(tab)) {
     content = <PageSkeleton variant={tab} />;
   } else if (tab === 'overview') {
-    content = <AdminOverview users={users} clusters={clusters} resources={resources} groups={groups} clusterStats={clusterStats} overviewData={{ ...overviewData, language, onLinkChange: load }} onOpen={selectTab} onOpenTiks={openTiksUpdates} personal={personalMode} />;
+    content = <AdminOverview users={users} clusters={clusters} resources={resources} groups={groups} clusterStats={clusterStats} overviewData={{ ...overviewData, language, onLinkChange: load }} onOpen={selectTab} onOpenTiks={openTiksUpdates} onOpenUserPage={(key) => navigate(`/dashboard?tab=${key}`)} backupCenter={user?.features?.backupCenter !== false} personal={personalMode} />;
   } else if (tab === 'users') {
     content = editor?.type === 'user' && editor.mode !== 'create' ? renderEditorPage('user', 'Users') : (
       <>
@@ -1743,7 +1720,7 @@ export default function AdminDashboard() {
     content = editor?.type === 'group' && editor.mode !== 'create' ? renderEditorPage('group', 'Groups') : (
       <>
       {editor?.type === 'group' ? renderEditorPage('group', 'Groups') : null}
-      <SectionCard className="admin-services-list-card" title={`${groups.length} ${groups.length === 1 ? 'group' : 'groups'}`} subtitle="Customer groups for service assignment" action={<button type="button" className="btn-primary" onClick={() => openGroupEditor()}>Add group</button>}>
+      <SectionCard className="admin-services-list-card" title={`${groups.length} ${groups.length === 1 ? 'group' : 'groups'}`} subtitle="Groups give several users access to the same servers" action={<button type="button" className="btn-primary" onClick={() => openGroupEditor()}>Add group</button>}>
         <AdminEntityList type="group" rows={groups} resources={resources} users={users} onEdit={openGroupEditor} onDelete={(entry) => removeEntry('group', entry)} emptyText="Groups help you assign services to teams or customers." />
       </SectionCard>
       </>
@@ -1787,7 +1764,7 @@ export default function AdminDashboard() {
       ? <div className="patch-page"><PbsServers language={language} /></div>
       : <BackupCenter language={language} showSettings />;
   } else if (tab === 'backups') {
-    content = <AdminBackupSettings />;
+    content = <AdminBackupSettings personal={personalMode} />;
   } else if (tab === 'maintenance') {
     content = <MaintenanceManager />;
   } else if (tab === 'healthdisplay') {

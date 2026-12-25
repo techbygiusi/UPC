@@ -98,7 +98,8 @@ async function removeSource(id) {
 }
 
 const SYNC_FIELDS = ['slug', 'name', 'category', 'summaryEn', 'summaryDe', 'descriptionEn', 'descriptionDe', 'websiteUrl', 'composeYaml', 'envTemplate', 'variables', 'ports',
-  'credentials', 'outputs', 'postInstallEn', 'postInstallDe', 'postInstallCommands', 'readiness', 'minCores', 'minMemoryMb', 'minDiskGb', 'defaultCores', 'defaultMemoryMb', 'defaultDiskGb'];
+  'credentials', 'outputs', 'postInstallEn', 'postInstallDe', 'postInstallCommands', 'readiness', 'minCores', 'minMemoryMb', 'minDiskGb', 'defaultCores', 'defaultMemoryMb', 'defaultDiskGb',
+  'gameConsole']; // 1.5.153: Game Console
 
 /** Loads the catalog and brings the apps of this source up to date. Never throws for single apps. */
 async function syncSource(id, preloaded = null) {
@@ -139,6 +140,7 @@ async function syncSource(id, preloaded = null) {
           app.composeYaml, app.envTemplate, JSON.stringify(app.variables), JSON.stringify(app.ports), JSON.stringify(app.credentials), app.postInstallEn, app.postInstallDe,
           app.minCores, app.minMemoryMb, app.minDiskGb, app.defaultCores, app.defaultMemoryMb, app.defaultDiskGb, JSON.stringify(app.outputs), JSON.stringify(app.postInstallCommands), JSON.stringify(app.readiness),
           revision, existing.id]);
+        await run('UPDATE app_store_apps SET game_console_json = ? WHERE id = ?', [JSON.stringify(app.gameConsole), existing.id]);
         updated += 1;
       } else {
         const clash = await get('SELECT id, source_id FROM app_store_apps WHERE slug = ?', [slug]);
@@ -154,6 +156,7 @@ async function syncSource(id, preloaded = null) {
           app.composeYaml, app.envTemplate, JSON.stringify(app.variables), JSON.stringify(app.ports), JSON.stringify(app.credentials), app.postInstallEn, app.postInstallDe,
           app.minCores, app.minMemoryMb, app.minDiskGb, app.defaultCores, app.defaultMemoryMb, app.defaultDiskGb, app.sortOrder,
           JSON.stringify(app.outputs), JSON.stringify(app.postInstallCommands), JSON.stringify(app.readiness), source.id, slug, revision]);
+        await run('UPDATE app_store_apps SET game_console_json = ? WHERE source_id = ? AND source_slug = ?', [JSON.stringify(app.gameConsole), source.id, slug]);
         added += 1;
       }
     } catch (err) {

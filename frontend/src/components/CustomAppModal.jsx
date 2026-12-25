@@ -229,7 +229,7 @@ export default function CustomAppModal({ language = 'en', deploymentId = null, t
                 <h2 className="mac-section-title">{L('Web access', 'Web-Zugriff')}</h2>
                 <dl className="mac-list mac-form-list">
                   <div><dt>{L('Web port', 'Web-Port')}</dt><dd><input className="mac-input mac-input-short" type="number" min="1" max="65535" value={webPort} onChange={(event) => setWebPort(event.target.value)} placeholder="8080" /></dd></div>
-                  {toggleRow(publishWeb, setPublishWeb, L('Own public address', 'Eigene öffentliche Adresse'), 'Public Access')}
+                  {toggleRow(publishWeb, setPublishWeb, L('Own public address', 'Eigene öffentliche Adresse'), L('Public Access', 'Öffentlicher Zugriff'))}
                   {toggleRow(webHttps, setWebHttps, L('App speaks HTTPS itself', 'App spricht selbst HTTPS'), L('on the web port', 'auf dem Web-Port'))}
                 </dl>
                 <p className="mac-note">{L('The installation waits until the web port answers. Leave it empty for apps without a web interface.', 'Die Installation wartet, bis der Web-Port antwortet. Für Apps ohne Weboberfläche leer lassen.')}</p>
@@ -305,7 +305,7 @@ export default function CustomAppModal({ language = 'en', deploymentId = null, t
                   <small>{L('The installation waits until this port answers. Leave it empty for apps without a web interface.', 'Die Installation wartet, bis dieser Port antwortet. Für Apps ohne Weboberfläche leer lassen.')}</small>
                 </label>
                 <div className="cam-toggles">
-                  <Switch checked={publishWeb} onChange={setPublishWeb}>{L('Own public address (Public Access)', 'Eigene öffentliche Adresse (Public Access)')}</Switch>
+                  <Switch checked={publishWeb} onChange={setPublishWeb}>{L('Own public address (Public Access)', 'Eigene öffentliche Adresse (öffentlicher Zugriff)')}</Switch>
                   <Switch checked={webHttps} onChange={setWebHttps}>{L('App itself speaks HTTPS on this port', 'App spricht auf diesem Port selbst HTTPS')}</Switch>
                 </div>
               </section>

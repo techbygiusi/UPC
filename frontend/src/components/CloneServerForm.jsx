@@ -39,7 +39,7 @@ export const CLONE_TEXT = {
     hostname: 'Name der Kopie', cores: 'CPU-Kerne', ram: 'RAM', disk: 'Festplatte', diskHint: (gb) => `Mindestens ${gb} GB wie das Original.`,
     password: 'Neues Root-Passwort', passwordHint: 'Leer lassen: gleiches Passwort wie das Original',
     running: 'Der Server läuft. Er wird über einen kurzen Snapshot kopiert und läuft dabei weiter.',
-    publicNote: 'Public Access, Aufgaben, Backups und Freigaben werden nicht mitkopiert.',
+    publicNote: 'Öffentlicher Zugriff, Aufgaben, Backups und Freigaben werden nicht mitkopiert.',
     cancel: 'Abbrechen', start: 'Kopie erstellen', failed: 'Der Server konnte nicht geklont werden.',
     badName: 'Name: nur Kleinbuchstaben, Zahlen und Bindestriche.', shortPassword: 'Das Root-Passwort muss mindestens 8 Zeichen lang sein.',
     resources: 'Ressourcen', access: 'Zugang', general: 'Allgemein',

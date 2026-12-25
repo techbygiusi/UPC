@@ -4,7 +4,7 @@ import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import PortalSelect from './PortalSelect';
 import Modal from './Modal';
 import { AppIcon } from './AppStoreShared';
-import { ServerIcon, SearchIcon, RefreshIcon, EditIcon } from './Icons';
+import { ServerIcon, SearchIcon, RefreshIcon, EditIcon, UploadIcon } from './Icons';
 import { shrinkLogo } from '../utils/logo';
 import SegmentBar from './SegmentBar';
 import { InstallTemplateModal, CopyTemplateModal, CleanupTemplatesModal, TemplateJobModal, JobStateBadge, jobRunning, jobPercent, jobSummary } from './TemplateTools';
@@ -185,10 +185,11 @@ export default function TemplateManager({ clusters = [] }) {
   const [logoUrlInput, setLogoUrlInput] = useState('');
   const [logoBusy, setLogoBusy] = useState(false);
   const fileInput = useRef(null);
+  const [logoDrag, setLogoDrag] = useState(false);
   const setEdit = (field, value) => setEditing((current) => ({ ...current, [field]: value }));
   const onLogoFile = (event) => {
     const file = event.target.files?.[0];
-    event.target.value = '';
+    if (event.target.value) event.target.value = '';
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) { setError('The logo file is too large.'); return; }
     const reader = new FileReader();
@@ -307,17 +308,7 @@ export default function TemplateManager({ clusters = [] }) {
             ) : null}
 
             {visible.length ? (
-              <div className="tpl-grid" role="table" aria-label="Templates">
-                <div className="tpl-grid-row tpl-grid-head" role="row">
-                  <span role="columnheader" aria-hidden="true" />
-                  <span role="columnheader">Name</span>
-                  <span role="columnheader">System</span>
-                  <span role="columnheader">Type</span>
-                  <span role="columnheader">Disk</span>
-                  <span role="columnheader">Nodes</span>
-                  <span role="columnheader">Offered</span>
-                  <span role="columnheader" aria-hidden="true" />
-                </div>
+              <div className="admin-service-list tpl-list" aria-label="Templates">
                 {visible.map((item) => {
                   const nodesInfo = imageNodes(item);
                   const use = usage[item.id] || {};
@@ -327,49 +318,61 @@ export default function TemplateManager({ clusters = [] }) {
                     : needsMoreDisk(item) ? ['warn', `Needs more disk than the self-service limit (${clusterDiskLimit} GB)`]
                       : use.older ? ['warn', `Older version, ${use.newer} is present`]
                         : use.unused && item.sourceType !== 'lxc-template' ? ['soft', 'Unused'] : null;
+                  const system = [item.osFamily, item.osVersion].filter(Boolean).join(' ') || '—';
                   return (
-                    <div key={item.id} className={`tpl-grid-row ${!item.present ? 'is-missing' : ''} ${item.enabled ? '' : 'is-off'}`} role="row">
-                      <span className="tpl-grid-logo" role="cell">{logoOf(item) ? <AppIcon src={logoOf(item)} name={item.displayName} size={34} logo /> : <span className="tpl-logo-empty" aria-hidden="true"><ServerIcon size={17} /></span>}</span>
-                      <div className="tpl-grid-name" role="cell">
-                        {renaming?.id === item.id ? (
-                          <form className="tpl-rename" onSubmit={(event) => { event.preventDefault(); saveRename(item); }}>
-                            <input value={renaming.value} onChange={(event) => setRenaming({ id: item.id, value: event.target.value })} onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); setRenaming(null); } }} aria-label="Display name" autoFocus maxLength={120} />
-                            <button type="submit" className="btn-primary btn-small" disabled={savingId === item.id || !renaming.value.trim()}>Save</button>
-                            <button type="button" className="btn-secondary btn-small" onClick={() => setRenaming(null)}>Cancel</button>
-                          </form>
-                        ) : (
-                          <div className="tpl-grid-title">
-                            <strong title={name}>{name}</strong>
-                            <button type="button" className="tpl-rename-button" onClick={() => setRenaming({ id: item.id, value: name })} aria-label="Rename" title="Rename"><EditIcon size={13} /></button>
-                          </div>
-                        )}
-                        <span className="mono" title={item.volid}>{item.volid}</span>
-                        {hint ? <small className={`tpl-grid-hint is-${hint[0]}`}>{hint[1]}</small> : null}
+                    <article key={item.id} className={`admin-service-list-item tpl-list-item ${!item.present ? 'is-missing' : ''} ${item.enabled ? '' : 'is-off'}`}>
+                      <div className="admin-service-list-identity has-logo">
+                        <span className="admin-service-list-logo tpl-list-logo">{logoOf(item) ? <AppIcon src={logoOf(item)} name={item.displayName} size={36} logo /> : <span className="tpl-logo-empty" aria-hidden="true"><ServerIcon size={18} /></span>}</span>
+                        <div className="admin-service-list-identity-text">
+                          {renaming?.id === item.id ? (
+                            <form className="tpl-rename" onSubmit={(event) => { event.preventDefault(); saveRename(item); }}>
+                              <input value={renaming.value} onChange={(event) => setRenaming({ id: item.id, value: event.target.value })} onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); setRenaming(null); } }} aria-label="Display name" autoFocus maxLength={120} />
+                              <button type="submit" className="btn-primary btn-small" disabled={savingId === item.id || !renaming.value.trim()}>Save</button>
+                              <button type="button" className="btn-secondary btn-small" onClick={() => setRenaming(null)}>Cancel</button>
+                            </form>
+                          ) : (
+                            <div className="admin-service-list-title">
+                              <strong title={name}>{name}</strong>
+                              <button type="button" className="tpl-rename-button" onClick={() => setRenaming({ id: item.id, value: name })} aria-label="Rename" title="Rename"><EditIcon size={13} /></button>
+                            </div>
+                          )}
+                          <span className="mono tpl-list-volid" title={item.volid}>{item.volid}</span>
+                          {hint ? <small className={`tpl-list-hint is-${hint[0]}`}>{hint[1]}</small> : null}
+                        </div>
                       </div>
-                      <span role="cell" className="tpl-grid-system" title={[item.osFamily, item.osVersion].filter(Boolean).join(' ')}>{[item.osFamily, item.osVersion].filter(Boolean).join(' ') || '—'}</span>
-                      <span role="cell" className="tpl-grid-soft">{typeLabel(item)}</span>
-                      <span role="cell" className="tpl-grid-soft">{`${Math.max(Number(item.minDiskGb) || 4, 4)} GB`}</span>
-                      <span role="cell" className="tpl-grid-nodes">
-                        {nodesInfo ? (
-                          <>
-                            <strong title={nodesInfo.on.join(', ')}>{nodesInfo.shared ? item.storage || 'shared' : `${nodesInfo.on.length} / ${nodesInfo.total}`}</strong>
-                            {item.present && nodesInfo.partial && !nodesInfo.shared ? (
-                              <button type="button" className="tpl-grid-link" onClick={() => setTool({ copy: item })} title={`Missing on ${nodesInfo.missing.join(', ')}`}>
-                                {nodesInfo.missing.length === 1 ? <><span>Copy to</span> <span>{nodesInfo.missing[0]}</span></> : `Copy to ${nodesInfo.missing.length} nodes`}
-                              </button>
-                            ) : null}
-                          </>
-                        ) : <strong title={item.storage}>{item.storage || '—'}</strong>}
-                      </span>
-                      <span role="cell" className="tpl-grid-toggle">
-                        {item.present ? (
-                          <button type="button" className={`toggle-clean ${item.enabled ? 'active' : ''}`} onClick={() => toggleEnabled(item)} disabled={savingId === item.id || item.osKind === 'driver'} aria-pressed={!!item.enabled} aria-label={`Offer ${name} to users`} title={item.osKind === 'driver' ? 'Driver ISOs are attached to Windows VMs automatically' : (item.enabled ? 'Offered to users' : 'Not offered')}><span /></button>
-                        ) : null}
-                      </span>
-                      <span role="cell" className="tpl-grid-action">
+
+                      <div className="admin-service-list-metrics" aria-label="Template">
+                        <div><span>System</span><strong title={system}>{system}</strong></div>
+                        <div><span>Type</span><strong>{typeLabel(item)}</strong></div>
+                        <div><span>Disk</span><strong>{`${Math.max(Number(item.minDiskGb) || 4, 4)} GB`}</strong></div>
+                      </div>
+
+                      <div className="admin-service-list-assignment tpl-list-assignment">
+                        <div>
+                          <span>Nodes</span>
+                          {nodesInfo ? (
+                            <strong className="tpl-list-nodes" title={nodesInfo.on.join(', ')}>
+                              <span>{nodesInfo.shared ? item.storage || 'shared' : `${nodesInfo.on.length} / ${nodesInfo.total}`}</span>
+                              {item.present && nodesInfo.partial && !nodesInfo.shared ? (
+                                <button type="button" className="tpl-grid-link" onClick={() => setTool({ copy: item })} title={`Missing on ${nodesInfo.missing.join(', ')}`}>
+                                  {nodesInfo.missing.length === 1 ? <><span>Copy to</span> <span>{nodesInfo.missing[0]}</span></> : `Copy to ${nodesInfo.missing.length} nodes`}
+                                </button>
+                              ) : null}
+                            </strong>
+                          ) : <strong title={item.storage}>{item.storage || '—'}</strong>}
+                        </div>
+                        <div className="tpl-list-offer">
+                          <span>Offered</span>
+                          {item.present ? (
+                            <button type="button" className={`toggle-clean ${item.enabled ? 'active' : ''}`} onClick={() => toggleEnabled(item)} disabled={savingId === item.id || item.osKind === 'driver'} aria-pressed={!!item.enabled} aria-label={`Offer ${name} to users`} title={item.osKind === 'driver' ? 'Driver ISOs are attached to Windows VMs automatically' : (item.enabled ? 'Offered to users' : 'Not offered')}><span /></button>
+                          ) : <strong>—</strong>}
+                        </div>
+                      </div>
+
+                      <div className="admin-service-list-action">
                         <button type="button" className="btn-secondary btn-small" onClick={() => { setLogoUrlInput(''); setEditing({ ...item }); }}>Edit</button>
-                      </span>
-                    </div>
+                      </div>
+                    </article>
                   );
                 })}
               </div>
@@ -399,22 +402,31 @@ export default function TemplateManager({ clusters = [] }) {
               {logoOf(editing) ? <AppIcon src={logoOf(editing)} name={editing.displayName} size={56} logo /> : <span className="tpl-logo-empty is-large" aria-hidden="true"><ServerIcon size={24} /></span>}
               <div>
                 <strong>{editing.displayName || editing.name || editing.volid}</strong>
-                <small className="mono">{editing.storage || 'local'} · {editing.volid}</small>
                 <span className="tpl-type">{typeLabel(editing)}{editing.sourceType === 'lxc-template' ? ` · VMID ${editing.sourceVmid}` : ''}</span>
               </div>
             </div>
+
+            <code className="upc-copy tpl-volid-field" title="Click to copy">{`${editing.storage || 'local'} · ${editing.volid}`}</code>
 
             <NodeAvailability item={editing} />
 
             <fieldset className="tpl-editor-group">
               <legend>Logo</legend>
-              <div className="tpl-logo-controls">
-                <input value={logoUrlInput} onChange={(event) => setLogoUrlInput(event.target.value)} placeholder="Image URL (https://…/logo.svg)" />
-                <button type="button" className="btn-secondary btn-small" onClick={loadLogoUrl} disabled={logoBusy || !logoUrlInput.trim()}>{logoBusy ? 'Loading…' : 'Load'}</button>
-                <button type="button" className="btn-secondary btn-small" onClick={() => fileInput.current?.click()}>Upload</button>
-                {logoOf(editing) ? <button type="button" className="btn-secondary btn-small" onClick={() => setEdit('logoDraft', '')}>Remove</button> : null}
+              <div className={`tpl-logo-drop ${logoDrag ? 'is-drag' : ''}`}
+                onDragOver={(event) => { event.preventDefault(); setLogoDrag(true); }}
+                onDragLeave={() => setLogoDrag(false)}
+                onDrop={(event) => { event.preventDefault(); setLogoDrag(false); onLogoFile({ target: { files: event.dataTransfer?.files, value: '' } }); }}>
+                <span className="tpl-logo-drop-icon" aria-hidden="true"><UploadIcon size={18} /></span>
+                <div className="tpl-logo-drop-main">
+                  <input value={logoUrlInput} onChange={(event) => setLogoUrlInput(event.target.value)} placeholder="Drop an image here or paste its URL" aria-label="Logo URL" />
+                  <small className="hint-text">PNG, SVG, JPEG, WebP, GIF or ICO, max. 512 KB.{editing.logoDraft !== undefined ? ' Not saved yet.' : ''}</small>
+                </div>
+                <div className="tpl-logo-drop-actions">
+                  {logoUrlInput.trim() ? <button type="button" className="btn-secondary btn-small" onClick={loadLogoUrl} disabled={logoBusy}>{logoBusy ? 'Loading…' : 'Load'}</button> : null}
+                  <button type="button" className="btn-secondary btn-small" onClick={() => fileInput.current?.click()}>Upload</button>
+                  {logoOf(editing) ? <button type="button" className="btn-secondary btn-small" onClick={() => setEdit('logoDraft', '')}>Remove</button> : null}
+                </div>
               </div>
-              <small className="hint-text">Shown in the create dialog and on every server created from this template. PNG, SVG, JPEG, WebP, GIF or ICO, max. 512 KB.{editing.logoDraft !== undefined ? ' Not saved yet.' : ''}</small>
             </fieldset>
 
             <fieldset className="tpl-editor-group">
@@ -424,6 +436,9 @@ export default function TemplateManager({ clusters = [] }) {
                 <label><span>Operating system</span><input value={editing.osFamily || ''} onChange={(event) => setEdit('osFamily', event.target.value)} placeholder="Debian" /></label>
                 <label><span>Version</span><input value={editing.osVersion || ''} onChange={(event) => setEdit('osVersion', event.target.value)} placeholder="13" /></label>
                 <label className="span-full"><span>Description</span><textarea rows="3" value={editing.description || ''} onChange={(event) => setEdit('description', event.target.value)} /></label>
+                <label className="span-full"><span>Additional tags</span><input value={editing.tags || ''} onChange={(event) => setEdit('tags', event.target.value)} placeholder="optional, e.g. web;team-a" />
+                  <small className="hint-text">Separated by ;. {editing.sourceType === 'iso' ? 'VMs always get “client-vm”.' : 'Containers always get “client-lxc”.'}</small>
+                </label>
               </div>
             </fieldset>
 
@@ -445,18 +460,11 @@ export default function TemplateManager({ clusters = [] }) {
               </fieldset>
             ) : null}
 
-            <fieldset className="tpl-editor-group">
-              <legend>Proxmox</legend>
-              <div className="svc-flat-grid">
-                <label className="span-full"><span>Additional tags</span><input value={editing.tags || ''} onChange={(event) => setEdit('tags', event.target.value)} placeholder="optional, e.g. web;team-a" /></label>
-              </div>
-              <small className="hint-text">Separated by ;. {editing.sourceType === 'iso' ? 'VMs always get “client-vm”.' : 'Containers always get “client-lxc”.'}</small>
-            </fieldset>
 
-            <div className="cluster-toggle-card credential-ssh-toggle">
+            <div className="upc-switch-cards tpl-offer-card"><div className="cluster-toggle-card credential-ssh-toggle">
               <div><strong>Offer to users</strong><span>{editing.present ? 'Users can pick this template when they create a machine.' : 'Missing in Proxmox, cannot be offered.'}</span></div>
               <button type="button" className={`toggle-clean ${editing.enabled ? 'active' : ''}`} onClick={() => setEdit('enabled', editing.enabled ? 0 : 1)} disabled={!editing.present || editing.osKind === 'driver'} aria-pressed={!!editing.enabled} aria-label="Offer to users"><span /></button>
-            </div>
+            </div></div>
 
             <div className="svc-panel-actions">
               <button type="button" className="btn-secondary" onClick={() => setEditing(null)}>Cancel</button>

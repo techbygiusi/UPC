@@ -314,8 +314,8 @@ html body .svd-addr-foot { display: flex; justify-content: flex-end; gap: 10px; 
   html body .svd-addr-form .svc-flat-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* 1.5.149: App-Einstellungen und Protokolle im Reiter „App“ der App-Details */
-html body .svd-app > .svd-section { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+/* 1.5.149: Protokolle im Reiter „App“ der App-Details; 1.5.153: Einstellungen als eigener Menüpunkt */
+html body .svd-app > .svd-section { margin-top: 28px; padding-top: 0; border-top: 0; } /* 1.5.153: no second line, the grid above already ends with one */
 html body .svd-inline-link { padding: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--neon); font: inherit; text-decoration: underline; cursor: pointer; min-height: 0; }
 html body .svd-app-settings .app-store-settings-form > .app-store-values-head { display: none; }
 html body .svd-app-logs pre.app-store-logs { max-height: 420px; overflow: auto; }

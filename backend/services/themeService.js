@@ -6,7 +6,8 @@
 const { get, run } = require('../config/database');
 
 const THEME_IDS = ['neon', 'klar', 'nordlicht', 'crimson', 'blaupause', 'zeitung', 'studio', 'tiefsee', 'phosphor'];
-const COLOR_KEYS = ['bg', 'surface', 'line', 'text', 'accent', 'ok', 'warn', 'danger'];
+// 1.5.153: chrome = sidebar and account menu
+const COLOR_KEYS = ['bg', 'surface', 'chrome', 'line', 'text', 'accent', 'ok', 'warn', 'danger'];
 const FONTS = ['Chakra Petch', 'IBM Plex Sans', 'JetBrains Mono', 'Archivo', 'Barlow', 'Barlow Condensed', 'DM Mono', 'Figtree', 'Inter', 'Lexend', 'Newsreader', 'Roboto Condensed', 'Share Tech Mono', 'Source Sans 3', 'Space Mono'];
 const BARS = ['squares', 'dots', 'lines', 'diamonds', 'center', 'solid', 'solid-round'];
 const BACKGROUNDS = ['plain', 'noise', 'paper', 'grid', 'scanlines', 'dots'];
@@ -41,7 +42,9 @@ function normalizeCustomTheme(input) {
   const colors = {};
   COLOR_KEYS.forEach((key) => {
     const value = String(src.colors?.[key] || '');
-    colors[key] = /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : NEON[key];
+    // 1.5.153: a missing chrome colour (older themes and files) is the card colour, so they look as before
+    const fallback = key === 'chrome' ? colors.surface : NEON[key];
+    colors[key] = /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : fallback;
   });
   const font = (value, fallback) => (FONTS.includes(value) ? value : fallback);
   const num = (value) => Math.max(0, Math.min(24, Math.round(Number(value) || 0)));

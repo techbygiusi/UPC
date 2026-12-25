@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { portalConfirm } from '../services/confirm';
 import { safeHttpUrl } from '../utils/safeUrl';
+import { setCopySource } from '../services/copyCommands';
 import { adminApi, getErrorMessage } from '../services/api';
 import { InlineNotice, SectionCard } from './UiBits';
 import Modal from './Modal';
-import { CopyIcon, EditIcon, EyeIcon, EyeOffIcon } from './Icons';
+import { EditIcon, EyeIcon, EyeOffIcon } from './Icons';
 import TrashButton from './TrashButton';
 
 const EMPTY_FORM = {
@@ -135,25 +136,6 @@ export default function AdminResourceCredentials({ resourceId, adminUrl = '', ma
     }
   };
 
-  const copyText = async (value, fallback = 'Value') => {
-    try {
-      await navigator.clipboard.writeText(String(value || ''));
-      setNotice(`${fallback} copied.`);
-    } catch (_) {
-      setError(`${fallback} could not be copied.`);
-    }
-  };
-
-  const copyPassword = async (credential) => {
-    setError('');
-    try {
-      const secret = await getSecret(credential);
-      await copyText(secret, 'Password');
-    } catch (err) {
-      setError(getErrorMessage(err, 'Password could not be copied.'));
-    }
-  };
-
   const remove = async (credential) => {
     // 1.4.126: the desktop app confirms inline
     if (!mac && !(await portalConfirm(`Delete ${credential.label || 'these credentials'}?`, { danger: true }))) return;
@@ -226,13 +208,12 @@ export default function AdminResourceCredentials({ resourceId, adminUrl = '', ma
                   </div>
                 </div>
               ) : null}
-              <div><dt>{L('Username', 'Benutzername')}</dt><dd className="mac-copy-cell">{credential.username || '—'}{credential.username ? <button type="button" className="mac-icon-btn" aria-label="Copy" onClick={() => copyText(credential.username, de ? 'Benutzername' : 'Username')}><CopyIcon size={13} /></button> : null}</dd></div>
+              <div><dt>{L('Username', 'Benutzername')}</dt><dd className="mac-copy-cell">{credential.username ? <span className="upc-copy" data-no-i18n="true">{credential.username}</span> : '—'}</dd></div>
               <div>
                 <dt>{L('Password', 'Passwort')}</dt>
                 <dd className="mac-copy-cell">
-                  <code className="mac-cred-secret">{!canReveal ? L('Private user credential', 'Private Zugangsdaten des Benutzers') : (shown ? (revealed[credential.id] || '—') : '••••••••')}</code>
+                  <code className={`mac-cred-secret${canReveal ? ' upc-copy' : ''}`} data-no-i18n="true" ref={(node) => setCopySource(node, canReveal ? () => getSecret(credential) : null)}>{!canReveal ? L('Private user credential', 'Private Zugangsdaten des Benutzers') : (shown ? (revealed[credential.id] || '—') : '••••••••')}</code>
                   {canReveal ? <button type="button" className="mac-icon-btn" aria-label={shown ? 'Hide' : 'Show'} onClick={() => toggleReveal(credential)}>{shown ? <EyeOffIcon size={14} /> : <EyeIcon size={14} />}</button> : null}
-                  {canReveal ? <button type="button" className="mac-icon-btn" aria-label="Copy" onClick={() => copyPassword(credential)}><CopyIcon size={13} /></button> : null}
                 </dd>
               </div>
               {credential.url ? <div><dt>URL</dt><dd>{safeHttpUrl(credential.url) ? <a href={safeHttpUrl(credential.url)} target="_blank" rel="noopener noreferrer">{credential.url}</a> : <span>{credential.url}</span>}</dd></div> : null}
@@ -268,18 +249,16 @@ export default function AdminResourceCredentials({ resourceId, adminUrl = '', ma
               {credential.url ? (safeHttpUrl(credential.url) ? <a href={safeHttpUrl(credential.url)} target="_blank" rel="noopener noreferrer" className="admin-resource-credential-url">{credential.url}</a> : <span className="admin-resource-credential-url">{credential.url}</span>) : null}
               {credential.notes ? <p>{credential.notes}</p> : null}
               <div className="admin-resource-credential-details">
-                <div><span>Username</span><strong>{credential.username || '—'}</strong></div>
+                <div><span>Username</span><strong>{credential.username ? <span className="upc-copy" data-no-i18n="true">{credential.username}</span> : '—'}</strong></div>
                 <div>
                   <span>Password</span>
-                  <code>{credential.canReveal === false
+                  <code className={credential.canReveal === false ? undefined : 'upc-copy'} data-no-i18n="true" ref={(node) => setCopySource(node, credential.canReveal === false ? null : () => getSecret(credential))}>{credential.canReveal === false
                     ? 'Private user credential'
                     : (Object.prototype.hasOwnProperty.call(revealed, credential.id) ? (revealed[credential.id] || '—') : '••••••••')}</code>
                 </div>
               </div>
               <div className="admin-resource-credential-actions">
                 {credential.canReveal !== false ? <button type="button" className="btn-secondary btn-small" onClick={() => toggleReveal(credential)}>{Object.prototype.hasOwnProperty.call(revealed, credential.id) ? 'Hide password' : 'Show password'}</button> : null}
-                {credential.username ? <button type="button" className="btn-secondary btn-small" onClick={() => copyText(credential.username, 'Username')}>Copy username</button> : null}
-                {credential.canReveal !== false ? <button type="button" className="btn-secondary btn-small" onClick={() => copyPassword(credential)}>Copy password</button> : null}
                 {credential.canManage ? <button type="button" className="btn-secondary btn-small" onClick={() => startEdit(credential)}>Edit</button> : null}
                 {credential.canManage ? <TrashButton label="Delete" small onClick={() => remove(credential)} /> : null}
               </div>

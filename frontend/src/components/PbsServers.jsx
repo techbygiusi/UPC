@@ -109,7 +109,7 @@ export default function PbsServers({ language = 'en', onChanged }) {
       {error ? <InlineNotice tone="danger" persistent>{error}</InlineNotice> : null}
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
       {form ? (
-        <form className="bc-form" onSubmit={save}>
+        <form className="bc-form pbs-server-form" onSubmit={save}>
           <div className="bc-form-grid">
             <label className="form-group"><span>{de ? 'Name' : 'Name'}</span><input {...field('name')} placeholder="pbs-01" maxLength={60} /></label>
             <label className="form-group"><span>{de ? 'Adresse' : 'Address'}</span><input {...field('url')} placeholder="https://pbs.example.lan:8007" required /></label>
@@ -128,7 +128,7 @@ export default function PbsServers({ language = 'en', onChanged }) {
         </form>
       ) : null}
       {servers === null ? null : servers.length ? (
-        <div className="bc-list">
+        <div className="bc-list pbs-server-list admin-service-list">
           {servers.map((server) => (
             <div className="bc-row" key={server.id}>
               <div className="bc-row-main bc-server-row">

@@ -10,7 +10,7 @@ const CACHE_MS = 15000;
 const HOURS = 24;
 // tiles per place; "personal" tiles only exist in "Only for me" (IP addresses and racks live there)
 const TILE_TYPES = {
-  admin: ['backups', 'updates', 'tasks', 'activity', 'availability', 'maintenance', 'ipusage', 'rack', 'topguests', 'network', 'forecast', 'publications', 'appupdates', 'note'],
+  admin: ['attention', 'backups', 'updates', 'tasks', 'activity', 'availability', 'maintenance', 'ipusage', 'rack', 'topguests', 'network', 'forecast', 'publications', 'appupdates', 'note'],
   user: ['tasks', 'maintenance', 'publications', 'appupdates'],
   display: ['backups', 'updates', 'availability', 'maintenance', 'ipusage', 'rack', 'topguests', 'network', 'forecast', 'note']
 };
@@ -138,6 +138,19 @@ async function backups(clusterId) {
   out.failures = out.failures.sort((a, b) => b.start - a.start).slice(0, 4);
   out.storages = out.storages.sort((a, b) => (b.used / (b.total || 1)) - (a.used / (a.total || 1))).slice(0, 3);
   return out;
+}
+
+// ---------- attention (admin overview): servers without a recent backup ----------
+// Listing the backups of every storage is slow on a PBS, so the result is kept for five minutes.
+let attentionCache = { expires: 0, data: null };
+async function attention() {
+  if (process.env.BACKUP_CENTER === '0') return { backups: [] };
+  if (attentionCache.data && attentionCache.expires > Date.now()) return attentionCache.data;
+  const center = require('./backupCenterService');
+  const lists = await Promise.all((await clustersOf()).map((cluster) => center.withoutRecentBackup(cluster.id).catch(() => null)));
+  const data = { backups: lists.filter(Boolean).flat() };
+  attentionCache = { data, expires: Date.now() + 5 * 60000 };
+  return data;
 }
 
 // ---------- updates: what the last update check found (patch management) ----------
@@ -401,6 +414,7 @@ async function tileData(requests, context = {}) {
   await Promise.all(wanted.map(async ({ type, clusterId, key }) => {
     if (stored[key] && stored[key].expires > now) { result[key] = stored[key].data; return; }
     const loaders = {
+      attention: () => attention(),
       backups: () => backups(clusterId),
       updates: () => updates(),
       tasks: () => tasks(context.userId),

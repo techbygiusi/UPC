@@ -2,8 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { portalConfirm } from '../services/confirm';
 import { adminApi, getErrorMessage } from '../services/api';
 import { InlineNotice, SectionCard, SwitchCard, SwitchCards } from './UiBits';
-import { CopyIcon, LinkIcon, LockIcon, TerminalIcon, ServerIcon } from './Icons';
-import { copyTextToClipboard } from '../utils/clipboard';
+import { LinkIcon, LockIcon, TerminalIcon, ServerIcon } from './Icons';
 import PortalSelect from './PortalSelect';
 
 // 1.5.15: regular users that can own Hermes test installations.
@@ -64,10 +63,10 @@ export const PERMISSION_GROUPS = [
   {
     key: 'publicAccess',
     en: ['Public Access', 'Inspect or manage HTTP/TCP/UDP publications independently.'],
-    de: ['Public Access', 'HTTP/TCP/UDP-Veröffentlichungen getrennt lesen oder verwalten.'],
+    de: ['Öffentlicher Zugriff', 'HTTP/TCP/UDP-Veröffentlichungen getrennt lesen oder verwalten.'],
     permissions: [
-      { key: 'publicAccessRead', icon: LinkIcon, en: ['Read Public Access', 'Read current publications, public URLs and exposed ports.'], de: ['Public Access lesen', 'Aktuelle Veröffentlichungen, öffentliche URLs und Ports lesen.'] },
-      { key: 'publicAccessManage', icon: LinkIcon, en: ['Manage Public Access', 'Create, edit and remove allowed HTTP/TCP/UDP publications.'], de: ['Public Access verwalten', 'Erlaubte HTTP/TCP/UDP-Veröffentlichungen erstellen, ändern und entfernen.'] }
+      { key: 'publicAccessRead', icon: LinkIcon, en: ['Read Public Access', 'Read current publications, public URLs and exposed ports.'], de: ['Öffentlichen Zugriff lesen', 'Aktuelle Veröffentlichungen, öffentliche URLs und Ports lesen.'] },
+      { key: 'publicAccessManage', icon: LinkIcon, en: ['Manage Public Access', 'Create, edit and remove allowed HTTP/TCP/UDP publications.'], de: ['Öffentlichen Zugriff verwalten', 'Erlaubte HTTP/TCP/UDP-Veröffentlichungen erstellen, ändern und entfernen.'] }
     ]
   },
   {
@@ -136,7 +135,6 @@ export default function HermesAgentSettings({ language = 'en' }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [copied, setCopied] = useState(false);
   const testUsers = useTestUserOptions();
 
   const load = async () => {
@@ -206,12 +204,6 @@ export default function HermesAgentSettings({ language = 'en' }) {
     } catch (err) {
       setError(getErrorMessage(err, de ? 'Token konnte nicht erneuert werden.' : 'Token could not be regenerated.'));
     } finally { setBusy(''); }
-  };
-
-  const copyCommand = async () => {
-    const ok = await copyTextToClipboard(form.connectionCommand || '');
-    setCopied(ok);
-    window.setTimeout(() => setCopied(false), 1800);
   };
 
   const provider = ORION_PROVIDERS[form.provider] ? form.provider : 'hermes';
@@ -322,10 +314,9 @@ export default function HermesAgentSettings({ language = 'en' }) {
         subtitle={de ? 'Diesen fertigen Text einmal an deinen Agent (Hermes oder OpenClaw) senden. Er enthält die Portal-Verbindung und die Anweisung, sie dauerhaft zu speichern.' : 'Send this prepared text to your agent (Hermes or OpenClaw) once. It contains the portal connection and tells the agent to store it for future sessions.'}
       >
         <div className="hermes-endpoint-row"><LinkIcon size={17} /><div><span>Portal Agent API</span><strong>{form.portalApiUrl || '—'}</strong></div></div>
-        {/* 1.5.149: the copy button floats top right inside the field */}
-        <div className="hermes-command-wrap">
+        {/* 1.5.153: the command cannot be edited, so no copy button: a click into the field copies */}
+        <div className={`hermes-command-wrap${form.connectionCommand ? ' upc-copy' : ''}`} data-copy-text={form.connectionCommand || undefined}>
           <textarea className="hermes-connection-command" readOnly rows="12" aria-label={de ? 'Verbindungsbefehl für den Agent' : 'Connection command for the agent'} value={form.connectionCommand || ''} />
-          <button type="button" className="btn-secondary btn-small hermes-command-copy" onClick={copyCommand}><CopyIcon size={15} />{copied ? (de ? 'Kopiert' : 'Copied') : (de ? 'Kopieren' : 'Copy')}</button>
         </div>
         <div className="hermes-token-actions">
           <span>{de ? 'Der Portal-Token ist im Command enthalten und wird verschlüsselt im Portal gespeichert.' : 'The Portal token is included in the command and stored encrypted by the portal.'}</span>

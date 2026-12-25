@@ -1,21 +1,20 @@
-import React, { forwardRef, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { copyTextToClipboard } from '../utils/clipboard';
+import React, { forwardRef, useLayoutEffect, useRef } from 'react';
+import { stripAnsi } from '../utils/ansi';
 
-// 1.5.149: every log output in UPC has a copy button in its bottom right corner.
+// 1.5.149: one wrapper for every log output in UPC.
+// 1.5.153: logs cannot be edited, so they have no copy button any more: a click into the log
+// copies its whole text (services/copyCommands.js, class upc-copy). Hovering shows "Click to copy"
+// top right, a click turns it into "Copied". Selecting a part by dragging still works and copies nothing.
+// Terminal control sequences (ESC[2K, colours) are removed from shown and copied text.
 // <LogOutput className="bc-log" copyText={text}>{text}</LogOutput> renders the <pre> as before
-// (same class, same styles) inside a wrapper that holds the button. The button only shows when
-// there is real output (copyText), never for placeholders like "No output." or "Loading…".
-const german = () => String(document.documentElement.lang || '').toLowerCase().startsWith('de');
-
+// (same class, same styles). Placeholders like "No output." or "Loading…" (no copyText) are not copyable.
 const LogOutput = forwardRef(function LogOutput({ className = '', copyText = '', children, ...rest }, ref) {
-  const [state, setState] = useState('idle');
-  const timer = useRef(null);
   const box = useRef(null);
   const wrap = useRef(null);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const text = String(copyText || '').replace(/\n+$/, '');
-  // the button takes the background of its log (every theme paints logs differently), so log text
-  // that scrolls under the button never shows through it
+  const text = stripAnsi(String(copyText || '')).replace(/\n+$/, '');
+  const copyable = !!text.trim();
+  // the hint takes the background of its log (every theme paints logs differently), so log text
+  // under the hint never shows through it
   useLayoutEffect(() => {
     const pre = box.current; const holder = wrap.current;
     if (!pre || !holder) return;
@@ -27,20 +26,9 @@ const LogOutput = forwardRef(function LogOutput({ className = '', copyText = '',
     box.current = node;
     if (typeof ref === 'function') ref(node); else if (ref) ref.current = node;
   };
-  const de = german();
-  const copy = async () => {
-    const ok = await copyTextToClipboard(text);
-    setState(ok ? 'copied' : 'failed');
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setState('idle'), 1600);
-  };
-  const label = state === 'copied' ? (de ? 'Kopiert' : 'Copied') : state === 'failed' ? (de ? 'Kopieren nicht möglich' : 'Copy failed') : (de ? 'Kopieren' : 'Copy');
   return (
-    <div ref={wrap} className={`upc-log${text.trim() ? ' has-copy' : ''}`}>
-      <pre ref={setPre} className={className} {...rest}>{children}</pre>
-      {text.trim() ? (
-        <button type="button" className={`btn-secondary btn-small upc-log-copy is-${state}`} onClick={copy} aria-live="polite">{label}</button>
-      ) : null}
+    <div ref={wrap} className={`upc-log${copyable ? ' upc-copy upc-copyable' : ''}`} data-copy-text={copyable ? text : undefined}>
+      <pre ref={setPre} className={className} {...rest}>{typeof children === 'string' ? stripAnsi(children) : children}</pre>
     </div>
   );
 });

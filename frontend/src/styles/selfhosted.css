@@ -115,7 +115,8 @@ html body {
   --card-line-top: var(--line);
   --main-area-bg: var(--surface); /* Neon draws the main area like a card (as before, through the legacy rule) */
   --main-area-line: var(--line);
-  --sidebar-bg: var(--surface);
+  --chrome-bg: var(--surface); /* 1.5.153: sidebar and account menu, a theme can set them apart from the cards */
+  --sidebar-bg: var(--chrome-bg);
   --sidebar-line: var(--line);
   --topbar-bg: transparent;
   --topbar-sticky-bg: var(--surface);
@@ -169,7 +170,7 @@ html body {
   --portal-surface-soft: var(--surface-raised);
   --portal-card: var(--surface);
   --portal-card-alt: var(--surface-raised);
-  --portal-sidebar: 260px;
+  --portal-sidebar: 284px; /* 1.5.153: 260px cut „Portal-Einstellungen“ and „Öffentlicher Zugriff“ */
   --portal-border: var(--line);
   --portal-border-strong: var(--line-strong);
   --portal-text: var(--text);
@@ -553,7 +554,7 @@ html body .portal-nav-item {
   font-family: var(--nav-font);
   font-size: var(--nav-size);
   font-weight: 600;
-  letter-spacing: calc(.08em * var(--label-spacing));
+  letter-spacing: calc(.05em * var(--label-spacing)); /* 1.5.153: 0.08em cut „Benutzereinstellungen“ */
   text-transform: var(--label-transform);
   color: var(--text);
   border: var(--bw-control) solid transparent;
@@ -619,21 +620,28 @@ html body .portal-nav-section-toggle { font-family: var(--font-mono); letter-spa
    transparent, the page pattern of Blaupause ran through the name */
 html body .topbar-user-chip,
 html body .account-menu-trigger {
-  background: var(--surface) !important;
+  background: var(--chrome-bg) !important;
   border: 1px solid var(--line) !important;
   box-shadow: none !important;
 }
 html body .topbar-user-chip:hover,
 html body .account-menu-trigger:hover { border-color: var(--line-strong) !important; }
+/* 1.5.153: open or hovered the chip keeps the sidebar colour (an older rule with .account-menu.open set the card colour) */
+html body .account-menu.open .account-menu-trigger,
+html body .account-menu .account-menu-trigger:hover { background: var(--chrome-bg) !important; }
 html body .account-menu-panel,
 html body .portal-select-menu,
 html body .global-search-dialog,
 html body .portal-time-menu {
-  background: var(--surface-raised) !important;
   border: 1px solid var(--neon-line) !important;
   box-shadow: var(--lift) !important;
   backdrop-filter: none !important;
 }
+html body .portal-select-menu,
+html body .global-search-dialog,
+html body .portal-time-menu { background: var(--surface-raised) !important; }
+/* 1.5.153: the account menu has the colour of the sidebar (--chrome-bg), not of the cards */
+html body .account-menu-panel { background: var(--chrome-bg) !important; }
 html body .account-menu-item {
   font-family: var(--font-display);
   font-weight: 600;
@@ -767,6 +775,7 @@ html body .status-badge.error {
 }
 html body .status-badge.warning,
 html body .status-badge.pending { color: var(--warn) !important; border-color: color-mix(in srgb, var(--warn-soft) var(--badge-fill), color-mix(in srgb, var(--warn) 60%, transparent)) !important; background: color-mix(in srgb, var(--warn-soft) var(--badge-fill), transparent) !important; }
+html body .status-badge.info { color: var(--info) !important; border-color: color-mix(in srgb, var(--info-soft) var(--badge-fill), var(--info-line)) !important; background: color-mix(in srgb, var(--info-soft) var(--badge-fill), transparent) !important; }
 
 /* Progress and usage bars: segmented feel, neon fill */
 html body .progress-bar,
@@ -2105,18 +2114,21 @@ html body .upc-copyable.is-copied::after { color: var(--neon); }
 html body .upc-copyable.is-copy-failed::after { color: var(--danger, #ff4d6d); }
 @media (max-width: 640px) { html body pre.upc-copyable, html body .tiks-tutorial-code pre.upc-copyable { padding-right: 12px; padding-top: 28px; } }
 
-/* 1.5.149: every log output has a copy button bottom right (components/LogOutput.jsx).
-   The wrapper takes over the outer margin of the log, the button floats over the bottom right
-   corner of the field and stays there while the log scrolls. Only theme variables. */
+/* 1.5.149: every log output sits in a wrapper (components/LogOutput.jsx) that takes over the outer margin.
+   1.5.153: no copy button any more, a click into the log copies (services/copyCommands.js).
+   The hint "Click to copy" / "Copied" sits top right on the wrapper, so it stays in place while the log
+   scrolls; it takes the background of its log. Hover and "Copied" light up the frame of the log. Only theme variables. */
 html body .upc-log { position: relative; min-width: 0; align-self: stretch; }
 html body .upc-log > pre { margin-top: 0 !important; margin-bottom: 0 !important; }
-html body .upc-log.has-copy > pre { padding-bottom: 48px !important; }
 html body .upc-log:has(> .bc-log) { margin: 0 0 10px; }
 html body .patch-log .upc-log { margin-top: 8px; }
 html body .upc-log:has(> .app-store-technical) { margin-top: 6px; }
-html body .upc-log-copy { position: absolute; right: 18px; bottom: 10px; z-index: 1; background: var(--upc-log-bg, var(--bg)) !important; }
-html body .upc-log-copy.is-copied { color: var(--neon); border-color: var(--neon); }
-html body .upc-log-copy.is-failed { color: var(--danger); border-color: var(--danger); }
+html body .upc-log.upc-copyable { border-radius: 0 !important; }
+html body .upc-log.upc-copyable > pre { cursor: copy; transition: border-color var(--dur-fast, .15s) ease; }
+html body .upc-log.upc-copyable:hover > pre, html body .upc-log.upc-copyable:focus-visible > pre { border-color: var(--neon-line, var(--neon)) !important; }
+html body .upc-log.upc-copyable.is-copied > pre { border-color: var(--neon) !important; }
+html body .upc-log.upc-copyable.is-copy-failed > pre { border-color: var(--danger) !important; }
+html body .upc-log.upc-copyable::after { top: 8px; right: 18px; transform: none; z-index: 1; padding: 2px 6px; background: var(--upc-log-bg, var(--bg)); border-radius: var(--r-control); }
 
 /* 1.5.114: Backup Server token: user and datastore fields above the commands */
 html body .bc-token-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -2234,13 +2246,13 @@ html body .settings-v8 .session-row.is-current .session-row-text strong { color:
    or the page scrolls. Both scroll containers have padding at the top; the negative margin lets the sticky
    part cover it so nothing shows through above. */
 @media (min-width: 901px) {
-  html body .portal-sidebar > .portal-sidebar-top > .portal-sidebar-head { position: sticky; top: -20px; z-index: 6; margin-top: -20px; padding-top: 20px; padding-bottom: 10px; margin-bottom: -10px; background: var(--surface); }
+  html body .portal-sidebar > .portal-sidebar-top > .portal-sidebar-head { position: sticky; top: -20px; z-index: 6; margin-top: -20px; padding-top: 20px; padding-bottom: 10px; margin-bottom: -10px; background: var(--chrome-bg); }
   html body.portal-shell-active .portal-main-area > .portal-topbar { position: sticky; top: -18px; z-index: 30; margin-top: -18px; padding-top: 18px; background-color: var(--topbar-sticky-bg); }
 }
 
 /* 1.5.125: rocket at the bottom left of the menu, opens the UPC website (WebsiteRocket.jsx). The footer
    stays visible while a long menu scrolls; the negative margin covers the padding of the sidebar. */
-html body .portal-sidebar.desktop-only > .portal-sidebar-footer { position: sticky; bottom: -20px; z-index: 6; display: flex; align-items: center; gap: 8px; margin-bottom: -20px; padding: 10px 0 14px; border-top: 0; background: var(--surface); }
+html body .portal-sidebar.desktop-only > .portal-sidebar-footer { position: sticky; bottom: -20px; z-index: 6; display: flex; align-items: center; gap: 8px; margin-bottom: -20px; padding: 10px 0 14px; border-top: 0; background: var(--chrome-bg); }
 html body .portal-rocket { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--text-soft); }
 html body .portal-rocket:hover, html body .portal-rocket:focus-visible { color: var(--neon); }
 html body .portal-rocket:focus-visible { outline: 1px solid var(--neon); outline-offset: -1px; }
@@ -2631,9 +2643,16 @@ html body:not(#upc-g1):not(#upc-g2) .search-fav-icon-choice .search-monogram { f
 html body:not(#upc-g1):not(#upc-g2) .upc-search-hit { outline: var(--bw-control, 1px) solid transparent; outline-offset: calc(-1 * var(--bw-control, 1px)); animation: upcSearchHit 3s ease-out forwards; }
 html body:not(#upc-g1):not(#upc-g2) .switch-card.upc-search-hit { outline-width: var(--bw-card, 1px); outline-offset: calc(-1 * var(--bw-card, 1px)); }
 html body:not(#upc-g1):not(#upc-g2) [role="tab"].upc-search-hit { animation-name: upcSearchHitTab; }
+/* 1.5.153: a block without its own border lights up with a frame around it: the corner of the theme cards
+   (--r-card) and the same gap to the content on all four sides. Drawn by ::after so the rounding is exact. */
+html body:not(#upc-g1):not(#upc-g2) .upc-search-hit.is-area { --upc-hit-gap: 12px; outline: none; animation: none; }
+html body:not(#upc-g1):not(#upc-g2) .upc-search-hit.is-area-pos { position: relative; }
+html body:not(#upc-g1):not(#upc-g2) .upc-search-hit.is-area-frame::after { content: ''; position: absolute; top: calc(var(--upc-hit-pad-top, 0px) - var(--upc-hit-gap)); right: calc(var(--upc-hit-pad-right, 0px) - var(--upc-hit-gap)); bottom: calc(var(--upc-hit-pad-bottom, 0px) - var(--upc-hit-gap)); left: calc(var(--upc-hit-pad-left, 0px) - var(--upc-hit-gap)); border: var(--bw-card, 1px) solid var(--neon); border-radius: var(--r-card, 0px); pointer-events: none; animation: upcSearchHitFrame 3s ease-out forwards; }
+html body:not(#upc-g1):not(#upc-g2) .upc-search-hit.is-area-outline { outline: var(--bw-card, 1px) solid transparent; outline-offset: var(--upc-hit-gap); animation: upcSearchHit 3s ease-out forwards; }
+@keyframes upcSearchHitFrame { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes upcSearchHit { 0%, 65% { outline-color: var(--neon); } 100% { outline-color: transparent; } }
 @keyframes upcSearchHitTab { 0%, 65% { color: var(--neon); } }
-@media (prefers-reduced-motion: reduce) { html body:not(#upc-g1):not(#upc-g2) .upc-search-hit { animation-duration: 2.2s; animation-timing-function: steps(1, end); } }
+@media (prefers-reduced-motion: reduce) { html body:not(#upc-g1):not(#upc-g2) .upc-search-hit, html body:not(#upc-g1):not(#upc-g2) .upc-search-hit.is-area-frame::after { animation-duration: 2.2s; animation-timing-function: steps(1, end); } }
 /* 1.5.149: mit Menü als Schublade (bis 1180 px) steht „Einstellungen“ schon im Menü, das Kontomenü zeigt „Kontoeinstellungen“ dort nicht doppelt */
 @media (max-width: 1180px) { html body .account-menu-item.account-menu-item-settings { display: none !important; } }
 /* 1.5.149: ein Knopf unter einem Formular oder einer Liste klebt nie am letzten Feld */
@@ -2672,9 +2691,12 @@ html body .pg-row > .pg-row-control > .cd-inline-fields > :is(input, .portal-sel
 /* 1.5.149: Orion › Verbindungs-Command. Kopierknopf schwebt oben rechts im Feld, die Zeile „Portal Agent API“
    steht ohne eigene Box direkt in der Karte (keine Box in Box). */
 html body .hermes-command-wrap { position: relative; }
-html body .hermes-command-wrap > textarea { width: 100%; box-sizing: border-box; padding-right: 130px; }
-html body .hermes-command-wrap > .hermes-command-copy { position: absolute; top: 10px; right: 10px; z-index: 1; background: var(--surface); }
-@media (max-width: 640px) { html body .hermes-command-wrap > textarea { padding-right: 14px; padding-top: 52px; } }
+html body .hermes-command-wrap > textarea { width: 100%; box-sizing: border-box; display: block; }
+/* 1.5.153: click into the command copies it (no button); hint top right like on logs */
+html body .hermes-command-wrap.upc-copyable { border-radius: 0 !important; }
+html body .hermes-command-wrap.upc-copyable > textarea { cursor: copy; }
+html body .hermes-command-wrap.upc-copyable:hover > textarea, html body .hermes-command-wrap.upc-copyable.is-copied > textarea { border-color: var(--neon-line, var(--neon)) !important; }
+html body .hermes-command-wrap.upc-copyable::after { top: 8px; right: 18px; transform: none; z-index: 1; padding: 2px 6px; background: var(--field, var(--bg)); border-radius: var(--r-control); }
 html body .section-card-content > .hermes-endpoint-row { border: 0 !important; background: transparent !important; padding-left: 0 !important; padding-right: 0 !important; box-shadow: none !important; }
 /* 1.5.149: Server-Detail › Netzwerk (IP des Containers ändern). Text, Feld und Knopf stehen untereinander
    statt in drei Spalten, das Feld nimmt die volle Breite, „IP ändern“ steht unten rechts. */
@@ -2696,7 +2718,7 @@ html body .svc-tab.is-danger.active { color: var(--danger); background: var(--da
 html body .svc-tabs { overflow: visible; flex-wrap: nowrap; }
 @media (max-width: 760px) { html body .svc-tabs { overflow-x: auto; } }
 html body .svc-tab-more { position: relative; flex: none; }
-html body .svc-tab-menu { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; min-width: 220px; display: flex; flex-direction: column; padding: 6px; background: var(--surface); border: var(--bw-control, 1px) solid var(--line-strong); border-radius: var(--r-card); }
+html body .svc-tab-menu { position: fixed; z-index: 100000; min-width: 220px; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding: 6px; background: var(--surface); border: var(--bw-control, 1px) solid var(--line-strong); border-radius: var(--r-card); }
 html body .svc-tab-menu button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding: 0 12px; border: 0; background: transparent; color: var(--text); border-radius: var(--r-control); text-align: left; cursor: pointer; font: inherit; }
 html body .svc-tab-menu button:hover, html body .svc-tab-menu button.active { background: var(--subnav-active-bg); color: var(--heading); }
 /* 1.5.149: die alten Hüllen der Reiter (Segment-Rahmen, Unterstriche) gelten nicht mehr für die Pillen-Leisten */
@@ -2734,7 +2756,168 @@ html body:not(#upc-g2) .modal-overlay > .modal-card :is(.section-card, .panel-ca
   html body:not(#upc-g2) :is(.modal-overlay > .modal-card, .global-search-dialog, .patch-dialog) { background: var(--surface) !important; }
 }
 
-/* 1.5.149: neues Installationsfenster. Glas wie alle Popups, keine Box in der Box:
+/* 1.5.153: am Handy nimmt jedes Popup die ganze Seite ein, randlos bis in die Ecken („wenn eh alles vollbild
+   einnimmt ... dann ecken ausfüllen“), ohne Rahmen und Rundung; Felder und Knöpfe darin behalten die Theme-Rundung
+   (1.5.149 bis 1.5.152: nur so hoch wie der Inhalt, mit Rand zur Seite). Die kurze Ja/Nein-Bestätigung (portal-confirm)
+   bleibt ein kleines Fenster in der Mitte mit Theme-Rundung. Die Abschnitts-Box im Erstell-Dialog verliert wie alle Karten im Popup Fläche und Rahmen. */
+html body:not(#upc-g2) .modal-overlay > .modal-card :is(.provisioning-source-card) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+@media (max-width: 760px) {
+  html body:not(#upc-g2) .modal-overlay:not(.portal-confirm-overlay) {
+    padding: 0 !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+  }
+  html body:not(#upc-g2) .modal-overlay:not(.portal-confirm-overlay) > .modal-card {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    overflow-y: auto !important;
+    border-radius: 0 !important;
+    border-width: 0 !important;
+    padding-top: max(20px, env(safe-area-inset-top)) !important;
+    padding-bottom: max(20px, env(safe-area-inset-bottom)) !important;
+  }
+  html body:not(#upc-g2) .modal-overlay:not(.portal-confirm-overlay) > .modal-card > .sheet-handle { display: none !important; }
+  html body:not(#upc-g2) .modal-overlay.portal-confirm-overlay > .modal-card {
+    width: calc(100% - 16px) !important;
+    border-radius: var(--r-card) !important;
+    border-width: var(--bw-card, 1px) !important;
+  }
+}
+
+/* 1.5.153: die Kopfleiste ist in jedem Theme deckend, ohne Milchglas („das glass efekt oben das bitte bei jedem weg
+   soll da nicht transparent sein“). Bisher schien bei Themes mit halbdurchsichtiger Fläche (z. B.
+   eigene Themes mit durchsichtiger Fläche) der Inhalt beim Scrollen durch die Leiste. Aufbau: Grund var(--bg) deckend,
+   darüber die Farbe der Leiste (::before) und das Seitenmuster des Themes (::after), beides hinter dem Inhalt der Leiste. */
+html body.portal-shell-active .portal-main-area > .portal-topbar {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: var(--bg) !important;
+  background-image: none !important;
+  isolation: isolate;
+}
+html body.portal-shell-active .portal-main-area > .portal-topbar::before,
+html body.portal-shell-active .portal-main-area > .portal-topbar::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }
+html body.portal-shell-active .portal-main-area > .portal-topbar::before { z-index: -2; background-color: var(--topbar-sticky-bg); }
+html body.portal-shell-active .portal-main-area > .portal-topbar::after { z-index: -1; background-image: var(--topbar-pattern); background-size: var(--page-pattern-size); background-attachment: fixed; }
+/* 1.5.153: Kontomenü am Handy. Eine Kopfleiste mit Milchglas (backdrop-filter, z. B. ein helles
+   Theme) bildet eine eigene Ebene ohne z-index; der Seiteninhalt danach lag deshalb über dem
+   aufgeklappten Kontomenü (Texte der Übersicht liefen durch „Open administration“ und „Log out“).
+   Die Kopfleiste liegt jetzt auch unterhalb von 901 px über dem Inhalt. */
+@media (max-width: 900px) {
+  html body.portal-shell-active .portal-main-area > .portal-topbar { position: relative; z-index: 30; }
+}
+/* Ist der Name ausgeblendet (bis 1180 px), ist die Kontoblase gleich breit wie hoch (bei runden Themes ein Kreis), Bild in der Mitte.
+   Vorher behielt sie rechts den Platz für den Namen und war oval. */
+@media (max-width: 1180px) {
+  html body:not(#upc-r1):not(#hb-r1):not(#hb-r2):not(#upc-r3) .portal-topbar-actions .account-menu-trigger {
+    padding: 4px !important;
+    gap: 0 !important;
+    justify-content: center;
+    aspect-ratio: 1 / 1;
+  }
+}
+
+/* 1.5.153 (Bild freigegeben): am Handy keine Grundbox mehr. Der große Rahmen um Kopfleiste und Inhalt
+   (portal-main-area) verliert Fläche, Rahmen und Rundung, der Inhalt steht direkt auf dem Seitenhintergrund und
+   wird breiter; so entsteht keine Box in der Box in der Box. Die Kopfleiste reicht über die ganze Breite. */
+@media (max-width: 760px) {
+  html body .portal-shell { padding: 0 !important; }
+  html body:not(#upc-r1):not(#upc-r2) .portal-main-area {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    padding: 12px !important;
+  }
+  html body:not(#upc-r1):not(#upc-r2):not(#hb-r1) .portal-main-area > .portal-topbar { margin-left: -12px !important; margin-right: -12px !important; padding-left: 12px !important; padding-right: 12px !important; }
+}
+
+/* 1.5.153: Konsole am Handy. Der Chip „Connected“ und die Schriftgröße (− / +) fallen weg
+   („komplett weg auf mobile“); „Getrennt“ und Fehler bleiben sichtbar. Bleibt in der Zeile nichts übrig, entfällt sie. */
+@media (max-width: 760px) {
+  html body .console-v2-status :is(.terminal-status-open, .terminal-status-connecting),
+  html body .console-v2-status .terminal-zoom { display: none !important; }
+  html body .console-v2-status:not(:has(.terminal-status-closed, .terminal-status-error, .terminal-toolbar-actions > :not(.terminal-zoom))) { display: none !important; }
+}
+
+/* 1.5.153: Dateimanager am Handy (is-tiny). Erste Zeile: Orte, Zurück, Vor, Favorit, Ansicht, Neuladen ganz rechts;
+   darunter die Suche über die volle Breite, dann der Pfad. Vorher stand Neuladen allein links in der zweiten Zeile
+   und das Suchfeld war abgeschnitten („Filter this folde“). */
+html body .fm.is-tiny .fm-toolbar > .fm-seg { order: 2; }
+html body .fm.is-tiny .fm-toolbar > .fm-icon-btn:last-child { order: 3; margin-left: auto; }
+html body .fm.is-tiny .fm-toolbar > .fm-search { order: 4; flex: 1 1 100%; }
+html body .fm.is-tiny .fm-toolbar > :is(.fm-path, .fm-path-form) { order: 5; }
+
+/* 1.5.153: am Handy stehen die Knöpfe aus dem Kopf einer Liste (Add cluster, Create task, Add Backup Server,
+   Install app, Refresh …) nicht mehr über die volle Breite direkt unter der Überschrift, sondern unten rechts am Ende
+   der Liste, wie auf der Server-Seite. Der Kopf gibt seine Teile dafür an die Karte ab (display: contents).
+   Nur echte Knöpfe: ein Status oder ein Symbol im Kopf (HEALTH_OK, Aktiv, Deaktiviert) bleibt neben der Überschrift. */
+@media (max-width: 760px) {
+  html body .portal-content .section-card.has-header:not(.svc-list-card):has(> .section-card-header > .section-card-action :is(button, a)) { display: flex !important; flex-direction: column; gap: 14px; }
+  html body .portal-content .section-card.has-header:not(.svc-list-card):has(> .section-card-header > .section-card-action :is(button, a)) > .section-card-header { display: contents !important; }
+  html body .portal-content .section-card.has-header:not(.svc-list-card) > .section-card-header > .section-card-action:has(button, a) {
+    order: 99;
+    display: flex !important;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-self: stretch;
+    gap: 12px;
+    width: auto !important;
+    margin: 0 !important;
+  }
+  html body .portal-content .section-card.has-header:not(.svc-list-card) > .section-card-header > .section-card-action :is(.btn-primary, .btn-secondary, .btn-danger) { width: auto !important; flex: 0 0 auto; }
+  html body .portal-content .section-card.has-header:not(.svc-list-card) > .section-card-header > .section-card-action > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; width: auto !important; }
+}
+
+/* 1.5.153: Filter als Chips (ChipFilter.jsx: Tasks, App Store, Admin-Server) werden am Handy ein Dropdown
+   über die volle Breite statt mehrerer Chip-Reihen. */
+html body .chip-filter-select { display: none; }
+@media (max-width: 760px) {
+  html body .chip-filter-chips { display: none !important; }
+  html body .chip-filter-select { display: block; flex: 1 1 100%; width: 100%; min-width: 0; }
+  html body .chip-filter-select .portal-select, html body .chip-filter-select .portal-select-trigger { width: 100%; }
+}
+
+/* 1.5.153: Audit am Handy: „Refresh“ steht rechts in der Zeile von „Audit entries“ / „App installations“
+   („das refresh neben den anderen zwei buttons“), nicht mehr allein unter der Karte. */
+@media (max-width: 760px) {
+  html body:not(#upc-a1) section.audit-filter-section > .section-card-header > .section-card-action { display: none !important; }
+  html body:not(#upc-a1) .audit-filter-section .audit-toolbar-row { display: flex !important; flex-wrap: wrap; align-items: center; gap: 12px; }
+  html body:not(#upc-a1) .audit-filter-section .audit-toolbar-row > .audit-search-form { flex: 1 1 100%; }
+  html body:not(#upc-a1) .audit-filter-section .audit-toolbar-row > .audit-view-switch { flex: 0 1 auto !important; width: auto !important; min-width: 0; flex-wrap: nowrap; }
+  html body:not(#upc-a1) .audit-filter-section .audit-toolbar-row > .audit-refresh-mobile { display: inline-flex !important; margin-left: auto; width: auto !important; flex: 0 0 auto !important; }
+}
+
+/* 1.5.153 (Bild freigegeben): Server-Liste am Handy. Suche und Ansicht in einer Zeile, Herkunft und Node als
+   zwei Dropdowns nebeneinander statt Chip-Reihen, „Create container“ (und „Add server“) unten rechts am Ende der Liste.
+   Die Server-Karte selbst ist keine Box um die Server-Kacheln mehr. Ab 761 px bleibt alles wie bisher. */
+html body .svc-mobile-only { display: none !important; }
+@media (max-width: 760px) {
+  html body .svc-list-card .svc-list-toolbar { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 12px !important; align-items: stretch; }
+  html body .svc-list-card .svc-list-toolbar > .app-store-search { grid-column: 1; min-width: 0; width: auto !important; }
+  html body .svc-list-card .svc-list-toolbar > .app-store-categories { display: none !important; }
+  html body .svc-list-card .svc-list-toolbar > .svc-mobile-toggle { display: inline-flex !important; grid-column: 2; grid-row: 1; }
+  html body .svc-list-card .svc-list-toolbar > .svc-mobile-filters { display: grid !important; grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 12px; }
+  html body .svc-list-card .svc-mobile-filters .portal-select { min-width: 0; width: 100%; }
+  html body .svc-list-card .svc-mobile-filters .portal-select-trigger { width: 100%; }
+  html body .svc-list-card > .section-card-header > .section-card-action { display: none !important; }
+  html body .svc-list-card > .section-card-header { display: block !important; padding: 0 !important; margin: 0 0 12px !important; border: 0 !important; }
+  html body:not(#upc-r1):not(#upc-r2) .portal-content .svc-list-card { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  html body .svc-list-card .svc-mobile-create { display: flex !important; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+}
+
+/* 1.5.149 (Mockup freigegeben): neues Installationsfenster. Glas wie alle Popups, keine Box in der Box:
    Bereiche nur durch Linien getrennt, Felder zweispaltig, am Handy eine Spalte und ganze Seite. */
 html body .modal-card.app-install-modal { width: min(780px, 100%); }
 html body .app-install-form { display: flex !important; flex-direction: column; gap: 18px !important; }
@@ -2771,7 +2954,7 @@ html body .app-install-log-title { margin: 0; padding-top: 14px; border-top: 1px
 html body .app-install-steps li { align-items: flex-start; }
 html body .app-install-steps li span { white-space: normal; overflow: visible; line-height: 1.3; padding-top: 3px; }
 html body .app-install-run .upc-log pre.app-install-log { max-height: 260px; min-height: 140px; overflow: auto; margin: 0; white-space: pre-wrap; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; }
-html body .app-install-run .upc-log pre.app-install-log { background: var(--bg) !important; border: var(--bw-control, 1px) solid var(--line-strong) !important; border-radius: var(--r-control) !important; padding: 12px 14px 48px !important; color: var(--text); }
+html body .app-install-run .upc-log pre.app-install-log { background: var(--bg) !important; border: var(--bw-control, 1px) solid var(--line-strong) !important; border-radius: var(--r-control) !important; padding: 12px 14px !important; color: var(--text); }
 @media (max-width: 760px) { html body .modal-overlay > .modal-card.app-install-modal { min-height: 100dvh; max-height: 100dvh; overflow: auto; } }
 
 /* 1.5.149: Zugangsdaten am Server. Die Knöpfe stehen gleich hoch nebeneinander unten rechts unter den
@@ -2813,31 +2996,36 @@ html body .svc-credential-actions > .btn-small { min-height: 34px; justify-conte
    Segmentbalken, Umbenennen direkt in der Zeile, Popups für Installieren, Kopieren und Aufräumen.
    Nur Variablen, Listen durch Linien getrennt, keine Box in der Box. */
 html body .tpl-list-actions { margin-top: 16px; flex-wrap: wrap; }
-/* Liste als Tabelle: Spaltenköpfe einmal oben, ein Hinweis pro Zeile unter dem Namen, Zeilen durch Linien getrennt */
-html body .tpl-grid { display: grid; grid-template-columns: 58px minmax(220px, 2.6fr) minmax(100px, 1fr) minmax(100px, 1fr) minmax(70px, max-content) minmax(140px, 1.2fr) 74px max-content; border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); min-width: 0; }
-html body .tpl-grid-row { display: contents; }
-html body .tpl-grid-row > * { display: flex; align-items: center; min-width: 0; padding: 12px 8px; border-top: 1px solid var(--line); }
-html body .tpl-grid-head > * { border-top: 0; padding-top: 10px; padding-bottom: 10px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: var(--label-transform); color: var(--text-soft); }
-html body .tpl-grid-row > :first-child { padding-left: 16px; }
-html body .tpl-grid-row > :last-child { padding-right: 16px; justify-content: flex-end; }
-html body .tpl-grid-name { flex-direction: column; align-items: flex-start !important; gap: 2px; }
-html body .tpl-grid-title { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
-html body .tpl-grid-title strong { color: var(--heading); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html body .tpl-grid-row.is-off .tpl-grid-title strong { color: var(--text); }
-html body .tpl-grid-row.is-missing > * { opacity: .7; }
-html body .tpl-grid-name > .mono { max-width: 100%; color: var(--text-soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html body .tpl-grid-hint { font-size: 12px; color: var(--text-soft); }
-html body .tpl-grid-hint.is-warn { color: var(--warn); }
-html body .tpl-grid-hint.is-bad { color: var(--danger-text); }
-html body .tpl-grid-system { color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html body .tpl-grid-soft { color: var(--text-soft); white-space: nowrap; }
-html body .tpl-grid-nodes { gap: 10px; flex-wrap: wrap; }
-html body .tpl-grid-nodes strong { color: var(--heading); font-weight: 600; }
+/* 1.5.153: Liste wie Server und Apps (admin-service-list): keine Kopfzeile, jede Zeile eine eigene Box */
+html body .tpl-list-item.is-off .admin-service-list-title strong { color: var(--text); }
+html body .tpl-list-item.is-missing > * { opacity: .7; }
+html body .tpl-list-item .admin-service-list-identity-text { display: grid; gap: 2px; min-width: 0; }
+html body .tpl-list-volid { max-width: 100%; color: var(--text-soft); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .tpl-list-hint { font-size: 12px; color: var(--text-soft); }
+html body .tpl-list-hint.is-warn { color: var(--warn); }
+html body .tpl-list-hint.is-bad { color: var(--danger-text); }
+html body .tpl-list-nodes { display: flex !important; align-items: baseline; gap: 10px; flex-wrap: wrap; overflow: visible !important; }
+html body .tpl-list-nodes > span { font: inherit; color: var(--heading); text-transform: none; letter-spacing: 0; }
+html body .tpl-list-offer { align-content: start; justify-items: start; }
 html body .tpl-grid-link { padding: 0; border: 0 !important; background: transparent; color: var(--warn); font: inherit; font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+html body .tpl-grid-link > span { font: inherit; color: inherit; text-transform: none; letter-spacing: 0; }
 html body .tpl-grid-link:hover, html body .tpl-grid-link:focus-visible { color: var(--heading); }
-html body .tpl-grid-logo .tpl-logo-empty { width: 34px; height: 34px; }
-html body .tpl-grid-row .tpl-rename-button { opacity: 0; }
-html body .tpl-grid-row:hover .tpl-rename-button, html body .tpl-rename-button:focus-visible { opacity: 1; }
+html body .tpl-list-logo .tpl-logo-empty { width: 36px; height: 36px; }
+html body .tpl-list-item .tpl-rename-button { opacity: 0; }
+html body .tpl-list-item:hover .tpl-rename-button, html body .tpl-rename-button:focus-visible { opacity: 1; }
+@media (hover: none), (max-width: 760px) { html body .tpl-list-item .tpl-rename-button { opacity: 1; } }
+/* 1.5.153: gespeicherte Backup Server als eigene Box je Zeile, wie die Listen Server und Apps */
+html body .pbs-server-list { display: grid; gap: 8px; margin: 0; border: 0 !important; }
+/* Die Karte selbst ist (wie bei Server und Apps) keine Box mehr; das Formular bekommt seine eigene Box */
+html body .pbs-server-form { padding: 20px !important; margin: 0 0 8px !important; border: var(--bw-card, 1px) solid var(--line) !important; border-radius: var(--r-card) !important; background: var(--surface) !important; }
+html body .pbs-server-list > .bc-row { padding: 12px 14px 12px 16px !important; border: var(--bw-card, 1px) solid var(--line) !important; border-radius: var(--r-card) !important; background: var(--surface) !important; }
+html body .pbs-server-list > .bc-row:hover { border-color: var(--line-strong) !important; }
+/* 1.5.153: App Store Server als eigene Box je Zeile, „Server hinzufügen“ als einzelner Knopf darunter */
+html body .asrc-list.admin-service-list { display: grid; gap: 8px; margin: 0 0 8px; }
+html body .asrc-list.admin-service-list > .asrc-row { padding: 12px 14px 12px 16px; border: var(--bw-card, 1px) solid var(--line) !important; border-radius: var(--r-card) !important; background: var(--surface) !important; }
+html body .asrc-list.admin-service-list > .asrc-row:hover { border-color: var(--line-strong) !important; }
+html body .asrc-add { padding: 20px; border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+html body .asrc-add-actions { margin-top: 8px; }
 html body .tpl-jobs { display: grid; gap: 8px; margin-bottom: 12px; }
 html body .tpl-jobline { display: grid; grid-template-columns: 8px auto auto minmax(120px, 1fr) auto auto; gap: 14px; align-items: center; padding: 10px 16px; border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); min-width: 0; }
 html body .tpl-jobline strong { color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2848,19 +3036,8 @@ html body .tpl-jobline:is(.is-failed, .is-partial) .tpl-jobline-dot { background
 html:where([data-deco="neon"]) body .tpl-jobline-dot { box-shadow: 0 0 6px currentColor; color: var(--info); }
 html body .tpl-jobline-nodes { color: var(--text-soft); font-family: var(--font-mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1100px) {
-  html body .tpl-grid { grid-template-columns: 58px minmax(0, 1fr) minmax(110px, auto) 64px max-content; }
-  html body .tpl-grid-row > :is(:nth-child(3), :nth-child(4), :nth-child(5)) { display: none; }
   html body .tpl-jobline { grid-template-columns: 8px minmax(0, 1fr) auto; }
   html body .tpl-jobline > :is(.upc-seg, .tpl-jobline-nodes) { grid-column: 2 / -1; }
-}
-@media (max-width: 640px) {
-  /* Handy: Name über die volle Breite, darunter Nodes (mit Kopieren), Schalter und Edit */
-  html body .tpl-grid { grid-template-columns: 48px minmax(0, 1fr) auto auto; }
-  html body .tpl-grid-head { display: none; }
-  html body .tpl-grid-row > :first-child { grid-row: span 2; align-items: flex-start; }
-  html body .tpl-grid-row > :nth-child(2) { grid-column: 2 / -1; padding-right: 16px; }
-  html body .tpl-grid-row > :nth-child(6) { grid-column: 2; }
-  html body .tpl-grid-row > :is(:nth-child(6), :nth-child(7), :nth-child(8)) { border-top: 0; padding-top: 0; }
 }
 html body .tpl-rename-button { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: var(--text-soft); cursor: pointer; }
 html body .tpl-rename-button:hover, html body .tpl-rename-button:focus-visible { color: var(--neon); }
@@ -2868,10 +3045,18 @@ html body .tpl-rename { display: flex; gap: 8px; align-items: center; min-width:
 html body .tpl-rename input { flex: 1 1 220px; min-width: 0; max-width: 360px; height: 34px; padding: 0 10px; background: var(--field, var(--bg)); border: var(--bw-control, 1px) solid var(--line-strong); border-radius: var(--r-control); color: var(--heading); font: inherit; }
 html body .tpl-rename input:focus { outline: none; border-color: var(--neon); }
 html body .modal-card.tpl-tool-modal { width: min(820px, 100%); }
-html body .tpl-tool { display: grid; gap: 18px; min-width: 0; }
+html body .tpl-tool { --tpl-gap: 14px; display: grid; gap: var(--tpl-gap); min-width: 0; }
 html body .tpl-tool-sub { margin: 0; color: var(--text-soft); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; overflow-wrap: anywhere; }
-html body .tpl-tool-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-html body .tpl-tool-field { display: grid; gap: 8px; min-width: 0; }
+html body .tpl-tool-kind { display: grid; gap: var(--tpl-gap); }
+html body .tpl-tool-kind .portal-select { width: 100%; }
+html body .tpl-tool-source { display: grid; grid-template-columns: 1fr 1fr; gap: var(--tpl-gap); }
+/* Gleiche Abstände überall im Dialog: zwischen Blöcken, in Feldgruppen, Knöpfen, Karten und zum Hinweistext */
+html body .tpl-tool :is(.svc-flat-grid, .tpl-editor-group, .switch-cards) { gap: var(--tpl-gap) !important; margin: 0 !important; }
+html body .tpl-tool .tpl-editor-group { display: grid; padding: 0; border: 0; min-width: 0; }
+html body .tpl-tool .tpl-editor-group > legend { padding: 0; margin: 0 0 var(--tpl-gap); }
+html body .tpl-tool :is(.hint-text, .svc-flat-grid label) { margin: 0 !important; }
+html body .tpl-tool-source .btn { width: 100%; min-width: 0; justify-content: center; }
+html body .tpl-tool-field { display: grid; gap: var(--tpl-gap); min-width: 0; }
 html body .tpl-tool-search { width: 100%; max-width: none; }
 html body .tpl-tool-catalog { display: flex; flex-direction: column; max-height: 260px; overflow: auto; background: var(--field, var(--bg)); border: var(--bw-control, 1px) solid var(--line-strong); border-radius: var(--r-control); }
 html body .tpl-tool-catalog-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 10px 12px; border: 0 !important; border-top: 1px solid var(--line) !important; border-radius: 0 !important; background: transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
@@ -2908,6 +3093,31 @@ html body .tpl-tool-confirm > span { flex: 1 1 260px; text-align: right; }
   html body .tpl-tool-confirm > span { text-align: left; }
 }
 
+/* 1.5.153: Gleiche Abstände in allen Popups. Ein Raster: --ui-gap zwischen Blöcken (Feldgruppen,
+   Abschnitte, Hinweise, Knopfreihe), --ui-label-gap zwischen Beschriftung und Feld. Hülle der Popups
+   (.modal-card padding, Handy-Ansicht) und .provisioning-source-card bleiben unberührt. */
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card { --ui-gap: 14px; --ui-label-gap: 6px; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(form, .form-stack, .clean-form-grid, .svc-flat-form, .app-install-form, .svc-flat-grid, .app-install-grid, .slider-grid, .provisioning-mode-content, .cluster-api-config-grid, .tpl-editor-group, .task-form-section, .app-install-section, .tpl-tool, .tpl-tool-kind, .tpl-tool-field) { row-gap: var(--ui-gap) !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.form-group, .svc-flat-grid > label, .clean-form-grid > label, .app-install-grid > label, .slider-grid > label, .task-field, .cluster-api-connection-field, .cluster-api-token-field) { row-gap: var(--ui-label-gap) !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.form-group, .svc-flat-grid > label, .clean-form-grid > label, .app-install-grid > label, .cluster-api-token-field) > :is(small, .hint-text, .cluster-api-token-hint),
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .cluster-api-field-label,
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .create-machine-type-chips { margin-top: 0 !important; margin-bottom: 0 !important; }
+/* Abschnitte mit Linie oben: über und unter der Linie derselbe Abstand */
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-form-section, .app-install-section, .app-store-export-row, .cluster-api-config-grid) { margin-top: 0 !important; padding-top: var(--ui-gap) !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(form, .form-stack, .svc-flat-form, .app-install-form) > :is(.task-form-section, .app-install-section):first-child { padding-top: 0 !important; }
+/* Schalterzeilen: gleicher Abstand oben und unten, kein Zusatzabstand über der ersten */
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-option, .cluster-toggle-card) { margin-top: 0 !important; padding-top: 12px !important; padding-bottom: 12px !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-form-options, .cluster-feature-grid) > :first-child { padding-top: 0 !important; border-top: 0 !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-form-options, .cluster-feature-grid) { row-gap: 0 !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-form-options, .cluster-feature-grid) > :last-child { padding-bottom: 0 !important; }
+/* Knopfreihe am Ende: genau ein Rasterabstand darüber */
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.form-actions, .svc-panel-actions) { margin-top: 0 !important; padding-top: 0 !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .clean-form-grid + :is(.svc-panel-actions, .form-actions) { margin-top: var(--ui-gap) !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-tool { --tpl-gap: var(--ui-gap); }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .task-form-options { padding-bottom: 0 !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .task-form { row-gap: var(--ui-gap) !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-form-section, .app-install-section) { padding-bottom: 0 !important; margin-bottom: 0 !important; }
+
 /* 1.5.149: Inhalte, die man nicht bearbeiten kann (Befehle, SSH-Zeilen, Callback-URLs, Freigabelink,
    MFA-Schlüssel, Netzwerkwerte), haben keinen eigenen Kopierknopf mehr: das Feld nimmt die volle Breite,
    ein Klick kopiert (services/copyCommands.js). Bearbeitbare Felder behalten den schwebenden Knopf. */
@@ -2923,6 +3133,22 @@ html body .netsetup-value.upc-copy {
 html body .sso-redirect-field { display: flex; width: 100%; }
 html body .app-store-command-box > pre.upc-copy { width: 100%; box-sizing: border-box; padding-right: 14px; }
 @media (max-width: 760px) { html body .ssh-endpoint-row { grid-template-columns: minmax(0, 1fr) !important; } }
+
+/* 1.5.153: auch Werte in Zeilen (Benutzername, Passwort, IP, SSH, öffentliche Adresse, App-Werte),
+   Wiederherstellungscodes und Code-Blöcke in Hilfe und Orion haben keinen Kopierknopf mehr: ein Klick kopiert.
+   Der Hinweis steht über dem Wert, damit er den Text nicht verdeckt. Ein Kopierknopf bleibt nur an Feldern,
+   die man bearbeiten kann (z. B. Passwortfeld der App-Installation), und neben Links, die beim Klick öffnen. */
+html body :is(.mac-copy-cell, .svc-credential-values dd, .admin-resource-credential-details, .pa-row-main, .app-store-value-text) .upc-copyable { position: relative; border-radius: 0; }
+html body :is(.mac-copy-cell, .svc-credential-values dd, .admin-resource-credential-details, .pa-row-main, .app-store-value-text) .upc-copyable::after,
+html body .mfa-code-list.upc-copyable::after { top: auto; bottom: calc(100% + 4px); right: 0; transform: none; padding: 2px 6px; background: var(--surface); border-radius: var(--r-control); z-index: 2; }
+html body :is(.mac-copy-cell, .svc-credential-values dd, .admin-resource-credential-details, .pa-row-main, .app-store-value-text) .upc-copyable:hover,
+html body :is(.mac-copy-cell, .svc-credential-values dd, .admin-resource-credential-details, .pa-row-main, .app-store-value-text) .upc-copyable.is-copied { color: var(--neon); }
+html body .mfa-code-list.upc-copyable { border-radius: 0 !important; }
+html body .mfa-code-list.upc-copyable code { cursor: copy; transition: border-color var(--dur-fast, .15s) ease; }
+html body .mfa-code-list.upc-copyable:hover code, html body .mfa-code-list.upc-copyable.is-copied code { border-color: var(--neon-line, var(--neon)); }
+html body .markdown-code-block > pre.upc-copyable { padding-right: 150px; }
+html body .markdown-code-block:has(> pre.upc-copyable:hover), html body .markdown-code-block:has(> pre.upc-copyable.is-copied) { border-color: var(--neon-line, var(--neon)); }
+@media (max-width: 640px) { html body .markdown-code-block > pre.upc-copyable { padding-right: 12px; padding-top: 28px; } }
 
 /* 1.5.152: ein Lösch-Knopf überall (components/TrashButton.jsx), gestaltet wie früher bei den SSH-Keys:
    quadratisch, Rahmen wie die Knöpfe daneben (--line-strong), nur der Mülleimer in der Fehlerfarbe des Themes. Beim Überfahren werden Rahmen
@@ -2945,3 +3171,122 @@ html body:not(#upc-tr1) .upc-trash-btn:focus-visible { outline: var(--bw-control
 html body:not(#upc-tr1) .upc-trash-btn:disabled { opacity: .4; cursor: not-allowed; }
 /* SSH-Keys: Schlüssel-Symbol links so hoch wie der Lösch-Knopf */
 html body:not(#upc-g1) .settings-v8 .ssh-key-row .ssh-key-badge { width: var(--control-height); height: var(--control-height); min-width: var(--control-height); }
+
+/* 1.5.153: Umschalter mit Schieber (PreferenceSlider: Classic/Desktop im Kontomenü, English/Deutsch in den
+   Einstellungen) sind in jedem Theme mit Rundung eine Pille wie die Kontoblase (--r-pill, in eckigen Themes 0 px, dort
+   bleiben sie eckig). Gleich hoch wie die Knöpfe daneben: im Kontomenü wie die Einträge darunter (--account-item-height,
+   die Hosting-Themes Hell/Nacht setzen 48 px), sonst wie Felder und Knöpfe (--control-height). Nur Theme-Variablen. */
+html body { --account-item-height: 42px; }
+html body:not(#upc-r1):not(#upc-r2) .account-menu-panel .account-menu-item { min-height: var(--account-item-height); }
+html body:not(#upc-ps1):not(#upc-ps2):not(#upc-ps3) .preference-slider {
+  box-sizing: border-box; height: var(--control-height); min-height: var(--control-height);
+  border-radius: var(--r-pill) !important;
+}
+html body:not(#upc-ps1):not(#upc-ps2):not(#upc-ps3) .account-menu-panel .preference-slider { height: var(--account-item-height); min-height: var(--account-item-height); }
+html body:not(#upc-ps1):not(#upc-ps2):not(#upc-ps3) .preference-slider > .preference-slider-thumb { top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--preference-count)); border-radius: var(--r-pill) !important; }
+html body:not(#upc-ps1):not(#upc-ps2):not(#upc-ps3) .preference-slider > .preference-slider-option { height: 100%; min-height: 0; border-radius: var(--r-pill) !important; }
+
+/* 1.5.153: Versionsbeschreibung und Update-Log unter Portal settings › System update haben die Rundung der Felder
+   (wie andere Log-Ausgaben), vorher immer eckig. */
+html body:not(#upc-r1) :is(.sysupd-notes, .sysupd-log) pre { border-radius: var(--r-control); }
+
+/* 1.5.153: Popups nach dem Mockup „Popups neu“. Feste Fußleiste: die Knopfreihe am Ende bleibt unten stehen, nur der Inhalt
+   darüber scrollt; eine feine Linie über der Leiste erscheint nur, solange noch Inhalt darunter liegt (Scroll-Zeitleiste).
+   Popups scrollen ohne sichtbare Scrollleiste. Am Handy (ganze Seite) wandert das Polster für den unteren Rand in die Leiste. */
+@keyframes upc-foot-line { from, 99% { opacity: 1; } to { opacity: 0; } }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-overlay > .modal-card { --mc-px: 22px; --mc-pb: 20px; scroll-timeline: --upc-modal y; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-overlay > .modal-card.credential-modal { --mc-px: 16px; --mc-pb: 16px; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-overlay > .modal-card:has(:is(.form-actions, .svc-panel-actions, .upc-modal-foot):last-child) { padding-bottom: 0 !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) :is(.modal-card, .modal-card *) { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) :is(.modal-card, .modal-card *)::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-overlay > .modal-card :is(.form-actions, .svc-panel-actions, .upc-modal-foot):last-child {
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 3;
+  width: calc(100% + 2 * var(--mc-px)) !important;
+  max-width: none !important;
+  justify-self: stretch !important;
+  align-self: end;
+  margin: 0 calc(-1 * var(--mc-px)) !important;
+  padding: 14px var(--mc-px) var(--mc-pb) !important;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-overlay > .modal-card :is(.form-actions, .svc-panel-actions, .upc-modal-foot):last-child::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--bw-card, 1px);
+  background: var(--line);
+  opacity: 0;
+  pointer-events: none;
+  animation: upc-foot-line linear both;
+  animation-timeline: --upc-modal;
+}
+@media (max-width: 760px) {
+  html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-overlay:not(.portal-confirm-overlay) > .modal-card { --mc-pb: max(16px, env(safe-area-inset-bottom)); }
+  html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-overlay:not(.portal-confirm-overlay) > .modal-card :is(.form-actions, .svc-panel-actions, .upc-modal-foot):last-child { display: flex !important; flex-wrap: wrap; }
+  html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-overlay:not(.portal-confirm-overlay) > .modal-card :is(.form-actions, .svc-panel-actions, .upc-modal-foot):last-child > :is(button, a) { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; margin: 0 !important; }
+  html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-overlay:not(.portal-confirm-overlay) > .modal-card :is(.form-actions, .svc-panel-actions, .upc-modal-foot):last-child > .upc-foot-left { flex: 1 1 100% !important; }
+}
+/* Links in der Fußleiste (z. B. „Verbindung testen“, „Config exportieren“), die übrigen Knöpfe rechts */
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.form-actions, .svc-panel-actions, .upc-modal-foot) > .upc-foot-left { margin-right: auto !important; }
+
+/* Gleich breite Auswahlknöpfe (Aktion, Zeitplan, Wochentage): gewählt = gefüllt wie der Hauptknopf, sonst umrandet */
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .task-seg { gap: 8px !important; padding: 0 !important; border: 0 !important; background: transparent !important; border-radius: 0 !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-seg, .task-weekdays) > button { min-height: 40px; border: var(--bw-card, 1px) solid var(--line-strong) !important; border-radius: var(--r-control) !important; background: transparent !important; color: var(--text) !important; box-shadow: none !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-seg, .task-weekdays) > button:hover:not(.active) { border-color: var(--fill) !important; color: var(--heading) !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-seg, .task-weekdays) > button.active { background: var(--fill) !important; border-color: var(--fill) !important; color: var(--on-fill) !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .task-seg-3 > button { flex-direction: row !important; min-height: 40px !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .task-weekdays { gap: 6px !important; }
+/* Uhrzeit und nächster Lauf nebeneinander */
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .task-next-run { display: grid !important; gap: var(--ui-label-gap, 6px) !important; align-content: start; color: var(--text-soft); }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .task-next-run > .task-form-label { color: var(--heading); font-weight: 600; font-size: .86rem; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .task-next-run-value { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 42px; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .task-next-run-value svg { flex: none; color: var(--fill); }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .task-next-run-value strong { color: var(--heading); font-weight: 600; font-variant-numeric: tabular-nums; margin: 0; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .task-next-run-value small { margin: 0; padding: 2px 8px; border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-control); font-size: .74rem; }
+/* Schalter als eigene Karten, nebeneinander (Handy untereinander) */
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-form-options, .cluster-feature-grid, .upc-switch-cards) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-form-options, .cluster-feature-grid, .upc-switch-cards) > :is(h3, h4, .task-form-heading, .cluster-api-field-label) { grid-column: 1 / -1; margin: 0 !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-option, .cluster-toggle-card, .upc-switch-card) {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 !important;
+  padding: 12px 14px !important;
+  border: var(--bw-card, 1px) solid var(--line) !important;
+  border-radius: var(--r-control) !important;
+  background: var(--field) !important;
+}
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-form-options, .cluster-feature-grid, .upc-switch-cards) > :is(.task-option, .cluster-toggle-card, .upc-switch-card):first-child { padding-top: 12px !important; border-top: var(--bw-card, 1px) solid var(--line) !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-form-options, .cluster-feature-grid, .upc-switch-cards) > :last-child { padding-bottom: 12px !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-form-options, .cluster-feature-grid, .upc-switch-cards) > :is(h3, h4, .task-form-heading, .cluster-api-field-label):first-child { padding: 0 !important; border: 0 !important; }
+@media (max-width: 760px) {
+  html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card :is(.task-form-options, .cluster-feature-grid, .upc-switch-cards) { grid-template-columns: minmax(0, 1fr); }
+}
+/* Bausteine aus dem Mockup: Erweitert-Schalter, Hinweiszeile, Volid zum Kopieren, Logo-Ablagefeld */
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .upc-adv-toggle { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: var(--text-soft); font: inherit; font-size: .86rem; cursor: pointer; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .upc-adv-toggle:hover, html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .upc-adv-toggle:focus-visible { color: var(--heading); }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .upc-modal-hint { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-soft); font-size: .86rem; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .upc-modal-hint svg { flex: none; color: var(--fill); }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .app-store-description { margin: 0; padding: 0 !important; border: 0 !important; background: transparent !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .app-install-options:not(:has(.task-option)) { display: none !important; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .create-machine-kind .portal-select { width: 100%; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card code.tpl-volid-field { display: block; margin: 0; padding: 10px 12px !important; border: var(--bw-card, 1px) solid var(--line-strong); border-radius: var(--r-control); background: var(--field); color: var(--text); font-family: var(--font-mono); font-size: .8rem; line-height: 1.5; white-space: normal; overflow-wrap: anywhere; cursor: copy; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: var(--bw-card, 1px) dashed var(--line-strong); border-radius: var(--r-control); background: var(--field); transition: border-color var(--dur-fast, 120ms) ease; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop.is-drag, html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop:focus-within { border-color: var(--fill); }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: var(--bw-card, 1px) solid var(--line-strong); border-radius: var(--r-control); color: var(--text-soft); }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop-main { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop-main input { width: 100%; min-height: 24px !important; height: auto !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--heading); font-weight: 600; }
+html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop-actions { flex: none; display: flex; gap: 8px; }
+@media (max-width: 760px) {
+  html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop { flex-wrap: wrap; }
+  html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop-main { flex-basis: calc(100% - 54px); }
+  html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop-actions { flex: 1 1 100%; }
+  html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop-actions > .btn-secondary { flex: 1 1 0; }
+}

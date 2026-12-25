@@ -54,7 +54,7 @@ Click the tile **Custom theme** in the theme picker. The editor opens over the w
 | Part | What you set |
 | --- | --- |
 | Name and base | A name and the theme to start from. The editor copies all values of that theme. |
-| Colours | Page, card, line, text, accent, OK, warning and error. UPC keeps text readable and derives every other shade from these eight. Page and card may differ in brightness, for example a dark page with light cards: the text then adapts on each of the two, so it stays readable everywhere. |
+| Colours | Page, card, sidebar & menu, line, text, accent, OK, warning and error. UPC keeps text readable and derives every other shade from these nine. *Sidebar & menu* colours the sidebar, the account button and the account menu, so they can stand out from the cards (for example a dark sidebar beside light cards); by default it is the card colour. Page and card may differ in brightness, for example a dark page with light cards: the text then adapts on each of the two, so it stays readable everywhere. |
 | Fonts | One font each for headings, text and numbers, from the fonts that ship with UPC. |
 | Corners | Rounding of cards and of buttons and fields, from 0 (square like Neon) to 24 px. |
 | Bars | Shape of the segments in every bar: squares, dots, lines, diamonds, centre line or solid. Solid has a switch **Rounded** for bars with round ends. |
@@ -83,7 +83,7 @@ A theme file holds only values, no code and no pictures. UPC checks every value 
   "name": "My Crimson",
   "base": "crimson",
   "colors": {
-    "bg": "#121214", "surface": "#1a1a1c", "line": "#3a3a3f", "text": "#cfcccd",
+    "bg": "#121214", "surface": "#1a1a1c", "chrome": "#1a1a1c", "line": "#3a3a3f", "text": "#cfcccd",
     "accent": "#e08088", "ok": "#7cc7ac", "warn": "#e9c27a", "danger": "#ff5468"
   },
   "fonts": { "heading": "Space Mono", "text": "Inter", "numbers": "Inter" },
@@ -101,7 +101,7 @@ A theme file holds only values, no code and no pictures. UPC checks every value 
 | --- | --- |
 | `name` | Up to 40 characters. |
 | `base` | `neon`, `klar`, `nordlicht`, `crimson`, `blaupause`, `zeitung`, `studio`, `tiefsee` or `phosphor`. |
-| `colors` | `bg`, `surface`, `line`, `text`, `accent`, `ok`, `warn`, `danger` as `#rrggbb`. |
+| `colors` | `bg`, `surface`, `chrome` (sidebar & menu, optional: missing means the card colour), `line`, `text`, `accent`, `ok`, `warn`, `danger` as `#rrggbb`. |
 | `fonts` | `heading`, `text`, `numbers`: Chakra Petch, IBM Plex Sans, JetBrains Mono, Archivo, Barlow, Barlow Condensed, DM Mono, Figtree, Inter, Lexend, Newsreader, Roboto Condensed, Share Tech Mono, Source Sans 3 or Space Mono. |
 | `radius`, `buttonRadius` | 0 to 24. |
 | `bars` | `squares`, `dots`, `lines`, `diamonds`, `center`, `solid` or `solid-round`. |

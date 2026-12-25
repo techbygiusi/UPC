@@ -40,12 +40,12 @@ const TEXT = {
     removed: 'Key für {user} entfernt.', absent: 'Der Key war für {user} nicht auf dem Server.',
     noSshd: 'Auf der Maschine wurde kein SSH-Server gefunden. Installiere den OpenSSH-Server, damit du dich anmelden kannst.',
     stopped: 'Starte den Server, um Keys zu übertragen oder zu entfernen.',
-    reach: 'Von außen braucht SSH einen TCP-Zugang auf Port 22 in Public Access (oder ein VPN ins Netz). Er wird beim Übertragen eines Keys automatisch angelegt.',
+    reach: 'Von außen braucht SSH einen TCP-Zugang auf Port 22 im öffentlichen Zugriff (oder ein VPN ins Netz). Er wird beim Übertragen eines Keys automatisch angelegt.',
     outside: 'SSH von außen', command: 'Befehl', config: 'Ohne Port',
     configHint: 'Viele Server teilen sich eine öffentliche Adresse, deshalb bekommt jeder einen eigenen Port. Trag diese Zeilen auf deinem Rechner in ~/.ssh/config ein, dann reicht {cmd}.',
-    created: 'SSH-Zugang in Public Access angelegt (Port {port}).', noEndpoint: 'Es wurde kein SSH-Zugang angelegt: {reason}',
-    endpointRemoved: 'Der SSH-Zugang in Public Access wurde mit entfernt.', endpointNotRemoved: 'Der SSH-Zugang in Public Access konnte nicht entfernt werden: {reason}',
-    endpointKept: 'Ein selbst angelegter SSH-Zugang bleibt in Public Access bestehen. Lösche ihn dort, wenn du ihn nicht mehr brauchst.',
+    created: 'SSH-Zugang im öffentlichen Zugriff angelegt (Port {port}).', noEndpoint: 'Es wurde kein SSH-Zugang angelegt: {reason}',
+    endpointRemoved: 'Der SSH-Zugang im öffentlichen Zugriff wurde mit entfernt.', endpointNotRemoved: 'Der SSH-Zugang im öffentlichen Zugriff konnte nicht entfernt werden: {reason}',
+    endpointKept: 'Ein selbst angelegter SSH-Zugang bleibt im öffentlichen Zugriff bestehen. Lösche ihn dort, wenn du ihn nicht mehr brauchst.',
     copy: 'Kopieren', copied: 'Kopiert',
     failed: 'Der Key konnte nicht geändert werden.', loadFailed: 'Die Keys konnten nicht geladen werden.'
   }

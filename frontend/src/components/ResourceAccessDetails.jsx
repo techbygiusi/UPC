@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { portalConfirm } from '../services/confirm';
 import { safeHttpUrl } from '../utils/safeUrl';
-import { CopyIcon, EditIcon, EyeIcon, EyeOffIcon } from './Icons';
+import { setCopySource } from '../services/copyCommands';
+import { EditIcon, EyeIcon, EyeOffIcon } from './Icons';
 import { userApi, getErrorMessage } from '../services/api';
 import { InlineNotice, DetailPanel } from './UiBits';
 import Modal from './Modal';
@@ -138,22 +139,10 @@ const TEXT = {
     linksFailed: 'Links konnten nicht gespeichert werden.',
     removeWebsite: 'Webseite entfernen',
     removeAdmin: 'Admin-Seite entfernen',
-    websiteAutoHint: 'Leer lassen, um automatisch die Public-Access-Webseite zu verwenden.',
+    websiteAutoHint: 'Leer lassen, um automatisch die Adresse aus dem öffentlichen Zugriff zu verwenden.',
     adminHint: 'Lege die Admin-Seite dieses Servers fest.'
   }
 };
-
-function copyFallback(value) {
-  const area = document.createElement('textarea');
-  area.value = value;
-  area.setAttribute('readonly', '');
-  area.style.position = 'fixed';
-  area.style.opacity = '0';
-  document.body.appendChild(area);
-  area.select();
-  document.execCommand('copy');
-  document.body.removeChild(area);
-}
 
 export default function ResourceAccessDetails({ resource, language = 'en', onResourceUpdate, mac = false, onOpenPublicAccess = null }) {
   const text = TEXT[language] || TEXT.en;
@@ -223,19 +212,6 @@ export default function ResourceAccessDetails({ resource, language = 'en', onRes
     }
   }, [resource.id, resource.manualPublicUrl, resource.publicUrl, resource.webUrl, resource.adminUrl, canManageServiceLinks, loadCredentials]);
 
-  const copyText = async (value) => {
-    const safe = String(value || '');
-    if (!safe) return;
-    try {
-      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(safe);
-      else copyFallback(safe);
-      setNotice(text.copied);
-    } catch (_) {
-      copyFallback(safe);
-      setNotice(text.copied);
-    }
-  };
-
   const getSecret = async (credential) => {
     if (Object.prototype.hasOwnProperty.call(revealed, credential.id)) return revealed[credential.id];
     const response = await userApi.revealCredential(resource.id, credential.id);
@@ -257,16 +233,6 @@ export default function ResourceAccessDetails({ resource, language = 'en', onRes
     setError('');
     try {
       await getSecret(credential);
-    } catch (err) {
-      setError(getErrorMessage(err, text.loadFailed));
-    }
-  };
-
-  const copySecret = async (credential) => {
-    setError('');
-    try {
-      const secret = await getSecret(credential);
-      await copyText(secret);
     } catch (err) {
       setError(getErrorMessage(err, text.loadFailed));
     }
@@ -475,8 +441,8 @@ export default function ResourceAccessDetails({ resource, language = 'en', onRes
         <dl className="mac-list">
           {showAddresses ? null : <div><dt>{text.website}</dt><dd>{publicUrl ? <a href={publicUrl} target="_blank" rel="noreferrer">{text.open} ↗</a> : '—'}</dd></div>}
           <div><dt>{text.admin}</dt><dd>{adminUrl ? <a href={adminUrl} target="_blank" rel="noreferrer">{text.open} ↗</a> : '—'}</dd></div>
-          <div><dt>{text.ip}</dt><dd className="mac-copy-cell">{serviceIp || '—'}{serviceIp ? <button type="button" className="mac-icon-btn" title={text.copied} aria-label="Copy" onClick={() => copyText(serviceIp)}><CopyIcon size={13} /></button> : null}</dd></div>
-          <div><dt>{text.ssh}</dt><dd className="mac-copy-cell">{serviceIp ? `${serviceIp}:${resource.sshPort || 22}` : '—'}{serviceIp ? <button type="button" className="mac-icon-btn" aria-label="Copy" onClick={() => copyText(`${serviceIp}:${resource.sshPort || 22}`)}><CopyIcon size={13} /></button> : null}</dd></div>
+          <div><dt>{text.ip}</dt><dd className="mac-copy-cell">{serviceIp ? <span className="upc-copy">{serviceIp}</span> : '—'}</dd></div>
+          <div><dt>{text.ssh}</dt><dd className="mac-copy-cell">{serviceIp ? <span className="upc-copy">{`${serviceIp}:${resource.sshPort || 22}`}</span> : '—'}</dd></div>
         </dl>
 
         {canManageServiceLinks ? (
@@ -540,14 +506,13 @@ export default function ResourceAccessDetails({ resource, language = 'en', onRes
                   ) : null}
                   <div>
                     <dt>{text.username}</dt>
-                    <dd className="mac-copy-cell">{credential.username || '—'}{credential.username ? <button type="button" className="mac-icon-btn" title={text.copyUsername} aria-label={text.copyUsername} onClick={() => copyText(credential.username)}><CopyIcon size={13} /></button> : null}</dd>
+                    <dd className="mac-copy-cell">{credential.username ? <span className="upc-copy" data-no-i18n="true">{credential.username}</span> : '—'}</dd>
                   </div>
                   <div>
                     <dt>{text.password}</dt>
                     <dd className="mac-copy-cell">
-                      <code className="mac-cred-secret">{secretVisible ? (revealed[credential.id] || '—') : '••••••••'}</code>
+                      <code className="mac-cred-secret upc-copy" data-no-i18n="true" ref={(node) => setCopySource(node, () => getSecret(credential))}>{secretVisible ? (revealed[credential.id] || '—') : '••••••••'}</code>
                       <button type="button" className="mac-icon-btn" title={secretVisible ? text.hide : text.reveal} aria-label={secretVisible ? text.hide : text.reveal} onClick={() => toggleSecret(credential)}>{secretVisible ? <EyeOffIcon size={14} /> : <EyeIcon size={14} />}</button>
-                      <button type="button" className="mac-icon-btn" title={text.copyPassword} aria-label={text.copyPassword} onClick={() => copySecret(credential)}><CopyIcon size={13} /></button>
                     </dd>
                   </div>
                   {credential.url ? <div><dt>URL</dt><dd>{safeHttpUrl(credential.url) ? <a href={safeHttpUrl(credential.url)} target="_blank" rel="noopener noreferrer">{credential.url}</a> : <span>{credential.url}</span>}</dd></div> : null}
@@ -629,16 +594,14 @@ export default function ResourceAccessDetails({ resource, language = 'en', onRes
                       <small>{credential.fromAdmin ? text.provided : credential.personal ? text.personalOnly : text.userProvided}</small>
                     </div>
                     <dl className="svc-credential-values">
-                      <div><dt>{text.username}</dt><dd>{credential.username || '—'}</dd></div>
-                      <div><dt>{text.password}</dt><dd><code>{secretVisible ? (revealed[credential.id] || '—') : '••••••••'}</code></dd></div>
+                      <div><dt>{text.username}</dt><dd>{credential.username ? <span className="upc-copy" data-no-i18n="true">{credential.username}</span> : '—'}</dd></div>
+                      <div><dt>{text.password}</dt><dd><code className="upc-copy" data-no-i18n="true" ref={(node) => setCopySource(node, () => getSecret(credential))}>{secretVisible ? (revealed[credential.id] || '—') : '••••••••'}</code></dd></div>
                     </dl>
                     {credential.url ? (safeHttpUrl(credential.url) ? <a className="svc-credential-url" href={safeHttpUrl(credential.url)} target="_blank" rel="noopener noreferrer">{credential.url}</a> : <span className="svc-credential-url">{credential.url}</span>) : null}
                     {credential.notes ? <p className="svc-muted">{credential.notes}</p> : null}
                   </div>
                   <div className="svc-credential-actions">
                     <button type="button" className="btn-secondary btn-small" onClick={() => toggleSecret(credential)}>{secretVisible ? text.hide : text.reveal}</button>
-                    {credential.username ? <button type="button" className="btn-secondary btn-small" onClick={() => copyText(credential.username)}><CopyIcon size={14} />{text.copyUsername}</button> : null}
-                    <button type="button" className="btn-secondary btn-small" onClick={() => copySecret(credential)}><CopyIcon size={14} />{text.copyPassword}</button>
                     {credential.canManage ? <button type="button" className="btn-secondary btn-small" onClick={() => editCredential(credential)}>{text.edit}</button> : null}
                     {credential.canManage ? <button type="button" className="btn-danger btn-small" onClick={() => deleteCredential(credential)}>{text.remove}</button> : null}
                   </div>

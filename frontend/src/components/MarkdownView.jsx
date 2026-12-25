@@ -1,5 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
-import { copyTextToClipboard } from '../utils/clipboard';
+import React, { useMemo } from 'react';
 
 /**
  * Small dependency-free Markdown renderer.
@@ -81,8 +80,7 @@ function renderTable(rows) {
   return `<div class="markdown-table-wrap"><table>${head}${bodyHtml}</table></div>`;
 }
 
-function markdownToHtml(source, options = {}) {
-  const settings = { copyLabel: 'Copy', ...options };
+function markdownToHtml(source) {
   const escaped = escapeHtml(String(source || '').replace(/\r\n/g, '\n'));
   const lines = escaped.split('\n');
   const html = [];
@@ -105,14 +103,12 @@ function markdownToHtml(source, options = {}) {
       const languageTag = language
         ? `<span class="markdown-code-lang">${escapeHtml(language)}</span>`
         : '';
-      // The copy button is rendered here; MarkdownView delegates its click.
+      // 1.5.153: code cannot be edited here, so no copy button: a click on the code copies it
+      // (class upc-copy, services/copyCommands.js). The toolbar only stays for the language name.
       html.push(
         `<div class="markdown-code-block">`
-        + `<div class="markdown-code-toolbar">${languageTag}`
-        + `<button type="button" class="markdown-copy-btn" data-markdown-copy aria-label="${escapeHtml(settings.copyLabel)}">`
-        + `<span class="markdown-copy-label">${escapeHtml(settings.copyLabel)}</span>`
-        + `</button></div>`
-        + `<pre><code${languageClass}>${buffer.join('\n')}</code></pre>`
+        + (languageTag ? `<div class="markdown-code-toolbar">${languageTag}</div>` : '')
+        + `<pre class="upc-copy"><code${languageClass}>${buffer.join('\n')}</code></pre>`
         + `</div>`
       );
       continue;
@@ -199,46 +195,12 @@ function markdownToHtml(source, options = {}) {
 
 export { markdownToHtml, escapeHtml };
 
-const COPY_LABELS = {
-  en: { copy: 'Copy', copied: 'Copied ✓' },
-  de: { copy: 'Kopieren', copied: 'Kopiert ✓' }
-};
-
-export default function MarkdownView({ content, className = '', language = 'en' }) {
-  const labels = COPY_LABELS[language === 'de' ? 'de' : 'en'];
-
-  const html = useMemo(
-    () => markdownToHtml(content, { copyLabel: labels.copy }),
-    [content, labels.copy]
-  );
-
-  /**
-   * The body is injected as HTML, so the copy buttons cannot carry React
-   * handlers. Delegate from the container instead and read the code text
-   * straight from the DOM.
-   */
-  const handleClick = useCallback(async (event) => {
-    const button = event.target.closest?.('[data-markdown-copy]');
-    if (!button) return;
-    const code = button.closest('.markdown-code-block')?.querySelector('pre code');
-    if (!code) return;
-
-    const ok = await copyTextToClipboard(code.innerText);
-    const labelNode = button.querySelector('.markdown-copy-label');
-    if (!ok || !labelNode) return;
-
-    labelNode.textContent = labels.copied;
-    button.classList.add('copied');
-    window.setTimeout(() => {
-      labelNode.textContent = labels.copy;
-      button.classList.remove('copied');
-    }, 1600);
-  }, [labels.copy, labels.copied]);
+export default function MarkdownView({ content, className = '' }) {
+  const html = useMemo(() => markdownToHtml(content), [content]);
 
   return (
     <div
       className={`markdown-body ${className}`.trim()}
-      onClick={handleClick}
       // Safe: every author-supplied character was escaped before any tag was added.
       dangerouslySetInnerHTML={{ __html: html }}
     />

@@ -50,7 +50,7 @@ adminRouter.get('/settings', wrap(async (req, res) => {
 
 adminRouter.put('/settings', wrap(async (req, res) => {
   const settings = await reports.saveSettings(req.body || {});
-  await logAudit(req, 'bug_report.settings', 'settings:bug_reports', `enabled=${settings.enabled} admins=${settings.notifyAdmins} recipients=${settings.recipientUserIds.join(',') || '-'}`);
+  await logAudit(req, 'bug_report.settings', 'settings:bug_reports', `enabled=${settings.enabled} admins=${settings.notifyAdmins} reporter=${settings.notifyReporter} recipients=${settings.recipientUserIds.join(',') || '-'}`);
   res.json({ message: 'Settings saved', ...settings });
 }));
 
@@ -82,8 +82,8 @@ adminRouter.get('/:id/images/:imageId', wrap(async (req, res) => {
 
 adminRouter.patch('/:id', wrap(async (req, res) => {
   const id = Number(req.params.id);
-  const report = await reports.setStatus(id, String(req.body?.status || ''), req.user.id);
-  await logAudit(req, `bug_report.${report.status === 'done' ? 'done' : 'reopen'}`, `bug_report:${id}`, report.title);
+  const { report, changed } = await reports.setStatus(id, String(req.body?.status || ''), req.user.id, { portalUrl: getPublicFrontendUrl(req) });
+  if (changed) await logAudit(req, `bug_report.${({ done: 'done', in_progress: 'in_progress' })[report.status] || 'reopen'}`, `bug_report:${id}`, report.title);
   res.json({ report });
 }));
 

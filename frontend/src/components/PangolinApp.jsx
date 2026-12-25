@@ -410,7 +410,7 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
                 return (
                   <button key={item.id} type="button" className={`mac-item ${String(item.id) === clusterId ? 'active' : ''}`} onClick={() => setClusterId(String(item.id))}>
                     <span className="mac-settings-icon" style={{ '--tint': 'var(--chart-6)' }}><ServerIcon size={14} /></span>
-                    <span className="mac-item-name">{item.name}<small>{state === 'on' ? L('Public Access aktiv', 'Public Access on') : state === 'off' ? L('Nicht aktiv', 'Not active') : '…'}</small></span>
+                    <span className="mac-item-name">{item.name}<small>{state === 'on' ? L('Öffentlicher Zugriff aktiv', 'Public Access on') : state === 'off' ? L('Nicht aktiv', 'Not active') : '…'}</small></span>
                     <i className={`mac-dot ${state === 'on' ? 'on' : ''}`} aria-hidden="true" />
                   </button>
                 );

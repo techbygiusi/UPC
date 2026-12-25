@@ -195,6 +195,8 @@ async function ensureAppStoreSchema() {
   // 1.3.140: readiness check – an installation only counts as reachable once
   // the app really finished starting (modpacks, server files, world creation).
   try { await run(`ALTER TABLE app_store_apps ADD COLUMN readiness_json TEXT NOT NULL DEFAULT '{}'`); } catch (_) { /* present */ }
+  // 1.5.153: optional Game Console (command typed into the console after the login, e.g. rcon-cli).
+  try { await run(`ALTER TABLE app_store_apps ADD COLUMN game_console_json TEXT NOT NULL DEFAULT '{}'`); } catch (_) { /* present */ }
   // 1.5.105: apps imported from App Store Servers (read only, kept apart from own apps).
   await run(`CREATE TABLE IF NOT EXISTS app_store_sources (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, url TEXT NOT NULL UNIQUE, enabled INTEGER NOT NULL DEFAULT 1,
@@ -499,6 +501,26 @@ function normalizeReadiness(value) {
   return { type, value: readinessValue, timeoutMinutes, failureText };
 }
 
+// 1.5.153: Game Console. A command that runs in the app folder /opt/<slug> inside the
+// container, typed by the portal into the normal console right after the login
+// (e.g. "docker compose exec mc rcon-cli"). Part of the app recipe, never user input.
+function normalizeGameConsole(value) {
+  let raw = value;
+  if (typeof raw === 'string') {
+    try { raw = raw.trim() ? JSON.parse(raw) : {}; } catch (_) { throw bad('Game Console must be a JSON object'); }
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) raw = {};
+  const enabled = !!raw.enabled;
+  const command = String(raw.command ?? '').trim();
+  if (command.length > 250 || /[\r\n]/.test(command)) throw bad('Game Console: the command must be one line (max 250 characters)');
+  if (enabled && !command) throw bad('Game Console: enter the command that opens the game console');
+  return { enabled: enabled && !!command, command };
+}
+
+function gameConsoleFromRow(value) {
+  try { return normalizeGameConsole(safeJson(value, {}) || {}); } catch (_) { return { enabled: false, command: '' }; }
+}
+
 function normalizeIcon(value) {
   const icon = String(value || '').trim();
   if (!icon) return '';
@@ -587,6 +609,7 @@ function normalizeAppInput(body = {}, existing = null) {
   const postInstallDe = cleanText(pick('postInstallDe', existing?.postInstallDe || ''), 4000, 'Post-install notes (DE)', { multiline: true });
   const postInstallCommands = normalizePostInstallCommands(pick('postInstallCommands', existing?.postInstallCommands || []));
   const readiness = normalizeReadiness(pick('readiness', existing?.readiness || {}));
+  const gameConsole = normalizeGameConsole(pick('gameConsole', existing?.gameConsole || {}));
   const builtinOnly = variables.filter(() => false);
   assertKnownPlaceholders([
     ['Post-install notes', `${postInstallEn}\n${postInstallDe}`],
@@ -639,6 +662,7 @@ function normalizeAppInput(body = {}, existing = null) {
     postInstallDe,
     postInstallCommands,
     readiness,
+    gameConsole,
     minCores, minMemoryMb, minDiskGb, defaultCores, defaultMemoryMb, defaultDiskGb,
     groupIds,
     enabled,
@@ -739,6 +763,7 @@ function appFromRow(row, { includeIcon = true } = {}) {
     postInstallDe: row.post_install_de || '',
     postInstallCommands: safeJson(row.post_install_commands_json, []) || [],
     readiness: (() => { try { return normalizeReadiness(safeJson(row.readiness_json, {}) || {}); } catch (_) { return { type: 'auto', value: '', timeoutMinutes: 30 }; } })(),
+    gameConsole: gameConsoleFromRow(row.game_console_json),
     minCores: row.min_cores,
     minMemoryMb: row.min_memory_mb,
     minDiskGb: row.min_disk_gb,
@@ -800,6 +825,7 @@ async function createApp(body) {
     JSON.stringify(app.outputs), JSON.stringify(app.postInstallCommands), app.verified ? 1 : 0,
     app.fileManagerEnabled ? 1 : 0, app.fileManagerPath, JSON.stringify(app.readiness)
   ]);
+  await run('UPDATE app_store_apps SET game_console_json = ? WHERE id = ?', [JSON.stringify(app.gameConsole), result.lastID]);
   return getApp(result.lastID);
 }
 
@@ -829,6 +855,7 @@ async function updateApp(id, body) {
     JSON.stringify(app.groupIds), app.enabled ? 1 : 0, app.sortOrder, JSON.stringify(app.outputs), JSON.stringify(app.postInstallCommands), app.verified ? 1 : 0,
     app.fileManagerEnabled ? 1 : 0, app.fileManagerPath, JSON.stringify(app.readiness), existing.id
   ]);
+  await run('UPDATE app_store_apps SET game_console_json = ? WHERE id = ?', [JSON.stringify(app.gameConsole), existing.id]);
   return getApp(existing.id);
 }
 
@@ -2202,7 +2229,7 @@ async function getDeployment(deploymentId, { userId = null, includeTechnical = f
   if (userId !== null) { filter += ' AND d.user_id = ?'; params.push(userId); }
   const row = await get(`SELECT d.*, c.name AS cluster_name, u.email AS user_email, u.name AS user_name,
       j.progress AS job_progress, j.status AS job_status, j.vmid AS job_vmid, j.ip AS job_ip,
-      a.icon AS app_icon, a.file_manager_enabled AS app_file_manager, r.public_url AS resource_public_url,
+      a.icon AS app_icon, a.file_manager_enabled AS app_file_manager, a.game_console_json AS app_game_console, r.public_url AS resource_public_url,
       r.id AS resource_exists, a.id AS app_exists
     FROM app_store_deployments d
     JOIN proxmox_clusters c ON c.id = d.cluster_id
@@ -2286,6 +2313,7 @@ async function getDeployment(deploymentId, { userId = null, includeTechnical = f
     })(),
     hasSettings: row.status === 'ready' && !!row.resource_id,
     fileManager: row.status === 'ready' && !!row.resource_id && Number(row.app_file_manager || 0) === 1,
+    gameConsole: row.status === 'ready' && !!row.resource_id && gameConsoleFromRow(row.app_game_console).enabled,
     readiness: row.status === 'ready' ? (row.readiness || 'ready') : '',
     setupPending: row.status === 'ready' && row.setup_state === 'pending' && !!setupLink,
     setupUrl: setupLink?.url || '',
@@ -3481,6 +3509,24 @@ function sampleAppLogs(slug, lines) {
   return out.join('\n');
 }
 
+/**
+ * 1.5.153: the Game Console command of the app installed in this server, or null.
+ * Access to the server is checked by the caller (console route). Comes from the
+ * current catalog entry, so a change in the App Store applies to old installations.
+ */
+async function gameConsoleCommand(resourceId) {
+  const id = Number(resourceId);
+  if (!Number.isSafeInteger(id) || id <= 0) return null;
+  const row = await get(`SELECT d.recipe_json, a.game_console_json FROM app_store_deployments d
+    JOIN app_store_apps a ON a.id = d.app_id
+    WHERE d.resource_id = ? AND d.status = 'ready' ORDER BY d.id DESC LIMIT 1`, [id]);
+  if (!row) return null;
+  const cfg = gameConsoleFromRow(row.game_console_json);
+  const slug = String((safeJson(row.recipe_json, {}) || {}).slug || '');
+  if (!cfg.enabled || !SLUG_PATTERN.test(slug)) return null;
+  return `cd /opt/${slug} && ${cfg.command}`;
+}
+
 async function getDeploymentLogs(deploymentId, { userId, tail = 200 }) {
   const dep = await ownedReadyDeployment(deploymentId, userId);
   const recipe = safeJson(dep.recipe_json, {}) || {};
@@ -3960,5 +4006,7 @@ module.exports = {
   startReadinessMonitor,
   appLogoPath,
   normalizeAppInput,
+  normalizeGameConsole,
+  gameConsoleCommand,
   assertSlugFree
 };

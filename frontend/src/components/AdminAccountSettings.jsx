@@ -14,7 +14,7 @@ import { PortalThemeSection } from './ThemeSettings';
 import { useTheme } from './ThemeButton';
 import { adminApi, getErrorMessage } from '../services/api';
 import { ServerIcon } from './Icons';
-import { SettingsPage, SettingsSection, SettingsMessage } from './SettingsLayout';
+import { SettingsPage, SettingsTabs, SettingsSection, SettingsMessage } from './SettingsLayout';
 import { useAuth } from '../context/AuthContext';
 import SystemUpdateSection from './SystemUpdateSection';
 import { OidcLinkPanel } from './OidcSettingsPanels';
@@ -135,29 +135,25 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
   if (scope === 'portal') {
     return (
       <SettingsPage className="admin-settings-v8">
-        {parts.usage}
-        {parts.portalTheme}
-        {parts.sysupdate}
-        {parts.security}
-        {parts.admin}
+        <SettingsTabs language={language} tabs={[
+          { key: 'general', label: de ? 'Allgemein' : 'General', content: <>{parts.usage}{parts.portalTheme}</> },
+          parts.sysupdate ? { key: 'update', label: de ? 'System-Update' : 'System update', content: parts.sysupdate } : null,
+          parts.security ? { key: 'security', label: de ? 'Sicherheit' : 'Security', content: parts.security } : null,
+          { key: 'notifications', label: de ? 'Benachrichtigungen' : 'Notifications', content: parts.admin }
+        ]} />
       </SettingsPage>
     );
   }
   if (scope === 'user') PORTAL_SETTINGS_PARTS.forEach((key) => { parts[key] = null; });
   return (
     <SettingsPage className="admin-settings-v8">
-      {parts.usage}
-      {parts.appearance}
-      {parts.avatar}
-      {parts.email}
-      {parts.password}
-      {parts.mfa}
-      {parts.sessions}
-      {parts.security}
-      {parts.sso}
-      {parts.notifications}
-      {parts.search}
-      {parts.admin}
+      {/* 1.5.153: four tabs instead of one very long page, the same names as in the user settings */}
+      <SettingsTabs language={language} tabs={[
+        { key: 'account', label: de ? 'Konto' : 'Account', content: <>{parts.avatar}{parts.email}{parts.usage}</> },
+        { key: 'look', label: de ? 'Darstellung' : 'Appearance', content: <>{parts.appearance}{parts.search}</> },
+        parts.password || parts.sso || parts.security || parts.sessions ? { key: 'security', label: de ? 'Sicherheit' : 'Security', content: <>{parts.password}{parts.mfa}{parts.sessions}{parts.security}{parts.sso}</> } : null,
+        { key: 'notifications', label: de ? 'Benachrichtigungen' : 'Notifications', content: <>{parts.notifications}{parts.admin}</> }
+      ]} />
     </SettingsPage>
   );
 }

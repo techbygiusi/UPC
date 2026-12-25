@@ -45,3 +45,13 @@ Alternative to the router forward: publish the gateway through Pangolin as a
 raw TCP resource on port 4822 (target: gateway host, port 4822, through the
 site of this cluster) and allow inbound TCP 4822 in the firewall of the
 Pangolin server. Then enter the Pangolin domain as gateway host.
+
+## 4. Update
+
+The gateway does not update itself. Copy the current `docker-compose.yml` from this folder over the old one, then:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+The certificate stays in the folder `certs`, so the fingerprint in the portal does not change. To stay on an older guacd, put `GUACD_VERSION=<tag>` into a `.env` file next to the compose file.

@@ -21385,6 +21385,7 @@ html body .portal-sidebar.desktop-only > .portal-sidebar-footer { margin-top: au
 .bug-status { flex: 0 0 auto; padding: 3px 10px; border-radius: var(--r-pill); font-size: .74rem; font-weight: 800; }
 .bug-status-open { background: color-mix(in srgb, var(--portal-warning, #dd7c1f) 16%, transparent); color: var(--portal-warning, #b8650f); }
 .bug-status-done { background: color-mix(in srgb, var(--portal-success, #2fa679) 16%, transparent); color: var(--portal-success, #23855f); }
+.bug-status-in_progress { background: color-mix(in srgb, var(--info) 16%, transparent); color: var(--info); }
 .bug-sent { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 18px 8px 6px; }
 .bug-sent h3 { margin: 0; color: var(--portal-heading); }
 .bug-sent p { margin: 0; color: var(--portal-text-soft); max-width: 46ch; }

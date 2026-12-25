@@ -141,7 +141,7 @@ export const PANGOLIN_TEXT = {
     removed: 'Veröffentlichung wurde entfernt.',
     removeFailed: 'Veröffentlichung konnte nicht entfernt werden.',
     proxy502: 'Der Pangolin-Verbindungstest hat keine verwertbare Antwort geliefert. Prüfe das Backend-Log für den genauen Upstream-Fehler.',
-    noEligibleClusters: 'Aktiviere zuerst Public Access bei einem Cluster, bevor Pangolin konfiguriert werden kann.'
+    noEligibleClusters: 'Aktiviere zuerst den öffentlichen Zugriff bei einem Cluster, bevor Pangolin konfiguriert werden kann.'
   }
 };
 

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { dashboardTilesApi, getErrorMessage } from '../../services/api';
 import { SectionCard } from '../UiBits';
 import SegmentBar from '../SegmentBar';
+import { auditActionLabel } from '../../utils/auditActions';
 import '../../styles/dashboardTiles.css';
 
 /*
@@ -224,7 +225,7 @@ function ActivityBody({ data, de }) {
       {data.items.map((item) => (
         <li className="dt-row dt-feed" key={item.id}>
           <span className="dt-time">{formatWhen(item.at, de)}</span>
-          <span className="dt-feed-text"><strong>{item.who || 'System'}</strong> {humanAction(item.action)}{item.target ? <small>{item.target}</small> : null}</span>
+          <span className="dt-feed-text"><strong>{item.who || 'System'}</strong> {de ? auditActionLabel(item.action, 'de') : humanAction(item.action)}{item.target ? <small>{item.target}</small> : null}</span>
         </li>
       ))}
     </Rows>

@@ -79,7 +79,7 @@ export const HELP_ARTICLES = [
           'Abmelden beendet die Sitzung auf diesem Gerät.'
         ] },
         { type: 'h', text: 'Themes und Effekte' },
-        { type: 'p', text: 'Unter Einstellungen · Darstellung & Sprache wählst du eines von neun Themes (Neon, Klar, Nordlicht, Crimson, Blaupause, Zeitung, Studio, Tiefsee, Phosphor) oder legst mit „Eigenes“ ein eigenes an: Farben, Schriften, Rundung, Leisten, Hintergrund und Effekt. Das ganze Portal zeigt die Änderung sofort, auch die E-Mails folgen dem Theme. Eigene Themes lassen sich als .upc-theme.json exportieren und importieren. Bei „Share with friends“ legt der Administrator im Admin mode unter Portal-Einstellungen · Theme das Standard-Theme fest. Es gilt für alle, die kein eigenes gewählt haben, für den Administrator selbst, die Anmeldeseite und E-Mails. Wer ein eigenes Theme wählt, sieht seins; „Standard verwenden“ führt zurück zum Standard.' },
+        { type: 'p', text: 'Unter Einstellungen › Darstellung wählst du eines von neun Themes (Neon, Klar, Nordlicht, Crimson, Blaupause, Zeitung, Studio, Tiefsee, Phosphor) oder legst mit „Eigenes“ ein eigenes an: Farben, Schriften, Rundung, Leisten, Hintergrund und Effekt. Das ganze Portal zeigt die Änderung sofort, auch die E-Mails folgen dem Theme. Eigene Themes lassen sich als .upc-theme.json exportieren und importieren. Bei „Share with friends“ legt der Administrator im Admin mode unter Portal-Einstellungen · Theme das Standard-Theme fest. Es gilt für alle, die kein eigenes gewählt haben, für den Administrator selbst, die Anmeldeseite und E-Mails. Wer ein eigenes Theme wählt, sieht seins; „Standard verwenden“ führt zurück zum Standard.' },
         { type: 'p', text: 'Jedes Theme hat einen eigenen Effekt beim Öffnen von Seiten und Menüs. Der Schalter „Effekt“ schaltet ihn ein oder aus. Aus heißt: sanfte Übergänge.' },
         { type: 'h', text: 'Die Rakete' },
         { type: 'p', text: 'Die Rakete unten links startet beim Klick und öffnet die UPC Webseite in einem neuen Tab. Ist der Effekt aus, öffnet sich die Webseite sofort.' },
@@ -100,7 +100,7 @@ export const HELP_ARTICLES = [
           'Log out ends the session on this device.'
         ] },
         { type: 'h', text: 'Themes and effects' },
-        { type: 'p', text: 'Under Settings · Appearance & language you pick one of nine themes (Neon, Clear, Northern Light, Crimson, Blueprint, Newsprint, Studio, Deep Sea, Phosphor) or create your own with "Own": colours, fonts, radius, bars, background and effect. The whole portal shows the change at once, and e-mails follow the theme too. Own themes can be exported and imported as .upc-theme.json. With "Share with friends" the administrator sets the default theme in admin mode under Portal settings · Theme. It applies to everyone who has not picked their own, to the administrator, the sign-in page and e-mails. Whoever picks their own theme sees theirs; "Use default" goes back to the default.' },
+        { type: 'p', text: 'Under Settings › Appearance you pick one of nine themes (Neon, Clear, Northern Light, Crimson, Blueprint, Newsprint, Studio, Deep Sea, Phosphor) or create your own with "Own": colours, fonts, radius, bars, background and effect. The whole portal shows the change at once, and e-mails follow the theme too. Own themes can be exported and imported as .upc-theme.json. With "Share with friends" the administrator sets the default theme in admin mode under Portal settings · Theme. It applies to everyone who has not picked their own, to the administrator, the sign-in page and e-mails. Whoever picks their own theme sees theirs; "Use default" goes back to the default.' },
         { type: 'p', text: 'Every theme has its own effect when pages and menus open. The switch "Effect" turns it on or off. Off means soft fades.' },
         { type: 'h', text: 'The rocket' },
         { type: 'p', text: 'The rocket at the bottom left takes off when you click it and opens the UPC website in a new tab. With the effect off the website opens right away.' },
@@ -135,8 +135,8 @@ export const HELP_ARTICLES = [
         { type: 'h', text: 'Aktionen und Hinweise' },
         { type: 'list', items: [
           'Aktionen: Server starten, neu starten oder herunterfahren, Snapshot anlegen, neuer Container, Server hinzufügen und als Administrator Benutzer oder Cluster hinzufügen. Was etwas verändert, fragt direkt in der Zeile nach.',
-          'Die Aktionen schaltest du unter Einstellungen › Suche aus.',
-          'Fehlt für eine Funktion noch eine Einrichtung (z. B. App Store ohne IP-Pool, Public Access ohne Pangolin, kein E-Mail-Anbieter), zeigt die Suche den Grund und einen Knopf, der direkt an die richtige Stelle führt.'
+          'Die Aktionen schaltest du unter Einstellungen › Darstellung › Suche aus.',
+          'Fehlt für eine Funktion noch eine Einrichtung (z. B. App Store ohne IP-Pool, öffentlicher Zugriff ohne Pangolin, kein E-Mail-Anbieter), zeigt die Suche den Grund und einen Knopf, der direkt an die richtige Stelle führt.'
         ] }
       ]
     },
@@ -164,7 +164,7 @@ export const HELP_ARTICLES = [
         { type: 'h', text: 'Actions and hints' },
         { type: 'list', items: [
           'Actions: start, restart or shut down a server, take a snapshot, new container, add a server and, as an administrator, add a user or a cluster. Anything that changes something asks right in the row.',
-          'You switch the actions off under Settings › Search.',
+          'You switch the actions off under Settings › Appearance › Search.',
           'If a feature still needs setting up (e.g. App Store without an IP pool, Public Access without Pangolin, no e-mail provider), the search shows the reason and a button that leads straight to the right place.'
         ] }
       ]
@@ -484,7 +484,7 @@ export const HELP_ARTICLES = [
         { type: 'list', items: [
           'Ein laufender Server wird über einen kurzen Snapshot kopiert und läuft dabei weiter. Der Snapshot wird danach automatisch gelöscht.',
           'Kann der Speicher keine Snapshots, stoppe den Server und klone ihn dann.',
-          'Nicht mitkopiert werden Public Access, Aufgaben, Backups, Zeitpläne und Freigaben. Richte sie für die Kopie bei Bedarf neu ein.',
+          'Nicht mitkopiert werden öffentlicher Zugriff, Aufgaben, Backups, Zeitpläne und Freigaben. Richte sie für die Kopie bei Bedarf neu ein.',
           'Die Kopie ist ein eigener Server mit eigenen Ressourcen.',
           'Klonen gibt es für Container, die du selbst erstellt hast. Virtuelle Maschinen, Apps aus dem App Store und mit dir geteilte Server lassen sich nicht klonen.'
         ] },
@@ -529,7 +529,7 @@ export const HELP_ARTICLES = [
           'Starten, Neustarten und Stoppen steuern den Server. Was gerade nicht geht, ist ausgegraut.',
           '„Konsole“ öffnet den Server in einem neuen Tab (Kapitel Konsole).',
           '„Dateien“ öffnet den Dateimanager zum Hoch- und Herunterladen.',
-          '„Public Access“ führt zum öffentlichen Zugriff für diesen Server.',
+          '„Öffentlicher Zugriff“ führt zu den öffentlichen Adressen dieses Servers.',
           '„Klonen“ erstellt eine Kopie des Containers (eigenes Kapitel).'
         ] },
         { type: 'h', text: 'Die Bereiche' },
@@ -594,7 +594,7 @@ export const HELP_ARTICLES = [
       blocks: [
         { type: 'img', src: 'classic/server-access', caption: 'Der Bereich Zugriff & SSH.' },
         { type: 'h', text: 'Adressen' },
-        { type: 'p', text: 'Alle Adressen des Servers stehen in einer Liste. Adressen aus Public Access (Pangolin) kommen von selbst dazu und tragen den Tag „Public Access“; ändern oder löschen lassen sie sich nur dort. Mit „Adresse hinzufügen“ trägst du weitere Adressen ein, etwa wenn auf dem Server mehrere Seiten laufen; sie tragen den Tag „Eigene“ und lassen sich mit dem Mülleimer wieder entfernen.' },
+        { type: 'p', text: 'Alle Adressen des Servers stehen in einer Liste. Adressen aus dem öffentlichen Zugriff (Pangolin) kommen von selbst dazu und tragen den Tag „Öffentlicher Zugriff“; ändern oder löschen lassen sie sich nur dort. Mit „Adresse hinzufügen“ trägst du weitere Adressen ein, etwa wenn auf dem Server mehrere Seiten laufen; sie tragen den Tag „Eigene“ und lassen sich mit dem Mülleimer wieder entfernen.' },
         { type: 'list', items: [
           'Der Stern legt fest, welche Adresse der Knopf „Öffnen“ oben nimmt. Die Adresse mit Stern ist farbig hervorgehoben.',
           'Ohne Stern nimmt „Öffnen“ die erste Adresse der Liste. Wird die Adresse mit Stern entfernt, wandert der Stern zur ersten.',
@@ -833,8 +833,9 @@ export const HELP_ARTICLES = [
         { type: 'list', items: [
           'Neustarten und Stoppen steuern den Container der App.',
           'App-Details öffnet die Detailseite des Containers mit Zugriff, Ressourcen und Freigabe.',
-          'Public Access, Konsole und Dateien führen zur jeweiligen Seite bzw. öffnen das Werkzeug.',
-          'Einstellungen öffnet die App-Details mit den Einstellungen und Logs der App.',
+          'Öffentlicher Zugriff, Konsole und Dateien führen zur jeweiligen Seite bzw. öffnen das Werkzeug.',
+          'Game Console steht bei Game-Servern (z. B. Minecraft), wenn die App im App Store einen Befehl dafür hat: die Konsole meldet sich an und öffnet direkt die Konsole des Spiels.',
+          'Einstellungen öffnet die App-Details direkt im Bereich „Einstellungen“.',
           'Installationsprotokoll zeigt alle Schritte der Installation bzw. des letzten Updates.',
           'App löschen entfernt die App mit Container und allen Daten. Du bestätigst das direkt in der Zeile.'
         ] },
@@ -842,8 +843,8 @@ export const HELP_ARTICLES = [
         { type: 'p', text: 'Ein Klick auf die Zeile öffnet die Detailseite der App. Der erste Bereich „App“ zeigt die Adresse, den Status, den Update-Stand mit „Jetzt prüfen“, den Schalter für automatische Updates und das Installationsdatum. „Container“ und die weiteren Bereiche sind wie bei einem Server (Kapitel Server Details).' },
         { type: 'img', src: 'classic/app-detail', caption: 'Die Detailseite einer App mit dem Bereich App.' },
         { type: 'h', text: 'Einstellungen und Logs der App' },
-        { type: 'p', text: 'Weiter unten im Bereich „App“ stehen die Einstellungen der App. „Speichern & neu starten“ übernimmt geänderte Werte, „Konfiguration exportieren“ lädt sie herunter. Darunter zeigt „Logs“ die Ausgabe ihrer Dienste: wähle, wie viele Zeilen du sehen willst, „Automatisch aktualisieren“ lädt laufend neu, „Kopieren“ unten rechts legt alles in die Zwischenablage. Gelöscht wird eine App unter Gefahrenzone.' },
-        { type: 'img', src: 'classic/app-logs', caption: 'Einstellungen und Logs einer App.' },
+        { type: 'p', text: 'Hat eine App Einstellungen, steht links unter „App“ der eigene Bereich „Einstellungen“ mit Secrets, Versionen und weiteren Werten. „Speichern & neu starten“ übernimmt geänderte Werte, „Konfiguration exportieren“ lädt sie herunter. Unten im Bereich „App“ zeigt „Logs“ die Ausgabe ihrer Dienste: wähle, wie viele Zeilen du sehen willst, „Automatisch aktualisieren“ lädt laufend neu, „Kopieren“ unten rechts legt alles in die Zwischenablage. Gelöscht wird eine App unter Gefahrenzone.' },
+        { type: 'img', src: 'classic/app-logs', caption: 'Logs einer App im Bereich App.' },
         { type: 'tip', text: 'Sagt eine App „antwortet noch nicht“, startet sie noch. Manche Apps brauchen nach der Installation einige Minuten.' }
       ]
     },
@@ -863,7 +864,8 @@ export const HELP_ARTICLES = [
           'Restart and Stop control the container of the app.',
           'App details opens the detail page of the container with access, resources and sharing.',
           'Public Access, Console and Files lead to that page or open the tool.',
-          'Settings opens the app details with the settings and logs of the app.',
+          'Game Console appears for game servers (e.g. Minecraft) whose App Store entry has a command for it: the console logs in and opens the console of the game right away.',
+          'Settings opens the app details straight at the "Settings" section.',
           'Installation log shows every step of the installation or the last update.',
           'Delete app removes the app with its container and all data. You confirm right in the row.'
         ] },
@@ -871,8 +873,8 @@ export const HELP_ARTICLES = [
         { type: 'p', text: 'A click on the row opens the detail page of the app. The first section "App" shows the address, the status, the update state with "Check now", the switch for automatic updates and the installation date. "Container" and the other sections work like for a server (chapter Server details).' },
         { type: 'img', src: 'classic/app-detail', caption: 'The detail page of an app with the App section.' },
         { type: 'h', text: 'Settings and logs of the app' },
-        { type: 'p', text: 'Further down in the "App" section are the settings of the app. "Save & restart" applies changed values, "Export config" downloads them. Below, "Logs" shows the output of its services: choose how many lines you want to see, "Auto refresh" reloads continuously, "Copy" at the bottom right puts everything on the clipboard. You delete an app under Danger zone.' },
-        { type: 'img', src: 'classic/app-logs', caption: 'Settings and logs of an app.' },
+        { type: 'p', text: 'If an app has settings, the section "Settings" on the left below "App" holds its secrets, versions and other values. "Save & restart" applies changed values, "Export config" downloads them. At the bottom of the "App" section, "Logs" shows the output of its services: choose how many lines you want to see, "Auto refresh" reloads continuously, "Copy" at the bottom right puts everything on the clipboard. You delete an app under Danger zone.' },
+        { type: 'img', src: 'classic/app-logs', caption: 'Logs of an app in the App section.' },
         { type: 'tip', text: 'If an app says "not responding yet", it is still starting. Some apps need a few minutes after the installation.' }
       ]
     }
@@ -882,11 +884,11 @@ export const HELP_ARTICLES = [
     de: {
       title: 'Öffentlicher Zugriff', summary: 'Server und Apps unter einer eigenen Adresse aus dem Internet erreichbar machen.',
       blocks: [
-        { type: 'p', text: 'Mit dem öffentlichen Zugriff (Public Access) machst du einen Dienst deines Servers oder deiner App aus dem Internet erreichbar, ohne selbst Ports freizugeben oder Zertifikate einzurichten. Der Administrator richtet das pro Cluster ein.' },
+        { type: 'p', text: 'Mit dem öffentlichen Zugriff machst du einen Dienst deines Servers oder deiner App aus dem Internet erreichbar, ohne selbst Ports freizugeben oder Zertifikate einzurichten. Der Administrator richtet das pro Cluster ein.' },
         { type: 'img', src: 'classic/public-access', caption: 'Server wählen und einen Zugang anlegen.' },
         { type: 'h', text: 'Server oder App wählen' },
         { type: 'p', text: 'Oben wählst du den Server oder die App. Daneben stehen Cluster, öffentliche Domain und IP-Adresse. „Server-Details“ öffnet die Detailseite.' },
-        { type: 'h', text: 'Public Access hinzufügen' },
+        { type: 'h', text: 'Öffentlichen Zugriff hinzufügen' },
         { type: 'list', items: [
           'Webseite: ein Webdienst mit automatischem HTTPS unter https://hostname.domain.',
           'TCP und UDP: ein Port, z. B. für Datenbanken, Spieleserver oder VPN. Dafür gibst du zusätzlich den öffentlichen Port an.',
@@ -898,9 +900,9 @@ export const HELP_ARTICLES = [
           'Server oder App wählen.',
           'Art wählen, z. B. Webseite.',
           'Hostname eintragen, z. B. „shop“, und den internen Port prüfen.',
-          '„Public Access hinzufügen“ klicken. Nach kurzer Zeit steht der Zugang auf „Aktiv“.'
+          '„Öffentlichen Zugriff hinzufügen“ klicken. Nach kurzer Zeit steht der Zugang auf „Aktiv“.'
         ] },
-        { type: 'h', text: 'Aktiver Public Access' },
+        { type: 'h', text: 'Aktiver öffentlicher Zugriff' },
         { type: 'p', text: 'Jeder Zugang steht mit Adresse, internem Ziel und Status in der Liste. „Öffnen“ öffnet die Seite, „Kopieren“ kopiert die Adresse, „Bearbeiten“ ändert Hostname, Ports und Gesundheitscheck, „Entfernen“ fragt direkt in der Zeile nach.' },
         { type: 'tip', text: 'Status „Fehler“: Läuft der Dienst und lauscht er auf dem internen Port? Bei HTTPS-Diensten das Backend-Protokoll auf HTTPS stellen.' }
       ]
@@ -1204,7 +1206,7 @@ export const HELP_ARTICLES = [
           'Die Liste darunter lässt sich durchsuchen (IP, Name, Notiz) und nach Alle, Verknüpft (Server aus Proxmox) und Manuell filtern. Ein Klick auf die IP kopiert sie.',
           '„IP eintragen“ legt ein eigenes Gerät an, wahlweise mit Maschine, Subnetzmaske, Gateway und Notiz. Über „⋯“ bearbeitest oder löschst du einen Eintrag.'
         ] },
-        { type: 'tip', text: 'Die Seite schaltest du unter Einstellungen › Funktionen ein oder aus.' }
+        { type: 'tip', text: 'Die Seite schaltest du unter Einstellungen › Darstellung › Funktionen ein oder aus.' }
       ]
     },
     en: {
@@ -1218,7 +1220,7 @@ export const HELP_ARTICLES = [
           'The list below can be searched (IP, name, note) and filtered by All, Linked (servers from Proxmox) and Manual. A click on the IP copies it.',
           '"Add IP" creates your own device, optionally with machine, subnet mask, gateway and note. Use "⋯" to edit or delete an entry.'
         ] },
-        { type: 'tip', text: 'You switch the page on or off under Settings › Features.' }
+        { type: 'tip', text: 'You switch the page on or off under Settings › Appearance › Features.' }
       ]
     }
   },
@@ -1236,7 +1238,7 @@ export const HELP_ARTICLES = [
           'An eine Komponente schließt du Geräte an: Nodes und Server aus Proxmox oder eigene Objekte, etwa ein NAS. Verbindungen zeigen, welcher Switch oder welche USV welche Geräte versorgt.',
           'Eine belegte Einheit antippen öffnet die Komponente zum Bearbeiten, Verschieben oder Entfernen.'
         ] },
-        { type: 'tip', text: 'Das Rack passt sich der Bildschirmhöhe an, bis 18 U ohne Scrollen. Die Seite schaltest du unter Einstellungen › Funktionen ein oder aus.' }
+        { type: 'tip', text: 'Das Rack passt sich der Bildschirmhöhe an, bis 18 U ohne Scrollen. Die Seite schaltest du unter Einstellungen › Darstellung › Funktionen ein oder aus.' }
       ]
     },
     en: {
@@ -1251,7 +1253,7 @@ export const HELP_ARTICLES = [
           'You connect devices to a component: nodes and servers from Proxmox or your own objects, such as a NAS. Connections show which switch or UPS serves which devices.',
           'Tap a used unit to edit, move or remove the component.'
         ] },
-        { type: 'tip', text: 'The rack adapts to the screen height, up to 18 U without scrolling. You switch the page on or off under Settings › Features.' }
+        { type: 'tip', text: 'The rack adapts to the screen height, up to 18 U without scrolling. You switch the page on or off under Settings › Appearance › Features.' }
       ]
     }
   },
@@ -1305,7 +1307,7 @@ export const HELP_ARTICLES = [
           'Suche: „Aktionen in der Suche“ schaltet Starten, Neustarten, Snapshots und Co. in der Suche ein oder aus.',
           'Funktionen (bei „Nur für mich“): IP-Adressen und Racks ein- oder ausschalten.'
         ] },
-        { type: 'p', text: 'Administratoren haben zwei Seiten: „Benutzereinstellungen“ für das eigene Konto (Darstellung, Profilbild, E-Mail, Passwort, Zwei-Faktor, Geräte, Pocket ID, Dienst-Benachrichtigungen) und „Portal-Einstellungen“ für das ganze Portal (Nutzungsmodus, Standard-Theme bei „Share with friends“, Anmeldesicherheit, Administrator-Benachrichtigungen).' },
+        { type: 'p', text: 'Administratoren haben zwei Seiten: „Benutzereinstellungen“ für das eigene Konto (Darstellung, Profilbild, E-Mail, Passwort, Zwei-Faktor, Geräte, Pocket ID, Dienst-Benachrichtigungen) und „Portal-Einstellungen“ für das ganze Portal (Nutzungsmodus, Standard-Theme bei „Share with friends“, Anmeldesicherheit, Administrator-Benachrichtigungen). Beide Seiten sind in Reiter geteilt, zum Beispiel Konto, Darstellung, Sicherheit und Benachrichtigungen.' },
         { type: 'tip', text: 'Zwei-Faktor, Geräte, Benachrichtigungen, Netzwerk und SSH-Keys haben eigene Kapitel.' }
       ]
     },
@@ -1324,7 +1326,7 @@ export const HELP_ARTICLES = [
           'Search: "Actions in the search" switches start, restart, snapshots and the like in the search on or off.',
           'Features (in "Only for me"): switch IP addresses and Racks on or off.'
         ] },
-        { type: 'p', text: 'Administrators have two pages: "User settings" for their own account (appearance, picture, e-mail, password, two-factor, devices, Pocket ID, service notifications) and "Portal settings" for the whole portal (usage mode, default theme with "Share with friends", sign-in security, administrator notifications).' },
+        { type: 'p', text: 'Administrators have two pages: "User settings" for their own account (appearance, picture, e-mail, password, two-factor, devices, Pocket ID, service notifications) and "Portal settings" for the whole portal (usage mode, default theme with "Share with friends", sign-in security, administrator notifications). Both pages are split into tabs, for example Account, Appearance, Security and Notifications.' },
         { type: 'tip', text: 'Two-factor, devices, notifications, network and SSH keys have their own chapters.' }
       ]
     }
@@ -1440,7 +1442,7 @@ export const HELP_ARTICLES = [
         { type: 'list', items: [
           'Der Schalter „Neue Server“ legt den Key automatisch auf neu erstellten Servern ab.',
           'Der Papierkorb entfernt einen Key aus dem Portal.',
-          'In den Serverdetails unter Zugang überträgst du einen Key auf einen Server oder entfernst ihn. Mit dem letzten Key verschwindet auch der dafür angelegte SSH-Zugang in Public Access.'
+          'In den Serverdetails unter Zugang überträgst du einen Key auf einen Server oder entfernst ihn. Mit dem letzten Key verschwindet auch der dafür angelegte SSH-Zugang im öffentlichen Zugriff.'
         ] }
       ]
     },
@@ -1530,7 +1532,7 @@ export const HELP_ARTICLES = [
       "blocks": [
         {
           "type": "p",
-          "text": "Unter Verwaltung › Einstellungen › Nutzung legst du fest, wofür das Portal da ist. Beim Umschalten werden Benutzer, Daten und Server nicht gelöscht, Bereiche werden nur aus- oder eingeblendet. Was sich ändert, sind die Firewallregeln (siehe unten)."
+          "text": "Unter Verwaltung › Portal-Einstellungen › Allgemein legst du fest, wofür das Portal da ist. Beim Umschalten werden Benutzer, Daten und Server nicht gelöscht, Bereiche werden nur aus- oder eingeblendet. Was sich ändert, sind die Firewallregeln (siehe unten)."
         },
         {
           "type": "img",
@@ -1547,7 +1549,7 @@ export const HELP_ARTICLES = [
             "Mehrere Benutzer mit eigenen Konten, Gruppen und Self-Service.",
             "Server und Apps lassen sich mit anderen teilen und übertragen.",
             "Wartungsfenster und die Benutzerverwaltung sind sichtbar.",
-            "Jeder Container und jede VM, die das Portal erstellt, bekommt eigene Firewallregeln: Internet ja, Heimnetz, Proxmox-Hosts und Server anderer Benutzer nein. Unter Einstellungen › Netzwerk legt jeder fest, welche seiner Server sich erreichen."
+            "Jeder Container und jede VM, die das Portal erstellt, bekommt eigene Firewallregeln: Internet ja, Heimnetz, Proxmox-Hosts und Server anderer Benutzer nein. Unter Einstellungen › Sicherheit › Netzwerk legt jeder fest, welche seiner Server sich erreichen."
           ]
         },
         {
@@ -1590,7 +1592,7 @@ export const HELP_ARTICLES = [
       "blocks": [
         {
           "type": "p",
-          "text": "Under Administration › Settings › Usage you decide what the portal is for. Switching deletes no users, data or servers, areas are only hidden or shown. What changes are the firewall rules (see below)."
+          "text": "Under Administration › Portal settings › General you decide what the portal is for. Switching deletes no users, data or servers, areas are only hidden or shown. What changes are the firewall rules (see below)."
         },
         {
           "type": "img",
@@ -1607,7 +1609,7 @@ export const HELP_ARTICLES = [
             "Several users with their own accounts, groups and self-service.",
             "Servers and apps can be shared with others and transferred.",
             "Maintenance windows and user management are visible.",
-            "Every container and VM the portal creates gets its own firewall rules: internet yes, home network, Proxmox hosts and other users' servers no. Under Settings › Network everyone decides which of their servers reach each other."
+            "Every container and VM the portal creates gets its own firewall rules: internet yes, home network, Proxmox hosts and other users' servers no. Under Settings › Security › Network everyone decides which of their servers reach each other."
           ]
         },
         {
@@ -1718,7 +1720,7 @@ export const HELP_ARTICLES = [
       "blocks": [
         {
           "type": "p",
-          "text": "Die Startseite der Verwaltung zeigt den Zustand der ganzen Installation: wie viele Dienste laufen, Server, Cluster, Nodes, öffentliche Zugänge und Backups, die Auslastung jedes Clusters, den Betrieb und den Schnellzugriff."
+          "text": "Oben steht „Braucht Aufmerksamkeit“: gestoppte Server, Server ohne Backup der letzten 7 Tage, fehlgeschlagene Backups, nötige Neustarts und Tik-Updates, jeweils mit einem Knopf zur passenden Seite. Ist nichts offen, steht dort „Alles in Ordnung“. Darunter siehst du den Zustand der ganzen Installation: Server, Cluster, Nodes, öffentliche Zugänge und Backups, die Auslastung jedes Clusters, den Betrieb und den Schnellzugriff."
         },
         {
           "type": "img",
@@ -1757,7 +1759,7 @@ export const HELP_ARTICLES = [
       "blocks": [
         {
           "type": "p",
-          "text": "The start page of the administration shows the state of the whole installation: how many services run, servers, clusters, nodes, public endpoints and backups, the usage of each cluster, operations and quick access."
+          "text": "At the top is \"Needs attention\": stopped servers, servers without a backup in the last 7 days, failed backups, restarts and Tik updates, each with a button to the right page. If nothing is open, it says \"All good\". Below you see the state of the whole installation: servers, clusters, nodes, public endpoints and backups, the usage of each cluster, operations and quick access."
         },
         {
           "type": "img",

@@ -5,7 +5,7 @@ html:root body:not(#upc-a):not(#upc-b) .upc-tt-view [style*="--r"] { border-radi
 html body .settings-v8 .settings-v8-row.upc-theme-row { display: block; }
 html body .upc-theme-row > .settings-v8-row-text { margin-bottom: 14px; }
 html body .upc-theme-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px 14px; }
-html body .upc-tt { appearance: none; background: transparent; border: 0; padding: 0; margin: 0; cursor: pointer; display: block; min-width: 0; text-align: left; color: inherit; font: inherit; position: relative; }
+html body .upc-tt { appearance: none; background: transparent; border: 0; padding: 0; margin: 0; cursor: pointer; display: block; min-width: 0; text-align: left; color: inherit; font: inherit; position: relative; align-self: start; }
 html body .upc-tt:disabled { cursor: default; opacity: .6; }
 html body .upc-tt-view { display: flex; gap: 6px; padding: 7px; height: 92px; box-sizing: border-box; outline: 1px solid var(--line-strong); overflow: hidden; }
 html body .upc-tt.active .upc-tt-view { outline: 2px solid var(--neon); outline-offset: 3px; }
@@ -62,7 +62,8 @@ html body .upc-te-label small { display: block; color: var(--text-soft); font-si
 html body .upc-te-control { min-width: 0; max-width: 900px; }
 html body .upc-te-control.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 html body .upc-te-control.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-html body .upc-te-control.colors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; }
+/* 1.5.153: nine colours in three rows (grounds, line/text/accent, status) */
+html body .upc-te-control.colors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; }
 html body .upc-te-control.options { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 html body :is(.upc-te-field, .upc-te-color) > span:first-child { display: block; font-size: .74rem; color: var(--text-soft); margin-bottom: 4px; }
 html body .upc-te-field { display: block; min-width: 0; }

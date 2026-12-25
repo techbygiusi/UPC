@@ -128,8 +128,8 @@ function PatchRow({ target, de, busy, rebootingNode, onAction, own = false }) {
           {agentMissing ? <button type="button" className="btn-secondary" onClick={() => setAgentHelp((value) => !value)} aria-expanded={agentHelp}>{de ? 'Agent installieren' : 'Install agent'}</button> : null}
           <button type="button" className="btn-secondary" disabled={busy || working || !target.online || locked} onClick={() => onAction(target, 'check')}>{de ? 'Prüfen' : 'Check'}</button>
           {target.rebootRequired ? <button type="button" className="btn-secondary" disabled={busy || !canReboot} title={otherNodeRebooting ? (de ? `${rebootingNode} startet gerade neu` : `${rebootingNode} is restarting`) : undefined} onClick={() => askAndRun('reboot')}>{de ? 'Neu starten' : 'Restart'}</button> : null}
-          {isPbs ? (target.state === 'updates' ? <button type="button" className="btn-primary" onClick={() => setPbsHelp((value) => !value)} aria-expanded={pbsHelp}>{de ? 'Installieren' : 'Install'}</button> : null)
-            : target.state === 'updates' || target.action === 'install' ? <button type="button" className="btn-primary" disabled={busy || !canInstall} onClick={() => askAndRun('install')}>{target.action === 'install' ? (de ? 'Installiert…' : 'Installing…') : (de ? 'Installieren' : 'Install')}</button> : null}
+          {isPbs ? (target.state === 'updates' ? <button type="button" className="btn-secondary" onClick={() => setPbsHelp((value) => !value)} aria-expanded={pbsHelp}>{de ? 'Installieren' : 'Install'}</button> : null)
+            : target.state === 'updates' || target.action === 'install' ? <button type="button" className="btn-secondary" disabled={busy || !canInstall} onClick={() => askAndRun('install')}>{target.action === 'install' ? (de ? 'Installiert…' : 'Installing…') : (de ? 'Installieren' : 'Install')}</button> : null}
         </div>
       </div>
       {note && target.state === 'updates' ? <p className="patch-row-note">{note}</p> : null}
@@ -226,6 +226,20 @@ function PatchRow({ target, de, busy, rebootingNode, onAction, own = false }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+function CurrentGroup({ list, de, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="patch-current-line" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+        {open ? <ChevronDownIcon size={16} /> : <ChevronRightIcon size={16} />}
+        <strong>{de ? `${list.length} aktuell` : `${list.length} up to date`}</strong>
+        <span>{list.map((item) => item.name).join(', ')}</span>
+      </button>
+      {open ? children : null}
+    </>
   );
 }
 
@@ -421,9 +435,15 @@ export default function PatchManagement({ language = 'en', scope = 'admin' }) {
   if (data.disabled) return <SectionCard><EmptyState title={de ? 'Patchmanagement ist aus' : 'Patch management is off'} text={own ? (de ? 'Der Administrator hat die Updates abgeschaltet.' : 'The administrator switched the updates off.') : (de ? 'Es wurde mit PATCH_MANAGEMENT=0 abgeschaltet.' : 'It was switched off with PATCH_MANAGEMENT=0.')} /></SectionCard>;
 
   const rebooting = data.rebooting || {};
-  const rowsFor = (list) => list.map((target) => (
+  const rowFor = (target) => (
     <PatchRow key={target.key} target={target} de={de} busy={busy} rebootingNode={rebooting[target.clusterId] || ''} onAction={onAction} own={own} />
-  ));
+  );
+  // 1.5.153: systems without updates share one line; it opens to the single rows
+  const rowsFor = (list) => {
+    const quiet = list.filter((item) => item.online && item.state === 'current' && !item.rebootRequired && !item.action && !item.message);
+    if (quiet.length < 2) return list.map(rowFor);
+    return <>{list.filter((item) => !quiet.includes(item)).map(rowFor)}<CurrentGroup list={quiet} de={de}>{quiet.map(rowFor)}</CurrentGroup></>;
+  };
 
   // 1.5.151: own servers of a user ("Share with friends")
   if (own) {

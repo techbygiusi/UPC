@@ -6,6 +6,9 @@
  * additional recipients. Images are checked by their content (PNG, JPEG, GIF, WebP only, no
  * SVG), stored below data/bug-reports and only served to administrators.
  *
+ * The administrator sets a report to open, in progress or done; the reporter gets a mail for
+ * every change (switchable in the settings).
+ *
  * Images are uploaded one by one first (raw body, returns a token) and named when the report
  * is sent, so a report never waits for a large JSON body. Unused uploads expire after an hour.
  */
@@ -14,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 const { get, run, all } = require('../config/database');
 const { sendEmail } = require('./emailService');
-const { bugReportTemplate } = require('./emailTemplates');
+const { bugReportTemplate, bugReportStatusTemplate } = require('./emailTemplates');
 
 const SETTINGS_KEY = 'bug_report_settings';
 const MAX_IMAGES = 6;
@@ -40,6 +43,8 @@ function cleanLink(value) {
   return url.toString().slice(0, LINK_MAX);
 }
 const cleanKind = (value) => (KINDS.includes(String(value || '')) ? String(value) : 'bug');
+// 1.5.153: open, in progress (set by an administrator) or done. Every change reaches the reporter by mail.
+const STATUSES = ['open', 'in_progress', 'done'];
 
 // 1.5.12: always absolute. In Docker DB_PATH is relative (./data/hosting.db) and res.sendFile
 // refuses relative paths, so images could not be shown in the portal.
@@ -94,6 +99,7 @@ async function getSettings() {
   return {
     enabled: stored.enabled !== false,
     notifyAdmins: stored.notifyAdmins !== false,
+    notifyReporter: stored.notifyReporter !== false,
     recipientUserIds: Array.isArray(stored.recipientUserIds) ? stored.recipientUserIds.map(Number).filter(Number.isInteger) : []
   };
 }
@@ -111,6 +117,7 @@ async function saveSettings(input = {}) {
   const next = {
     enabled: input.enabled === undefined ? current.enabled : !!input.enabled,
     notifyAdmins: input.notifyAdmins === undefined ? current.notifyAdmins : !!input.notifyAdmins,
+    notifyReporter: input.notifyReporter === undefined ? current.notifyReporter : !!input.notifyReporter,
     recipientUserIds: ids
   };
   await run(`INSERT INTO settings (key, value, created_at, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
@@ -309,14 +316,14 @@ async function listOwn(userId) {
 
 async function listAll({ status = '' } = {}) {
   await ensureSchema();
-  const where = ['open', 'done'].includes(status) ? 'WHERE r.status = ?' : '';
+  const where = STATUSES.includes(status) ? 'WHERE r.status = ?' : '';
   const rows = await all(`SELECT r.*, (SELECT COUNT(*) FROM bug_report_images i WHERE i.report_id = r.id) AS image_count
     FROM bug_reports r ${where} ORDER BY r.created_at DESC LIMIT 500`, where ? [status] : []);
   const counts = await all('SELECT status, COUNT(*) AS count FROM bug_reports GROUP BY status');
   const kinds = await all("SELECT kind, COUNT(*) AS count FROM bug_reports WHERE status = 'open' GROUP BY kind");
   return {
     reports: rows.map((row) => publicReport(row)),
-    counts: { open: 0, done: 0, ...Object.fromEntries(counts.map((item) => [item.status, Number(item.count)])) },
+    counts: { open: 0, in_progress: 0, done: 0, ...Object.fromEntries(counts.map((item) => [item.status, Number(item.count)])) },
     // 1.5.19: open reports per kind
     openKinds: { bug: 0, feature: 0, app: 0, ...Object.fromEntries(kinds.map((item) => [cleanKind(item.kind), Number(item.count)])) }
   };
@@ -339,13 +346,39 @@ async function imageFile(reportId, imageId) {
   return { file, mime: image.mime, name: image.name || path.basename(image.file) };
 }
 
-async function setStatus(id, status, adminId) {
-  if (!['open', 'done'].includes(status)) throw httpError('Unknown status');
-  await getReport(id);
+async function setStatus(id, status, adminId, { portalUrl = '' } = {}) {
+  if (!STATUSES.includes(status)) throw httpError('Unknown status');
+  const before = await getReport(id);
+  if (before.status === status) return { report: before, changed: false };
   const now = new Date().toISOString();
   await run('UPDATE bug_reports SET status = ?, updated_at = ?, done_at = ?, done_by = ? WHERE id = ?',
     [status, now, status === 'done' ? now : null, status === 'done' ? adminId : null, id]);
-  return getReport(id);
+  const report = await getReport(id);
+  // Mail in the background: the administrator does not wait for the SMTP server.
+  notifyReporter(report, before.status, adminId, { portalUrl }).catch((error) => console.warn(`[bug-reports] status mail for report ${id} failed: ${error.message}`));
+  return { report, changed: true };
+}
+
+// 1.5.153: the reporter learns every status change by mail (in their language and theme).
+// No mail when the switch in the settings is off, when the reporter changed it themselves or
+// when the account has no address.
+async function notifyReporter(report, previousStatus, adminId, { portalUrl = '' } = {}) {
+  const settings = await getSettings();
+  if (!settings.notifyReporter) return { sent: 0, reason: 'off' };
+  if (report.user?.id && Number(report.user.id) === Number(adminId)) return { sent: 0, reason: 'self' };
+  const person = report.user?.id ? await get('SELECT id, name, email, preferred_language, preferred_theme FROM users WHERE id = ?', [report.user.id]).catch(() => null) : null;
+  const email = String(person?.email || report.user?.email || '').trim();
+  if (!email) return { sent: 0, reason: 'no-address' };
+  const mail = bugReportStatusTemplate({
+    name: person?.name || report.user?.name || '',
+    report,
+    previousStatus,
+    link: String(portalUrl || '').replace(/\/+$/, ''),
+    language: person?.preferred_language || 'en',
+    theme: person?.preferred_theme || 'light'
+  });
+  const result = await sendEmail(email, mail.subject, mail.text, mail.html);
+  return { sent: result?.success ? 1 : 0 };
 }
 
 async function deleteReport(id) {
@@ -359,5 +392,6 @@ async function deleteReport(id) {
 module.exports = {
   ensureSchema, getSettings, saveSettings, storeUpload, createReport, listOwn, listAll, getReport, imageFile, setStatus, deleteReport,
   limits: { MAX_IMAGES, MAX_IMAGE_BYTES, TITLE_MAX, DESCRIPTION_MAX }, AREAS,
-  _test: { imageType, uploads, notify, recipients }
+  STATUSES,
+  _test: { imageType, uploads, notify, recipients, notifyReporter }
 };

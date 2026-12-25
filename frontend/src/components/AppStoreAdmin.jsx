@@ -7,7 +7,7 @@ import PortalSelect from './PortalSelect';
 import { ActionMenu, EmptyState, InlineNotice, SectionCard, SwitchCard, SwitchCards } from './UiBits';
 import { adminApi, getErrorMessage, translateMessage } from '../services/api';
 import { CheckIcon, RefreshIcon, SearchIcon } from './Icons';
-import { AppIcon } from './AppStoreShared';
+import { AppIcon, appCategoryLabel } from './AppStoreShared';
 import { useAuth } from '../context/AuthContext';
 import { useSearchParams } from 'react-router-dom';
 import TrashButton from './TrashButton';
@@ -73,7 +73,8 @@ export const EMPTY_APP = {
   envTemplate: '', variables: [], ports: [], credentials: [], outputs: [], postInstallEn: '', postInstallDe: '', postInstallCommands: [],
   minCores: 1, minMemoryMb: 1024, minDiskGb: 8, defaultCores: 1, defaultMemoryMb: 1024, defaultDiskGb: 8,
   groupIds: [], enabled: false, sortOrder: 100, fileManagerEnabled: false, fileManagerPath: '',
-  readiness: { type: 'auto', value: '', timeoutMinutes: 30 }
+  readiness: { type: 'auto', value: '', timeoutMinutes: 30 },
+  gameConsole: { enabled: false, command: '' }
 };
 
 const EXAMPLE_APP = {
@@ -251,7 +252,7 @@ function SettingsCard({ L, settings, clusters, baseImage, onSave, onPrepare, bus
                 `${cluster.maxCores} CPU`,
                 `${Math.floor(cluster.maxMemoryMb / 1024)} GB RAM`,
                 `${cluster.maxDiskGb} GB ${L('disk', 'Speicher')}`,
-                cluster.publicAccess ? L('Public Access', 'Public Access') : L('No Public Access', 'Kein Public Access')
+                cluster.publicAccess ? L('Public Access', 'Öffentlicher Zugriff') : L('No Public Access', 'Kein öffentlicher Zugriff')
               ]}
             />
           ))}
@@ -488,7 +489,7 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
     if (/Log value|values from logs|Credential/i.test(text)) return 'credentials';
     if (/Port|Public Access|HTTP|TCP|UDP/.test(text)) return 'ports';
     if (/Variable|placeholder/i.test(text)) return 'variables';
-    if (/Minimum|Default|Sort order|Groups|File manager/i.test(text)) return 'availability';
+    if (/Minimum|Default|Sort order|Groups|File manager|Game Console/i.test(text)) return 'availability';
     return 'general';
   };
 
@@ -681,6 +682,23 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
               <input className="app-store-path-input" value={app.fileManagerPath || ''} onChange={(event) => set('fileManagerPath', event.target.value)} placeholder="data" maxLength={200} spellCheck={false} />
             </SettingRow>
           ) : null}
+          {/* 1.5.153: Game Console – command typed into the console after the login */}
+          <SettingRow
+            title="Game Console"
+            description={initial?.sourceId
+              ? L('Set on the App Store Server.', 'Wird auf dem App Store Server gesetzt.')
+              : L('Adds "Game Console" to the app menu: opens the console and runs the command below in the app folder after the login.', 'Zeigt „Game Console“ im App-Menü: öffnet die Konsole und führt nach der Anmeldung den Befehl unten im App-Ordner aus.')}
+          >
+            <Toggle checked={!!app.gameConsole?.enabled} onChange={(value) => set('gameConsole', { ...(app.gameConsole || {}), enabled: value })} label="game console" disabled={!!initial?.sourceId} />
+          </SettingRow>
+          {app.gameConsole?.enabled ? (
+            <SettingRow
+              title={L('Game Console command', 'Befehl der Game Console')}
+              description={L('Runs in /opt/<slug>, e.g. docker compose exec mc rcon-cli (Minecraft) or docker compose attach <service> for servers with tty and stdin_open.', 'Läuft in /opt/<slug>, z. B. docker compose exec mc rcon-cli (Minecraft) oder docker compose attach <Dienst> bei Servern mit tty und stdin_open.')}
+            >
+              <input className="app-store-path-input" value={app.gameConsole?.command || ''} onChange={(event) => set('gameConsole', { ...(app.gameConsole || {}), command: event.target.value })} placeholder="docker compose exec mc rcon-cli" maxLength={250} spellCheck={false} disabled={!!initial?.sourceId} />
+            </SettingRow>
+          ) : null}
           <SettingRow title={L('Sort order', 'Sortierung')} description={L('Lower numbers are shown first.', 'Kleinere Zahlen werden zuerst angezeigt.')}>
             <input className="app-store-small-input" type="number" min="0" max="100000" value={app.sortOrder} onChange={(event) => set('sortOrder', Number(event.target.value))} />
           </SettingRow>
@@ -741,7 +759,7 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
           </header>
           {error ? <InlineNotice tone="danger" persistent>{error}</InlineNotice> : null}
           {sourceNotice}
-          <PillTabs className="mac-appeditor-tabs" label={L('App configuration', 'App-Konfiguration')} tabs={tabs.map((item) => ({ key: item.id, label: item.label, count: item.count || undefined }))} active={tab} onChange={setTab} />
+          <PillTabs className="mac-appeditor-tabs" label={L('App configuration', 'App-Konfiguration')} language={L('en', 'de')} tabs={tabs.map((item) => ({ key: item.id, label: item.label, count: item.count || undefined }))} active={tab} onChange={setTab} />
           <div className="mac-appeditor-body">{tabContent}</div>
         </div>
         <footer className="mac-form-foot">
@@ -762,7 +780,7 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
         title={isNew ? L('New app', 'Neue App') : `${app.name || app.slug} · ${L('revision', 'Revision')} ${initial.revision}`}
         subtitle={L('Installed containers keep the recipe revision they were created with.', 'Bereits installierte Container behalten die Rezept-Revision, mit der sie erstellt wurden.')}
       >
-        <PillTabs className="app-store-editor-tabs" label={L('App configuration', 'App-Konfiguration')} tabs={tabs.map((item) => ({ key: item.id, label: item.label, count: item.count || undefined }))} active={tab} onChange={setTab} />
+        <PillTabs className="app-store-editor-tabs" label={L('App configuration', 'App-Konfiguration')} language={L('en', 'de')} tabs={tabs.map((item) => ({ key: item.id, label: item.label, count: item.count || undefined }))} active={tab} onChange={setTab} />
       </SectionCard>
 
       {tabContent}
@@ -782,6 +800,9 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
 // 1.5.105: App Store Servers. Their published apps are loaded in and shown apart from own apps.
 function SourcesCard({ L, sources, busy, onAdd, onSync, onToggle, onRemove }) {
   const [url, setUrl] = useState('');
+  // 1.5.153: every server is its own box like the server list; "Add server" is a single button below the boxes
+  const [adding, setAdding] = useState(false);
+  const formOpen = adding || !sources.length;
   const statusOf = (source) => {
     if (!source.lastSyncAt) return ['neutral', L('Not loaded yet', 'Noch nicht geladen')];
     if (source.lastStatus === 'error') return ['danger', L('Not reachable', 'Nicht erreichbar')];
@@ -791,11 +812,12 @@ function SourcesCard({ L, sources, busy, onAdd, onSync, onToggle, onRemove }) {
   const when = (value) => (value ? new Date(String(value).replace(' ', 'T') + (String(value).includes('Z') ? '' : 'Z')).toLocaleString() : '');
   return (
     <SectionCard
+      className="admin-services-list-card asrc-card"
       title={L('App Store Servers', 'App Store Server')}
       subtitle={L('Apps published on these servers are loaded in automatically every few hours. New apps arrive disabled.', 'Apps, die auf diesen Servern freigegeben sind, werden alle paar Stunden automatisch geladen. Neue Apps kommen deaktiviert an.')}
     >
       {sources.length ? (
-        <div className="asrc-list">
+        <div className="asrc-list admin-service-list">
           {sources.map((source) => {
             const [tone, label] = statusOf(source);
             return (
@@ -825,16 +847,23 @@ function SourcesCard({ L, sources, busy, onAdd, onSync, onToggle, onRemove }) {
           })}
         </div>
       ) : null}
-      <form className="asrc-add" onSubmit={(event) => { event.preventDefault(); onAdd(url).then((ok) => { if (ok) setUrl(''); }); }}>
-        <label className="form-group">
-          <span>{L('Address of the App Store Server', 'Adresse des App Store Servers')}</span>
-          <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://apps.example.com" required />
-          <small>{L('The start page or the catalog address (/api/v1/catalog) of the server.', 'Die Startseite oder die Katalog-Adresse (/api/v1/catalog) des Servers.')}</small>
-        </label>
-        <div className="form-actions">
-          <button type="submit" className="btn-primary" disabled={busy || !url.trim()}>{L('Add server', 'Server hinzufügen')}</button>
+      {formOpen ? (
+        <form className="asrc-add" onSubmit={(event) => { event.preventDefault(); onAdd(url).then((ok) => { if (ok) { setUrl(''); setAdding(false); } }); }}>
+          <label className="form-group">
+            <span>{L('Address of the App Store Server', 'Adresse des App Store Servers')}</span>
+            <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://apps.example.com" required autoFocus={adding} />
+            <small>{L('The start page or the catalog address (/api/v1/catalog) of the server.', 'Die Startseite oder die Katalog-Adresse (/api/v1/catalog) des Servers.')}</small>
+          </label>
+          <div className="form-actions">
+            {sources.length ? <button type="button" className="btn-secondary" onClick={() => { setAdding(false); setUrl(''); }} disabled={busy}>{L('Cancel', 'Abbrechen')}</button> : null}
+            <button type="submit" className="btn-primary" disabled={busy || !url.trim()}>{L('Add server', 'Server hinzufügen')}</button>
+          </div>
+        </form>
+      ) : (
+        <div className="form-actions asrc-add-actions">
+          <button type="button" className="btn-primary" onClick={() => setAdding(true)} disabled={busy}>{L('Add server', 'Server hinzufügen')}</button>
         </div>
-      </form>
+      )}
     </SectionCard>
   );
 }
@@ -1041,7 +1070,7 @@ export default function AppStoreAdmin({ users = [], groups = [], language = 'en'
                   {app.verified ? <span className="app-admin-approved" title={L('Tested & approved', 'Getestet & freigegeben')} aria-label={L('Tested & approved', 'Getestet & freigegeben')}><CheckIcon size={12} strokeWidth={2.6} /></span> : null}
                   {!app.hasLogo ? <span className="status-badge warning">{L('Logo missing', 'Logo fehlt')}</span> : null}
                 </div>
-                <small>{[app.category, app.slug, `rev ${app.revision}`].filter(Boolean).join(' · ')}</small>
+                <small>{[appCategoryLabel(app.category, language), app.slug, `rev ${app.revision}`].filter(Boolean).join(' · ')}</small>
               </div>
               <span className={`app-admin-installs ${app.deploymentCount ? 'has-installs' : ''}`}>{app.deploymentCount || 0} {L(app.deploymentCount === 1 ? 'installation' : 'installations', app.deploymentCount === 1 ? 'Installation' : 'Installationen')}</span>
               <div className="app-admin-controls" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>

@@ -7,6 +7,7 @@ import TimePicker from './TimePicker';
 import ServiceLogo from './ServiceLogo';
 import { SearchIcon, PlayIcon, SettingsIcon, LogsIcon, TrashIcon, DownloadIcon, RefreshIcon, TerminalIcon, ClockIcon, BackupIcon } from './Icons';
 import LogOutput from './LogOutput';
+import ChipFilter from './ChipFilter';
 
 /**
  * 1.4.58: scheduled tasks for the user's machines – updates, reboot or an own
@@ -417,13 +418,14 @@ export default function UserTasks({ resources = [], language = 'en' }) {
               <SearchIcon size={16} />
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={L('Aufgaben suchen…', 'Search tasks…')} />
             </label>
-            <div className="app-store-categories">
-              {[['all', L('Alle', 'All')], ['active', L('Aktiv', 'Active')], ['paused', L('Pausiert', 'Paused')], ['failed', L('Fehlgeschlagen', 'Failed')]]
+            <ChipFilter
+              label={L('Status', 'Status')}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[['all', L('Alle', 'All')], ['active', L('Aktiv', 'Active')], ['paused', L('Pausiert', 'Paused')], ['failed', L('Fehlgeschlagen', 'Failed')]]
                 .filter(([key]) => key === 'all' || counts[key] > 0)
-                .map(([key, label]) => (
-                  <button key={key} type="button" className={`app-store-chip ${statusFilter === key ? 'active' : ''}`} onClick={() => setStatusFilter(key)}>{label} <span className="admin-filter-count">{counts[key]}</span></button>
-                ))}
-            </div>
+                .map(([key, label]) => ({ value: key, label, count: counts[key] }))}
+            />
           </div>
         ) : null}
 
@@ -503,17 +505,10 @@ export default function UserTasks({ resources = [], language = 'en' }) {
               {!form.id && machines.length > 1 ? (
                 <div className="task-field">
                   <span className="task-form-label">{L('Auch auf diesen Maschinen anlegen', 'Also create for these machines')}</span>
-                  <div className="task-machine-chips" role="group">
-                    {machines.filter((item) => String(item.id) !== String(form.resourceId)).map((item) => {
-                      const on = (form.extraIds || []).includes(String(item.id));
-                      return (
-                        <button key={item.id} type="button" aria-pressed={on} className={`task-machine-chip ${on ? 'active' : ''}`}
-                          onClick={() => setField('extraIds', on ? (form.extraIds || []).filter((id) => id !== String(item.id)) : [...(form.extraIds || []), String(item.id)])}>
-                          {item.name}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <PortalSelect multiple value={(form.extraIds || []).filter((id) => id !== String(form.resourceId))} placeholder={L('Keine weiteren', 'None')}
+                    onChange={(event) => setField('extraIds', event.target.value)} aria-label={L('Auch auf diesen Maschinen anlegen', 'Also create for these machines')}>
+                    {machines.filter((item) => String(item.id) !== String(form.resourceId)).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </PortalSelect>
                   {(form.extraIds || []).length ? <small className="svc-muted">{L(`Wird für ${(form.extraIds || []).filter((id) => id !== String(form.resourceId)).length + 1} Maschinen angelegt, je eine Aufgabe.`, `Created for ${(form.extraIds || []).filter((id) => id !== String(form.resourceId)).length + 1} machines, one task each.`)}</small> : null}
                 </div>
               ) : null}
@@ -588,19 +583,21 @@ export default function UserTasks({ resources = [], language = 'en' }) {
                   </label>
                 ) : null}
                 <label><span>{L('Uhrzeit', 'Time')}</span><TimePicker value={form.time} onChange={(event) => setField('time', event.target.value)} required aria-label={L('Uhrzeit', 'Time')} /></label>
-              </div>
-              <div className="task-next-run">
-                <ClockIcon size={16} />
-                <span>
-                  {nextRunPreview(form)
-                    ? <>{L('Nächster Lauf', 'Next run')} <strong>{formatNextRun(nextRunPreview(form), de)}</strong></>
-                    : <>{L('Der Zeitpunkt liegt in der Vergangenheit.', 'This time is in the past.')}</>}
-                </span>
-                <small>{TZ}</small>
+                <div className="task-next-run">
+                  <span className="task-form-label">{L('Nächster Lauf', 'Next run')}</span>
+                  <div className="task-next-run-value">
+                    <ClockIcon size={16} />
+                    {nextRunPreview(form)
+                      ? <strong>{formatNextRun(nextRunPreview(form), de)}</strong>
+                      : <span>{L('Der Zeitpunkt liegt in der Vergangenheit.', 'This time is in the past.')}</span>}
+                    <small>{TZ}</small>
+                  </div>
+                </div>
               </div>
             </section>
 
             <section className="task-form-section task-form-options">
+              <h3 className="task-form-heading">{L('Optionen', 'Options')}</h3>
               {form.action === 'updates' ? (
                 <div className="task-option">
                   <div><strong>{L('Neu starten, wenn nötig', 'Restart if required')}</strong><span>{L('Startet die Maschine nach den Updates neu, wenn das System es verlangt.', 'Restarts the machine after the updates when the system requires it.')}</span></div>

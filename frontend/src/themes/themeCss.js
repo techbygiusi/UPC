@@ -53,7 +53,8 @@ export const BAR_STYLES = [
 ];
 // Only fonts that ship with UPC (styles/theme-fonts.css and the kit fonts).
 export const FONTS = ['Chakra Petch', 'IBM Plex Sans', 'JetBrains Mono', 'Archivo', 'Barlow', 'Barlow Condensed', 'DM Mono', 'Figtree', 'Inter', 'Lexend', 'Newsreader', 'Roboto Condensed', 'Share Tech Mono', 'Source Sans 3', 'Space Mono'];
-export const COLOR_KEYS = ['bg', 'surface', 'line', 'text', 'accent', 'ok', 'warn', 'danger'];
+// 1.5.153: chrome = sidebar and account menu (own ground, so a theme can set them apart from the cards)
+export const COLOR_KEYS = ['bg', 'surface', 'chrome', 'line', 'text', 'accent', 'ok', 'warn', 'danger'];
 
 // 1.5.128: English names (German names stay for German).
 const NAMES_EN = { neon: 'Neon', klar: 'Clear', nordlicht: 'Northern Light', crimson: 'Crimson', blaupause: 'Blueprint', zeitung: 'Newsprint', studio: 'Studio', tiefsee: 'Deep Sea', phosphor: 'Phosphor' };
@@ -91,7 +92,7 @@ export function customFromTheme(id, name = '') {
     name: name || `${t.name} 2`,
     base: t.id,
     colors: {
-      bg: c.bg, surface: c.surface, line: c.line, text: c.text || '#c3cdc9', accent,
+      bg: c.bg, surface: c.surface, chrome: c.chrome || c.surface, line: c.line, text: c.text || '#c3cdc9', accent,
       ok: t.ok || (t.id === 'neon' ? '#c5ff3a' : accent), warn: c.warn, danger: c.danger
     },
     fonts: { heading: t.d || 'Chakra Petch', text: t.s || 'IBM Plex Sans', numbers: t.m || 'JetBrains Mono' },
@@ -111,7 +112,9 @@ export function normalizeCustom(input) {
   const src = input && typeof input === 'object' ? input : {};
   const neon = { bg: '#070909', surface: '#0d1011', line: '#222a2c', text: '#c3cdc9', accent: '#c5ff3a', ok: '#c5ff3a', warn: '#ffe500', danger: '#ff2d95' };
   const colors = {};
-  COLOR_KEYS.forEach((key) => { colors[key] = hex(src.colors?.[key], neon[key]); });
+  COLOR_KEYS.forEach((key) => { if (key !== 'chrome') colors[key] = hex(src.colors?.[key], neon[key]); });
+  // 1.5.153: missing (older files and themes) = the card colour, so they look as before
+  colors.chrome = hex(src.colors?.chrome, colors.surface);
   const font = (value, fallback) => (FONTS.includes(value) ? value : fallback);
   const num = (value, max) => Math.max(0, Math.min(max, Math.round(Number(value) || 0)));
   const pick = (value, list, fallback) => (list.some((item) => item.id === value) ? value : fallback);
@@ -196,6 +199,12 @@ function customToDefinition(custom) {
     c = { ...c, ...inkColors(k, k.bg) };
     card = { ...c, ...inkColors(k, k.surface) };
   }
+  // 1.5.153: sidebar and account menu with their own colour get their own ink (only when it differs from the card)
+  let chrome = null;
+  if (k.chrome !== k.surface) {
+    c.chrome = k.chrome;
+    chrome = { ...c, ...inkColors(k, k.chrome) };
+  }
   return {
     id: 'custom', name: n.name, light: light ? 1 : 0, main: 'bg', r: n.radius, rb: n.buttonRadius, caps: 0, weight: 600,
     seg: 0, d: n.fonts.heading, s: n.fonts.text, m: n.fonts.numbers, ok: k.ok, fx: n.effect,
@@ -204,7 +213,7 @@ function customToDefinition(custom) {
     // 1.5.145: backgroundStrength scales the pattern (1 = as before)
     grid: rgba(k.line, Number(Math.min(1, 0.35 * f).toFixed(3))), gridMajor: rgba(k.line, Number(Math.min(1, 0.8 * f).toFixed(3))), gridSize: Math.round(BG_SPACING_PX.grid * n.backgroundSpacing / 100), gridEvery: 5, strength: f,
     dotSize: Math.round(BG_SPACING_PX.dots * n.backgroundSpacing / 100),
-    c, card,
+    c, card, chrome,
     v: { '--fill': k.accent, '--on-fill': onAccent, '--fill-soft': rgba(k.accent, 0.16), '--seg-on': 'var(--fill)', '--selection-bg': k.accent, '--selection-text': onAccent,
       '--nav-active-bg': 'var(--fill)', '--nav-active-fg': 'var(--on-fill)', '--nav-active-line': 'var(--fill)', '--nav-active-icon': 'var(--on-fill)' }
   };
@@ -293,11 +302,16 @@ function inkTokens(c, ground, okBase) {
     where the ink changes, so they follow it. */
 export function inkScope(selection) {
   const t = definitionOf(selection);
-  if (!t || !t.card) return null;
+  if (!t || (!t.card && !t.chrome)) return null;
   const all = themeTokens(t);
   const aliases = Object.fromEntries(Object.entries(all).filter(([, value]) => /var\(--/.test(String(value))));
+  // 1.5.153: with one ink for page and card, both keep exactly the root values; only the chrome gets its own
+  const root = (ground) => Object.fromEntries(Object.keys(inkTokens(t.c, ground, t.ok)).filter((name) => name in all).map((name) => [name, all[name]]));
+  const page = t.card ? inkTokens(t.c, t.c.bg, t.ok) : root(t.c.bg);
+  const card = t.card ? inkTokens(t.card, t.c.surface, t.ok) : root(t.c.surface);
+  const chrome = t.chrome ? inkTokens(t.chrome, t.c.chrome, t.ok) : null;
   // backgrounds: every token of the theme, so utils/themeInk.js can tell which token ends in the card colour
-  return { page: inkTokens(t.c, t.c.bg, t.ok), card: inkTokens(t.card, t.c.surface, t.ok), aliases, backgrounds: all };
+  return { page, card, chrome, aliases, backgrounds: all };
 }
 
 /** Every token of a theme definition. A theme that leaves one out gets the derived value, never Neon's. */
@@ -349,7 +363,7 @@ export function themeTokens(t) {
     '--field-ring-color': 'var(--neon)', '--field-ring-width': '1px',
     '--bw-card': '1px', '--bw-control': '1px', '--card-line-top': 'var(--line)',
     '--main-area-bg': mainBg, '--main-area-line': t.main === 'bg' || t.main === 'none' ? 'transparent' : 'var(--line)',
-    '--sidebar-bg': 'var(--surface)', '--sidebar-line': 'var(--line)',
+    '--chrome-bg': c.chrome || 'var(--surface)', '--sidebar-bg': 'var(--chrome-bg)', '--sidebar-line': 'var(--line)',
     '--topbar-bg': mainBg === 'transparent' ? 'var(--bg)' : mainBg, '--topbar-sticky-bg': mainBg === 'transparent' ? 'var(--bg)' : mainBg, '--topbar-pattern': pattern && t.main !== 'surface' ? 'var(--page-pattern)' : 'none',
     '--page-pattern': pattern ? pattern[0] : 'none', '--page-pattern-size': pattern ? pattern[1] : 'auto',
     '--bk-a': 'var(--neon)', '--bk-b': 'var(--line-strong)', '--bk-size': '12px', '--bk-w': '2px',

@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import { authApi, getErrorMessage } from '../services/api';
-import { copyTextToClipboard } from '../utils/clipboard';
 import { CheckIcon, CopyIcon, LockIcon } from './Icons';
 import { SettingsSection, SettingsField, SettingsMessage } from './SettingsLayout';
 
@@ -118,7 +117,6 @@ export default function MfaSettingsPanel({ language = 'en', onEnabled, forced = 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [copied, setCopied] = useState('');
 
   const load = async () => {
     try { setStatus((await authApi.mfaStatus()).data); }
@@ -129,9 +127,6 @@ export default function MfaSettingsPanel({ language = 'en', onEnabled, forced = 
   const run = async (task) => {
     setBusy(true); setError(''); setSuccess('');
     try { await task(); } catch (err) { setError(getErrorMessage(err, text.failed)); } finally { setBusy(false); }
-  };
-  const copy = async (value, key) => {
-    try { await copyTextToClipboard(value); setCopied(key); window.setTimeout(() => setCopied(''), 1500); } catch (_) { /* unavailable */ }
   };
   const download = () => {
     const blob = new Blob([`${text.codesTitle}\n\n${(codes || []).join('\n')}\n`], { type: 'text/plain' });
@@ -174,12 +169,12 @@ export default function MfaSettingsPanel({ language = 'en', onEnabled, forced = 
       <div className="mfa-codes">
         <strong>{text.codesTitle}</strong>
         <p className="settings-v8-hint">{text.codesHint}</p>
-        <ul className="mfa-code-list">{codes.map((item) => <li key={item}><code>{item}</code></li>)}</ul>
+        {/* 1.5.153: the codes cannot be edited, a click on the list copies all of them (no copy button) */}
+        <ul className="mfa-code-list upc-copy" data-copy-text={codes.join('\n')}>{codes.map((item) => <li key={item}><code>{item}</code></li>)}</ul>
       </div>
     );
     footer = (
       <>
-        <button type="button" className="btn-secondary" onClick={() => copy(codes.join('\n'), 'codes')}>{copied === 'codes' ? text.copied : text.copyCodes}</button>
         <button type="button" className="btn-secondary" onClick={download}>{text.downloadCodes}</button>
         <button type="button" className="btn-primary" onClick={() => { setCodes(null); onEnabled?.(); }}>{text.done}</button>
       </>

@@ -1,5 +1,5 @@
 {
-  "version": "1.1.3",
+  "version": "1.1.4",
   "line": 2,
-  "description": "UPC 1.1.3: template management, Tik 1.8.4 falls back on login redirects, own themes for users in Share with friends, red trash buttons, Install all for users"
+  "description": "UPC 1.1.4: mobile view pass, popups with a fixed footer, click to copy logs, Game Console, own sidebar colour, needs attention card, settings in tabs, react-router 7, Alpine 3.24"
 }

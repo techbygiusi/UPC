@@ -289,7 +289,7 @@ export default function PortalShell({
           </div>
         </header>
 
-        <MaintenanceBanner language={language} />
+        <MaintenanceBanner language={language} compact={!['dashboard', 'overview'].includes(activeKey)} />
 
         <div className="portal-page-heading">
           <div>
