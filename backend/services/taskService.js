@@ -24,6 +24,7 @@ const { decrypt } = require('./cryptoService');
 const { vmAgentOsInfo, vmAgentExec, powerAction, getContainerIps, getTaskStatus, listResourceBackups, deleteResourceBackup } = require('./proxmoxService');
 const { resourceAccessForRow, hasResourcePermission } = require('./resourceShareService');
 const nodeAgent = require('./tiksConnectorService');
+const { fixUtf8, aptRepair } = require('./guestText');
 
 const ACTIONS = ['updates', 'reboot', 'script', 'backup'];
 // 1.5.22: recurring backups are set up under Backups (schedule per machine with the
@@ -168,8 +169,14 @@ function computeNextRun(task, after = Date.now()) {
 }
 
 /* ----------------------------------------------------------- scripts */
+// 1.5.149: an interrupted dpkg run is repaired first (dpkg --configure -a, guestText.aptRepair,
+// PATCH_APT_REPAIR=0 leaves it out). Works with every Tik, the script is the task itself.
 const LINUX_UPDATES = [
   'export DEBIAN_FRONTEND=noninteractive',
+  'if command -v apt-get >/dev/null 2>&1; then',
+  ...aptRepair(),
+  '  if pm_broken; then pm_repair || true; fi',
+  'fi',
   'set -e',
   'if command -v apt-get >/dev/null 2>&1; then',
   '  apt-get update -q',
@@ -366,6 +373,8 @@ async function runScriptNow(userId, resourceId, scripts = {}, { timeoutMs = 6000
       ? ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')]
       : ['/bin/sh', '-c', script];
     result = await vmAgentExec(target.clusterUrl, target.apiToken, target.node, target.vmid, command, { timeoutMs });
+    // 1.5.149: umlauts (the guest agent hands the output over as Latin-1)
+    result = { ...result, out: fixUtf8(result.out), err: fixUtf8(result.err) };
   } else if (way.method === 'connector') {
     const reply = await nodeAgent.runTask({ clusterId: Number(target.row.cluster_id), node: target.node, vmid: target.vmid, script, timeoutMs });
     result = { exitcode: reply.exitCode, out: reply.stdout, err: reply.stderr };
@@ -546,6 +555,8 @@ async function executeRun(runId) {
           ? ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')]
           : ['/bin/sh', '-c', script];
         result = await vmAgentExec(target.clusterUrl, target.apiToken, target.node, target.vmid, command, { timeoutMs });
+        // 1.5.149: umlauts (the guest agent hands the output over as Latin-1)
+        result = { ...result, out: fixUtf8(result.out), err: fixUtf8(result.err) };
       } else if (way.method === 'connector') {
         const reply = await nodeAgent.runTask({ clusterId: Number(target.row.cluster_id), node: target.node, vmid: target.vmid, script, timeoutMs });
         result = { exitcode: reply.exitCode, out: reply.stdout, err: reply.stderr };

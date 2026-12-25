@@ -166,6 +166,8 @@ function migrateUserAvatarColumns(database, callback) {
     const ipamColumnNew = !existing.has('ipam_enabled');
     if (ipamColumnNew) statements.push('ALTER TABLE users ADD COLUMN ipam_enabled INTEGER NOT NULL DEFAULT 0');
     if (!existing.has('racks_enabled')) statements.push('ALTER TABLE users ADD COLUMN racks_enabled INTEGER NOT NULL DEFAULT 0');
+    // 1.5.149: actions in the portal search (Ctrl K), on until the account turns them off
+    if (!existing.has('search_actions')) statements.push('ALTER TABLE users ADD COLUMN search_actions INTEGER NOT NULL DEFAULT 1');
     // 1.5.140: columns of databases that come from an editions installation (own themes, theme effects, theme of the
     // admin session). The core does not use them yet; they exist so such data is kept and stays readable.
     if (!existing.has('custom_themes')) statements.push('ALTER TABLE users ADD COLUMN custom_themes TEXT');

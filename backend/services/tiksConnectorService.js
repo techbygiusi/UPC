@@ -9,8 +9,10 @@ const pending = new Map();
 const online = new Map();
 const connectorInfo = new Map();
 const connectorUpdates = new Map();
-const LATEST_CONNECTOR_VERSION = '1.8.0'; // 1.5.115: new portal address over https; 1.5.114: fallback address (portal IP); 1.5.113: action lxc_patch; 1.5.106 renamed to Tiks
-const LATEST_HELPER_VERSION = '1.8.0';
+const LATEST_CONNECTOR_VERSION = '1.8.1'; // 1.5.149: container updates repair an interrupted dpkg run, live output keeps umlauts; 1.5.115: new portal address over https; 1.5.114: fallback address (portal IP); 1.5.113: action lxc_patch; 1.5.106 renamed to Tiks
+const LATEST_HELPER_VERSION = '1.8.1';
+// 1.5.149: the helper repairs an interrupted dpkg run in containers (dpkg --configure -a) before and after the installation
+const LXC_REPAIR_MIN_VERSION = '1.8.1';
 // 1.3.0: scheduled tasks in containers (action lxc_task).
 const TASK_MIN_VERSION = '1.3.0';
 const MAX_TASK_SCRIPT = 60000;
@@ -652,6 +654,14 @@ function lxcPatchState(clusterId, node) {
   return info.allowLxcPatch === false ? 'refused' : 'ready';
 }
 
+/** 1.5.149: does the helper of this node repair an interrupted dpkg run in containers (helper 1.8.1+)? */
+function supportsLxcRepair(clusterId, node) {
+  let setting;
+  try { setting = key(clusterId, node); } catch (_) { return false; }
+  const info = connectorInfo.get(setting) || {};
+  return (compareSemanticVersions(info.helperVersion, LXC_REPAIR_MIN_VERSION) ?? -1) >= 0;
+}
+
 /** 1.5.113: check (mode check) or install (mode install) the updates in a container. */
 function runLxcPatch({ clusterId, node, vmid, mode, timeoutMs = MAX_TASK_MS }) {
   return dispatch({ clusterId, node, vmid, command: mode, action: 'lxc_patch', timeout: Math.min(Math.max(Number(timeoutMs) || MAX_TASK_MS, 60000), MAX_TASK_MS) });
@@ -752,4 +762,4 @@ function portalUrlInfo() {
   return { enabled: process.env.TIKS_URL_UPDATE !== '0', minVersion: '1.8.0' };
 }
 
-module.exports = { portalUrl, setPortalUrl, portalUrlInfo, normalizePortalUrl, fallbackUrl, setFallbackUrl, fallbackInfo, normalizeFallbackUrl, supportsNodePatch, runNodePatch, supportsLxcPatch, lxcPatchState, runLxcPatch, LXC_PATCH_MIN_VERSION, reachable, fsSupport, runFs, taskSupport, runTask, issueToken, enableDockerFeatures, supportsDockerFeatures, authenticate, status, statusAll, poll, heartbeat, dispatch, progress, complete, requestUpdate, completeUpdate, latest };
+module.exports = { portalUrl, setPortalUrl, portalUrlInfo, normalizePortalUrl, fallbackUrl, setFallbackUrl, fallbackInfo, normalizeFallbackUrl, supportsNodePatch, runNodePatch, supportsLxcPatch, supportsLxcRepair, lxcPatchState, runLxcPatch, LXC_PATCH_MIN_VERSION, reachable, fsSupport, runFs, taskSupport, runTask, issueToken, enableDockerFeatures, supportsDockerFeatures, authenticate, status, statusAll, poll, heartbeat, dispatch, progress, complete, requestUpdate, completeUpdate, latest };

@@ -37,7 +37,7 @@
     {
       "group": "start",
       "title": "Search",
-      "summary": "Find servers, apps, pages and settings with Ctrl K.",
+      "summary": "Find servers, apps, pages, settings and actions with Ctrl K, favourites.",
       "file": "search.md",
       "admin": false,
       "sharedOnly": false,
@@ -100,7 +100,7 @@
     {
       "group": "servers",
       "title": "Access & SSH",
-      "summary": "IP, SSH, links and stored credentials.",
+      "summary": "Addresses, IP, SSH and stored credentials.",
       "file": "server-access.md",
       "admin": false,
       "sharedOnly": false,
@@ -195,6 +195,24 @@
       "admin": false,
       "sharedOnly": false,
       "personalOnly": false
+    },
+    {
+      "group": "ops",
+      "title": "IP addresses",
+      "summary": "Which addresses are used in your networks, with servers and your own devices.",
+      "file": "ip-addresses.md",
+      "admin": false,
+      "sharedOnly": false,
+      "personalOnly": true
+    },
+    {
+      "group": "ops",
+      "title": "Racks",
+      "summary": "Rebuild your server cabinets with nodes, devices and connections.",
+      "file": "racks.md",
+      "admin": false,
+      "sharedOnly": false,
+      "personalOnly": true
     },
     {
       "group": "ops",

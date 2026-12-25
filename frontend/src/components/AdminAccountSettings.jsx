@@ -6,6 +6,8 @@ import MfaSettingsPanel from './MfaSettingsPanel';
 import SessionsPanel from './SessionsPanel';
 import SecurityPolicyPanel from './SecurityPolicyPanel';
 import NotificationSettingsPanel, { SettingsToggleRow } from './NotificationSettingsPanel';
+import SearchSettingsSection from './SearchSettingsSection'; // 1.5.149
+import EmailSetupHint from './EmailSetupHint'; // 1.5.149
 import AppearanceSettingsSection from './AppearanceSettingsSection';
 import PortalModeSection from './PortalModeSection';
 import { PortalThemeSection } from './ThemeSettings';
@@ -81,6 +83,7 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
     sessions: <SessionsPanel language={language} />,
     security: <SecurityPolicyPanel language={language} />,
     notifications: <NotificationSettingsPanel language={language} title={de ? 'Dienst-Benachrichtigungen' : 'Service notifications'} />,
+    search: <SearchSettingsSection language={language} />, // 1.5.149
     admin: (
       <SettingsSection
         id="settings-admin-notifications"
@@ -89,6 +92,7 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
         description={de ? 'E-Mails bei Ausfällen der Infrastruktur, die das gesamte Portal betreffen.' : 'E-mails about infrastructure outages that affect the whole portal.'}
         footer={loading ? null : <button type="button" className="btn-primary" onClick={saveInfra} disabled={saving}>{saving ? 'Saving…' : 'Save notifications'}</button>}
       >
+        <EmailSetupHint language={language} />
         {loading ? <div className="loading inline-loading settings-v8-loading"><span className="spinner" /><span>Loading notification preferences…</span></div> : (
           <div className="settings-v8-rows">
             <SettingsToggleRow
@@ -152,6 +156,7 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
       {parts.security}
       {parts.sso}
       {parts.notifications}
+      {parts.search}
       {parts.admin}
     </SettingsPage>
   );

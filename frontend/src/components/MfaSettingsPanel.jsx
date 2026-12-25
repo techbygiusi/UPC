@@ -199,10 +199,7 @@ export default function MfaSettingsPanel({ language = 'en', onEnabled, forced = 
             <div className="mfa-step-text">
               <strong>{text.step2}</strong><small>{text.step2Hint}</small>
               <div className="mfa-secret-row">
-                <code aria-label={text.key}>{setup.secret.match(/.{1,4}/g).map((part, index) => <span key={index}>{part}</span>)}</code>
-                <button type="button" className={`mfa-copy ${copied === 'secret' ? 'is-done' : ''}`} onClick={() => copy(setup.secret, 'secret')} title={text.copy} aria-label={text.copy}>
-                  {copied === 'secret' ? <CheckIcon size={15} /> : <CopyIcon size={15} />}<span>{copied === 'secret' ? text.copied : text.copy}</span>
-                </button>
+                <code className="upc-copy" aria-label={text.key}>{setup.secret.match(/.{1,4}/g).map((part, index) => <span key={index}>{part}</span>)}</code>
               </div>
             </div>
           </li>

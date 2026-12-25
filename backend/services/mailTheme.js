@@ -89,6 +89,8 @@ function applyMailTheme(html, theme, kit, fonts) {
   out = out.split(`background:${kit.accent};border:1px solid ${kit.accent};`).join(`background:${p.fill};border:1px solid ${p.fill};border-radius:${p.buttonRadius}px;`);
   // the card: corners of the theme, no neon corner brackets when the theme is round
   out = out.split(`background:${kit.card};border:1px solid ${kit.line};padding:0;`).join(`background:${kit.card};border:1px solid ${kit.line};border-radius:${p.radius}px;padding:0;`);
+  // 1.5.149: the status symbol above the title takes the control corners of the theme
+  out = out.split('width:40px;height:40px;border-radius:0;').join(`width:40px;height:40px;border-radius:${p.buttonRadius}px;`);
   // corner brackets only where the portal has them (Blueprint, Phosphor; Neon is the template itself)
   if (p.radius || p.deco !== 'brackets') out = out.replace(/<div style="width:12px;height:12px;font-size:0;line-height:0;[^"]*">&nbsp;<\/div>/g, '');
   out = out.split(kit.accent).join(p.accent);

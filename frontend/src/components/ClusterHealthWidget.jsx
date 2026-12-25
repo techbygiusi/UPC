@@ -2,6 +2,13 @@ import React from 'react';
 import SegmentBar from './SegmentBar';
 import { ServerIcon, DashboardIcon, ClockIcon, LinkIcon, GlobeIcon, BotIcon } from './Icons';
 import '../styles/customDashboard.css';
+import { TileBody } from './dashboard/DashboardTiles'; // 1.5.149
+
+const DISPLAY_TILE_TITLES = {
+  backups: ['Backups', 'Backups'], updates: ['Updates and restarts', 'Updates und Neustart'], availability: ['Availability 24 h', 'Verfügbarkeit 24 h'],
+  maintenance: ['Maintenance', 'Wartung'], ipusage: ['IP usage', 'IP-Auslastung'], rack: ['Rack', 'Rack'], topguests: ['Top consumers', 'Top-Verbraucher'],
+  network: ['Network traffic', 'Netzwerkverkehr'], forecast: ['Storage forecast', 'Speicher-Prognose'], note: ['Note', 'Notiz']
+};
 
 // 1.5.51: tiles of the Custom Dashboard (neon kit only). Every tile is a size container,
 // so numbers and texts follow the tile size (cq units in customDashboard.css).
@@ -111,6 +118,20 @@ export default function ClusterHealthWidget({ widget, cluster, system = {}, now 
         <strong>UPC<em>.</em></strong>
         <span>Ultimate Private Cloud</span>
         <small>for Proxmox VE</small>
+      </div>
+    );
+  }
+
+  // 1.5.149: new tiles; data from the server (system.tiles), the note text from the tile itself
+  if (DISPLAY_TILE_TITLES[type]) {
+    const data = type === 'note' ? { text: widget?.text || '' } : system?.tiles?.[`${type}:${widget?.clusterId || 0}`];
+    const title = label || `${type === 'backups' || type === 'topguests' || type === 'network' || type === 'forecast' ? (cluster?.name ? `${cluster.name} ` : '') : ''}${DISPLAY_TILE_TITLES[type][de ? 1 : 0]}`;
+    return (
+      <div className={`cdw cdw-tile cdw-tile-${type}`}>
+        <div className="cdw-head"><span className="cdw-label">{title}</span></div>
+        {preview && data === undefined
+          ? <p className="dt-empty">{de ? 'Daten erscheinen nach dem Speichern.' : 'Data appears after saving.'}</p>
+          : <TileBody type={type} data={data} de={de} scope="display" editable={false} />}
       </div>
     );
   }

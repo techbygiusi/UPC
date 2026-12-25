@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { adminApi, getErrorMessage } from '../services/api';
-import { InlineNotice, SectionCard } from './UiBits';
+import { InlineNotice, SectionCard, SwitchCard, SwitchCards } from './UiBits';
 import { CopyIcon } from './Icons';
 import { copyTextToClipboard } from '../utils/clipboard';
 
@@ -9,14 +9,6 @@ import { copyTextToClipboard } from '../utils/clipboard';
  * (section cards with a two-column form, toggles, actions under the form).
  */
 const EMPTY = { enabled: false, issuer: '', clientId: '', clientSecret: '', label: 'Pocket ID', portalUrl: '', matchEmail: true, trustUnverified: false, hasSecret: false };
-
-function Toggle({ checked, onChange, label }) {
-  return (
-    <button type="button" className={`toggle-clean ${checked ? 'active' : ''}`} onClick={() => onChange(!checked)} aria-pressed={checked} aria-label={label}>
-      <span />
-    </button>
-  );
-}
 
 export default function PocketIdSettings({ language = 'en' }) {
   const de = language === 'de';
@@ -70,11 +62,9 @@ export default function PocketIdSettings({ language = 'en' }) {
     try { await copyTextToClipboard(redirectUri); setCopied(true); window.setTimeout(() => setCopied(false), 1500); } catch (_) { /* clipboard unavailable */ }
   };
 
-  const toggleRow = (field, title, hint) => (
-    <div className="settings-toggle-clean span-full">
-      <span><strong>{title}</strong><small>{hint}</small></span>
-      <Toggle checked={!!form[field]} onChange={(value) => update(field, value)} label={title} />
-    </div>
+  // 1.5.149: every switch is a card of its own between the heading and the form panel (no box in a box)
+  const switchCard = (field, title, hint) => (
+    <SwitchCard key={field} title={title} hint={hint} checked={!!form[field]} onChange={(value) => update(field, value)} />
   );
 
   return (
@@ -86,12 +76,16 @@ export default function PocketIdSettings({ language = 'en' }) {
         title={L('Pocket ID verbinden', 'Connect Pocket ID')}
         subtitle={L('Anmeldung mit Passkey über Pocket ID. Nur bestehende Portal-Konten, der Passwort-Login bleibt als Notzugang.', 'Sign-in with a passkey through Pocket ID. Existing portal accounts only, the password login stays as fallback.')}
         action={<span className={`status-badge ${form.enabled ? 'success' : 'neutral'}`}>{form.enabled ? L('Aktiv', 'Enabled') : L('Deaktiviert', 'Disabled')}</span>}
+        before={loading ? null : (
+          <SwitchCards>
+            {switchCard('enabled', L('Anmeldung mit Pocket ID anbieten', 'Offer sign-in with Pocket ID'), L('Zeigt den Button auf der Anmeldeseite.', 'Shows the button on the sign-in page.'))}
+            {switchCard('matchEmail', L('Über E-Mail-Adresse verknüpfen', 'Link by e-mail address'), L('Beim ersten Anmelden wird das Portal-Konto mit derselben bestätigten E-Mail-Adresse verknüpft. Aus: nur manuell in den Settings des Kontos.', 'On the first sign-in, the portal account with the same verified e-mail address is linked. Off: only manually in the account settings.'))}
+            {form.matchEmail ? switchCard('trustUnverified', L('Auch unbestätigte E-Mail-Adressen', 'Accept unverified e-mail addresses'), L('Nur einschalten, wenn Benutzer ihre E-Mail-Adresse in Pocket ID nicht selbst ändern können.', 'Only turn on if users cannot change their e-mail address in Pocket ID themselves.')) : null}
+          </SwitchCards>
+        )}
       >
         {loading ? <div className="page-state-clean compact-state">{L('Pocket-ID-Einstellungen werden geladen…', 'Loading Pocket ID settings…')}</div> : (
           <form className="clean-form-grid two-up" onSubmit={save}>
-            {toggleRow('enabled', L('Anmeldung mit Pocket ID anbieten', 'Offer sign-in with Pocket ID'), L('Zeigt den Button auf der Anmeldeseite.', 'Shows the button on the sign-in page.'))}
-            {toggleRow('matchEmail', L('Über E-Mail-Adresse verknüpfen', 'Link by e-mail address'), L('Beim ersten Anmelden wird das Portal-Konto mit derselben bestätigten E-Mail-Adresse verknüpft. Aus: nur manuell in den Settings des Kontos.', 'On the first sign-in, the portal account with the same verified e-mail address is linked. Off: only manually in the account settings.'))}
-            {form.matchEmail ? toggleRow('trustUnverified', L('Auch unbestätigte E-Mail-Adressen', 'Accept unverified e-mail addresses'), L('Nur einschalten, wenn Benutzer ihre E-Mail-Adresse in Pocket ID nicht selbst ändern können.', 'Only turn on if users cannot change their e-mail address in Pocket ID themselves.')) : null}
             <label><span>{L('Pocket-ID-Adresse (Issuer)', 'Pocket ID address (issuer)')}</span><input value={form.issuer} onChange={(event) => update('issuer', event.target.value)} placeholder="https://id.example.com" spellCheck="false" /></label>
             <label><span>{L('Name auf dem Button', 'Button label')}</span><input value={form.label} onChange={(event) => update('label', event.target.value)} placeholder="Pocket ID" maxLength={60} /></label>
             <label><span>Client ID</span><input value={form.clientId} onChange={(event) => update('clientId', event.target.value)} spellCheck="false" autoComplete="off" /></label>
@@ -100,8 +94,7 @@ export default function PocketIdSettings({ language = 'en' }) {
             <label>
               <span>{L('Callback URL für Pocket ID', 'Callback URL for Pocket ID')}</span>
               <span className="sso-redirect-field">
-                <input value={redirectUri} readOnly />
-                <button type="button" className="btn-secondary btn-small" onClick={copyRedirect} disabled={!redirectUri} title={L('Kopieren', 'Copy')} aria-label={L('Kopieren', 'Copy')}>{copied ? '✓' : <CopyIcon size={14} />}</button>
+                <code className="upc-copy sso-redirect-value" data-no-i18n="true">{redirectUri || '—'}</code>
               </span>
             </label>
             <div className="span-full hint-text">{L('Die Callback URL in Pocket ID unter OIDC Clients beim Client eintragen und PKCE aktivieren.', 'Enter the callback URL for the client in Pocket ID under OIDC Clients and enable PKCE.')}</div>

@@ -13,6 +13,7 @@ import { CloseIcon } from '../Icons';
  * 1.5.145: front and rear stand side by side without a card around them. A tap on a free unit
  * opens the install dialog (component with preview, label, devices), a tap on a component the
  * edit dialog. The height of a unit follows the window: 18 units always fit on the screen.
+ * 1.5.149: half or full depth is chosen in the install dialog already.
  */
 const CATEGORIES = [
   ['compute', 'Compute', 'Compute'],
@@ -99,7 +100,7 @@ export default function UserRacks({ language = 'en' }) {
   const [selectedId, setSelectedId] = useState(null);
   const [side, setSide] = useState('front');
   const [placing, setPlacing] = useState(null); // { moveId } a component that gets a new place
-  const [picker, setPicker] = useState(null); // install dialog: { side, unit, cat, kind, label, devices, query }
+  const [picker, setPicker] = useState(null); // install dialog: { side, unit, cat, kind, fullDepth, label, devices, query }
   const [draft, setDraft] = useState(null); // edit dialog: copy of the component, saved with Save
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -372,16 +373,17 @@ export default function UserRacks({ language = 'en' }) {
   // ---- install dialog ----
   const openPicker = (frameSide, unit) => {
     setDraft(null);
-    setPicker({ side: frameSide, unit, cat: 'all', kind: null, label: '', devices: [], query: '' });
+    setPicker({ side: frameSide, unit, cat: 'all', kind: null, fullDepth: false, label: '', devices: [], query: '' });
   };
   const updatePicker = (patch) => setPicker((value) => (value ? { ...value, ...patch } : value));
   // the tapped unit is the top of the component; if the space below is taken, it moves up
-  const pickerPosition = (kind) => {
+  // 1.5.149: with full depth the same units on the other side must be free too
+  const pickerPosition = (kind, full = !!picker?.fullDepth && canFullDepth(kind)) => {
     if (!picker) return null;
     const size = sizeOf(kind);
     for (let top = picker.unit; top < picker.unit + size; top += 1) {
       const position = top - size + 1;
-      if (fits(position, size, null, picker.side)) return position;
+      if (fits(position, size, null, picker.side, full)) return position;
     }
     return null;
   };
@@ -389,8 +391,9 @@ export default function UserRacks({ language = 'en' }) {
     const component = picker ? byKind.get(picker.kind) : null;
     const position = component ? pickerPosition(component.kind) : null;
     if (!component || !position) return;
+    const full = !!picker.fullDepth && canFullDepth(component.kind);
     const created = {
-      id: newId(), kind: component.kind, side: picker.side, position,
+      id: newId(), kind: component.kind, side: picker.side, position, ...(full ? { fullDepth: true } : {}),
       label: picker.label.trim(), note: '',
       devices: Array.from({ length: component.slots }, (_, slot) => (picker.devices[slot] ? deviceFromKey(picker.devices[slot]) : null))
     };
@@ -520,6 +523,9 @@ export default function UserRacks({ language = 'en' }) {
   if (picker && rack) {
     const chosen = picker.kind ? byKind.get(picker.kind) : null;
     const chosenPosition = chosen ? pickerPosition(chosen.kind) : null;
+    const depthChoice = chosen && canFullDepth(chosen.kind);
+    const chosenFull = depthChoice && picker.fullDepth;
+    const fullPossible = depthChoice && !!pickerPosition(chosen.kind, true);
     const span = chosen && chosenPosition ? [chosenPosition, chosenPosition + chosen.size - 1] : [picker.unit, picker.unit];
     const occupied = mountedUnits(picker.side);
     items.filter((item) => item.side !== picker.side && item.fullDepth && canFullDepth(item.kind)).forEach((item) => {
@@ -575,7 +581,7 @@ export default function UserRacks({ language = 'en' }) {
                     className={`rack-tile ${on ? 'active' : ''}`}
                     aria-pressed={on}
                     disabled={!position}
-                    onClick={() => updatePicker({ kind: item.kind, devices: picker.devices.slice(0, item.slots) })}
+                    onClick={() => updatePicker({ kind: item.kind, devices: picker.devices.slice(0, item.slots), fullDepth: canFullDepth(item.kind) ? picker.fullDepth : false })}
                   >
                     <span className="rack-tile-face" style={{ '--size': item.size }} aria-hidden="true">
                       {/^shelf-/.test(item.kind) ? <span /> : <span className={`rack-led ${item.slots ? '' : 'off'}`} style={{ '--t': blink(item.size + item.kind.length) }} />}
@@ -595,6 +601,18 @@ export default function UserRacks({ language = 'en' }) {
                 <label className="span-full"><span>{L('Bezeichnung (optional)', 'Label (optional)')}</span>
                   <input value={picker.label} onChange={(event) => updatePicker({ label: event.target.value })} maxLength={80} placeholder={componentName(chosen.kind, de)} />
                 </label>
+                {depthChoice ? (
+                  <div className="span-full rack-picker-devices">
+                    <span className="rack-field-title">{L('Tiefe', 'Depth')}</span>
+                    <div className="rack-chips" role="group" aria-label={L('Tiefe', 'Depth')}>
+                      <button type="button" className={`app-store-chip ${chosenFull ? '' : 'active'}`} aria-pressed={!chosenFull} onClick={() => updatePicker({ fullDepth: false })}>{L('Halbe Tiefe', 'Half depth')}</button>
+                      <button type="button" className={`app-store-chip ${chosenFull ? 'active' : ''}`} aria-pressed={!!chosenFull} disabled={!fullPossible} onClick={() => updatePicker({ fullDepth: true })}>{L('Volle Tiefe', 'Full depth')}</button>
+                    </div>
+                    <small className="rack-muted">{fullPossible
+                      ? L(`Volle Tiefe belegt dieselben Einheiten auch auf der ${picker.side === 'rear' ? 'Vorderseite' : 'Rückseite'}.`, `Full depth also takes the same units on the ${picker.side === 'rear' ? 'front' : 'rear'}.`)
+                      : L(`Volle Tiefe geht hier nicht: auf der ${picker.side === 'rear' ? 'Vorderseite' : 'Rückseite'} ist dort schon etwas eingebaut.`, `Full depth is not possible here: something already sits there on the ${picker.side === 'rear' ? 'front' : 'rear'}.`)}</small>
+                  </div>
+                ) : null}
                 {slots ? (
                   <div className="span-full rack-picker-devices">
                     <span className="rack-field-title">{L(`Geräte zuordnen (optional) · ${picker.devices.length} von ${slots} ${slots === 1 ? 'Platz' : 'Plätzen'}`, `Assign devices (optional) · ${picker.devices.length} of ${slots} ${slots === 1 ? 'place' : 'places'}`)}</span>
@@ -617,7 +635,7 @@ export default function UserRacks({ language = 'en' }) {
           </div>
         </div>
         <div className="svc-panel-actions rack-dialog-actions">
-          <span className="rack-dialog-summary">{chosen && chosenPosition ? L(`Belegt ${range(chosenPosition, chosen.size)} auf der ${picker.side === 'rear' ? 'Rückseite' : 'Vorderseite'}`, `Takes ${range(chosenPosition, chosen.size)} on the ${picker.side === 'rear' ? 'rear' : 'front'}`) : L('Komponente wählen', 'Choose a component')}</span>
+          <span className="rack-dialog-summary">{chosen && chosenPosition ? (chosenFull ? L(`Belegt ${range(chosenPosition, chosen.size)} vorne und hinten (volle Tiefe)`, `Takes ${range(chosenPosition, chosen.size)} on the front and rear (full depth)`) : L(`Belegt ${range(chosenPosition, chosen.size)} auf der ${picker.side === 'rear' ? 'Rückseite' : 'Vorderseite'}`, `Takes ${range(chosenPosition, chosen.size)} on the ${picker.side === 'rear' ? 'rear' : 'front'}`)) : L('Komponente wählen', 'Choose a component')}</span>
           <button type="button" className="btn-secondary" onClick={() => setPicker(null)}>{L('Abbrechen', 'Cancel')}</button>
           <button type="button" className="btn-primary" disabled={!chosen || !chosenPosition} onClick={install}>{L('Einbauen', 'Install')}</button>
         </div>

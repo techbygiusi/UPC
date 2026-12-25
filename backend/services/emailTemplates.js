@@ -106,6 +106,19 @@ function formatDateTime(value, language = 'en') {
 }
 
 /**
+ * 1.5.149: logo above the card. UPC: "UPC." with the line ULTIMATE PRIVATE CLOUD. An edition or BRAND_NAME with
+ * its own name (for example "Acme Cloud Portal") shows that name instead, first word strong, the rest muted.
+ */
+function brandLogo(p) {
+  if (BRAND_NAME === 'UPC') {
+    return `<div style="font-family:${FONT_DISPLAY};font-size:22px;line-height:22px;font-weight:700;letter-spacing:.06em;color:${p.heading};text-transform:uppercase;">UPC<span style="color:${p.accent};">.</span></div>
+      <div style="margin-top:4px;font-family:${FONT_MONO};font-size:10px;line-height:14px;letter-spacing:.24em;color:${p.muted};text-transform:uppercase;">ULTIMATE PRIVATE CLOUD</div>`;
+  }
+  const [first, ...rest] = String(BRAND_NAME).split(' ');
+  return `<div style="font-family:${FONT_DISPLAY};font-size:22px;line-height:26px;font-weight:700;color:${p.heading};">${escapeHtml(first)}${rest.length ? ` <span style="font-family:${FONT_MONO};font-size:14px;font-weight:400;color:${p.muted};">${escapeHtml(rest.join(' '))}</span>` : ''}</div>`;
+}
+
+/**
  * 1.5.50: near black page, a 600px card with a 1px line and the kit's corner bracket (neon top
  * left), type logo UPC. with the mono line ULTIMATE PRIVATE CLOUD, square status mark, mono label,
  * display heading in capitals, text and a square neon button. Footer below the card.
@@ -126,7 +139,7 @@ function baseLayout({ language = 'en', theme = 'light', preheader = '', title, e
   });
   const showEyebrow = eyebrow && eyebrow !== BRAND_NAME;
   const symbol = status
-    ? `<tr><td align="left" style="padding:28px 0 0;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" valign="middle" width="40" height="40" style="width:40px;height:40px;border:1px solid ${status.color};background:${p.field};color:${status.color};font-family:${FONT_MONO};font-size:18px;font-weight:700;line-height:40px;text-align:center;">${status.symbol}</td></tr></table></td></tr>`
+    ? `<tr><td align="left" style="padding:28px 0 0;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" valign="middle" width="40" height="40" style="width:40px;height:40px;border-radius:0;border:1px solid ${status.color};background:${p.field};color:${status.color};font-family:${FONT_MONO};font-size:18px;font-weight:700;line-height:40px;text-align:center;">${status.symbol}</td></tr></table></td></tr>`
     : '';
   const kicker = status?.label || (showEyebrow ? eyebrow : '');
   const bracket = (color, side) => `<div style="width:12px;height:12px;font-size:0;line-height:0;border-${side}:2px solid ${color};border-left:${side === 'top' ? '2px solid ' + color : '0'};border-right:${side === 'bottom' ? '2px solid ' + color : '0'};${side === 'bottom' ? 'margin-left:auto;' : ''}">&nbsp;</div>`;
@@ -140,8 +153,7 @@ function baseLayout({ language = 'en', theme = 'light', preheader = '', title, e
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${p.body};"><tr><td align="center" style="padding:32px 12px 40px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
     <tr><td style="padding:0 0 18px;">
-      <div style="font-family:${FONT_DISPLAY};font-size:22px;line-height:22px;font-weight:700;letter-spacing:.06em;color:${p.heading};text-transform:uppercase;">UPC<span style="color:${p.accent};">.</span></div>
-      <div style="margin-top:4px;font-family:${FONT_MONO};font-size:10px;line-height:14px;letter-spacing:.24em;color:${p.muted};text-transform:uppercase;">ULTIMATE PRIVATE CLOUD</div>
+      ${brandLogo(p)}
     </td></tr>
     <tr><td style="background:${p.card};border:1px solid ${p.line};padding:0;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
@@ -551,6 +563,9 @@ function bugReportTemplate({ name, report, imageCount = 0, skippedImages = 0, li
   const de = lang === 'de';
   const palette = THEMES[normalizeTheme(theme)];
   const reporter = report.user?.name ? `${report.user.name} (${report.user.email || ''})` : (report.user?.email || '');
+  // 1.5.149: the address as a link in the theme colour (mail clients would link it in their own blue or purple)
+  const mailLink = (email) => (email ? `<a href="mailto:${escapeHtml(email)}" style="color:${palette.accent};text-decoration:none;">${escapeHtml(email)}</a>` : '');
+  const reporterHtml = report.user?.name ? `${escapeHtml(report.user.name)} (${mailLink(report.user.email || '')})` : mailLink(report.user?.email || '');
   // 1.5.19: problem or feature request
   const feature = report.kind === 'feature';
   const appRequest = report.kind === 'app'; // 1.5.20
@@ -573,10 +588,10 @@ function bugReportTemplate({ name, report, imageCount = 0, skippedImages = 0, li
       <div style="margin:0 0 16px;">${appRequest ? statusPill(de ? 'App gewünscht' : 'App requested', palette.accent || palette.warning) : feature ? statusPill(de ? 'Wunsch eingereicht' : 'Feature requested', palette.accent || palette.warning) : statusPill(de ? 'Fehler gemeldet' : 'Bug reported', palette.warning)}</div>
       ${paragraph(hello(name, lang), theme)}
       ${paragraph(appRequest
-    ? (de ? `<strong>${escapeHtml(reporter)}</strong> wünscht sich eine App im App Store.` : `<strong>${escapeHtml(reporter)}</strong> requested an app for the App Store.`)
+    ? (de ? `<strong>${reporterHtml}</strong> wünscht sich eine App im App Store.` : `<strong>${reporterHtml}</strong> requested an app for the App Store.`)
     : feature
-    ? (de ? `<strong>${escapeHtml(reporter)}</strong> wünscht sich eine Funktion.` : `<strong>${escapeHtml(reporter)}</strong> requested a feature.`)
-    : (de ? `<strong>${escapeHtml(reporter)}</strong> hat einen Fehler gemeldet.` : `<strong>${escapeHtml(reporter)}</strong> reported a problem.`), theme)}
+    ? (de ? `<strong>${reporterHtml}</strong> wünscht sich eine Funktion.` : `<strong>${reporterHtml}</strong> requested a feature.`)
+    : (de ? `<strong>${reporterHtml}</strong> hat einen Fehler gemeldet.` : `<strong>${reporterHtml}</strong> reported a problem.`), theme)}
       ${infoTable([
         infoRow(appRequest ? 'App' : (de ? 'Titel' : 'Title'), report.title, theme),
         ...(report.link ? [infoRow(de ? 'Projekt' : 'Project', report.link, theme)] : []),
@@ -587,7 +602,7 @@ function bugReportTemplate({ name, report, imageCount = 0, skippedImages = 0, li
         infoRow(de ? 'Bildschirm' : 'Screen', [ctx.viewport, ctx.look, ctx.theme, ctx.version ? `v${ctx.version}` : ''].filter(Boolean).join(', ') || '–', theme),
         infoRow(de ? 'Bilder' : 'Images', images, theme)
       ], theme)}
-      <div style="margin:16px 0 8px;padding:14px 16px;border:1px solid ${palette.line};background:${palette.shell};font-size:14px;line-height:1.6;color:${palette.text};text-align:left;word-break:break-word;"><div style="color:${palette.muted};font-size:12px;margin:0 0 6px;">${de ? 'Beschreibung' : 'Description'}</div>${description}</div>
+      <div style="margin:16px 0 8px;padding:0;font-family:${FONT_SANS};font-size:15px;line-height:1.65;color:${palette.text};text-align:left;word-break:break-word;"><div style="font-family:${FONT_MONO};font-size:11px;line-height:20px;letter-spacing:.14em;text-transform:uppercase;color:${palette.muted};margin:0 0 6px;">${de ? 'Beschreibung' : 'Description'}</div>${description}</div>
       ${link ? button(link, de ? 'Im Portal öffnen' : 'Open in the portal', theme) : ''}`
   });
   const text = [

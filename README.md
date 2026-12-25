@@ -23,7 +23,7 @@
 
 UPC started with a simple idea: I wanted to build my dream tool for managing Proxmox, self-hosting services and sharing them with friends.
 
-I am a system engineer, not a professional software developer, and I don't have a degree in software development. Most of UPC's code was written withthe help of AI, especially Claude Opus 5.5 from Anthropic.
+I am a system engineer, not a professional software developer, and I don't have a degree in software development. Most of UPC's code was written with the help of AI, especially Claude Opus 5.5 from Anthropic.
 
 I want to be open about how this project is built. I understand why AI-assisted software is viewed critically, and I believe some of that criticism is justified. Building software this way also means contributing
 to some of the wider challenges surrounding AI, and I don't want to pretend otherwise.
@@ -62,6 +62,11 @@ UPC is still growing, and there are a few things I want to improve:
 - [ ] **Node backups**: Back up the system disk of your nodes to Proxmox
       Backup Server, restore single files or the whole system to a new
       disk. Starts as a beta.
+- [ ] **NetBird**: Add NetBird as an alternative to Pangolin for public
+      access.
+- [ ] **Tailscale**: Reach servers and apps through Tailscale: addresses
+      in your tailnet with MagicDNS, Tailscale Serve, or public links with
+      Funnel.
 
 This roadmap will grow and change as the project develops. Ideas and
 feedback are always welcome!

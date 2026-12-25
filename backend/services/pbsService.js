@@ -70,12 +70,22 @@ function clientFor(server) {
   return client;
 }
 
+// 1.5.149: errors of the Backup Server go to the browser as 424 with the reason. Before they were
+// 502, which the browser (and a reverse proxy such as Pangolin) treats as "portal restarting" and
+// so the real reason never showed. PBS sends its error text as a plain body, not as JSON.
+const PBS_ERROR_STATUS = 424;
 function failure(response, fallback) {
   const status = response?.status || 0;
-  if (status === 401) return httpError('The Backup Server rejected the API token (401). Check the token ID and the secret.', 502);
-  if (status === 403) return httpError('The API token lacks a permission on the Backup Server (403). It needs at least Datastore.Audit, for changes Datastore.Modify.', 502);
-  const message = response?.data?.message || response?.data?.errors || fallback;
-  return httpError(typeof message === 'string' ? message.trim() : fallback, 502);
+  if (status === 401) return httpError('The Backup Server rejected the API token (401). Check the token ID and the secret.', PBS_ERROR_STATUS);
+  if (status === 403) return httpError('The API token lacks a permission on the Backup Server (403). It needs at least Datastore.Audit, for changes Datastore.Modify.', PBS_ERROR_STATUS);
+  const data = response?.data;
+  let message = typeof data === 'string' ? data : (data?.message || '');
+  if (data && typeof data === 'object' && data.errors && typeof data.errors === 'object') {
+    const details = Object.entries(data.errors).map(([key, value]) => `${key}: ${String(value).trim()}`).join(', ');
+    if (details) message = `${String(message || '').trim()} ${details}`.trim();
+  }
+  message = String(message || '').trim();
+  return httpError(message ? message.slice(0, 400) : fallback, PBS_ERROR_STATUS);
 }
 
 async function call(server, method, path, data, params) {
@@ -84,7 +94,7 @@ async function call(server, method, path, data, params) {
     response = await clientFor(server).request({ method, url: path, data, params });
   } catch (error) {
     const reason = error.code === 'ECONNREFUSED' ? 'connection refused' : error.code === 'ETIMEDOUT' || error.code === 'ECONNABORTED' ? 'timeout' : (error.message || 'no answer');
-    throw httpError(`The Backup Server is not reachable (${reason}).`, 502);
+    throw httpError(`The Backup Server is not reachable (${reason}).`, PBS_ERROR_STATUS);
   }
   if (response.status >= 300) throw failure(response, `The Backup Server answered with HTTP ${response.status}.`);
   return response.data?.data;
@@ -231,7 +241,7 @@ async function deleteSnapshot(id, store, input) {
 
 async function setProtected(id, store, input, value) {
   const server = await serverById(id);
-  await call(server, 'put', `/admin/datastore/${encodeURIComponent(validStore(store))}/protected`, { ...snapshotParams(input), protected: value ? 1 : 0 });
+  await call(server, 'put', `/admin/datastore/${encodeURIComponent(validStore(store))}/protected`, { ...snapshotParams(input), protected: !!value });
 }
 
 async function setNotes(id, store, input, notes) {
@@ -262,7 +272,7 @@ async function prune(id, store, input) {
     if (Number.isInteger(value) && value > 0) keep[key] = Math.min(value, 999);
   });
   if (!Object.keys(keep).length) throw httpError('Choose at least one number of backups to keep.');
-  const result = await call(server, 'post', `/admin/datastore/${encodeURIComponent(validStore(store))}/prune`, { 'backup-type': type, 'backup-id': groupId, 'dry-run': input?.dryRun ? 1 : 0, ...keep });
+  const result = await call(server, 'post', `/admin/datastore/${encodeURIComponent(validStore(store))}/prune`, { 'backup-type': type, 'backup-id': groupId, 'dry-run': !!input?.dryRun, ...keep });
   return (result || []).map((item) => ({ time: Number(item['backup-time']), keep: !!item.keep, protected: !!item.protected }));
 }
 

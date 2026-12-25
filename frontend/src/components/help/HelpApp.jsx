@@ -101,7 +101,7 @@ export default function HelpApp({ language = 'en', user = null, where = 'user', 
   const groups = Array.from(new Set(filtered.map((item) => item.group)));
 
   // admin chapters: "Open page" leads into the administration (in the user view only in "Only for me")
-  const adminLink = article.adminTab && user?.role === 'admin' ? (where === 'admin' ? () => onOpenApp?.(article.adminTab) : (user?.portalMode === 'personal' ? () => { window.location.assign(article.adminTab === 'overview' ? '/admin' : `/admin?tab=${article.adminTab}`); } : null)) : null;
+  const adminLink = article.adminTab && user?.role === 'admin' ? (where === 'admin' ? () => onOpenApp?.(article.adminTab) : (user?.portalMode === 'personal' ? () => { window.location.assign(article.adminTab === 'overview' ? '/admin' : `/admin?tab=${article.adminTab === 'hermes' ? 'orion' : article.adminTab}`); /* 1.5.149: Orion address */ } : null)) : null;
   const action = adminLink
     ? { label: de ? 'Seite öffnen' : 'Open page', run: adminLink }
     : article.app && onOpenApp && where === 'user'

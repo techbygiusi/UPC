@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (2026-12-25)
+
+- Search (Ctrl K): every setting with its place, jump with highlight, favourites as tiles, recently visited, actions with confirmation (`SEARCH_ACTIONS=0`), setup hints.
+- Dashboard: 15 new tiles (`DASHBOARD_AVAILABILITY=0`), module heights 1h to 4h, editor of the shareable dashboard in three columns.
+- Server details: list of addresses with a star for *Open*, snapshot list with key figures, pill tabs on every page.
+- Updates: repair of an interrupted dpkg run (`PATCH_APT_REPAIR=0`, containers with Tik 1.8.1), correct umlauts in VM logs.
+- Copy button on every log, click copies read-only values; app settings in the app details; new install window; racks with half or full depth.
+- Mails follow the theme more closely. Help with new chapters IP addresses and Racks, all screenshots new.
+
 ## 1.0.9 (2026-12-24)
 
 - "Only for me": VMID range, IP pool, storage and limits and RDP gateway are set under their own menu item *Admin › Self-Service* again.

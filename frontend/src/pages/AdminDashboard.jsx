@@ -33,8 +33,10 @@ import BackupCenter from '../components/BackupCenter'; // 1.5.102
 import PbsServers from '../components/PbsServers';
 import HelpApp from '../components/help/HelpApp';
 import PangolinApp from '../components/PangolinApp';
-import { settingsSearchItems } from '../utils/settingsSearch';
+import { settingsSearchItems, pageSettingsSearchItems, setupHintItem, runQueuedSettingJump, searchPath } from '../utils/settingsSearch';
+import { PlusIcon } from '../components/Icons'; // 1.5.149
 import OverviewBoard from '../components/OverviewBoard';
+import { ADMIN_TILES, tileModules, tileModuleType, useDashboardTiles } from '../components/dashboard/DashboardTiles'; // 1.5.149
 import PocketIdSettings from '../components/PocketIdSettings';
 
 import { ActionMenu, Breadcrumb, EmptyState, InlineNotice, SectionCard, StatCard, StatusBadge } from '../components/UiBits';
@@ -600,6 +602,11 @@ function ClusterLoadBar({ label, value }) {
 }
 
 function AdminOverview({ users, clusters, resources, groups, clusterStats, overviewData, onOpen, personal = false }) {
+  // 1.5.149: new tiles; only the ones on the board load their data
+  const [activeModules, setActiveModules] = useState([]);
+  const tileDefinitions = ADMIN_TILES.filter((item) => personal || !item.personal);
+  const activeTiles = tileDefinitions.filter((item) => activeModules.includes(tileModuleType(item.type))).map((item) => item.type);
+  const tileState = useDashboardTiles('admin', activeTiles, activeTiles.length > 0);
   const onlineClusters = clusterStats.filter((item) => !item.error).length;
   const totalNodes = clusterStats.reduce((sum, item) => sum + Number(item.totals?.nodes || 0), 0);
   const runningServices = resources.filter((item) => String(item.status || '').toLowerCase().includes('run')).length;
@@ -726,25 +733,31 @@ function AdminOverview({ users, clusters, resources, groups, clusterStats, overv
           ))}
         </div>
       </SectionCard>
-    ) }
+    ) },
+    ...tileModules(tileDefinitions, { tiles: tileState.tiles, de: readStoredLanguage() === 'de', scope: 'admin', open: onOpen, reload: tileState.reload })
   ].filter(Boolean);
   // 1.5.60: default layout: summary, cluster utilization, key figures in one row, then operations and quick access side by side
   const ADMIN_DEFAULT_ORDER = ['summary', 'clusters', 'stat-server', 'stat-clusters', 'stat-nodes', 'stat-backups', 'stat-public', 'stat-users', 'stat-groups', 'stat-selfservice', 'operations', 'quick'];
-  modules.sort((a, b) => ADMIN_DEFAULT_ORDER.indexOf(a.type) - ADMIN_DEFAULT_ORDER.indexOf(b.type));
+  const orderOf = (type) => (ADMIN_DEFAULT_ORDER.includes(type) ? ADMIN_DEFAULT_ORDER.indexOf(type) : ADMIN_DEFAULT_ORDER.length); // 1.5.149: new tiles after the standard modules
+  modules.sort((a, b) => orderOf(a.type) - orderOf(b.type));
 
   return (
     <>
       <AppLinkWarnings language={readStoredLanguage()} personal={personal} onChanged={overviewData?.onLinkChange} />
-      <OverviewBoard scope="admin" language={readStoredLanguage()} modules={modules} className="admin-overview-v9" />
+      <OverviewBoard scope="admin" language={readStoredLanguage()} modules={modules} className="admin-overview-v9" onActiveChange={setActiveModules} />
     </>
   );
 }
+
+// 1.5.149: the Orion page is called "orion" in the address; old links with tab=hermes still open it
+const TAB_URL_NAMES = { hermes: 'orion' };
+const tabFromUrl = (value) => (value === 'orion' ? 'hermes' : value);
 
 export default function AdminDashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const requestedTab = editionTabAlias(user, searchParams.get('tab')) || 'overview'; // 1.5.141: old edition links
+  const requestedTab = editionTabAlias(user, tabFromUrl(searchParams.get('tab'))) || 'overview'; // 1.5.141: old edition links
   const [activeTab, setActiveTab] = useState(requestedTab);
   useEditionRefresh(); // 1.5.141: an edition can update its menu (counts)
   useEffect(() => {
@@ -859,7 +872,14 @@ export default function AdminDashboard() {
   }, [editor?.type, editor?.mode, editor?.data?.id, editor?.data?.isSelfService, editor?.data?.source]);
 
   useEffect(() => {
-    const requested = editionTabAlias(user, searchParams.get('tab'));
+    const urlTab = searchParams.get('tab');
+    if (urlTab && TAB_URL_NAMES[urlTab]) {
+      // 1.5.149: old name in the address (tab=hermes) becomes the new one (tab=orion), other parameters stay
+      const next = new URLSearchParams(searchParams);
+      next.set('tab', TAB_URL_NAMES[urlTab]);
+      setSearchParams(next, { replace: true });
+    }
+    const requested = editionTabAlias(user, tabFromUrl(urlTab));
     if (requested && requested !== activeTab) {
       setActiveTab(requested);
       setEditor(null);
@@ -870,7 +890,7 @@ export default function AdminDashboard() {
   const selectTab = (key) => {
     setActiveTab(key);
     setEditor(null);
-    setSearchParams(key === 'overview' ? {} : { tab: key });
+    setSearchParams(key === 'overview' ? {} : { tab: TAB_URL_NAMES[key] || key });
   };
 
   // 1.4.186: back from linking Pocket ID: open the settings at that chapter
@@ -1136,10 +1156,14 @@ export default function AdminDashboard() {
 
 
   const searchItems = useMemo(() => {
+    // 1.5.149: every result says where it is (menu page › …), in German as the page says it
+    const dePath = language === 'de';
+    const pageName = (key, fallback) => (navItemsRef.current || []).find((item) => item.key === key)?.label || fallback;
+    const at = (...parts) => searchPath(parts, dePath);
     const serviceItems = resources.map((entry) => ({
       id: `service-${entry.id}`,
       label: entry.name,
-      description: `${entry.clusterName || entry.cluster_name || 'Unknown cluster'} · Service ${entry.containerId || entry.container_id || ''}`,
+      description: `${at(pageName(isAppResource(entry) ? 'apps' : 'services', isAppResource(entry) ? 'Apps' : 'Servers'), entry.clusterName || entry.cluster_name || 'Unknown cluster')} · ID ${entry.containerId || entry.container_id || ''}`,
       category: isAppResource(entry) ? 'App' : 'Server',
       icon: isAppResource(entry) ? AppStoreIcon : ServerIcon,
       keywords: `${entry.name || ''} ${entry.clusterName || entry.cluster_name || ''} ${entry.node || ''} ${entry.containerId || entry.container_id || ''}`,
@@ -1148,7 +1172,7 @@ export default function AdminDashboard() {
     const userItems = users.map((entry) => ({
       id: `user-${entry.id}`,
       label: entry.name || entry.email,
-      description: entry.email,
+      description: `${at(pageName('users', 'Users'))} · ${entry.email || ''}`,
       category: 'User',
       icon: UserIcon,
       keywords: `${entry.name || ''} ${entry.email || ''} ${entry.role || ''}`,
@@ -1157,7 +1181,7 @@ export default function AdminDashboard() {
     const clusterItems = clusters.map((entry) => ({
       id: `cluster-${entry.id}`,
       label: entry.name,
-      description: entry.location_label || entry.url,
+      description: [at(pageName('clusters', 'Clusters')), entry.location_label || entry.url].filter(Boolean).join(' · '),
       category: 'Cluster',
       icon: GlobeIcon,
       keywords: `${entry.name || ''} ${entry.url || ''} ${entry.location_label || ''}`,
@@ -1166,7 +1190,7 @@ export default function AdminDashboard() {
     const groupItems = groups.map((entry) => ({
       id: `group-${entry.id}`,
       label: entry.name,
-      description: `${(entry.members || []).length} member${(entry.members || []).length === 1 ? '' : 's'}`,
+      description: `${at(pageName('groups', 'Groups'))} · ${(entry.members || []).length} ${dePath ? ((entry.members || []).length === 1 ? 'Mitglied' : 'Mitglieder') : `member${(entry.members || []).length === 1 ? '' : 's'}`}`,
       category: 'Group',
       icon: DashboardIcon,
       keywords: entry.name || '',
@@ -1174,9 +1198,22 @@ export default function AdminDashboard() {
     }));
     const settingItems = settingsSearchItems({ where: 'admin', de: language === 'de', openSettings: () => selectTab('settings'), openPortalSettings: () => selectTab('portalsettings') }); // 1.5.55
     // 1.5.58: the help is reachable from the administration too
-    settingItems.push({ id: 'admin-help', label: language === 'de' ? 'Hilfe & Dokumentation' : 'Help & documentation', description: language === 'de' ? 'Anleitungen' : 'Guides', category: 'Help', icon: BookIcon, keywords: 'hilfe help doku dokumentation documentation anleitung guide orion tiks setup', onSelect: () => selectTab('help') });
-    return personalMode ? [...serviceItems, ...clusterItems, ...settingItems] : [...serviceItems, ...userItems, ...clusterItems, ...groupItems, ...settingItems];
-  }, [resources, users, clusters, groups, language, navigate, personalMode]);
+    settingItems.push({ id: 'admin-help', label: language === 'de' ? 'Hilfe & Dokumentation' : 'Help & documentation', description: language === 'de' ? 'Hilfe › Anleitungen zu allen Seiten' : 'Help › guides for every page', category: 'Help', icon: BookIcon, keywords: 'hilfe help doku dokumentation documentation anleitung guide orion tiks setup', onSelect: () => selectTab('help') });
+    // 1.5.149: single settings of every admin page with their path, actions that open a form, missing setup
+    const de = language === 'de';
+    const pageSettings = pageSettingsSearchItems({ where: 'admin', de, personal: personalMode, pages: navItemsRef.current || [], open: (key) => selectTab(key) });
+    const actionItems = [
+      ...(personalMode ? [] : [{ id: 'act-add-user', group: 'action', icon: PlusIcon, label: de ? 'Benutzer anlegen' : 'Add user', description: `${at(pageName('users', 'Users'))} · ${de ? 'öffnet das Formular' : 'opens the form'}`, keywords: 'benutzer anlegen neu user add new konto account', onSelect: () => { selectTab('users'); openUserEditor(); } }]),
+      { id: 'act-add-cluster', group: 'action', icon: PlusIcon, label: de ? 'Cluster hinzufügen' : 'Add cluster', description: `${at(pageName('clusters', 'Clusters'))} · ${de ? 'öffnet das Formular' : 'opens the form'}`, keywords: 'cluster hinzufügen neu add new proxmox', onSelect: () => { selectTab('clusters'); openClusterEditor(); } }
+    ];
+    const hints = [];
+    if (!personalMode && clusters.length && !clusters.some((cluster) => Number(cluster.allow_backups ?? cluster.allowBackups ?? 0) === 1)) {
+      hints.push(setupHintItem({ id: 'admin-backups', de, title: 'Backups', reason: de ? 'Kein Cluster erlaubt Backups für Benutzer.' : 'No cluster allows backups for users.', goLabel: de ? 'Cluster öffnen' : 'Open clusters', keys: 'backups sicherung snapshot benutzer', go: () => selectTab('clusters'), place: at(pageName('clusters', 'Clusters')) }));
+    }
+    return personalMode ? [...serviceItems, ...clusterItems, ...settingItems, ...pageSettings, ...actionItems, ...hints] : [...serviceItems, ...userItems, ...clusterItems, ...groupItems, ...settingItems, ...pageSettings, ...actionItems, ...hints];
+  }, [resources, users, clusters, groups, language, navigate, personalMode, navReady]);
+  // 1.5.149: a setting chosen in the search of the user view opens here
+  useEffect(() => { if (!loading) runQueuedSettingJump(); }, [loading]);
 
   // 1.5.95: admin server details in the layout of the user server details (.svd): hero, numbered
   // sections on the left with key facts, segment readouts and the detail list in the overview.
@@ -1733,9 +1770,10 @@ export default function AdminDashboard() {
     content = <PatchManagement language={language} />;
   } else if (tab === 'pbs') {
     // 1.5.102: "Only for me": only the connection here, the owner manages backups on the Backups page.
+    // 1.5.149: without the info notice above the connections.
     // "Share with friends": the whole backup center for the administrators.
     content = personalMode
-      ? <div className="patch-page"><InlineNotice tone="info">{language === 'de' ? 'Backups, Backup-Jobs und Wiederherstellungen verwaltest du in deiner Ansicht unter Backups.' : 'You manage backups, backup jobs and restores in your view under Backups.'}</InlineNotice><PbsServers language={language} /></div>
+      ? <div className="patch-page"><PbsServers language={language} /></div>
       : <BackupCenter language={language} showSettings />;
   } else if (tab === 'backups') {
     content = <AdminBackupSettings />;
@@ -1797,6 +1835,9 @@ export default function AdminDashboard() {
         language={language}
         onLanguageChange={changeLanguage}
         searchItems={searchItems}
+        searchPlaceholder={language === 'de' ? 'Server, Benutzer, Seiten, Einstellungen oder Aktionen suchen…' : 'Search servers, users, pages, settings or actions…'}
+        searchScope={`${user?.id || 'user'}-admin`}
+        searchActions={user?.features?.searchActions !== false}
       >
         {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
         {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}

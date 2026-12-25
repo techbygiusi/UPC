@@ -53,8 +53,8 @@ function TiksNodeTutorial({ clusterId, node, token, latestHelperSha256 = '', lat
       <nav aria-label="Installation steps">{steps.map((item, index) => <button key={item.title} type="button" className={index === step ? 'active' : ''} aria-current={index === step ? 'step' : undefined} aria-label={`Step ${index + 1}: ${item.title}`} onClick={() => { setStep(index); setCopied(''); }}>{index + 1}</button>)}</nav>
     </header>
     <h3>{current.title}</h3><p>{current.description}</p>
-    {current.command ? <div className="tiks-tutorial-code"><pre>{current.command}</pre><button className="btn-secondary" type="button" onClick={() => copy(current.command)}>Copy commands</button></div> : null}
-    {current.template ? <div className="tiks-tutorial-code"><pre>{current.template}</pre><button className="btn-secondary" type="button" onClick={() => copy(current.template)}>Copy {step === 4 ? 'log command' : 'template'}</button></div> : null}
+    {current.command ? <div className="tiks-tutorial-code"><pre>{current.command}</pre></div> : null}
+    {current.template ? <div className="tiks-tutorial-code"><pre>{current.template}</pre></div> : null}
     {current.note ? <p>{current.note}</p> : null}
     {copied ? <p role="status">{copied}</p> : null}
     <footer><button className="btn-secondary" type="button" disabled={!step} onClick={() => { setStep(value => value - 1); setCopied(''); }}>Back</button>{step < steps.length - 1 ? <button className="btn-primary" type="button" onClick={() => { setStep(value => value + 1); setCopied(''); }}>Next step</button> : null}</footer>
@@ -218,11 +218,11 @@ function TiksManagedTasks({ onMessage }) {
     {open ? <>
     <div className="tiks-managed-step">
       <span>1. Allow it on the node (as root on the Proxmox host)</span>
-      <div className="tiks-tutorial-code"><pre>{MANAGED_ENABLE_COMMAND}</pre><button type="button" className="btn-secondary" onClick={() => copy(MANAGED_ENABLE_COMMAND, 'Node command')}>Copy</button></div>
+      <div className="tiks-tutorial-code"><pre>{MANAGED_ENABLE_COMMAND}</pre></div>
     </div>
     <div className="tiks-managed-step">
       <span>2. Tag the container (change VMID, or add the tag in the Proxmox UI)</span>
-      <div className="tiks-tutorial-code"><pre>{MANAGED_TAG_COMMAND}</pre><button type="button" className="btn-secondary" onClick={() => copy(MANAGED_TAG_COMMAND, 'Tag command')}>Copy</button></div>
+      <div className="tiks-tutorial-code"><pre>{MANAGED_TAG_COMMAND}</pre></div>
     </div>
     </> : null}
   </div>;

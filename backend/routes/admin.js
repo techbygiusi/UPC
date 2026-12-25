@@ -2940,6 +2940,23 @@ router.delete('/maintenance/:id', async (req, res, next) => {
  * v3.0: Status events from the monitoring service
  * ---------------------------------------------------------------------- */
 
+// 1.5.149: data of the new tiles of Admin › Overview (?types=backups,updates,…), each tile on its own
+router.get('/dashboard-tiles', async (req, res, next) => {
+  try {
+    const tiles = require('../services/dashboardTileService');
+    const types = String(req.query.types || '').split(',').map((type) => type.trim()).filter(Boolean).slice(0, 20);
+    const personal = (await getPortalMode()) === 'personal';
+    res.set('Cache-Control', 'no-store');
+    res.json({ tiles: await tiles.tileData(types.map((type) => ({ type, clusterId: 0 })), { scope: 'admin', userId: req.user.id, personal }), personal });
+  } catch (err) { next(err); }
+});
+router.put('/dashboard-note', async (req, res, next) => {
+  try {
+    const text = await require('../services/dashboardTileService').saveNote(req.user.id, 'admin', req.body?.text);
+    res.json({ text });
+  } catch (err) { next(err); }
+});
+
 router.get('/status-events', async (req, res, next) => {
   try {
     const limit = Math.min(Math.max(parseInt(req.query.limit || '25', 10) || 25, 1), 100);

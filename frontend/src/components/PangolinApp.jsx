@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import PillTabs from './PillTabs';
 import PortalSelect from './PortalSelect';
 import PangolinIcon from './PangolinIcon';
 import { GlobeIcon, LinkIcon, ServerIcon, SettingsIcon, TrashIcon } from './Icons';
@@ -390,13 +391,7 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
           <span>{cluster?.name}</span>
           {form.baseDomain ? <span>{form.baseDomain}</span> : null}
         </div>
-        <nav className="svc-tabs pg-tabs" role="tablist" aria-label="Pangolin">
-          {sections.map((item) => (
-            <button key={item.key} type="button" role="tab" aria-selected={section === item.key} className={`svc-tab ${section === item.key ? 'active' : ''}`} onClick={() => { setSection(item.key); setConfirm(''); }}>
-              {item.label}{item.meta !== undefined ? <span className="pg-tab-count">{item.meta}</span> : null}
-            </button>
-          ))}
-        </nav>
+        <PillTabs className="pg-tabs" label="Pangolin" language={language} tabs={sections.map((item) => ({ key: item.key, label: item.label, count: item.meta }))} active={section} onChange={(key) => { setSection(key); setConfirm(''); }} />
         {result ? <InlineNotice tone={result.success ? 'success' : 'danger'} persistent={!result.success}>{result.message}</InlineNotice> : null}
         <form className="pg-form" onSubmit={save}>
           {section !== 'publications' ? withFooter(body, (

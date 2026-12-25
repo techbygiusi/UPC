@@ -3,6 +3,7 @@ import { adminApi, getErrorMessage } from '../services/api';
 import { portalConfirm } from '../services/confirm';
 import { SettingsSection, SettingsMessage } from './SettingsLayout';
 import { CloseIcon, DownloadIcon, OpenExternalIcon, RefreshIcon } from './Icons';
+import LogOutput from './LogOutput';
 
 /*
  * 1.5.113: System update. Shows the running UPC version and the releases on GitHub, starts an
@@ -213,7 +214,7 @@ export default function SystemUpdateSection({ language = 'en' }) {
         {data?.log ? (
           <div className="sysupd-log">
             <button type="button" className="btn-secondary btn-small" onClick={() => setShowLog((value) => !value)}>{showLog ? (de ? 'Update-Protokoll ausblenden' : 'Hide update log') : (de ? 'Update-Protokoll zeigen' : 'Show update log')}</button>
-            {showLog ? <pre>{data.log}</pre> : null}
+            {showLog ? <LogOutput copyText={data.log}>{data.log}</LogOutput> : null}
           </div>
         ) : null}
         <SettingsMessage tone="danger">{error}</SettingsMessage>

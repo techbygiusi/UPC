@@ -13,6 +13,8 @@ const { getPangolinConfig, testPangolinConnection } = require('./pangolinService
 const { sendEmail } = require('./emailService');
 const { resourceDownTemplate, resourceRecoveredTemplate, infrastructureDownTemplate } = require('./emailTemplates');
 const { safeIdentifier } = require('../middleware/validate');
+// 1.5.149: every check also counts for the dashboard tile "Availability 24 h"
+const { recordAvailability } = require('./dashboardTileService');
 
 const INTERVAL_MS = Math.max(15, parseInt(process.env.MONITOR_INTERVAL_SECONDS || '60', 10)) * 1000;
 const DEBOUNCE_CHECKS = Math.max(1, parseInt(process.env.MONITOR_DEBOUNCE_CHECKS || '2', 10));
@@ -233,6 +235,7 @@ async function processNodeHealth(cluster, apiToken) {
     const key = `${cluster.id}:${node.node}`;
     seen.add(key);
     const transition = observeInfraState(nodeHealthState, key, node.status === 'online' ? 'online' : 'offline');
+    await recordAvailability(`node:${cluster.id}:${node.node}`, node.node, 'node', node.status === 'online');
     if (transition && !isInfraDown(transition.oldStatus) && isInfraDown(transition.newStatus)) {
       await notifyInfrastructureDown({
         kind: 'node',
@@ -256,7 +259,9 @@ async function pollCluster(cluster) {
   try {
     resources = await getClusterResources(cluster.url, apiToken);
     observeInfraState(clusterHealthState, String(cluster.id), 'online');
+    await recordAvailability(`cluster:${cluster.id}`, cluster.name, 'cluster', true);
   } catch (err) {
+    await recordAvailability(`cluster:${cluster.id}`, cluster.name, 'cluster', false);
     const transition = observeInfraState(clusterHealthState, String(cluster.id), 'offline');
     if (transition && !isInfraDown(transition.oldStatus) && isInfraDown(transition.newStatus)) {
       await notifyInfrastructureDown({
@@ -344,7 +349,9 @@ async function pollPangolin(clusters = []) {
     try {
       await testPangolinConnection({ clusterId: cluster.id });
       observeInfraState(pangolinHealthState, key, 'online');
+      await recordAvailability(`pangolin:${cluster.id}`, clusters.length > 1 ? `Pangolin ${cluster.name}` : 'Pangolin', 'pangolin', true);
     } catch (err) {
+      await recordAvailability(`pangolin:${cluster.id}`, clusters.length > 1 ? `Pangolin ${cluster.name}` : 'Pangolin', 'pangolin', false);
       const transition = observeInfraState(pangolinHealthState, key, 'offline');
       if (transition && !isInfraDown(transition.oldStatus) && isInfraDown(transition.newStatus)) {
         await notifyInfrastructureDown({

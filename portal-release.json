@@ -1,5 +1,5 @@
 {
-  "version": "1.0.9",
+  "version": "1.1.0",
   "line": 2,
-  "description": "UPC 1.0.9: own Self-Service menu with tabs in Only for me, template node badges follow the theme, gateway setup without a divider"
+  "description": "UPC 1.1.0: new search with favourites and actions, new dashboard tiles, addresses per server, dashboard editor, pill tabs, dpkg repair for updates, themed mails"
 }

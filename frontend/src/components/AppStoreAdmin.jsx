@@ -1,12 +1,15 @@
 import { shrinkLogo } from '../utils/logo';
 import { portalConfirm } from '../services/confirm';
+import { jumpToSetting } from '../utils/settingsSearch'; // 1.5.149
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PillTabs from './PillTabs';
 import PortalSelect from './PortalSelect';
-import { ActionMenu, EmptyState, InlineNotice, SectionCard } from './UiBits';
+import { ActionMenu, EmptyState, InlineNotice, SectionCard, SwitchCard, SwitchCards } from './UiBits';
 import { adminApi, getErrorMessage, translateMessage } from '../services/api';
 import { CheckIcon, RefreshIcon, SearchIcon, TrashIcon } from './Icons';
 import { AppIcon } from './AppStoreShared';
 import { useAuth } from '../context/AuthContext';
+import { useSearchParams } from 'react-router-dom';
 const VARIABLE_TYPES = ['text', 'email', 'password', 'secret', 'number', 'select'];
 const BUILTINS = ['HOSTNAME', 'CONTAINER_IP', 'APP_DIR', 'APP_SLUG', 'PUBLIC_URL', 'PUBLIC_HOST', 'TZ', 'MEMORY_MB', 'JAVA_MEMORY', 'JAVA_MEMORY_MB', 'URL_<PORT>', 'HOST_<PORT>', 'PUBLIC_PORT_<PORT>'];
 
@@ -164,6 +167,18 @@ function SettingsCard({ L, settings, clusters, baseImage, onSave, onPrepare, bus
     clusterIds: value ? [...new Set([...(current.clusterIds || []), id])] : (current.clusterIds || []).filter((item) => item !== id)
   }));
   const dirty = JSON.stringify(draft) !== JSON.stringify(settings);
+  // 1.5.149: selected clusters that keep the App Store hidden for users (no IP pool or VMID range)
+  const [, setSearchParams] = useSearchParams();
+  const missing = (cluster) => (cluster.selfService && cluster.poolConfigured === false ? 'pool' : cluster.selfService && cluster.vmidConfigured === false ? 'vmid' : '');
+  const blocked = clusters.filter((cluster) => (draft.clusterIds || []).includes(cluster.id) && missing(cluster));
+  const allBlocked = !!draft.enabled && blocked.length > 0 && clusters.filter((cluster) => (draft.clusterIds || []).includes(cluster.id) && cluster.selfService).length === blocked.length;
+  // 1.5.149: the link opens Self-Service on the tab Network & IDs and lets the missing field light up
+  const openSelfService = (event) => {
+    event.preventDefault();
+    setSearchParams({ tab: 'selfservice' });
+    const vmidOnly = blocked.length && blocked.every((cluster) => missing(cluster) === 'vmid');
+    window.setTimeout(() => jumpToSetting({ tab: ['Network & IDs', 'Netzwerk & IDs'], label: vmidOnly ? ['VMID from', 'VMID von'] : ['IP from', 'IP von'] }), 250);
+  };
 
   // 1.3.121: three sections directly on the page (no box in box).
   return (
@@ -171,46 +186,57 @@ function SettingsCard({ L, settings, clusters, baseImage, onSave, onPrepare, bus
     {/* 1.5.122: no card title: it repeated the page title above */}
     <SectionCard
       subtitle={L(
-        'Users only see the App Store when it is enabled, at least one selected cluster allows Self-service and at least one app is enabled for them.',
-        'Benutzer sehen den App Store nur, wenn er aktiv ist, mindestens ein ausgewählter Cluster Self-Service erlaubt und mindestens eine App für sie freigegeben ist.'
+        'Users only see the App Store when it is enabled, at least one selected cluster allows Self-service and has an IP pool, and at least one app is enabled for them.',
+        'Benutzer sehen den App Store nur, wenn er aktiv ist, mindestens ein ausgewählter Cluster Self-Service erlaubt und einen IP-Pool hat und mindestens eine App für sie freigegeben ist.'
       )}
       className="app-store-settings-card admin-services-list-card"
+      before={(
+        // 1.5.149: each setting is a card of its own (no box in a box); the Save button stays under the clusters
+        <SwitchCards className="app-store-switch-cards">
+          <SwitchCard
+            title={L('Enable App Store', 'App Store aktivieren')}
+            hint={personal ? L('When disabled, the App Store is hidden in the user view.', 'Wenn deaktiviert, ist der App Store in der Benutzersicht ausgeblendet.') : L('When disabled, the App Store is completely hidden for users.', 'Wenn deaktiviert, ist der App Store für Benutzer komplett ausgeblendet.')}
+            checked={!!draft.enabled}
+            onChange={(value) => setDraft((current) => ({ ...current, enabled: value }))}
+          />
+          <SwitchCard
+            title={L('Allow custom apps', 'Eigene Apps erlauben')}
+            hint={L('Users can run their own Docker Compose file under Apps (own container with Docker, not in the catalog). Orion may create and edit them too.', 'Benutzer können unter Apps eine eigene Docker-Compose-Datei starten (eigener Container mit Docker, nicht im Katalog). Orion darf sie ebenfalls anlegen und bearbeiten.')}
+            checked={draft.customApps !== false}
+            onChange={(value) => setDraft((current) => ({ ...current, customApps: value }))}
+          />
+          <SwitchCard
+            title={L('Base image', 'Basisimage')}
+            hint={L(
+              'Downloaded automatically from the Proxmox appliance index onto each node\'s template storage. Independent of the Templates page.',
+              'Wird automatisch aus dem Proxmox-Appliance-Index in den Template-Storage jeder Node geladen. Unabhängig von der Templates-Seite.'
+            )}
+          >
+            <PortalSelect value={draft.debianVersion} onChange={(event) => setDraft((current) => ({ ...current, debianVersion: event.target.value }))} aria-label={L('Base image', 'Basisimage')}>
+              <option value="12">Debian 12 (Bookworm)</option>
+              <option value="13">Debian 13 (Trixie)</option>
+            </PortalSelect>
+          </SwitchCard>
+        </SwitchCards>
+      )}
     >
-      <div className="app-store-settings-list">
-        <SettingRow
-          title={L('Enable App Store', 'App Store aktivieren')}
-          description={personal ? L('When disabled, the App Store is hidden in the user view.', 'Wenn deaktiviert, ist der App Store in der Benutzersicht ausgeblendet.') : L('When disabled, the App Store is completely hidden for users.', 'Wenn deaktiviert, ist der App Store für Benutzer komplett ausgeblendet.')}
-        >
-          <Toggle checked={!!draft.enabled} onChange={(value) => setDraft((current) => ({ ...current, enabled: value }))} label="App Store" />
-        </SettingRow>
-        <SettingRow
-          title={L('Allow custom apps', 'Eigene Apps erlauben')}
-          description={L('Users can run their own Docker Compose file under Apps (own container with Docker, not in the catalog). Orion may create and edit them too.', 'Benutzer können unter Apps eine eigene Docker-Compose-Datei starten (eigener Container mit Docker, nicht im Katalog). Orion darf sie ebenfalls anlegen und bearbeiten.')}
-        >
-          <Toggle checked={draft.customApps !== false} onChange={(value) => setDraft((current) => ({ ...current, customApps: value }))} label={L('Custom apps', 'Eigene Apps')} />
-        </SettingRow>
-        <SettingRow
-          wide
-          title={L('Base image', 'Basisimage')}
-          description={L(
-            'Downloaded automatically from the Proxmox appliance index onto each node\'s template storage. Independent of the Templates page.',
-            'Wird automatisch aus dem Proxmox-Appliance-Index in den Template-Storage jeder Node geladen. Unabhängig von der Templates-Seite.'
-          )}
-        >
-          <PortalSelect value={draft.debianVersion} onChange={(event) => setDraft((current) => ({ ...current, debianVersion: event.target.value }))}>
-            <option value="12">Debian 12 (Bookworm)</option>
-            <option value="13">Debian 13 (Trixie)</option>
-          </PortalSelect>
-        </SettingRow>
-      </div>
+      {null}
     </SectionCard>
 
     <SectionCard
       title={L('Clusters', 'Cluster')}
-      subtitle={L('Apps are installed on the selected clusters. Self-service must be enabled for the cluster.', 'Apps werden auf den ausgewählten Clustern installiert. Dafür muss Self-Service beim Cluster aktiv sein.')}
+      subtitle={L('Apps are installed on the selected clusters. The cluster needs Self-service and an IP pool.', 'Apps werden auf den ausgewählten Clustern installiert. Der Cluster braucht Self-Service und einen IP-Pool.')}
       className="app-store-clusters-card admin-services-list-card"
     >
         {!clusters.length ? <small className="hint-text">{L('No clusters configured.', 'Keine Cluster konfiguriert.')}</small> : null}
+        {blocked.length ? (
+          <InlineNotice tone="warning" persistent>
+            {allBlocked ? L('Users do not see the App Store yet. ', 'Benutzer sehen den App Store noch nicht. ') : null}
+            {L(`Apps need an IP pool${blocked.some((cluster) => missing(cluster) === 'vmid') ? ' and a VMID range' : ''} for the cluster under Self-Service. Missing: ${blocked.map((cluster) => `${cluster.name} (${missing(cluster) === 'pool' ? 'IP pool' : 'VMID range'})`).join(', ')}. `,
+              `Apps brauchen für den Cluster unter Self-Service einen IP-Pool${blocked.some((cluster) => missing(cluster) === 'vmid') ? ' und einen VMID-Bereich' : ''}. Fehlt bei: ${blocked.map((cluster) => `${cluster.name} (${missing(cluster) === 'pool' ? 'IP-Pool' : 'VMID-Bereich'})`).join(', ')}. `)}
+            <a href="/admin?tab=selfservice" onClick={openSelfService}>{L('Open Self-Service', 'Self-Service öffnen')}</a>
+          </InlineNotice>
+        ) : null}
         <div className="app-store-select-grid">
           {clusters.map((cluster) => (
             <SelectCard
@@ -219,6 +245,7 @@ function SettingsCard({ L, settings, clusters, baseImage, onSave, onPrepare, bus
               onToggle={() => toggleCluster(cluster.id, !(draft.clusterIds || []).includes(cluster.id))}
               disabled={!cluster.selfService}
               title={cluster.name}
+              warning={missing(cluster) === 'pool' ? L('No IP pool set', 'Kein IP-Pool gesetzt') : missing(cluster) === 'vmid' ? L('No VMID range set', 'Kein VMID-Bereich gesetzt') : ''}
               meta={[
                 `${cluster.maxCores} CPU`,
                 `${Math.floor(cluster.maxMemoryMb / 1024)} GB RAM`,
@@ -713,13 +740,7 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
           </header>
           {error ? <InlineNotice tone="danger" persistent>{error}</InlineNotice> : null}
           {sourceNotice}
-          <nav className="mac-segmented mac-segmented-inline mac-appeditor-tabs" role="tablist" aria-label={L('App configuration', 'App-Konfiguration')}>
-            {tabs.map((item) => (
-              <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? 'active' : ''} onClick={() => setTab(item.id)}>
-                {item.label}{item.count ? <em className="mac-count">{item.count}</em> : null}
-              </button>
-            ))}
-          </nav>
+          <PillTabs className="mac-appeditor-tabs" label={L('App configuration', 'App-Konfiguration')} tabs={tabs.map((item) => ({ key: item.id, label: item.label, count: item.count || undefined }))} active={tab} onChange={setTab} />
           <div className="mac-appeditor-body">{tabContent}</div>
         </div>
         <footer className="mac-form-foot">
@@ -740,13 +761,7 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
         title={isNew ? L('New app', 'Neue App') : `${app.name || app.slug} · ${L('revision', 'Revision')} ${initial.revision}`}
         subtitle={L('Installed containers keep the recipe revision they were created with.', 'Bereits installierte Container behalten die Rezept-Revision, mit der sie erstellt wurden.')}
       >
-        <div className="app-store-editor-tabs" role="tablist" aria-label={L('App configuration', 'App-Konfiguration')}>
-          {tabs.map((item) => (
-            <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={`app-store-editor-tab ${tab === item.id ? 'active' : ''}`} onClick={() => setTab(item.id)}>
-              {item.label}{item.count ? <span className="app-store-editor-tab-count">{item.count}</span> : null}
-            </button>
-          ))}
-        </div>
+        <PillTabs className="app-store-editor-tabs" label={L('App configuration', 'App-Konfiguration')} tabs={tabs.map((item) => ({ key: item.id, label: item.label, count: item.count || undefined }))} active={tab} onChange={setTab} />
       </SectionCard>
 
       {tabContent}
@@ -1099,6 +1114,14 @@ export default function AppStoreAdmin({ users = [], groups = [], language = 'en'
             key={`source-${source.id}`}
             title={L(`Apps from ${source.name}`, `Apps von ${source.name}`)}
             subtitle={L(`${total.length} apps · ${total.filter((item) => item.enabled).length} enabled · recipe is maintained on the App Store Server`, `${total.length} Apps · ${total.filter((item) => item.enabled).length} aktiv · das Rezept wird auf dem App Store Server gepflegt`)}
+            className="app-admin-source-card"
+            action={(
+              /* 1.5.149: search on the right of every App Store Server list, same filter as "Own apps" */
+              <label className="app-store-search app-admin-source-search">
+                <SearchIcon size={16} />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={L('Search apps…', 'Apps durchsuchen…')} aria-label={L(`Search apps from ${source.name}`, `Apps von ${source.name} durchsuchen`)} />
+              </label>
+            )}
           >
             {!list.length ? <EmptyState title={L('No app matches your search.', 'Keine App passt zur Suche.')} text="" /> : null}
             <div className="app-admin-list">{list.map(renderRow)}</div>

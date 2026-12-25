@@ -16,8 +16,10 @@ adminRouter.get('/settings', async (req, res, next) => {
   try {
     const settings = await appStore.getAppStoreSettings();
     const clusters = await all(`SELECT id, name, COALESCE(allow_provisioning, 0) AS allow_provisioning, COALESCE(allow_publishing, 1) AS allow_publishing,
-        template_storage, max_cores, max_memory_mb, max_disk_gb
+        template_storage, max_cores, max_memory_mb, max_disk_gb, ip_start, ip_end, gateway, vmid_min, vmid_max
       FROM proxmox_clusters ORDER BY name`);
+    // 1.5.149: why users would not see the App Store on a cluster (same checks as eligibleClusters)
+    const vmidOptional = await require('../services/lxcCustomOptions').personalUpc();
     res.json({
       settings,
       baseImage: appStore.getBaseImageState(),
@@ -29,7 +31,9 @@ adminRouter.get('/settings', async (req, res, next) => {
         templateStorage: row.template_storage || 'local',
         maxCores: row.max_cores || 2,
         maxMemoryMb: row.max_memory_mb || 2048,
-        maxDiskGb: Math.min(row.max_disk_gb || 20, 128)
+        maxDiskGb: Math.min(row.max_disk_gb || 20, 128),
+        poolConfigured: !!(row.ip_start && row.ip_end && row.gateway),
+        vmidConfigured: vmidOptional || (row.vmid_min !== null && row.vmid_max !== null)
       }))
     });
   } catch (err) { next(err); }

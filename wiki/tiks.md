@@ -76,7 +76,7 @@ An `exitCode` of `0` confirms the node can execute inside that guest. Otherwise,
 
 ## Updates
 
-Tiks have their own version, independent of UPC (current: agent **1.8.0**, helper **1.8.0**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
+Tiks have their own version, independent of UPC (current: agent **1.8.1**, helper **1.8.1**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
 
 When a new UPC version brings a new Tik, click **Update** for one node or **Update all**. The node downloads the two scripts from your portal, checks their SHA-256 against the values UPC sends, replaces them and restarts the service. Running commands finish first. Nothing else on the node changes.
 
@@ -117,6 +117,17 @@ Tiks only run fixed actions; UPC never sends free shell commands to the Proxmox 
 - **File manager:** fixed file actions (list, read, write, rename, upload, download) inside the container. Every path is checked to stay inside the allowed folder. Transfers run through the node, the container needs no internet access. `FILE_MANAGER_AGENT_FS=0` in UPC switches this off.
 - **Container updates** (page Updates, section Containers (LXC)): `lxcpatch <vmid> check|install` runs one of two fixed scripts inside a running container (apt or dnf); nothing from the request is executed. Restarting the container is a normal Proxmox restart from UPC. `TIKS_ALLOW_LXC_PATCH=0` in `/etc/portal-tiks-connector.env` makes the node refuse it; `LXC_PATCH=0` in UPC hides containers on the Updates page.
 - **Node updates** (page Updates): `apt-get update` and `apt-get -y dist-upgrade` in their own systemd unit, keeping changed config files. The Tik never restarts the node; UPC restarts a node only after you click **Restart**, one node per cluster at a time. `TIKS_ALLOW_NODE_PATCH=0` in `/etc/portal-tiks-connector.env` makes the node refuse updates (then `systemctl restart portal-tiks-connector`).
+
+## Container updates repair an interrupted dpkg run
+
+When a package installation in a container was interrupted, apt stops with "dpkg was interrupted, you must manually run 'dpkg --configure -a'". **Install** on the Updates page repairs this itself:
+
+- Before the installation, and once more after a failed one, the Tik runs `dpkg --configure -a` (existing config files are kept, `--force-confdef --force-confold`) and then `apt-get -f install --no-remove` (fixes dependencies, never removes a package). Then the installation runs again.
+- If another apt or dpkg run holds the lock (for example unattended-upgrades), it waits up to ten minutes.
+- The check shows such a container with the hint "An earlier package installation was interrupted".
+- Live output keeps umlauts that fall on the border of two output chunks.
+- **Update the Tiks:** admin area, **Clusters**, **Tiks**, **Update all** (or **Update** per node). Older Tiks keep working; UPC then asks to update the Tik when a container needs the repair.
+- **Without the repair:** leave the Tik on 1.8.0, or run it by hand in the container: `pct exec <vmid> -- dpkg --configure -a`.
 
 ## Remove a Tik
 

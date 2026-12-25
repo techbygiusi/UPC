@@ -1470,13 +1470,18 @@ html body .ipam-net-sticky { display: flex; flex-direction: column; align-items:
 html body .ipam-net-sticky > * { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
 @media (min-width: 761px) and (min-height: 760px) {
   html body .ipam-net-nav { position: sticky; top: var(--ipam-sticky-top); max-height: calc(100vh - var(--ipam-sticky-top) - 40px); overflow-y: auto; scrollbar-width: thin; }
-  html body .ipam-net-main > .ipam-net-sticky { position: sticky; top: var(--ipam-sticky-top); z-index: 4; align-self: stretch !important; width: auto !important; padding: 12px 0 14px; margin-top: -12px; background: var(--surface); }
+  /* 1.5.149: the head covers the top of the card including its frame, so it stops with the card edge at the same height
+     as the network list; padding and border of the card are measured by UserIpam (--ipam-card-*) */
+  html body .ipam-net-main > .ipam-net-sticky { position: sticky; top: var(--ipam-sticky-top); z-index: 4; align-self: stretch !important; width: auto !important;
+    margin: calc(-1 * (var(--ipam-card-pt, 18px) + var(--ipam-card-bw, 1px))) calc(-1 * (var(--ipam-card-px, 20px) + var(--ipam-card-bw, 1px))) 0 !important;
+    padding: var(--ipam-card-pt, 18px) var(--ipam-card-px, 20px) 14px;
+    border-style: inherit; border-color: inherit; border-width: inherit; border-bottom: 0 !important;
+    border-top-left-radius: inherit; border-top-right-radius: inherit; background: var(--surface); }
   html[data-cards="rule"] body .ipam-net-main > .ipam-net-sticky { background: var(--bg); }
 }
 html body .ipam-net-item { position: relative; display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 20px 12px 20px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 html body .ipam-net-item:hover .ipam-net-cidr { color: var(--neon); }
-/* 1.5.141: the mark of the chosen network is its own straight bar; a left border bent along the rounded corners of round themes */
-html body .ipam-net-item.active::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; background: var(--neon); }
+/* 1.5.149: no accent bar at the chosen network, the colour of its text marks it */
 html body .ipam-net-item.active .ipam-net-cidr { color: var(--neon); }
 html body .ipam-net-item-head { display: flex; align-items: center; gap: 8px; }
 html body .ipam-net-cidr { font-family: var(--font-mono); font-size: 14px; font-weight: 600; color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2094,6 +2099,19 @@ html body .upc-copyable.is-copied::after { color: var(--neon); }
 html body .upc-copyable.is-copy-failed::after { color: var(--danger, #ff4d6d); }
 @media (max-width: 640px) { html body pre.upc-copyable, html body .tiks-tutorial-code pre.upc-copyable { padding-right: 12px; padding-top: 28px; } }
 
+/* 1.5.149: every log output has a copy button bottom right (components/LogOutput.jsx).
+   The wrapper takes over the outer margin of the log, the button floats over the bottom right
+   corner of the field and stays there while the log scrolls. Only theme variables. */
+html body .upc-log { position: relative; min-width: 0; align-self: stretch; }
+html body .upc-log > pre { margin-top: 0 !important; margin-bottom: 0 !important; }
+html body .upc-log.has-copy > pre { padding-bottom: 48px !important; }
+html body .upc-log:has(> .bc-log) { margin: 0 0 10px; }
+html body .patch-log .upc-log { margin-top: 8px; }
+html body .upc-log:has(> .app-store-technical) { margin-top: 6px; }
+html body .upc-log-copy { position: absolute; right: 18px; bottom: 10px; z-index: 1; background: var(--upc-log-bg, var(--bg)) !important; }
+html body .upc-log-copy.is-copied { color: var(--neon); border-color: var(--neon); }
+html body .upc-log-copy.is-failed { color: var(--danger); border-color: var(--danger); }
+
 /* 1.5.114: Backup Server token: user and datastore fields above the commands */
 html body .bc-token-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 html body .bc-token-fields small { color: var(--text-soft); font-size: 12px; }
@@ -2340,7 +2358,7 @@ html body:not(#upc-r1) .portal-nav-item { border-radius: var(--r-control) !impor
 html body:not(#upc-r1) :is(.status-badge, .patch-badge, .coh-badge, kbd, .mac-pill, .tiks-version-pill, .pill, .chip, .nav-count-clean, .global-search-result-category, .cd-live, .app-admin-approved, .public-access-count, .pg-tab-count, .nx-choice-mark, .nx-choice-tag, .admin-overview-hero-pills-v9 > span, .app-store-select-meta > span, .cluster-admin-features > span, .app-store-unavailable-tip, .svc-chip-count, .admin-filter-count, .console-v2-pill, .console-v2-status .terminal-status, .console-v2-meta > span, .console-latency) { border-radius: var(--r-small) !important; }
 html body:not(#upc-r1) :is(.action-menu-item, .portal-select-option, .account-menu-item, [role="menuitem"]) { border-radius: var(--r-inner) !important; }
 html body:not(#upc-r1) :is(.toggle-clean, .toggle-switch, .toggle-clean > span, .toggle-knob, .avatar, .portal-avatar, .avatar-fallback) { border-radius: var(--r-pill) !important; }
-html body:not(#upc-r1) .svd-nav button { border-radius: 0 var(--r-control) var(--r-control) 0 !important; }
+html body:not(#upc-r1) .svd-nav button { border-radius: var(--r-control) !important; } /* 1.5.149: tabs are pills, rounded on both sides like the menu items */
 /* 1.5.130: segment rounding lives in the bar rule (.upc-seg) */
 /* groups carry the rounding, the parts inside only their outer corners */
 /* 1.5.130: menus and lists keep scrolling (1.5.129 cut them off with overflow: hidden); the corners clip anyway */
@@ -2486,3 +2504,313 @@ html:where([data-deco="neon"]) body .resource-range:hover::-webkit-slider-thumb 
 html:where([data-deco="neon"]) body .resource-range:focus-visible::-webkit-slider-thumb { box-shadow: var(--control-focus-ring), 0 3px 10px color-mix(in srgb, var(--neon) 28%, transparent); }
 /* 1.5.130: themes without capitals show small labels and badges as plain text at a readable size (as in 1.5.129) */
 html[data-labels="plain"] body:not(#upc-r1) :is(dt, .coh-eyebrow, .stat-card-label, .stat-card > span, .metric-label, .status-badge, .coh-badge, .coh-node-row.is-head, .coh-node-row.is-head *) { text-transform: none !important; letter-spacing: 0 !important; font-size: var(--label-size) !important; }
+
+/* 1.5.149: search on the right of the App Store Server lists (Admin › App Store), full width on phones */
+html body .app-admin-source-card > .section-card-header > .section-card-action > .app-admin-source-search { width: min(340px, 100%); }
+@media (max-width: 760px) { html body .app-admin-source-card > .section-card-header > .section-card-action > .app-admin-source-search { width: 100%; } }
+
+/* 1.5.149: switches as cards of their own (SwitchCards in UiBits.jsx), Pocket ID, Orion, App Store. No box in a box:
+   the cards stand between the heading and the form panel, side by side, below each other on narrow screens.
+   Only theme variables, so every theme and every custom theme fits. */
+html body:not(#upc-g1):not(#upc-g2) .switch-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--elev-tile-gap, 14px); min-width: 0; margin: 0 0 16px; }
+html body:not(#upc-g1):not(#upc-g2) .section-card > .switch-cards:last-child,
+html body:not(#upc-g1):not(#upc-g2) .switch-card-group .switch-cards { margin-bottom: 0; }
+html body:not(#upc-g1):not(#upc-g2) .switch-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 18px 20px; background: var(--surface) !important; border: 1px solid var(--line) !important; border-radius: var(--r-card) !important; box-shadow: none !important; }
+html body:not(#upc-g1):not(#upc-g2) .switch-card.is-critical { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)) !important; }
+html body:not(#upc-g1):not(#upc-g2) .switch-card-head { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+html body:not(#upc-g1):not(#upc-g2) .switch-card-head > strong { flex: 1 1 auto; min-width: 0; color: var(--heading); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+html body:not(#upc-g1):not(#upc-g2) .switch-card-head > .toggle-clean { flex: none; margin-left: auto; }
+html body:not(#upc-g1):not(#upc-g2) .switch-card-icon { flex: none; display: inline-flex; margin-top: 1px; color: var(--neon); }
+html body:not(#upc-g1):not(#upc-g2) .switch-card.is-critical .switch-card-icon { color: var(--danger-text); }
+html body:not(#upc-g1):not(#upc-g2) .switch-card > small { color: var(--text-soft); line-height: 1.5; }
+html body:not(#upc-g1):not(#upc-g2) .switch-card-body { margin-top: auto; padding-top: 4px; min-width: 0; }
+html:where([data-deco="neon"],[data-deco="brackets"]) body:not(#upc-g1):not(#upc-g2) .switch-card { background: linear-gradient(var(--bk-a), var(--bk-a)) top left / var(--bk-size) var(--bk-w) no-repeat, linear-gradient(var(--bk-a), var(--bk-a)) top left / var(--bk-w) var(--bk-size) no-repeat, linear-gradient(var(--bk-b), var(--bk-b)) bottom right / var(--bk-size) var(--bk-w) no-repeat, linear-gradient(var(--bk-b), var(--bk-b)) bottom right / var(--bk-w) var(--bk-size) no-repeat, var(--surface) !important; }
+/* Orion permissions: group headings on the page, the cards below them, the panel keeps the test user and the note */
+html body:not(#upc-g1):not(#upc-g2) .switch-card-groups { display: grid; gap: 22px; min-width: 0; margin: 0 0 16px; }
+html body:not(#upc-g1):not(#upc-g2) .switch-card-group-head { display: grid; gap: 4px; margin: 0 4px 10px; }
+html body:not(#upc-g1):not(#upc-g2) .switch-card-group-head > strong { color: var(--heading); }
+html body:not(#upc-g1):not(#upc-g2) .switch-card-group-head > small { color: var(--text-soft); }
+html body:not(#upc-g1):not(#upc-g2) .hermes-permissions-section > .section-card-content > :first-child { margin-top: 0; }
+html body:not(#upc-g1):not(#upc-g2) .switch-card-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+html body:not(#upc-g1):not(#upc-g2) .switch-card-row > span:first-child { display: grid; gap: 4px; }
+html body:not(#upc-g1):not(#upc-g2) .switch-card-row small { color: var(--text-soft); }
+
+/* 1.5.149: account menu entries (Account settings, Open administration, Log out) look like the buttons of the server tiles:
+   frame in --line-strong with the control border width, heading colour, Log out with the danger frame. Before they had a
+   frame of 10 % accent and were nearly invisible in several themes. Only theme variables, so every theme and custom theme fits. */
+html body:not(#upc-r1):not(#upc-r2) .account-menu-panel .account-menu-item {
+  min-height: 42px;
+  color: var(--heading) !important;
+  background: transparent !important;
+  border: var(--bw-control) solid var(--line-strong) !important;
+  border-radius: var(--r-control) !important;
+  box-shadow: none !important;
+}
+html body:not(#upc-r1):not(#upc-r2) .account-menu-panel .account-menu-item svg { color: currentColor; }
+html body:not(#upc-r1):not(#upc-r2) .account-menu-panel .account-menu-item:is(:hover, :focus-visible):not(:disabled) {
+  color: var(--neon) !important;
+  border-color: var(--neon-line) !important;
+  background: var(--neon-soft) !important;
+}
+html body:not(#upc-r1):not(#upc-r2) .account-menu-panel .account-menu-item.account-menu-item-danger {
+  color: var(--danger-text) !important;
+  border-color: var(--danger) !important;
+}
+html body:not(#upc-r1):not(#upc-r2) .account-menu-panel .account-menu-item.account-menu-item-danger:is(:hover, :focus-visible) {
+  color: var(--danger-text) !important;
+  border-color: var(--danger) !important;
+  background: var(--danger-soft) !important;
+}
+html body:not(#upc-r1):not(#upc-r2) .account-menu-panel .account-menu-item:disabled { opacity: .4; }
+
+/* 1.5.149: portal search (Ctrl K). Favourites as icon tiles (two rows at most), recently visited, results in groups,
+   actions with their question in the row, missing setup in warning colours. On phones the search fills the page.
+   Only theme variables, so every theme and every custom theme fits. */
+html body:not(#upc-g1):not(#upc-g2) .global-search-backdrop:has(.upc-search-v2) { align-items: flex-start; padding-top: min(14vh, 140px); }
+html body:not(#upc-g1):not(#upc-g2) .upc-search-v2 { display: flex; flex-direction: column; width: min(820px, 100%); max-height: calc(100dvh - min(14vh, 140px) - 32px); }
+html body:not(#upc-g1):not(#upc-g2) .upc-search-v2 .global-search-results { flex: 1 1 auto; min-height: 0; display: grid; gap: 14px; align-content: start; }
+html body:not(#upc-g1):not(#upc-g2) .upc-search-v2 .search-section { display: grid; gap: 4px; min-width: 0; }
+html body:not(#upc-g1):not(#upc-g2) .search-fav-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; padding: 0 7px 4px; }
+html body:not(#upc-g1):not(#upc-g2) .search-fav-tile { aspect-ratio: 1 / 1; min-width: 0; display: grid; place-items: center; padding: 0; border: var(--bw-card, 1px) solid var(--line) !important; border-radius: var(--r-card) !important; background: transparent !important; color: var(--neon); cursor: pointer; box-shadow: none !important; transition: background var(--dur-fast, .12s) ease, border-color var(--dur-fast, .12s) ease; }
+html body:not(#upc-g1):not(#upc-g2) .search-fav-tile:is(:hover, :focus-visible, .is-active) { border-color: var(--neon-line) !important; background: var(--neon-soft) !important; outline: none; }
+html body:not(#upc-g1):not(#upc-g2) .search-monogram { font-family: var(--font-display); font-weight: 700; font-size: .95rem; letter-spacing: .02em; line-height: 1; color: var(--neon); }
+html body:not(#upc-g1):not(#upc-g2) .upc-search-v2 .search-row { border-radius: var(--r-control); min-width: 0; }
+html body:not(#upc-g1):not(#upc-g2) .upc-search-v2 .search-row:is(:hover, .is-active, .is-confirming) { background: var(--neon-soft); }
+html body:not(#upc-g1):not(#upc-g2) .upc-search-v2 .search-row-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding-right: 6px; }
+html body:not(#upc-g1):not(#upc-g2) .upc-search-v2 .search-row .global-search-result { grid-template-columns: 42px minmax(0, 1fr) auto; border: 0 !important; background: transparent !important; transform: none !important; min-height: 58px; }
+html body:not(#upc-g1):not(#upc-g2) .upc-search-v2 .search-row .global-search-result-icon .search-monogram { font-size: .8rem; }
+html body:not(#upc-g1):not(#upc-g2) .search-star { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0 !important; background: transparent !important; color: var(--text-soft); border-radius: var(--r-control); cursor: pointer; }
+html body:not(#upc-g1):not(#upc-g2) .search-star:is(:hover, :focus-visible) { color: var(--heading); }
+html body:not(#upc-g1):not(#upc-g2) .search-star.is-on { color: var(--neon); }
+html body:not(#upc-g1):not(#upc-g2) .search-star-gap { width: 36px; height: 36px; }
+html body:not(#upc-g1):not(#upc-g2) .search-row-hint .global-search-result-icon,
+html body:not(#upc-g1):not(#upc-g2) .search-row-hint .global-search-result-category { color: var(--warn); background: var(--warn-soft, transparent); }
+html body:not(#upc-g1):not(#upc-g2) .search-row-hint .global-search-result-copy small { color: var(--text); white-space: normal; }
+html body:not(#upc-g1):not(#upc-g2) .search-row-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 10px 10px 64px; }
+html body:not(#upc-g1):not(#upc-g2) .search-row-confirm > span { flex: 1 1 220px; min-width: 0; color: var(--text); }
+html body:not(#upc-g1):not(#upc-g2) .search-row-confirm-actions { display: flex; gap: 8px; }
+html body:not(#upc-g1):not(#upc-g2) .search-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 18px 12px; color: var(--text-soft); font-size: .78rem; }
+html body:not(#upc-g1):not(#upc-g2) .search-footer kbd { display: inline-block; min-width: 1.6em; margin-right: 4px; padding: 1px 5px; border: 1px solid var(--line-strong); border-radius: var(--r-small); font-family: var(--font-mono); font-size: .72rem; text-align: center; color: var(--text-soft); background: transparent; }
+html body:not(#upc-g1):not(#upc-g2) .search-footer-status { margin-left: auto; color: var(--text); }
+html body:not(#upc-g1):not(#upc-g2) .search-footer-status.is-success { color: var(--neon); }
+html body:not(#upc-g1):not(#upc-g2) .search-footer-status.is-danger { color: var(--danger-text); }
+html body:not(#upc-g1):not(#upc-g2) .search-fav-menu { position: fixed; z-index: 5001; width: 240px; display: grid; gap: 2px; padding: 8px; background: var(--surface) !important; border: var(--bw-card, 1px) solid var(--line-strong) !important; border-radius: var(--r-card) !important; box-shadow: none !important; }
+html body:not(#upc-g1):not(#upc-g2) .search-fav-menu-title { padding: 6px 8px 8px; color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body:not(#upc-g1):not(#upc-g2) .search-fav-menu-item { min-height: 38px; padding: 0 10px; border: 0 !important; background: transparent !important; color: var(--text); text-align: left; border-radius: var(--r-control); cursor: pointer; }
+html body:not(#upc-g1):not(#upc-g2) .search-fav-menu-item:is(:hover, :focus-visible):not(:disabled) { background: var(--neon-soft) !important; color: var(--heading); }
+html body:not(#upc-g1):not(#upc-g2) .search-fav-menu-item:disabled { opacity: .45; cursor: default; }
+html body:not(#upc-g1):not(#upc-g2) .search-fav-menu-item.is-danger { color: var(--danger-text); }
+html body:not(#upc-g1):not(#upc-g2) .search-fav-icon-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+html body:not(#upc-g1):not(#upc-g2) .search-fav-icon-choice { aspect-ratio: 1 / 1; display: grid; place-items: center; padding: 0; border: 1px solid var(--line) !important; border-radius: var(--r-control) !important; background: transparent !important; color: var(--neon); cursor: pointer; }
+html body:not(#upc-g1):not(#upc-g2) .search-fav-icon-choice:is(:hover, :focus-visible, .is-on) { border-color: var(--neon-line) !important; background: var(--neon-soft) !important; }
+html body:not(#upc-g1):not(#upc-g2) .search-fav-icon-choice .search-monogram { font-size: .66rem; }
+@media (max-width: 760px) {
+  html body:not(#upc-g1):not(#upc-g2) .global-search-backdrop:has(.upc-search-v2) { padding: 0; align-items: stretch; }
+  html body:not(#upc-g1):not(#upc-g2) .upc-search-v2 { width: 100%; max-width: none; height: 100dvh; max-height: none; border: 0 !important; border-radius: 0 !important; background: var(--bg) !important; }
+  html body:not(#upc-g1):not(#upc-g2) .upc-search-v2 .global-search-results { max-height: none; }
+  html body:not(#upc-g1):not(#upc-g2) .search-fav-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  html body:not(#upc-g1):not(#upc-g2) .search-fav-tile:nth-child(n + 11) { display: none; }
+  html body:not(#upc-g1):not(#upc-g2) .search-footer-keys,
+  html body:not(#upc-g1):not(#upc-g2) .upc-search-v2 .search-row .global-search-result-category { display: none; }
+  html body:not(#upc-g1):not(#upc-g2) .upc-search-v2 .search-row .global-search-result { grid-template-columns: 42px minmax(0, 1fr); }
+  html body:not(#upc-g1):not(#upc-g2) .search-row-confirm { padding-left: 10px; }
+  html body:not(#upc-g1):not(#upc-g2) .search-footer:not(:has(.search-footer-status)) { display: none; }
+}
+/* 1.5.149: the setting chosen in the search lights up for a moment: only the field's own border takes the accent colour
+   (an outline drawn exactly over the border, so themes with !important borders work too) and fades back. No second frame. */
+html body:not(#upc-g1):not(#upc-g2) .upc-search-hit { outline: var(--bw-control, 1px) solid transparent; outline-offset: calc(-1 * var(--bw-control, 1px)); animation: upcSearchHit 3s ease-out forwards; }
+html body:not(#upc-g1):not(#upc-g2) .switch-card.upc-search-hit { outline-width: var(--bw-card, 1px); outline-offset: calc(-1 * var(--bw-card, 1px)); }
+html body:not(#upc-g1):not(#upc-g2) [role="tab"].upc-search-hit { animation-name: upcSearchHitTab; }
+@keyframes upcSearchHit { 0%, 65% { outline-color: var(--neon); } 100% { outline-color: transparent; } }
+@keyframes upcSearchHitTab { 0%, 65% { color: var(--neon); } }
+@media (prefers-reduced-motion: reduce) { html body:not(#upc-g1):not(#upc-g2) .upc-search-hit { animation-duration: 2.2s; animation-timing-function: steps(1, end); } }
+/* 1.5.149: mit Menü als Schublade (bis 1180 px) steht „Einstellungen“ schon im Menü, das Kontomenü zeigt „Kontoeinstellungen“ dort nicht doppelt */
+@media (max-width: 1180px) { html body .account-menu-item.account-menu-item-settings { display: none !important; } }
+/* 1.5.149: ein Knopf unter einem Formular oder einer Liste klebt nie am letzten Feld */
+html body .clean-form-grid + :is(.svc-panel-actions, .form-actions) { margin-top: 20px; }
+/* 1.5.149: SSH-Schlüssel, der Papierkorb ist so groß wie der Schlüssel links und so hoch wie der Schalter daneben (Kachel mit Rahmen, Icon 18 px) */
+html body:not(#upc-g1) .settings-v8 .ssh-key-row :is(.ssh-key-badge, .mac-icon-btn) { width: 36px; height: 36px; min-width: 36px; box-sizing: border-box; border: var(--bw-control, 1px) solid var(--line) !important; border-radius: var(--r-control) !important; }
+html body:not(#upc-g1) .settings-v8 .ssh-key-row :is(.ssh-key-badge, .mac-icon-btn) svg { width: 18px; height: 18px; }
+html body:not(#upc-g1) .settings-v8 .ssh-key-row .mac-icon-btn:hover:not(:disabled) { border-color: var(--danger) !important; }
+/* 1.5.149: IP addresses auf niedrigen Bildschirmen. Die Belegungskarte wird mit der Fensterhöhe kleiner
+   (mehr Spalten, weniger Zeilen), damit die Liste der Adressen darunter nicht zu weit unten beginnt. Ab 900 px Höhe unverändert. */
+@media (min-width: 761px) and (max-height: 899px) {
+  html body .ipam-map { grid-template-columns: repeat(auto-fill, minmax(clamp(12px, calc((100vh - 500px) / 14), 22px), 1fr)); gap: 3px; }
+}
+/* 1.5.149: alle Befehlsblöcke einheitlich wie beim Backup Server. Ein Klick auf den Block kopiert ihn
+   (services/copyCommands.js, Hinweis „Klicken zum Kopieren“ oben rechts beim Überfahren), kein eigener Knopf daneben;
+   der Block nimmt die ganze Breite. Gilt für Tik-Installation, Remote-Desktop-Gateway und Tik-Vorlagen. Konsole ausgenommen. */
+html body .tiks-tutorial-code { grid-template-columns: minmax(0, 1fr) !important; }
+html body .tiks-tutorial-code > pre { background: var(--field); border: var(--bw-control, 1px) solid var(--line-strong); color: var(--neon); font-family: var(--font-mono); font-size: 12.5px; line-height: 18px; padding: 12px 14px; }
+html body .tiks-tutorial-code > pre.upc-copyable { padding-right: 170px; }
+@media (max-width: 640px) { html body .tiks-tutorial-code > pre.upc-copyable { padding-right: 14px; padding-top: 30px; } }
+/* 1.5.149: Backup Server. Ist schon einer eingerichtet, sind die Befehle zum Token eingeklappt; „Befehle anzeigen“ öffnet sie. */
+html body .bc-token-help-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* 1.5.149: keine Box in Box. Eine Aktionszeile (Text links, Knopf rechts) direkt in einer Karte,
+   z. B. Admin › E-Mail › Zustellung testen, hat keinen eigenen Rahmen und keine eigene Fläche. */
+html body .section-card-content > .action-description-row { border: 0 !important; background: transparent !important; padding: 0 !important; box-shadow: none !important; }
+html body .section-card-content > .action-description-row::before, html body .section-card-content > .action-description-row::after { display: none !important; }
+/* 1.5.149: Einstellungszeilen (Titel links, Feld rechts, z. B. Pangolin, Dashboard › Anzeige). Alle Felder und
+   Auswahlen rechts haben dieselbe Breite --pg-control-w; zwei Felder nebeneinander (Breite × Höhe) teilen sie sich.
+   Zeilen mit Schalter oder Knopfgruppen bleiben wie sie sind. Am Handy volle Breite. */
+html body { --pg-control-w: 360px; }
+html body .pg-row > .pg-row-control:has(> input, > .portal-select, > .pg-select, > select, > .cd-inline-fields) { width: min(var(--pg-control-w), 100%); flex: 0 0 min(var(--pg-control-w), 100%); }
+html body .pg-row > .pg-row-control > :is(input, .portal-select, .pg-select, select) { width: 100% !important; min-width: 0 !important; max-width: none !important; }
+html body .pg-row > .pg-row-control > .cd-inline-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); width: 100%; }
+html body .pg-row > .pg-row-control > .cd-inline-fields > :is(input, .portal-select, .pg-select) { width: 100% !important; min-width: 0 !important; }
+@media (max-width: 760px) { html body .pg-row > .pg-row-control:has(> input, > .portal-select, > .pg-select, > select, > .cd-inline-fields) { width: 100%; flex-basis: 100%; } }
+/* 1.5.149: Orion › Verbindungs-Command. Kopierknopf schwebt oben rechts im Feld, die Zeile „Portal Agent API“
+   steht ohne eigene Box direkt in der Karte (keine Box in Box). */
+html body .hermes-command-wrap { position: relative; }
+html body .hermes-command-wrap > textarea { width: 100%; box-sizing: border-box; padding-right: 130px; }
+html body .hermes-command-wrap > .hermes-command-copy { position: absolute; top: 10px; right: 10px; z-index: 1; background: var(--surface); }
+@media (max-width: 640px) { html body .hermes-command-wrap > textarea { padding-right: 14px; padding-top: 52px; } }
+html body .section-card-content > .hermes-endpoint-row { border: 0 !important; background: transparent !important; padding-left: 0 !important; padding-right: 0 !important; box-shadow: none !important; }
+/* 1.5.149: Server-Detail › Netzwerk (IP des Containers ändern). Text, Feld und Knopf stehen untereinander
+   statt in drei Spalten, das Feld nimmt die volle Breite, „IP ändern“ steht unten rechts. */
+html body .admin-self-service-ip-form { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 14px; align-items: start; }
+html body .admin-self-service-ip-form > label { display: grid; gap: 6px; width: 100%; }
+html body .admin-self-service-ip-form > label input { width: 100%; box-sizing: border-box; }
+html body .admin-self-service-ip-form > button { justify-self: end; }
+html body .admin-self-service-ip-copy p { max-width: 72ch; }
+/* 1.5.149: Reiterleisten (Pangolin, Self-Service, Dashboard) als Pillen wie die
+   Server-Detail-Tabs: keine Linie unter der Leiste, kein Unterstrich, der gewählte Reiter ist eine getönte Fläche mit
+   der Rundung des Themes. Am Handy eine wischbare Reihe ohne Scrollleiste. */
+html body .svc-tabs { border-bottom: 0 !important; gap: 6px; padding-bottom: 2px; }
+html body .svc-tab { padding: 0 16px; min-height: 40px; display: inline-flex; align-items: center; gap: 8px; border-radius: var(--r-control) !important; color: var(--text-soft); }
+html body .svc-tab::after { display: none !important; }
+html body .svc-tab:hover { color: var(--heading); background: color-mix(in srgb, var(--subnav-active-bg) 55%, transparent); }
+html body .svc-tab.active { color: var(--subnav-active-fg, var(--heading)); background: var(--subnav-active-bg); }
+html body .svc-tab.is-danger.active { color: var(--danger); background: var(--danger-soft); }
+/* 1.5.149: „Mehr ▾“ der Reiterleiste (PillTabs.jsx), Menü wie die anderen Auswahlmenüs */
+html body .svc-tabs { overflow: visible; flex-wrap: nowrap; }
+@media (max-width: 760px) { html body .svc-tabs { overflow-x: auto; } }
+html body .svc-tab-more { position: relative; flex: none; }
+html body .svc-tab-menu { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; min-width: 220px; display: flex; flex-direction: column; padding: 6px; background: var(--surface); border: var(--bw-control, 1px) solid var(--line-strong); border-radius: var(--r-card); }
+html body .svc-tab-menu button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding: 0 12px; border: 0; background: transparent; color: var(--text); border-radius: var(--r-control); text-align: left; cursor: pointer; font: inherit; }
+html body .svc-tab-menu button:hover, html body .svc-tab-menu button.active { background: var(--subnav-active-bg); color: var(--heading); }
+/* 1.5.149: die alten Hüllen der Reiter (Segment-Rahmen, Unterstriche) gelten nicht mehr für die Pillen-Leisten */
+html body nav.svc-tabs:is(.mac-appeditor-tabs, .app-store-editor-tabs, .cam-tabs) { display: flex; border: 0 !important; background: transparent !important; padding: 0 0 2px; box-shadow: none !important; }
+
+/* 1.5.149: alle Popups mit demselben Glas. Der Hintergrund wird abgedunkelt
+   und weichgezeichnet, das Fenster ist leicht durchsichtig mit Weichzeichner, Theme-Rahmen und Theme-Rundung,
+   ohne Tiefenschatten. Gilt für jedes Modal (Modal.jsx), die Bestätigung, die Suche und die Patch-Dialoge.
+   Ohne backdrop-filter (alte Browser) bleibt die Fläche deckend. */
+html body:not(#upc-g2) :is(.modal-overlay, .global-search-backdrop, .patch-dialog-backdrop) {
+  background: color-mix(in srgb, var(--bg) 55%, transparent) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.1) !important;
+  backdrop-filter: blur(10px) saturate(1.1) !important;
+}
+html body:not(#upc-g2) :is(.modal-overlay > .modal-card, .global-search-dialog, .patch-dialog) {
+  background: color-mix(in srgb, var(--surface) 86%, transparent) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  backdrop-filter: blur(18px) !important;
+  border: var(--bw-card, 1px) solid var(--line-strong) !important;
+  border-radius: var(--r-card) !important;
+  box-shadow: none !important;
+}
+/* keine Box in der Box: Karten und Abschnitte im Popup verlieren Fläche und Rahmen, Bereiche trennt eine Linie */
+html body:not(#upc-g2) .modal-overlay > .modal-card :is(.section-card, .panel-card, .settings-section-card, .section-card-content, .svc-panel) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+@media (max-width: 760px) {
+  html body:not(#upc-g2) .modal-overlay > .modal-card { border-radius: 0 !important; border-width: 0 !important; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html body:not(#upc-g2) :is(.modal-overlay > .modal-card, .global-search-dialog, .patch-dialog) { background: var(--surface) !important; }
+}
+
+/* 1.5.149: neues Installationsfenster. Glas wie alle Popups, keine Box in der Box:
+   Bereiche nur durch Linien getrennt, Felder zweispaltig, am Handy eine Spalte und ganze Seite. */
+html body .modal-card.app-install-modal { width: min(780px, 100%); }
+html body .app-install-form { display: flex !important; flex-direction: column; gap: 18px !important; }
+html body .app-install-section { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); margin: 0; background: transparent; }
+html body .app-install-section > h4 { margin: 0; font-size: 13px; color: var(--heading); }
+html body .app-install-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; align-items: start; }
+html body .app-install-grid > :is(.slider-grid, .app-store-export-row) { grid-column: 1 / -1; }
+html body .app-install-section.is-size .app-install-grid { grid-template-columns: minmax(0, 1fr); }
+html body .app-install-section .slider-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; border: 0; background: transparent; }
+html body .app-install-options { padding-bottom: 0; }
+html body .app-install-run { display: flex; flex-direction: column; gap: 14px; }
+html body .app-install-run-head { display: flex; align-items: center; gap: 12px; }
+html body .app-install-run-head > div { flex: 1 1 auto; min-width: 0; }
+html body .app-install-run-head strong { display: block; color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .app-install-run-head small { display: block; color: var(--text-soft); font-size: 12px; }
+html body .app-install-run-pct { font-style: normal; font-family: var(--font-mono); font-size: 20px; color: var(--heading); }
+html body .app-install-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+html body .app-install-steps li { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; color: var(--text-soft); }
+html body .app-install-steps li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .app-install-steps li i { display: grid; place-items: center; flex: 0 0 22px; width: 22px; height: 22px; border: var(--bw-control, 1px) solid var(--line-strong); border-radius: var(--r-control); font-style: normal; font-family: var(--font-mono); font-size: 11px; }
+html body .app-install-steps li.is-done { color: var(--text); }
+html body .app-install-steps li.is-done i { border-color: var(--success, var(--neon)); color: var(--success, var(--neon)); }
+html body .app-install-steps li.is-active { color: var(--heading); font-weight: 600; }
+html body .app-install-steps li.is-active i { background: var(--subnav-active-bg); color: var(--subnav-active-fg, var(--heading)); border-color: transparent; }
+html body .app-install-steps li.is-failed { color: var(--danger); }
+html body .app-install-steps li.is-failed i { border-color: var(--danger); color: var(--danger); }
+html body .app-install-log-title { margin: 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--heading); }
+@media (max-width: 760px) {
+  html body .app-install-grid, html body .app-install-section .slider-grid { grid-template-columns: minmax(0, 1fr); }
+  html body .app-install-steps { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  html body .modal-overlay:has(.app-install-modal) { padding: 0 !important; align-items: stretch !important; }
+  html body .modal-card.app-install-modal { width: 100%; max-height: none; height: 100%; }
+}
+html body .app-install-steps li { align-items: flex-start; }
+html body .app-install-steps li span { white-space: normal; overflow: visible; line-height: 1.3; padding-top: 3px; }
+html body .app-install-run .upc-log pre.app-install-log { max-height: 260px; min-height: 140px; overflow: auto; margin: 0; white-space: pre-wrap; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; }
+html body .app-install-run .upc-log pre.app-install-log { background: var(--bg) !important; border: var(--bw-control, 1px) solid var(--line-strong) !important; border-radius: var(--r-control) !important; padding: 12px 14px 48px !important; color: var(--text); }
+@media (max-width: 760px) { html body .modal-overlay > .modal-card.app-install-modal { min-height: 100dvh; max-height: 100dvh; overflow: auto; } }
+
+/* 1.5.149: Zugangsdaten am Server. Die Knöpfe stehen gleich hoch nebeneinander unten rechts unter den
+   Angaben statt ungleich übereinander; die Liste ist keine zweite Box in der Karte. */
+html body .svc-credential-list { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
+html body .svc-credential { flex-direction: column; align-items: stretch; gap: 12px; }
+html body .svc-credential-actions { max-width: none; flex-wrap: wrap; justify-content: flex-end; align-items: stretch; gap: 8px; }
+html body .svc-credential-actions > .btn-small { min-height: 34px; justify-content: center; white-space: nowrap; }
+@media (max-width: 760px) {
+  html body .svc-credential-actions > .btn-small { flex: 1 1 calc(50% - 4px); }
+}
+
+/* 1.5.149: Updates-Listen. Alle Zeilen einer Liste teilen sich ein Raster (subgrid), damit Name, Tags,
+   „Geprüft“ und Knöpfe untereinander stehen; die Knopfspalte ist so breit wie die breiteste Knopfreihe
+   (z. B. Prüfen, Neu starten, Installieren), statt fest 340 px, und nichts läuft mehr ineinander. */
+@media (min-width: 901px) {
+  html body .patch-list { display: grid; grid-template-columns: 28px minmax(140px, 1.1fr) minmax(160px, 1.4fr) max-content max-content; column-gap: 14px; }
+  html body .patch-list > * { grid-column: 1 / -1; min-width: 0; }
+  html body .patch-list > .patch-row { display: grid; grid-template-columns: subgrid; }
+  html body .patch-list > .patch-row > * { grid-column: 1 / -1; }
+  html body .patch-list > .patch-row > .patch-row-main { display: grid; grid-template-columns: subgrid; column-gap: 14px; }
+  html body .patch-list .patch-row-state { flex-wrap: nowrap; overflow: hidden; }
+  html body .patch-list .patch-row-state > .patch-badge { flex: 0 1 auto; min-width: 0; }
+  html body .patch-list .patch-row-state > .patch-badge:first-child { flex: none; }
+  html body .patch-list .patch-row-checked { white-space: nowrap; }
+}
+/* mittlere Breiten: „Geprüft“ wandert unter den Namen, die Tags bekommen den Platz */
+@media (min-width: 901px) and (max-width: 1360px) {
+  html body .patch-list { grid-template-columns: 28px minmax(130px, 1fr) minmax(140px, 1.3fr) max-content; }
+  html body .patch-list > .patch-row > .patch-row-main { row-gap: 2px; }
+  html body .patch-list .patch-row-toggle { grid-row: 1 / span 2; }
+  html body .patch-list .patch-row-name { grid-column: 2; grid-row: 1; }
+  html body .patch-list .patch-row-state { grid-column: 3; grid-row: 1 / span 2; }
+  html body .patch-list .patch-row-actions { grid-column: 4; grid-row: 1 / span 2; }
+  html body .patch-list .patch-row-checked { grid-column: 2; grid-row: 2; font-size: .72rem; }
+}
+
+/* 1.5.149: Inhalte, die man nicht bearbeiten kann (Befehle, SSH-Zeilen, Callback-URLs, Freigabelink,
+   MFA-Schlüssel, Netzwerkwerte), haben keinen eigenen Kopierknopf mehr: das Feld nimmt die volle Breite,
+   ein Klick kopiert (services/copyCommands.js). Bearbeitbare Felder behalten den schwebenden Knopf. */
+html body .ssh-endpoint-row { grid-template-columns: minmax(160px, 1fr) minmax(0, 1.6fr) !important; }
+html body .ssh-endpoint-row > :is(code, pre).upc-copy { width: 100%; box-sizing: border-box; margin: 0; }
+html body :is(.sso-redirect-field, .cd-share-link) > code.upc-copy,
+html body .mfa-secret-row > code.upc-copy,
+html body .netsetup-value.upc-copy {
+  display: block; flex: 1 1 auto; min-width: 0; box-sizing: border-box; padding: 11px 14px; overflow-wrap: anywhere;
+  background: var(--field, var(--bg)); border: var(--bw-control, 1px) solid var(--line-strong); border-radius: var(--r-control);
+  font-family: var(--font-mono); font-size: 13px; color: var(--heading); cursor: pointer;
+}
+html body .sso-redirect-field { display: flex; width: 100%; }
+html body .app-store-command-box > pre.upc-copy { width: 100%; box-sizing: border-box; padding-right: 14px; }
+@media (max-width: 760px) { html body .ssh-endpoint-row { grid-template-columns: minmax(0, 1fr) !important; } }

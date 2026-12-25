@@ -5,6 +5,7 @@ import { CopyIcon, EditIcon, EyeIcon, EyeOffIcon, TrashIcon } from './Icons';
 import { userApi, getErrorMessage } from '../services/api';
 import { InlineNotice, DetailPanel } from './UiBits';
 import Modal from './Modal';
+import ResourceAddresses from './ResourceAddresses';
 
 const EMPTY_FORM = {
   id: null,
@@ -76,7 +77,8 @@ const TEXT = {
     linksFailed: 'Links could not be saved.',
     removeWebsite: 'Remove website',
     removeAdmin: 'Remove admin page',
-    websiteAutoHint: 'Leave blank to use the automatic Public Access website.'
+    websiteAutoHint: 'Leave blank to use the automatic Public Access website.',
+    adminHint: 'Set the admin page of this server.'
   },
   de: {
     title: 'Zugriff & SSH',
@@ -135,7 +137,8 @@ const TEXT = {
     linksFailed: 'Links konnten nicht gespeichert werden.',
     removeWebsite: 'Webseite entfernen',
     removeAdmin: 'Admin-Seite entfernen',
-    websiteAutoHint: 'Leer lassen, um automatisch die Public-Access-Webseite zu verwenden.'
+    websiteAutoHint: 'Leer lassen, um automatisch die Public-Access-Webseite zu verwenden.',
+    adminHint: 'Lege die Admin-Seite dieses Servers fest.'
   }
 };
 
@@ -151,7 +154,7 @@ function copyFallback(value) {
   document.body.removeChild(area);
 }
 
-export default function ResourceAccessDetails({ resource, language = 'en', onResourceUpdate, mac = false }) {
+export default function ResourceAccessDetails({ resource, language = 'en', onResourceUpdate, mac = false, onOpenPublicAccess = null }) {
   const text = TEXT[language] || TEXT.en;
   const [credentials, setCredentials] = useState([]);
   const [revealed, setRevealed] = useState({});
@@ -171,6 +174,14 @@ export default function ResourceAccessDetails({ resource, language = 'en', onRes
   const canViewCredentials = resource.canViewCredentials !== false;
   const adminManaged = resource.adminManaged === true || resource.source === 'admin';
   const canManageServiceLinks = resource.canManagePublicPage === true;
+  // 1.5.149: own servers show the list "Addresses" (Pangolin + own, star = Open) instead of one website field
+  const showAddresses = !adminManaged && Array.isArray(resource.addresses);
+  const addressesChanged = ({ addresses, openUrl }) => {
+    onResourceUpdate?.({ ...resource, addresses, openUrl, publicUrl: openUrl, webUrl: openUrl });
+  };
+  const addressList = showAddresses ? (
+    <ResourceAddresses resource={resource} language={language} canManage={canManageServiceLinks} onChanged={addressesChanged} onOpenPublicAccess={onOpenPublicAccess} mac={mac} />
+  ) : null;
 
   const loadCredentials = useCallback(async () => {
     if (!canViewCredentials) {
@@ -360,10 +371,12 @@ export default function ResourceAccessDetails({ resource, language = 'en', onRes
     try {
       const cleanWebsite = String(websiteUrl || '').trim();
       const cleanAdmin = String(adminPageUrl || '').trim();
-      if (cleanWebsite) await userApi.saveManualPublicPage(resource.id, cleanWebsite);
-      else await userApi.removeManualPublicPage(resource.id).catch((err) => {
-        if (err.response?.status !== 404) throw err;
-      });
+      if (!showAddresses) {
+        if (cleanWebsite) await userApi.saveManualPublicPage(resource.id, cleanWebsite);
+        else await userApi.removeManualPublicPage(resource.id).catch((err) => {
+          if (err.response?.status !== 404) throw err;
+        });
+      }
       if (!managementPage.fromAdmin) {
         if (cleanAdmin) {
           await userApi.saveManagementPage(resource.id, {
@@ -456,9 +469,10 @@ export default function ResourceAccessDetails({ resource, language = 'en', onRes
         {error ? <InlineNotice tone="danger" persistent>{error}</InlineNotice> : null}
         {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
 
+        {addressList}
         <h2 className="mac-section-title">{connTitle}</h2>
         <dl className="mac-list">
-          <div><dt>{text.website}</dt><dd>{publicUrl ? <a href={publicUrl} target="_blank" rel="noreferrer">{text.open} ↗</a> : '—'}</dd></div>
+          {showAddresses ? null : <div><dt>{text.website}</dt><dd>{publicUrl ? <a href={publicUrl} target="_blank" rel="noreferrer">{text.open} ↗</a> : '—'}</dd></div>}
           <div><dt>{text.admin}</dt><dd>{adminUrl ? <a href={adminUrl} target="_blank" rel="noreferrer">{text.open} ↗</a> : '—'}</dd></div>
           <div><dt>{text.ip}</dt><dd className="mac-copy-cell">{serviceIp || '—'}{serviceIp ? <button type="button" className="mac-icon-btn" title={text.copied} aria-label="Copy" onClick={() => copyText(serviceIp)}><CopyIcon size={13} /></button> : null}</dd></div>
           <div><dt>{text.ssh}</dt><dd className="mac-copy-cell">{serviceIp ? `${serviceIp}:${resource.sshPort || 22}` : '—'}{serviceIp ? <button type="button" className="mac-icon-btn" aria-label="Copy" onClick={() => copyText(`${serviceIp}:${resource.sshPort || 22}`)}><CopyIcon size={13} /></button> : null}</dd></div>
@@ -468,10 +482,12 @@ export default function ResourceAccessDetails({ resource, language = 'en', onRes
           <form onSubmit={saveServiceLinks} className="mac-access-links">
             <h2 className="mac-section-title">{text.linksTitle}</h2>
             <dl className="mac-list mac-form-list">
+              {showAddresses ? null : (
               <div>
                 <dt>{text.websiteUrl}<small>{text.websiteAutoHint}</small></dt>
                 <dd><input className="mac-input" type="url" value={websiteUrl} onChange={(event) => setWebsiteUrl(event.target.value)} placeholder="https://" />{websiteUrl ? <button type="button" className="mac-icon-btn danger" title={text.removeWebsite} aria-label={text.removeWebsite} onClick={removeWebsiteLink} disabled={linkSaving}><TrashIcon size={14} /></button> : null}</dd>
               </div>
+              )}
               <div>
                 <dt>{text.adminUrl}{managementPage.fromAdmin ? <small>{text.readOnly}</small> : null}</dt>
                 <dd><input className="mac-input" type="url" value={adminPageUrl} onChange={(event) => setAdminPageUrl(event.target.value)} placeholder="https://" disabled={managementPage.fromAdmin} />{adminPageUrl && !managementPage.fromAdmin ? <button type="button" className="mac-icon-btn danger" title={text.removeAdmin} aria-label={text.removeAdmin} onClick={removeAdminLink} disabled={linkSaving}><TrashIcon size={14} /></button> : null}</dd>
@@ -549,10 +565,12 @@ export default function ResourceAccessDetails({ resource, language = 'en', onRes
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
 
+      {addressList}
+
       {/* 1 — how to reach the service */}
       <DetailPanel title={connTitle}>
         <dl className="svc-facts">
-          <div><dt>{text.website}</dt><dd>{publicUrl ? <a href={publicUrl} target="_blank" rel="noreferrer">{text.open} ↗</a> : '—'}</dd></div>
+          {showAddresses ? null : <div><dt>{text.website}</dt><dd>{publicUrl ? <a href={publicUrl} target="_blank" rel="noreferrer">{text.open} ↗</a> : '—'}</dd></div>}
           <div><dt>{text.admin}</dt><dd>{adminUrl ? <a href={adminUrl} target="_blank" rel="noreferrer">{text.open} ↗</a> : '—'}</dd></div>
           <div><dt>{text.ip}</dt><dd>{serviceIp || '—'}</dd></div>
           <div><dt>{text.ssh}</dt><dd>{serviceIp ? `${serviceIp}:${resource.sshPort || 22}` : '—'}</dd></div>
@@ -561,15 +579,17 @@ export default function ResourceAccessDetails({ resource, language = 'en', onRes
 
       {/* 2 — links shown for this service */}
       {canManageServiceLinks ? (
-        <DetailPanel title={text.linksTitle} hint={text.linksHint}>
+        <DetailPanel title={showAddresses ? text.adminUrl : text.linksTitle} hint={showAddresses ? text.adminHint : text.linksHint}>
           <form className="svc-flat-form" onSubmit={saveServiceLinks}>
             <div className="svc-flat-grid">
+              {showAddresses ? null : (
               <label>
                 <span>{text.websiteUrl}</span>
                 <input type="url" value={websiteUrl} onChange={(event) => setWebsiteUrl(event.target.value)} placeholder="https://" />
                 <small>{text.websiteAutoHint}</small>
                 {websiteUrl ? <button type="button" className="resource-link-remove" onClick={removeWebsiteLink} disabled={linkSaving}>{text.removeWebsite}</button> : null}
               </label>
+              )}
               <label>
                 <span>{text.adminUrl}</span>
                 <input type="url" value={adminPageUrl} onChange={(event) => setAdminPageUrl(event.target.value)} placeholder="https://" disabled={managementPage.fromAdmin} />

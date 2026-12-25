@@ -45,6 +45,7 @@
     <a href="#repository">Apps</a>
     <a href="#install">Install</a>
     <a href="docs/index.html">Docs</a>
+    <a href="#note">About</a>
     <a href="{{GH}}" target="_blank" rel="noopener">GitHub</a>
     <a class="pill" href="{{GH}}/releases" target="_blank" rel="noopener">v{{VERSION}}</a>
   </nav>
@@ -212,6 +213,40 @@ docker compose up -d --build</code></pre>
       <details><summary>How do I update UPC?</summary><p>From the portal: Admin · Portal settings · System update installs a new release and can go back to one of the last 5 versions. <a href="docs/index.html#updating">More</a>.</p></details>
       <details><summary>Will UPC restart my nodes?</summary><p>Never automatically. When an update needs a restart you get a warning on the dashboard and a mail with a link, and you decide.</p></details>
       <details><summary>Is UPC an official Proxmox product?</summary><p>No. UPC is an independent open source project and is not affiliated with or endorsed by Proxmox Server Solutions GmbH.</p></details>
+    </div>
+  </section>
+  <section id="note" class="block">
+    <header class="block-head reveal"><p class="label"><span>09</span> // From the author</p><h2>A note from Giusi</h2></header>
+    <div class="note-grid">
+      <blockquote class="author-note reveal">
+        <p>UPC started with a simple idea: I wanted to build my dream tool for managing Proxmox, self-hosting services and sharing them with friends.</p>
+        <p>I am a system engineer, not a professional software developer, and I don't have a degree in software development. Most of UPC's code was written with the help of AI, especially Claude Opus 5.5 from Anthropic.</p>
+        <p>I want to be open about how this project is built. I understand why AI-assisted software is viewed critically, and I believe some of that criticism is justified. Building software this way also means contributing to some of the wider challenges surrounding AI, and I don't want to pretend otherwise.</p>
+        <p>At the same time, I believe AI gives people the opportunity to bring ideas to life that they might otherwise never be able to build. Without it, UPC and many other beautiful projects simply wouldn't exist. If you have experience with software development or security and discover a vulnerability or another serious issue, I would be grateful to hear about it. I am always happy to learn what went wrong and how to fix it.</p>
+        <h3>How UPC started</h3>
+        <p>UPC is based on the application behind my own <a href="https://hosting.techbygiusi.com/" target="_blank" rel="noopener">hosting portal</a>, where I share VMs, LXC containers and apps with friends.</p>
+        <p>I wanted to give them the freedom to create their own servers for games, experiments and other projects without giving them full access to my Proxmox cluster. I couldn't find a solution that worked the way I imagined, so I started building one myself.</p>
+        <p>The project began in August 2026 and has grown into an all-in-one platform for managing and sharing services. I wanted others to be able to run it themselves, so I separated the self-hosted version from my own hosting portal and created UPC.</p>
+        <p>Along the way, I introduced two modes: <b>Only for me</b>, for managing your own infrastructure, and <b>Share with friends</b>, for providing services to other people.</p>
+        <p>UPC is a personal project driven by curiosity, learning and a love for self-hosting. I hope it helps others build and enjoy their own private cloud too.</p>
+        <footer>Giusi</footer>
+      </blockquote>
+      <div class="roadmap reveal">
+        <p class="side-title">Roadmap</p>
+        <p>UPC is still growing, and there are a few things I want to improve:</p>
+        <ul>
+          <li class="done"><b>Themes</b> More ways to personalize the look and feel of UPC.</li>
+          <li><b>Monitoring system</b> Better ways to monitor your infrastructure and services.</li>
+          <li><b>Navigation</b> Easier and more intuitive ways to find your way around the portal.</li>
+          <li><b>Mobile experience</b> A polished layout for phones and tablets.</li>
+          <li><b>Website</b> A better UPC website that makes it easier to learn about the project.</li>
+          <li><b>Unraid App Store</b> UPC in the Unraid Community Applications store.</li>
+          <li><b>Node backups</b> Back up the system disk of your nodes to Proxmox Backup Server, restore single files or the whole system to a new disk. Starts as a beta.</li>
+          <li><b>NetBird</b> NetBird as an alternative to Pangolin for public access.</li>
+          <li><b>Tailscale</b> Reach servers and apps through Tailscale: addresses in your tailnet with MagicDNS, Tailscale Serve, or public links with Funnel.</li>
+        </ul>
+        <p>This roadmap will grow and change as the project develops. Ideas and feedback are always welcome!</p>
+      </div>
     </div>
   </section>
 </main>

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SegmentBar from './SegmentBar';
+import LogOutput from './LogOutput';
 import IpamAutoToggle, { readIpamAuto } from './ipam/IpamAutoToggle';
 import { portalConfirm } from '../services/confirm';
 import Modal from './Modal';
@@ -11,7 +12,7 @@ import { canUsePublicAccess } from './UserPublicAccess';
 import { AppStoreIcon, BookIcon, FolderIcon, GlobeIcon, LinkIcon, OpenExternalIcon, LogsIcon, PlayIcon, RefreshIcon, SearchIcon, ServerIcon, SettingsIcon, StopIcon, TerminalIcon, TrashIcon } from './Icons';
 import { userApi, getErrorMessage, translateMessage } from '../services/api';
 import {
-  AppIcon, AppDeployFields, DeploymentLog, deploymentStatusLabel, deploymentTone, deploymentReadiness,
+  AppIcon, AppDeployFields, DeploymentEvents, formatEventTime, deploymentStatusLabel, deploymentTone, deploymentReadiness,
   initialDeployForm, validateDeployForm, DeploymentUpdateBar, AppImageList, AppPostInstall, AppVerifiedBadge, AppLinkRow,
   appGroups, APP_GROUP_LABELS
 } from './AppStoreShared';
@@ -62,6 +63,39 @@ function resourceSummary(app, language) {
   return `${app.minCores} ${de ? (app.minCores === 1 ? 'Kern' : 'Kerne') : (app.minCores === 1 ? 'core' : 'cores')} · ${Math.round(app.minMemoryMb / 1024)} GB RAM · ${app.minDiskGb} GB ${de ? 'Speicher' : 'disk'}`;
 }
 
+// 1.5.149: Schritte der App-Installation. Die Phase kommt vom Backend (appStoreService event(phase, …)).
+const INSTALL_STEPS = [
+  { phases: ['queued', 'provisioning', 'connect'], en: 'Create container', de: 'Container erstellen' },
+  { phases: ['network', 'features', 'prerequisites'], en: 'Network and Docker', de: 'Netzwerk und Docker' },
+  { phases: ['files', 'pull'], en: 'Load the app', de: 'App laden' },
+  { phases: ['start', 'verify'], en: 'Start the app', de: 'App starten' },
+  { phases: ['publishing', 'outputs', 'ready'], en: 'Set up access', de: 'Zugang einrichten' }
+];
+
+function InstallSteps({ deployment, language }) {
+  const de = language === 'de';
+  const ready = deployment.status === 'ready';
+  const stopped = ['failed', 'cancelled'].includes(deployment.status);
+  let current = INSTALL_STEPS.findIndex((step) => step.phases.includes(deployment.phase));
+  if (current < 0) {
+    const progress = Number(deployment.progress || 0);
+    current = progress >= 90 ? 4 : progress >= 80 ? 3 : progress >= 66 ? 2 : progress >= 49 ? 1 : 0;
+  }
+  return (
+    <ol className="app-install-steps">
+      {INSTALL_STEPS.map((step, index) => {
+        const state = ready || index < current ? 'done' : index === current ? (stopped ? 'failed' : 'active') : 'todo';
+        return (
+          <li key={step.en} className={`is-${state}`}>
+            <i aria-hidden="true">{state === 'done' ? '✓' : state === 'failed' ? '!' : index + 1}</i>
+            <span>{de ? step.de : step.en}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function DeploymentProgress({ deployment, language, t, onRetry, onCancel, onOpenService, onClose, busy }) {
   const listRef = useRef(null);
   const followRef = useRef(true);
@@ -77,15 +111,19 @@ function DeploymentProgress({ deployment, language, t, onRetry, onCancel, onOpen
   if (!deployment) return null;
   const notes = language === 'de' ? (deployment.postInstallDe || deployment.postInstallEn) : (deployment.postInstallEn || deployment.postInstallDe);
   return (
-    <div className="provisioning-live-view app-store-progress">
-      <div className="provisioning-progress-head"><strong>{deployment.appName} · {deployment.hostname}</strong><span>{deployment.progress || 0}%</span></div>
-      <SegmentBar value={deployment.progress || 0} label="Progress" className="progress-bar provisioning-progress" />
-      <div className="provisioning-summary-chips">
-        <span>{deployment.clusterName}</span>
+    <div className="provisioning-live-view app-store-progress app-install-run">
+      {/* 1.5.149: Kopf mit App, Ziel und Prozent, Segmentbalken, darunter die
+          Schritte der Installation (aus der Phase des Backends) und das Protokoll. */}
+      <div className="app-install-run-head">
+        <div>
+          <strong>{deployment.appName} · {deployment.hostname}</strong>
+          <small>{[deployment.clusterName, deployment.vmid ? `ID ${deployment.vmid}` : '', deployment.ip || ''].filter(Boolean).join(' · ')}</small>
+        </div>
         <span className={`status-badge ${deploymentTone(deployment.status)}`}>{deploymentStatusLabel(deployment.status, language)}</span>
-        {deployment.vmid ? <span>ID {deployment.vmid}</span> : null}
-        {deployment.ip ? <span>{deployment.ip}</span> : null}
+        <em className="app-install-run-pct">{deployment.progress || 0}%</em>
       </div>
+      <SegmentBar value={deployment.progress || 0} label="Progress" className="progress-bar provisioning-progress" />
+      <InstallSteps deployment={deployment} language={language} />
       {CANCELLABLE.includes(deployment.status) ? <div className="inline-notice info" data-persistent="true">{t.started}</div> : null}
       {deployment.status === 'cancelling' ? <div className="inline-notice warning" data-persistent="true">{t.cancelling}</div> : null}
       {deployment.status === 'cancelled' ? <div className={`inline-notice ${deployment.error ? 'warning' : 'info'}`} data-persistent="true">{t.cancelled}{deployment.error ? <small className="provisioning-failure-detail">{deployment.error}</small> : null}</div> : null}
@@ -115,8 +153,28 @@ function DeploymentProgress({ deployment, language, t, onRetry, onCancel, onOpen
           <small className="hint-text">{t.credentialsHint}</small>
         </div>
       ) : null}
-      <h3>{ACTIVE.includes(deployment.status) ? t.progress : t.installLog}</h3>
-      <DeploymentLog events={deployment.events || []} language={language} listRef={listRef} onScroll={onScroll} openLater={['updating', 'failed'].includes(deployment.updateStatus)} />
+      <h4 className="app-install-log-title">{ACTIVE.includes(deployment.status) ? t.progress : t.installLog}</h4>
+      {/* 1.5.149: das Protokoll ist ein Log-Feld (Zeit, Meldung) mit Kopierknopf unten rechts statt einzelner Kästen */}
+      {(() => {
+        const events = deployment.events || [];
+        const install = events.filter((event) => !event.afterInstall);
+        const later = events.filter((event) => event.afterInstall);
+        const text = install.map((event) => {
+          const line = `${formatEventTime(event.createdAt, language)}  ${language === 'de' ? event.messageDe : event.messageEn}`;
+          return event.level === 'error' && event.technical ? `${line}\n${String(event.technical).replace(/^/gm, '    ')}` : line;
+        }).join('\n');
+        return (
+          <>
+            <LogOutput ref={listRef} onScroll={onScroll} className="app-install-log" copyText={text} data-no-i18n="true">{text || '…'}</LogOutput>
+            {later.length ? (
+              <details className="app-store-notes-disclosure app-store-later-events" open={['updating', 'failed'].includes(deployment.updateStatus) || undefined}>
+                <summary>{language === 'de' ? `Updates & Änderungen (${later.length})` : `Updates & changes (${later.length})`}</summary>
+                <DeploymentEvents events={later} language={language} />
+              </details>
+            ) : null}
+          </>
+        );
+      })()}
       {/* 1.5.5: the images only after the installation, below the log */}
       {!ACTIVE.includes(deployment.status) ? <AppImageList images={deployment.images} language={language} /> : null}
       <div className="form-actions">
@@ -202,7 +260,7 @@ function AppInstallModal({ app, language, t, takenHostnames, onClose, onDeployed
 
   if (deployment) {
     return (
-      <Modal title={deployment.status === 'failed' ? t.failedTitle : deployment.status === 'ready' ? t.readyTitle : deployment.status === 'cancelled' ? t.cancelledTitle : t.installing} onClose={onClose} className="create-machine-modal app-store-modal">
+      <Modal title={deployment.status === 'failed' ? t.failedTitle : deployment.status === 'ready' ? t.readyTitle : deployment.status === 'cancelled' ? t.cancelledTitle : t.installing} onClose={onClose} className="create-machine-modal app-store-modal app-install-modal">
         {error ? <div className="alert alert-danger">{error}</div> : null}
         <DeploymentProgress deployment={deployment} language={language} t={t} onRetry={retry} onCancel={cancel} onOpenService={(id) => { onClose(); onOpenService(id); }} onClose={onClose} busy={busy} />
       </Modal>
@@ -244,16 +302,14 @@ function AppInstallModal({ app, language, t, takenHostnames, onClose, onDeployed
   }
 
   return (
-    <Modal title={t.install} onClose={onClose} className="create-machine-modal app-store-modal">
-      <form className="form-stack create-machine-form" onSubmit={submit}>
+    <Modal title={t.install} hideTitle onClose={onClose} className="create-machine-modal app-store-modal app-install-modal">
+      <form className="form-stack create-machine-form app-install-form" onSubmit={submit}>
         {head}
         {error ? <div className="alert alert-danger">{error}</div> : null}
         {app.available ? (
-          <div className="provisioning-source-card create-machine-source-card"><div className="provisioning-mode-content">
-            <AppDeployFields app={app} clusters={app.clusters || []} form={form} setForm={setForm} language={language} PortalSelect={PortalSelect} vmidChoice={vmidChoice} />
-          </div></div>
+          <AppDeployFields app={app} clusters={app.clusters || []} form={form} setForm={setForm} language={language} PortalSelect={PortalSelect} vmidChoice={vmidChoice} sections />
         ) : <InlineNotice tone="warning" persistent>{t.unavailable}</InlineNotice>}
-        {app.available ? <section className="task-form-section task-form-options"><IpamAutoToggle value={ipamAuto} onChange={setIpamAuto} language={language} /></section> : null}
+        {app.available ? <section className="app-install-section app-install-options"><IpamAutoToggle value={ipamAuto} onChange={setIpamAuto} language={language} /></section> : null}
         <div className="form-actions">
           <button type="button" className="btn-secondary" onClick={initialMode === 'details' ? () => setMode('details') : onClose}>{initialMode === 'details' ? t.back : t.cancel}</button>
           <button type="submit" className="btn-primary" disabled={busy || !app.available}>{busy ? '…' : t.install}</button>
@@ -478,7 +534,7 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
 
   const progressModal = (
       openDeployment ? (
-        <Modal title={openDeployment.status === 'failed' ? t.failedTitle : openDeployment.status === 'ready' ? t.readyTitle : openDeployment.status === 'cancelled' ? t.cancelledTitle : t.installing} onClose={() => setOpenDeployment(null)} className="create-machine-modal app-store-modal">
+        <Modal title={openDeployment.status === 'failed' ? t.failedTitle : openDeployment.status === 'ready' ? t.readyTitle : openDeployment.status === 'cancelled' ? t.cancelledTitle : t.installing} onClose={() => setOpenDeployment(null)} className="create-machine-modal app-store-modal app-install-modal">
           <DeploymentProgress deployment={openDeployment} language={language} t={t} onRetry={retry} onCancel={cancelInstall} onOpenService={(id) => { setOpenDeployment(null); onOpenService?.(id); }} onClose={() => setOpenDeployment(null)} busy={busy} />
         </Modal>
       ) : null
@@ -600,8 +656,8 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
                         ready ? { key: 'service', label: t.service, icon: <ServerIcon size={16} />, onClick: () => onOpenService?.(deployment.resourceId) } : null,
                         ready && deployment.setupUrl && !deployment.setupPending ? { key: 'setup', label: t.openSetup, icon: <OpenExternalIcon size={16} />, onClick: () => window.open(deployment.setupUrl, '_blank', 'noopener,noreferrer') } : null,
                         ready && onOpenPublicAccess && canUsePublicAccess(resource) ? { key: 'public-access', label: t.publicAccess, icon: <GlobeIcon size={16} />, onClick: () => onOpenPublicAccess(deployment.resourceId) } : null,
-                        deployment.hasSettings ? { key: 'logs', label: t.logs, icon: <LogsIcon size={16} />, onClick: () => setLogsFor(deployment) } : null,
-                        deployment.hasSettings ? { key: 'settings', label: t.settings, icon: <SettingsIcon size={16} />, onClick: () => setSettingsFor(deployment) } : null,
+                        // 1.5.149: settings and logs live in the app details (no separate popup any more)
+                        deployment.hasSettings && ready ? { key: 'settings', label: t.settings, icon: <SettingsIcon size={16} />, onClick: () => onOpenService?.(deployment.resourceId) } : null,
                         deployment.resourceId && deployment.status === 'ready' ? { key: 'console', label: t.console, icon: <TerminalIcon size={16} />, onClick: () => openPortalTab(`/console/${deployment.resourceId}`) } : null,
                         deployment.fileManager ? { key: 'files', label: t.files, icon: <FolderIcon size={16} />, onClick: () => openPortalTab(`/apps/${deployment.id}/files`) } : null,
                         deployment.custom && deployment.resourceId && ['ready', 'failed'].includes(deployment.status) ? { key: 'edit-custom', label: t.editCustom, icon: <SettingsIcon size={16} />, onClick: () => setCustomModal({ id: deployment.id }), disabled: ['checking', 'updating'].includes(deployment.updateStatus) } : null,

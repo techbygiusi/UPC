@@ -17,6 +17,16 @@ export function apiAssetUrl(path) {
 }
 
 const MESSAGE_TRANSLATIONS = {
+  // 1.5.149: addresses per server
+  'Address must be a valid http:// or https:// URL': 'Die Adresse muss eine gültige http://- oder https://-Adresse sein.',
+  'Address not found': 'Die Adresse wurde nicht gefunden.',
+  'Address added': 'Die Adresse wurde hinzugefügt.',
+  'Address removed': 'Die Adresse wurde entfernt.',
+  'Open address saved': '„Öffnen“ nimmt jetzt diese Adresse.',
+  // 1.5.149: actions in the search
+  'Actions in the search are switched off on this server (SEARCH_ACTIONS=0)': 'Aktionen in der Suche sind auf diesem Server abgeschaltet (SEARCH_ACTIONS=0).',
+  'The source did not answer in time.': 'Die Quelle hat nicht rechtzeitig geantwortet.', // 1.5.149 dashboard tiles
+  'Not available': 'Nicht verfügbar',
   // 1.5.146: network, node, CT ID and options while creating a container
   "Self-service network range is not configured": "Für den Self-Service ist kein IP-Bereich eingetragen",
   "No IP pool is set for this cluster. Choose a static IP or DHCP, or set a pool under Self-Service.": "Für diesen Cluster ist kein IP-Pool eingetragen. Wähle eine statische IP oder DHCP, oder trage unter Self-Service einen Pool ein.",
@@ -707,6 +717,12 @@ export const displayApi = {
 };
 
 // 1.5.56: own overview layout (scope "user" = user view, "admin" = administration)
+// 1.5.149: data of the new dashboard tiles (types = comma separated) and the own note
+export const dashboardTilesApi = {
+  get: (scope, types) => apiClient.get(`${scope === 'admin' ? '/admin' : '/user'}/dashboard-tiles?types=${encodeURIComponent(types)}`),
+  saveNote: (scope, text) => apiClient.put('/admin/dashboard-note', { text })
+};
+
 export const overviewLayoutApi = {
   get: (scope) => apiClient.get(scope === 'admin' ? '/admin/overview-layout' : '/user/overview-layout'),
   save: (scope, layout) => apiClient.put(scope === 'admin' ? '/admin/overview-layout' : '/user/overview-layout', layout || { reset: true })
@@ -731,6 +747,10 @@ export const userApi = {
   deletePublication: (resourceId, publicationId) => apiClient.delete(`/user/resources/${resourceId}/publications/${publicationId}`),
   saveManualPublicPage: (resourceId, url) => apiClient.put(`/user/resources/${resourceId}/public-page`, { url }),
   removeManualPublicPage: (resourceId) => apiClient.delete(`/user/resources/${resourceId}/public-page`),
+  // 1.5.149: addresses per server (Pangolin + own), star = Open
+  addResourceAddress: (resourceId, data) => apiClient.post(`/user/resources/${resourceId}/addresses`, data),
+  removeResourceAddress: (resourceId, addressId) => apiClient.delete(`/user/resources/${resourceId}/addresses/${addressId}`),
+  setOpenAddress: (resourceId, url) => apiClient.put(`/user/resources/${resourceId}/open-address`, { url }),
   getManagementPage: (resourceId) => apiClient.get(`/user/resources/${resourceId}/management-page`),
   saveManagementPage: (resourceId, data) => apiClient.put(`/user/resources/${resourceId}/management-page`, data),
   removeManagementPage: (resourceId) => apiClient.delete(`/user/resources/${resourceId}/management-page`),
@@ -781,6 +801,7 @@ export const userApi = {
   deleteIpamEntry: (id) => apiClient.delete(`/user/ipam/${id}`),
   // 1.5.69: optional features and racks
   setFeatures: (data) => apiClient.put('/user/preferences/features', data),
+  setSearchActions: (enabled) => apiClient.put('/user/preferences/search-actions', { enabled: !!enabled }), // 1.5.149
   getRacks: () => apiClient.get('/user/racks'),
   getRackDevices: () => apiClient.get('/user/racks/devices', { timeout: 30000 }),
   createRack: (data) => apiClient.post('/user/racks', data),

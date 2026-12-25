@@ -4,6 +4,7 @@ import { portalConfirm } from '../services/confirm';
 import { ChevronDownIcon, ChevronRightIcon, RefreshIcon } from './Icons';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import PageSkeleton from './PageSkeleton';
+import LogOutput from './LogOutput';
 
 /*
  * 1.5.96: patch management. Lists the pending package updates of the Proxmox nodes and the
@@ -210,7 +211,7 @@ function PatchRow({ target, de, busy, rebootingNode, onAction }) {
           {target.log ? (
             <div className="patch-log">
               <button type="button" className="patch-log-toggle" onClick={() => setShowLog((value) => !value)}>{showLog ? (de ? 'Log ausblenden' : 'Hide log') : (de ? 'Log der letzten Installation' : 'Log of the last installation')}</button>
-              {showLog ? <pre>{target.log}</pre> : null}
+              {showLog ? <LogOutput copyText={target.log}>{target.log}</LogOutput> : null}
             </div>
           ) : null}
         </div>

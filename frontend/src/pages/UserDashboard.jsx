@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import SegmentBar from '../components/SegmentBar';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { settingsSearchItems } from '../utils/settingsSearch';
+import { settingsSearchItems, pageSettingsSearchItems, adminPagesFor, setupHintItem, goToSetting, appStoreSetupProblem, runQueuedSettingJump, placePath, searchPath } from '../utils/settingsSearch';
+import { resourceActionItems, openActionItems } from '../utils/searchActions'; // 1.5.149
 import OverviewBoard from '../components/OverviewBoard';
+import { USER_TILES, ServerTile, tileModules, tileModuleType, useDashboardTiles } from '../components/dashboard/DashboardTiles'; // 1.5.149
 import PortalShell from '../components/PortalShell';
+import { rememberSearchVisit } from '../components/GlobalSearch';
 import PageSkeleton from '../components/PageSkeleton';
 import ServiceLogo from '../components/ServiceLogo';
 import ResourceIconPicker from '../components/ResourceIconPicker'; // 1.5.120
@@ -14,7 +17,7 @@ import BackupCenter, { GuestSnapshots } from '../components/BackupCenter'; // 1.
 import { useClusterHealth, clusterModules } from '../components/ClusterOverview';
 import { ActionMenu, Breadcrumb, DetailPanel, EmptyState, InlineNotice, SectionCard, StatCard, StatusBadge } from '../components/UiBits';
 import { useAuth } from '../context/AuthContext';
-import { userApi, getErrorMessage } from '../services/api';
+import { userApi, adminApi, getErrorMessage } from '../services/api';
 import { readStoredLanguage, storeLanguage } from '../components/LanguageSwitch';
 import AvatarSettingsPanel from '../components/AvatarSettingsPanel';
 import AccountEmailSettingsPanel from '../components/AccountEmailSettingsPanel';
@@ -34,10 +37,12 @@ import UserTasks from '../components/UserTasks';
 import UserIpam from '../components/ipam/UserIpam';
 import UserRacks from '../components/racks/UserRacks';
 import FeatureSettingsSection from '../components/FeatureSettingsSection';
+import SearchSettingsSection from '../components/SearchSettingsSection'; // 1.5.149
 import UserAddServerModal from '../components/ipam/UserAddServerModal';
 import UserBackups from '../components/UserBackups';
 import UserPublicAccess, { canUsePublicAccess } from '../components/UserPublicAccess';
 import UserAppStore from '../components/UserAppStore';
+import { AppSettingsPanel, AppLogsPanel } from '../components/AppStoreManage'; // 1.5.149: app settings and logs in the app details
 import ResourceAccessDetails from '../components/ResourceAccessDetails';
 import ResourceSshKeys from '../components/ResourceSshKeys';
 import { InstallLogView } from '../components/InstallLog';
@@ -543,7 +548,8 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
   // 1.5.88: new detail page ("svd"): hero band, vertical section rail with facts, readouts with segment bars.
   const de = language === 'de';
   const isApp = !!liveResource.appStoreApp;
-  const appUrl = appDeployment?.publicUrl || publicUrl;
+  // 1.5.149: the starred address (Access & SSH › Addresses) wins, then the app's own address
+  const appUrl = (liveResource.adminManaged ? '' : liveResource.openUrl) || appDeployment?.publicUrl || publicUrl;
   const facts = [
     ['Cluster', liveResource.clusterName || '—'],
     ['Node', liveResource.node || '—'],
@@ -674,9 +680,22 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
                 <div className="svd-app-cell">
                   <span className="svd-label">{de ? 'Installiert' : 'Installed'}</span>
                   <strong>{appDeployment?.finishedAt ? new Date(String(appDeployment.finishedAt).replace(' ', 'T') + 'Z').toLocaleDateString(de ? 'de-DE' : 'en-GB', { dateStyle: 'medium' }) : '—'}</strong>
-                  <p>{de ? 'Einstellungen, Protokolle und Löschen der App findest du unter Apps im Menü „⋯“ der App.' : 'Settings, logs and deleting the app are in Apps, in the "⋯" menu of the app.'}</p>
+                  {liveResource.canDelete ? <p>{de ? 'Die App löschst du unter ' : 'Delete the app under '}<button type="button" className="svd-inline-link" onClick={() => setDetailTab('danger')}>{text.tabDanger}</button>.</p> : null}
                 </div>
               </div>
+              {/* 1.5.149: Einstellungen und Protokolle der App stehen hier statt in einem eigenen Popup aus dem Menü „⋯“ */}
+              {appDeployment?.hasSettings ? (
+                <>
+                  <section className="svd-section svd-app-settings">
+                    <div className="svd-section-head"><h3>{de ? 'Einstellungen' : 'Settings'}</h3><span>{de ? 'Werte der App ändern und die Konfiguration exportieren.' : 'Change the values of the app and export the configuration.'}</span></div>
+                    <AppSettingsPanel deploymentId={appDeployment.id} language={language} onApplied={() => userApi.getAppStoreDeployment(appDeployment.id).then((response) => refreshApp(response.data?.deployment)).catch(() => {})} />
+                  </section>
+                  <section className="svd-section svd-app-logs">
+                    <div className="svd-section-head"><h3>{de ? 'Protokolle' : 'Logs'}</h3><span>{de ? 'Ausgabe der Container dieser App.' : 'Output of the containers of this app.'}</span></div>
+                    <AppLogsPanel deploymentId={appDeployment.id} language={language} />
+                  </section>
+                </>
+              ) : null}
             </section>
           ) : null}
 
@@ -708,10 +727,10 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
             </>
           ) : null}
 
-          {current === 'access' ? <><ResourceAccessDetails resource={liveResource} language={language} onResourceUpdate={(nextResource) => { setLiveResource(nextResource); onResourceUpdate?.(nextResource); }} />{liveResource.capabilities?.canConsole ? <ResourceSshKeys resource={liveResource} language={language} /> : null}</> : null}
+          {current === 'access' ? <><ResourceAccessDetails resource={liveResource} language={language} onOpenPublicAccess={onOpenPublicAccess && canUsePublicAccess(liveResource) ? onOpenPublicAccess : null} onResourceUpdate={(nextResource) => { setLiveResource(nextResource); onResourceUpdate?.(nextResource); }} />{liveResource.capabilities?.canConsole ? <ResourceSshKeys resource={liveResource} language={language} /> : null}</> : null}
           {current === 'resources' && liveResource.canManageAutostart ? <ResourceAutostart resource={liveResource} language={language} /> : null}
           {current === 'resources' && liveResource.canResize ? <ResourceResize resource={liveResource} language={language} onResourceUpdate={(nextResource) => { setLiveResource(nextResource); onResourceUpdate?.(nextResource); }} /> : null}
-          {current === 'snapshots' && snapshotsEnabled ? <section className="svd-section"><div className="svd-section-head"><h3>Snapshots</h3><span>{de ? 'Stand des Servers sichern und später dorthin zurückkehren. Rollback überschreibt den aktuellen Zustand.' : 'Save the state of the server and return to it later. A rollback overwrites the current state.'}</span></div><GuestSnapshots clusterId={liveResource.clusterId} vmid={liveResource.vmid || liveResource.containerId} name={liveResource.name} status={liveResource.status} language={language} /></section> : null}
+          {current === 'snapshots' && snapshotsEnabled ? <GuestSnapshots clusterId={liveResource.clusterId} vmid={liveResource.vmid || liveResource.containerId} name={liveResource.name} status={liveResource.status} language={language} /> : null}
           {current === 'sharing' && liveResource.canShare ? <ResourceSharing resource={liveResource} language={language} /> : null}
           {current === 'install' && installJob ? <section className="svd-section svc-install-log"><div className="svd-section-head"><h3>{de ? 'Protokoll' : 'Log'}</h3><span>{de ? 'Alle Schritte der Erstellung.' : 'Every step of the creation.'}</span></div><div className="mac-app classic-embed"><InstallLogView job={installJob} language={language} /></div></section> : null}
           {current === 'danger' && liveResource.canDelete ? (
@@ -756,6 +775,10 @@ const CLUSTER_LAYOUT_REVISION = 2;
 
 function UserOverview({ resources: allResources, metrics, language, onOpenProvisioning, onSelectService, onConsole, onOpenApps, onOpenServers, clusterHealth = null, onOpenUpdates = null, user = null, onOpenTab = null }) {
   const de = language === 'de';
+  // 1.5.149: new tiles; only the ones on the board load their data
+  const [activeModules, setActiveModules] = useState([]);
+  const activeTiles = USER_TILES.filter((item) => !item.local && activeModules.includes(tileModuleType(item.type))).map((item) => item.type);
+  const tileState = useDashboardTiles('user', activeTiles, activeTiles.length > 0);
   const apps = onOpenApps ? allResources.filter(isAppResource) : [];
   const servers = onOpenApps ? allResources.filter((item) => !isAppResource(item)) : allResources;
   // Totals (usage, running/stopped) still cover everything the user owns.
@@ -844,20 +867,25 @@ function UserOverview({ resources: allResources, metrics, language, onOpenProvis
           {!servers.length ? <EmptyState title={de ? 'Noch keine Server' : 'No servers yet'} text={de ? 'Zugewiesene und selbst erstellte Server erscheinen hier.' : 'Assigned and self-created servers will appear here.'} /> : null}
         </div>
       </SectionCard>
-    ) }
+    ) },
+    // 1.5.149: one server with status, IP and power buttons, then the new tiles
+    { type: tileModuleType('server'), label: 'Server tile', de: 'Server-Kachel', w: 4, h: 2, standard: false, render: () => (
+      <ServerTile resources={allResources} de={de} onDetails={onSelectService} onConsole={onConsole} onPower={(id, action) => userApi.powerAction(id, action)} />
+    ) },
+    ...tileModules(USER_TILES.filter((item) => !item.local), { tiles: tileState.tiles, de, scope: 'user', open: onOpenTab, reload: tileState.reload })
   ].filter(Boolean);
 
   const cluster = clusterHealth ? clusterModules(clusterHealth, { de, onOpenUpdates }) : [];
   if (cluster.length) {
     const own = modules.map((item) => (OWN_TILES.includes(item.type) ? { ...item, standard: false } : item));
     // Order = standard layout: cluster health, cluster tiles, Ceph and nodes, then what runs on the cluster.
-    return <OverviewBoard scope="user" language={language} modules={[...cluster, ...own]} className="user-dashboard-v4 user-dashboard-cluster" revision={CLUSTER_LAYOUT_REVISION} retired={OWN_TILES} introduced={CLUSTER_TYPES} />;
+    return <OverviewBoard scope="user" language={language} modules={[...cluster, ...own]} className="user-dashboard-v4 user-dashboard-cluster" revision={CLUSTER_LAYOUT_REVISION} retired={OWN_TILES} introduced={CLUSTER_TYPES} onActiveChange={setActiveModules} />;
   }
   // While the cluster data loads, nothing jumps: the board waits instead of showing the old tiles first.
   if (clusterHealth === undefined) return <div className="ov-board user-dashboard-v4" aria-busy="true" />;
 
   // 1.5.143: an edition may add own modules and standard places to the overview
-  return <OverviewBoard scope="user" language={language} modules={withEditionOverview(modules, { scope: 'user', user, language, de, onOpenTab })} className="user-dashboard-v4" />;
+  return <OverviewBoard scope="user" language={language} modules={withEditionOverview(modules, { scope: 'user', user, language, de, onOpenTab })} className="user-dashboard-v4" onActiveChange={setActiveModules} />;
 }
 
 function ViewGlyph({ type }) {
@@ -1304,6 +1332,7 @@ export default function UserDashboard() {
   }, []);
 
   const openServiceDetails = (resourceId) => {
+    rememberSearchVisit(`${user?.id || 'user'}-user`, `service-${resourceId}`); // 1.5.149: recently visited in the search
     setSelectedId(resourceId);
     setDetailOpen(true);
     setActiveTab('services');
@@ -1395,15 +1424,16 @@ export default function UserDashboard() {
       { key: 'apps', label: 'Apps', icon: AppStoreIcon, count: resources.filter(isAppResource).length || undefined, pending: fromCache },
       ...(flags.catalog ? [{ key: 'appstore', label: 'App Store', icon: StoreIcon, pending: fromCache }] : [])
     ] : []),
+    // 1.5.149: grouped by topic: what you have, network and hardware, upkeep, then history and settings
     ...(flags.publicAccess ? [{ key: 'public-access', label: language === 'de' ? 'Öffentlicher Zugriff' : 'Public Access', icon: GlobeIcon, pending: fromCache }] : []),
-    ...(flags.backups || backupCenterEnabled ? [{ key: 'backups', label: language === 'de' ? 'Backups' : 'Backups', icon: BackupIcon, pending: fromCache }] : []),
-    // 1.4.58: scheduled tasks (updates, reboot, scripts)
-    { key: 'tasks', label: language === 'de' ? 'Aufgaben' : 'Tasks', icon: ClockIcon },
     // 1.5.67: IPAM
     ...(ipamEnabled ? [{ key: 'ipam', label: language === 'de' ? 'IP-Adressen' : 'IP addresses', icon: NetworkIcon }] : []),
     ...(racksEnabled ? [{ key: 'racks', label: 'Racks', icon: RackIcon }] : []),
+    ...(flags.backups || backupCenterEnabled ? [{ key: 'backups', label: language === 'de' ? 'Backups' : 'Backups', icon: BackupIcon, pending: fromCache }] : []),
     // 1.5.96: patch management for the owner in "Only for me"
     ...(patchesEnabled ? [{ key: 'updates', label: 'Updates', icon: PatchIcon }] : []),
+    // 1.4.58: scheduled tasks (updates, reboot, scripts)
+    { key: 'tasks', label: language === 'de' ? 'Aufgaben' : 'Tasks', icon: ClockIcon },
     { key: 'logs', label: 'Logs', icon: LogsIcon },
     // 1.5.140: pages of the edition (none in plain UPC)
     ...editionNavItems({ where: 'user', user, language }),
@@ -1422,21 +1452,65 @@ export default function UserDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, error, activeTab, loadedFlags.publicAccess]);
 
+  // 1.5.149: hidden because a setup is missing: the search says why and leads to the place (administrators only)
+  const [appStoreProblem, setAppStoreProblem] = useState(null);
+  useEffect(() => {
+    if (loading || appStoreEnabled || user?.role !== 'admin' || user?.adminMode) { setAppStoreProblem(null); return undefined; }
+    let stopped = false;
+    adminApi.getAppStoreSettings().then((response) => { if (!stopped) setAppStoreProblem(response.data || null); }).catch(() => {});
+    return () => { stopped = true; };
+  }, [loading, appStoreEnabled, user?.role, user?.adminMode]);
+  useEffect(() => { if (!loading) runQueuedSettingJump(); }, [loading]);
+  const setupHints = useMemo(() => {
+    const de = language === 'de';
+    const hints = [];
+    const isAdmin = user?.role === 'admin' && !user?.adminMode;
+    const go = (target) => () => goToSetting(navigate, target);
+    const store = isAdmin && !appStoreEnabled ? appStoreSetupProblem(appStoreProblem, de) : null;
+    if (store) hints.push(setupHintItem({ id: 'appstore', de, title: 'App Store', reason: store.reason, goLabel: store.goLabel, keys: 'apps app store installieren install', go: go(store.target), place: placePath(store.target, de) }));
+    if (isAdmin && !loading && resources.length && !loadedFlags.publicAccess) {
+      hints.push(setupHintItem({ id: 'public-access', de, title: de ? 'Öffentlicher Zugriff' : 'Public Access', reason: de ? 'Kein Cluster deiner Server hat Pangolin verbunden.' : 'No cluster of your servers has Pangolin connected.', goLabel: de ? 'Pangolin öffnen' : 'Open Pangolin', keys: 'public access öffentlich veröffentlichen publish pangolin domain', go: go({ view: 'admin', page: 'pangolin', tab: ['Connection', 'Verbindung'], label: ['URL', 'URL'] }), place: placePath({ view: 'admin', page: 'pangolin', tab: ['Connection', 'Verbindung'] }, de) }));
+    }
+    if (personalMode && user?.features?.ipamAvailable && !ipamEnabled) {
+      hints.push(setupHintItem({ id: 'ipam', de, title: de ? 'IP-Adressen' : 'IP addresses', reason: de ? 'In deinen Settings ausgeschaltet.' : 'Switched off in your settings.', goLabel: de ? 'Einschalten' : 'Turn on', keys: 'ip adressen ipam addresses', go: go({ view: 'user', page: 'settings', label: ['IP addresses', 'IP-Adressen'], section: 'settings-features' }), place: placePath({ view: 'user', page: 'settings', card: ['Features', 'Funktionen'] }, de) }));
+    }
+    if (personalMode && user?.features?.racksAvailable && !racksEnabled) {
+      hints.push(setupHintItem({ id: 'racks', de, title: 'Racks', reason: de ? 'In deinen Settings ausgeschaltet.' : 'Switched off in your settings.', goLabel: de ? 'Einschalten' : 'Turn on', keys: 'racks schrank', go: go({ view: 'user', page: 'settings', label: ['Racks', 'Racks'], section: 'settings-features' }), place: placePath({ view: 'user', page: 'settings', card: ['Features', 'Funktionen'] }, de) }));
+    }
+    return hints;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [language, appStoreEnabled, appStoreProblem, loading, loadedFlags.publicAccess, resources.length, personalMode, ipamEnabled, racksEnabled, user]);
+
   const searchItems = useMemo(() => {
     const serviceItems = resources.map((resource) => ({
       id: `service-${resource.id}`,
       label: resource.name,
-      description: `${resource.clusterName || 'Unknown cluster'} · ${resourceTypeLabel(resource)}`,
+      // 1.5.149: path in the menu (Server or Apps › cluster), then the type
+      description: `${searchPath([isAppResource(resource) && appStoreEnabled ? 'Apps' : 'Server', resource.clusterName || 'Unknown cluster'], language === 'de')} · ${resourceTypeLabel(resource)}`,
       category: isAppResource(resource) ? 'App' : 'Server',
       icon: isAppResource(resource) ? AppStoreIcon : ServerIcon,
       keywords: `${resource.name} ${resource.clusterName || ''} ${resource.node || ''} ${resource.containerId || ''}`,
       onSelect: () => openServiceDetails(resource.id)
     }));
-    const helpItem = { id: 'menu-help', label: language === 'de' ? 'Hilfe & Dokumentation' : 'Help & documentation', description: language === 'de' ? 'Anleitungen' : 'Guides', category: 'Apps', icon: BookIcon, keywords: 'hilfe help doku dokumentation documentation anleitung guide faq', onSelect: () => selectTab('help') };
-    const settingItems = settingsSearchItems({ where: 'user', de: language === 'de', openSettings: () => selectTab('settings') }); // 1.5.55
-    return [helpItem, ...serviceItems, ...settingItems];
+    const helpItem = { id: 'menu-help', label: language === 'de' ? 'Hilfe & Dokumentation' : 'Help & documentation', description: language === 'de' ? 'Hilfe › Anleitungen zu allen Seiten' : 'Help › guides for every page', category: 'Apps', icon: BookIcon, keywords: 'hilfe help doku dokumentation documentation anleitung guide faq', onSelect: () => selectTab('help') };
+    const de = language === 'de';
+    const settingItems = settingsSearchItems({ where: 'user', de, openSettings: () => selectTab('settings') }); // 1.5.55
+    // 1.5.149: single settings of this view with their path, for administrators also those of the administration
+    const isAdmin = user?.role === 'admin' && !user?.adminMode;
+    const pageSettings = pageSettingsSearchItems({ where: 'user', de, personal: personalMode, pages: navItemsRef.current || [], open: (key) => selectTab(key) });
+    const adminSettings = isAdmin ? pageSettingsSearchItems({
+      where: 'admin', de, personal: personalMode, root: 'Admin', crossView: true, idPrefix: 'x-',
+      pages: adminPagesFor({ personal: personalMode, edition: user?.edition?.id || 'upc', backupCenter: user?.features?.backupCenter !== false }),
+      open: (key) => navigate(`/admin?tab=${key}`)
+    }) : [];
+    // 1.5.149: actions (User settings › Search › Actions in the search)
+    const actionItems = [
+      ...openActionItems({ de, onCreate: () => setCreateOpen(true), onAddServer: personalMode && user?.role === 'admin' ? () => setAddServerOpen(true) : null }),
+      ...resourceActionItems({ resources, de, personalAdmin: backupCenterEnabled, onChanged: refreshResources })
+    ];
+    return [helpItem, ...serviceItems, ...settingItems, ...pageSettings, ...adminSettings, ...actionItems, ...setupHints];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resources, language]);
+  }, [resources, language, setupHints, navReady, personalMode, user, backupCenterEnabled, appStoreEnabled]);
 
   const selectedResource = resources.find((item) => String(item.id) === String(selectedId));
   const appDetailOpen = appStoreEnabled && activeTab === 'services' && detailOpen && isAppResource(selectedResource);
@@ -1500,6 +1574,7 @@ export default function UserDashboard() {
           <AvatarSettingsPanel language={language} />
           <AppearanceSettingsSection language={language} theme={theme} setTheme={setTheme} onLanguageChange={changeLanguage} />
           <FeatureSettingsSection language={language} />
+          <SearchSettingsSection language={language} />
           <AccountEmailSettingsPanel language={language} />
           <AccountPasswordSettingsPanel language={language} />
           <MfaSettingsPanel language={language} />
@@ -1544,7 +1619,9 @@ export default function UserDashboard() {
         language={language}
         onLanguageChange={changeLanguage}
         searchItems={searchItems}
-        searchPlaceholder={language === 'de' ? 'Server, Apps oder Seiten suchen…' : 'Search servers, apps or pages…'}
+        searchPlaceholder={language === 'de' ? 'Server, Apps, Seiten, Einstellungen oder Aktionen suchen…' : 'Search servers, apps, pages, settings or actions…'}
+        searchScope={`${user?.id || 'user'}-user`}
+        searchActions={user?.features?.searchActions !== false}
       >
         {error && activeTab !== 'settings' ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
         {content}

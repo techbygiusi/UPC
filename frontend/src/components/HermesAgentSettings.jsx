@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { portalConfirm } from '../services/confirm';
 import { adminApi, getErrorMessage } from '../services/api';
-import { InlineNotice, SectionCard } from './UiBits';
+import { InlineNotice, SectionCard, SwitchCard, SwitchCards } from './UiBits';
 import { CopyIcon, LinkIcon, LockIcon, TerminalIcon, ServerIcon } from './Icons';
 import { copyTextToClipboard } from '../utils/clipboard';
 import PortalSelect from './PortalSelect';
@@ -129,14 +129,6 @@ export const HERMES_EMPTY = {
   connectionCommand: ''
 };
 
-function Toggle({ checked, onChange, label }) {
-  return (
-    <button type="button" className={`toggle-clean ${checked ? 'active' : ''}`} onClick={() => onChange(!checked)} aria-pressed={checked} aria-label={label}>
-      <span />
-    </button>
-  );
-}
-
 export default function HermesAgentSettings({ language = 'en' }) {
   const de = language === 'de';
   const [form, setForm] = useState(HERMES_EMPTY);
@@ -250,13 +242,14 @@ export default function HermesAgentSettings({ language = 'en' }) {
         title={de ? 'Orion verbinden' : 'Connect Orion'}
         subtitle={de ? 'Orion ist der Assistent von UPC. Wähle, wie Orion arbeitet: mit deinem Hermes Agent, deinem OpenClaw oder direkt mit einer Modell-API.' : 'Orion is the assistant of UPC. Choose how Orion works: with your Hermes Agent, your OpenClaw or directly with a model API.'}
         action={<span className={`status-badge ${form.enabled ? 'success' : 'neutral'}`}>{form.enabled ? (de ? 'Aktiv' : 'Enabled') : (de ? 'Deaktiviert' : 'Disabled')}</span>}
+        before={loading ? null : (
+          <SwitchCards>
+            <SwitchCard title={de ? 'Orion aktivieren' : 'Enable Orion'} hint={de ? 'Aktiviert den Chat im Portal und die Agent-API mit Token.' : 'Enables the chat in the portal and the token protected Agent API.'} checked={!!form.enabled} onChange={(value) => update('enabled', value)} />
+          </SwitchCards>
+        )}
       >
         {loading ? <div className="page-state-clean compact-state">{de ? 'Orion-Einstellungen werden geladen…' : 'Loading Orion settings…'}</div> : (
           <form className="clean-form-grid two-up hermes-connection-grid" onSubmit={save}>
-            <div className="settings-toggle-clean span-full">
-              <span><strong>{de ? 'Orion aktivieren' : 'Enable Orion'}</strong><small>{de ? 'Aktiviert den Chat im Portal und die Agent-API mit Token.' : 'Enables the chat in the portal and the token protected Agent API.'}</small></span>
-              <Toggle checked={!!form.enabled} onChange={(value) => update('enabled', value)} label="Orion" />
-            </div>
             <label className="span-full"><span>{de ? 'Verbindung' : 'Connection'}</span>
               <PortalSelect value={provider} onChange={(event) => chooseProvider(event.target.value)} aria-label={de ? 'Verbindung' : 'Connection'}>
                 {Object.entries(ORION_PROVIDERS).map(([key, item]) => <option key={key} value={key}>{key === 'api' ? (de ? 'Direkte API' : 'Direct API') : item.label}</option>)}
@@ -279,34 +272,42 @@ export default function HermesAgentSettings({ language = 'en' }) {
         <label className="hermes-command-field"><span>{de ? 'Portal-Anweisung' : 'Portal instruction'}</span><textarea rows="9" value={form.command || ''} onChange={(event) => update('command', event.target.value)} /></label>
       </SectionCard>
 
-      <SectionCard title={de ? 'Berechtigungen' : 'Permissions'} subtitle={`${enabledCount} ${de ? 'Berechtigungen aktiviert' : 'permissions enabled'}`}>
-        <div className="hermes-permission-groups">
-          {groups.map((group) => {
-            const [groupTitle, groupHint] = group[de ? 'de' : 'en'];
-            return (
-              <section className="hermes-permission-group" key={group.key}>
-                <div className="hermes-permission-group-head">
-                  <div><strong>{groupTitle}</strong><small>{groupHint}</small></div>
-                </div>
-                <div className="hermes-permission-grid">
-                  {group.permissions.map((permission) => {
-                    const Icon = permission.icon;
-                    const [title, hint] = permission[de ? 'de' : 'en'];
-                    const checked = !!form.permissions?.[permission.key];
-                    return (
-                      <div className={`hermes-permission-card ${checked ? 'enabled' : ''} ${permission.critical ? 'critical' : ''}`} key={permission.key}>
-                        <span className="hermes-permission-icon"><Icon size={18} /></span>
-                        <span className="hermes-permission-copy"><strong>{title}</strong><small>{hint}</small></span>
-                        <Toggle checked={checked} onChange={(value) => updatePermission(permission.key, value)} label={title} />
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
-        </div>
-        {personal ? null : <div className="settings-toggle-clean hermes-test-user">
+      {/* 1.5.149: the permission switches are cards of their own on the page, grouped by headings; the panel below keeps only the test user and the note */}
+      <SectionCard
+        title={de ? 'Berechtigungen' : 'Permissions'}
+        subtitle={`${enabledCount} ${de ? 'Berechtigungen aktiviert' : 'permissions enabled'}`}
+        className="hermes-permissions-section"
+        before={(
+          <div className="hermes-permission-groups switch-card-groups">
+            {groups.map((group) => {
+              const [groupTitle, groupHint] = group[de ? 'de' : 'en'];
+              return (
+                <section className="switch-card-group" key={group.key}>
+                  <div className="switch-card-group-head"><strong>{groupTitle}</strong><small>{groupHint}</small></div>
+                  <SwitchCards>
+                    {group.permissions.map((permission) => {
+                      const Icon = permission.icon;
+                      const [title, hint] = permission[de ? 'de' : 'en'];
+                      return (
+                        <SwitchCard
+                          key={permission.key}
+                          icon={<Icon size={18} />}
+                          tone={permission.critical ? 'critical' : ''}
+                          title={title}
+                          hint={hint}
+                          checked={!!form.permissions?.[permission.key]}
+                          onChange={(value) => updatePermission(permission.key, value)}
+                        />
+                      );
+                    })}
+                  </SwitchCards>
+                </section>
+              );
+            })}
+          </div>
+        )}
+      >
+        {personal ? null : <div className="hermes-test-user switch-card-row">
           <span><strong>{de ? 'Testbenutzer' : 'Test user'}</strong><small>{de ? 'Testinstallationen von Orion laufen in diesem Konto (normaler Benutzer). Ohne Auswahl sind keine Tests möglich.' : 'Orion test installations run in this account (regular user). Without a choice no tests are possible.'}</small></span>
           <PortalSelect value={form.appTestUserId || ''} onChange={(event) => update('appTestUserId', event.target.value ? Number(event.target.value) : null)} aria-label={de ? 'Testbenutzer' : 'Test user'}>
             <option value="">{de ? 'Kein Testbenutzer' : 'No test user'}</option>
@@ -319,10 +320,13 @@ export default function HermesAgentSettings({ language = 'en' }) {
       {provider === 'api' ? null : <SectionCard
         title={de ? 'Verbindungs-Command' : 'Connection command'}
         subtitle={de ? 'Diesen fertigen Text einmal an deinen Agent (Hermes oder OpenClaw) senden. Er enthält die Portal-Verbindung und die Anweisung, sie dauerhaft zu speichern.' : 'Send this prepared text to your agent (Hermes or OpenClaw) once. It contains the portal connection and tells the agent to store it for future sessions.'}
-        action={<button type="button" className="btn-secondary" onClick={copyCommand}><CopyIcon size={16} />{copied ? (de ? 'Kopiert' : 'Copied') : (de ? 'Command kopieren' : 'Copy command')}</button>}
       >
         <div className="hermes-endpoint-row"><LinkIcon size={17} /><div><span>Portal Agent API</span><strong>{form.portalApiUrl || '—'}</strong></div></div>
-        <textarea className="hermes-connection-command" readOnly rows="12" aria-label={de ? 'Verbindungsbefehl für den Agent' : 'Connection command for the agent'} value={form.connectionCommand || ''} />
+        {/* 1.5.149: the copy button floats top right inside the field */}
+        <div className="hermes-command-wrap">
+          <textarea className="hermes-connection-command" readOnly rows="12" aria-label={de ? 'Verbindungsbefehl für den Agent' : 'Connection command for the agent'} value={form.connectionCommand || ''} />
+          <button type="button" className="btn-secondary btn-small hermes-command-copy" onClick={copyCommand}><CopyIcon size={15} />{copied ? (de ? 'Kopiert' : 'Copied') : (de ? 'Kopieren' : 'Copy')}</button>
+        </div>
         <div className="hermes-token-actions">
           <span>{de ? 'Der Portal-Token ist im Command enthalten und wird verschlüsselt im Portal gespeichert.' : 'The Portal token is included in the command and stored encrypted by the portal.'}</span>
           <button type="button" className="btn-secondary" onClick={rotate} disabled={!!busy}>{busy === 'token' ? (de ? 'Erneuert…' : 'Regenerating…') : (de ? 'Portal-Token erneuern' : 'Regenerate Portal token')}</button>

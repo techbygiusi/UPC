@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import PillTabs from './PillTabs';
 import { adminApi, getErrorMessage } from '../services/api';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import PortalSelect from './PortalSelect';
 import { useAuth } from '../context/AuthContext';
+import { useSearchParams } from 'react-router-dom'; // 1.5.149
 
 const emptyForm = {
   vmidMin: '',
@@ -88,7 +90,7 @@ function RdpGatewayTutorial({ clusterName }) {
       </header>
       <h3>{current.title}</h3>
       <p>{current.description}</p>
-      {current.command ? <div className="tiks-tutorial-code"><pre>{current.command}</pre><button className="btn-secondary" type="button" onClick={() => copy(current.command)}>Copy commands</button></div> : null}
+      {current.command ? <div className="tiks-tutorial-code"><pre>{current.command}</pre></div> : null}
       {current.note ? <p>{current.note}</p> : null}
       {copied ? <p role="status">{copied}</p> : null}
       <footer>
@@ -103,6 +105,7 @@ function RdpGatewayTutorial({ clusterName }) {
 export default function SelfServiceSettings({ clusters = [], personal = false }) {
   // 1.5.148: in UPC the chapters are tabs (like the Pangolin page); other editions keep one long page
   const { user } = useAuth();
+  const [, setSearchParams] = useSearchParams(); // 1.5.149: hint without self-service clusters leads to Clusters
   const tabsOn = (user?.edition?.id || 'upc') === 'upc';
   const [tab, setTab] = useState('network');
   const tabs = [
@@ -241,7 +244,7 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
           </label>
         </div>
 
-        {!enabledClusters.length ? <EmptyState title="No self-service clusters" text="Enable self-service in the cluster settings first. Only enabled clusters appear here." /> : null}
+        {!enabledClusters.length ? <EmptyState title="No self-service clusters" text="Enable self-service in the cluster settings first. Only enabled clusters appear here." action={<button type="button" className="btn-primary" onClick={() => setSearchParams({ tab: 'clusters' })}>Open clusters</button>} /> : null}
         {clusterId && caps && !caps.canProvision ? <InlineNotice tone="danger">The API token for {selectedCluster?.name || 'this cluster'} is missing the provisioning permissions required for self-service.</InlineNotice> : null}
         {clusterId && caps?.canProvision && !caps?.canManageFirewall ? <InlineNotice tone="danger">VM.Config.Network is missing. The required network isolation cannot be created safely.</InlineNotice> : null}
         {clusterId && caps?.canProvision && caps?.canManageFirewall && !caps?.canVerifyFirewall ? <InlineNotice tone="danger">Sys.Audit is missing. The datacenter firewall status cannot be verified safely.</InlineNotice> : null}
@@ -249,11 +252,7 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
       </SectionCard>
 
       {tabsOn && clusterId && !loading ? (
-        <nav className="svc-tabs self-service-tabs" role="tablist" aria-label="Self-Service">
-          {tabs.map((item) => (
-            <button key={item.key} type="button" role="tab" aria-selected={tab === item.key} className={`svc-tab ${tab === item.key ? 'active' : ''}`} onClick={() => setTab(item.key)}>{item.label}</button>
-          ))}
-        </nav>
+        <PillTabs className="self-service-tabs" label="Self-Service" tabs={tabs.map((item) => ({ key: item.key, label: item.label }))} active={tab} onChange={setTab} />
       ) : null}
 
       {clusterId && !loading && (show('network') || show('storage') || show('rdp')) ? (

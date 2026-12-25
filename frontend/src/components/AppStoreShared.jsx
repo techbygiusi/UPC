@@ -3,6 +3,7 @@ import { apiAssetUrl, getErrorMessage } from '../services/api';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { CopyIcon, DownloadIcon, EyeIcon, EyeOffIcon, VerifiedIcon, WandIcon, RefreshIcon } from './Icons';
 import MarkdownView from './MarkdownView';
+import LogOutput from './LogOutput';
 
 // Decide how a logo fits its square tile. Only opaque, roughly square images
 // (covers, app icons) fill the tile edge to edge; everything else – transparent
@@ -203,7 +204,7 @@ export function DeploymentEvents({ events = [], language, showTechnical = false,
           <div>
             <strong>{language === 'de' ? event.messageDe : event.messageEn}</strong>
             <small>{formatEventTime(event.createdAt, language)}</small>
-            {(showTechnical || event.level === 'error') && event.technical ? <pre className="app-store-technical">{event.technical}</pre> : null}
+            {(showTechnical || event.level === 'error') && event.technical ? <LogOutput className="app-store-technical" copyText={event.technical}>{event.technical}</LogOutput> : null}
           </div>
         </div>
       ))}
@@ -367,9 +368,6 @@ function CommandBlock({ label, command, language }) {
       {label ? <span className="app-store-command-label">{label}</span> : null}
       <div className="app-store-command-box">
         <pre className="upc-copy"><code>{command}</code></pre>
-        <button type="button" className="secret-input-btn" onClick={copy} title={de ? 'Kopieren' : 'Copy'} aria-label={de ? 'Kopieren' : 'Copy'}>
-          {copied ? <small className="secret-input-state">{de ? 'Kopiert' : 'Copied'}</small> : <CopyIcon size={17} />}
-        </button>
       </div>
     </div>
   );
@@ -399,11 +397,11 @@ export function AppLinkRow({ item, language, publicLabel = 'public', localLabel 
       <span>{item.name}</span>
       {item.protocol === 'http'
         ? <a href={item.url} target="_blank" rel="noopener noreferrer" data-no-i18n="true">{text}</a>
-        : <code data-no-i18n="true">{text}</code>}
+        : <code className="upc-copy" data-no-i18n="true">{text}</code>}
       <small className="pill pill-neutral">{item.public ? publicLabel : localLabel}</small>
-      <button type="button" className={`app-store-link-copy ${copied ? 'is-copied' : ''}`} onClick={copy} title={de ? 'Adresse kopieren' : 'Copy address'} aria-label={de ? 'Adresse kopieren' : 'Copy address'}>
+      {item.protocol !== 'http' ? null : <button type="button" className={`app-store-link-copy ${copied ? 'is-copied' : ''}`} onClick={copy} title={de ? 'Adresse kopieren' : 'Copy address'} aria-label={de ? 'Adresse kopieren' : 'Copy address'}>
         {copied ? <small>{de ? 'Kopiert' : 'Copied'}</small> : <CopyIcon size={16} />}
-      </button>
+      </button>}
     </div>
   );
 }
@@ -506,7 +504,7 @@ export function suggestHostname(slug, taken = []) {
  * Cluster, hostname, resource sliders and recipe variables. Shared by the user
  * install dialog and the administrator test installation.
  */
-export function AppDeployFields({ app, clusters, form, setForm, language, PortalSelect, hideExport = false, vmidChoice = false }) {
+export function AppDeployFields({ app, clusters, form, setForm, language, PortalSelect, hideExport = false, vmidChoice = false, sections = false }) {
   const de = language === 'de';
   const cluster = clusters.find((item) => String(item.clusterId) === String(form.clusterId)) || null;
   const maxCores = Math.max(cluster?.maxCores || app.minCores, app.minCores);
@@ -516,8 +514,15 @@ export function AppDeployFields({ app, clusters, form, setForm, language, Portal
   const set = (field, value) => setForm((current) => ({ ...current, [field]: value }));
   const setValue = (key, value) => setForm((current) => ({ ...current, values: { ...current.values, [key]: value } }));
 
+  // 1.5.149: im Installationsfenster drei Bereiche mit Überschrift, nur durch
+  // Linien getrennt (keine Box in der Box). Ohne sections bleibt die flache Liste (App-Store-Admin).
+  const Section = ({ title, className = '', children }) => (sections ? (
+    <section className={`app-install-section ${className}`}><h4>{title}</h4><div className="app-install-grid">{children}</div></section>
+  ) : <>{children}</>);
+  const variableFields = (app.variables || []).filter((variable) => variable.type !== 'secret');
   return (
     <>
+      <Section title={de ? 'Grunddaten' : 'Basics'}>
       <label className="form-group"><span>Cluster</span>
         <PortalSelect value={form.clusterId} onChange={(event) => {
           const next = clusters.find((item) => String(item.clusterId) === String(event.target.value));
@@ -543,9 +548,11 @@ export function AppDeployFields({ app, clusters, form, setForm, language, Portal
           <input value={form.vmid || ''} inputMode="numeric" onChange={(event) => set('vmid', String(event.target.value || '').replace(/\D+/g, '').slice(0, 9))} placeholder={de ? 'Leer = nächste freie ID' : 'Empty = next free ID'} autoComplete="off" />
         </label>
       ) : null}
+      </Section>
       {cluster ? (
-        // The sliders start at 0 so the filled part shows the share of the
-        // cluster limit; values below the app minimum snap back to it.
+        <Section title={de ? 'Größe' : 'Size'} className="is-size">
+        {/* The sliders start at 0 so the filled part shows the share of the
+        cluster limit; values below the app minimum snap back to it. */}
         <div className="slider-grid">
           <label className="form-group"><span>{de ? 'CPU-Kerne' : 'CPU cores'} · {form.cores}</span>
             <input className="resource-range" type="range" min={0} max={maxCores} value={form.cores} style={rangeStyle(form.cores, 0, maxCores)} onChange={(event) => set('cores', clamp(event.target.value, app.minCores, maxCores))} disabled={maxCores <= app.minCores} />
@@ -557,8 +564,9 @@ export function AppDeployFields({ app, clusters, form, setForm, language, Portal
             <input className="resource-range" type="range" min={0} max={maxDisk} step="1" value={form.diskGb} style={rangeStyle(form.diskGb, 0, maxDisk)} onChange={(event) => set('diskGb', clamp(event.target.value, app.minDiskGb, maxDisk))} disabled={maxDisk <= app.minDiskGb} />
           </label>
         </div>
+        </Section>
       ) : null}
-      {(app.variables || []).filter((variable) => variable.type !== 'secret').map((variable) => {
+      {variableFields.length ? <Section title={de ? 'Zugang und Einstellungen' : 'Access and settings'}>{variableFields.map((variable) => {
         const label = (de ? variable.labelDe : variable.labelEn) || variable.key;
         const hint = de ? variable.hintDe : variable.hintEn;
         const value = form.values?.[variable.key] ?? '';
@@ -601,7 +609,7 @@ export function AppDeployFields({ app, clusters, form, setForm, language, Portal
             {hint ? <small className="hint-text">{hint}</small> : null}
           </label>
         );
-      })}
+      })}</Section> : null}
       {hideExport ? null : <div className="app-store-export-row">
         <button type="button" className="btn-secondary btn-small" onClick={() => downloadTextFile(`${app.slug || 'app'}${form.hostname ? `-${form.hostname}` : ''}-config.txt`, buildDeployExport(app, clusters, form, language))}>
           <DownloadIcon size={16} /> {de ? 'Konfiguration exportieren' : 'Export config'}

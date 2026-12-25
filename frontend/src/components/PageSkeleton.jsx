@@ -233,7 +233,7 @@ function normalizeVariant(variant) {
   if (value === 'updates') return 'updates';
   if (value === 'console') return 'console';
   if (value === 'editor') return 'editor';
-  if (['settings', 'selfservice', 'email', 'pangolin', 'hermes', 'form'].includes(value)) return 'settings';
+  if (['settings', 'selfservice', 'email', 'pangolin', 'hermes', 'orion', 'form'].includes(value)) return 'settings';
   return 'dashboard';
 }
 
