@@ -201,12 +201,3 @@ html:not(.js) .find, html:not(.js) .rackwrap, html:not(.js) .rack-note { display
 .roadmap li::before { content: ""; position: absolute; left: 2px; top: 17px; width: 10px; height: 10px; border: 1px solid var(--line-strong); }
 .roadmap li.done::before { background: var(--neon); border-color: var(--neon); }
 @media (max-width: 900px) { .note-grid { grid-template-columns: 1fr; } .author-note { font-size: 16px; } }
-/* templates: steps on the left, six screenshots on the right, each opens in the lightbox */
-.tpl { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
-.tpl-text > p { margin: 0 0 30px; font-size: 18px; max-width: 34em; }
-.tpl-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.tpl-grid .shot { margin: 0; position: relative; }
-.tpl-grid a { display: block; }
-.tpl-grid img { width: 100%; display: block; }
-.tpl-grid span { position: absolute; left: 1px; bottom: 1px; padding: 3px 8px; background: rgba(7,9,9,.85); font: 600 11px var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--heading); pointer-events: none; }
-@media (max-width: 900px) { .tpl { grid-template-columns: minmax(0, 1fr); } }

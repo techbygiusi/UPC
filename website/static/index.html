@@ -81,7 +81,7 @@
         </figure>
         <button class="nav next" aria-label="Next screenshot" data-next>›</button>
       </div>
-      <div class="gallery-bar"><p data-caption></p><span class="count" data-count>1 / 10</span></div>
+      <div class="gallery-bar"><p data-caption></p><span class="count" data-count>1 / 9</span></div>
       <ol class="thumbs">
         <li><button data-shot="dashboard" data-text="Dashboard: cluster health, Ceph, nodes and storage at a glance.">01</button></li>
         <li><button data-shot="server-detail" data-text="Server details: state, usage, access, console and actions.">02</button></li>
@@ -92,7 +92,6 @@
         <li><button data-shot="updates" data-text="Updates: pending packages of nodes and Linux VMs with CVSS.">07</button></li>
         <li><button data-shot="public-access" data-text="Public Access: publish HTTP, TCP and UDP through Pangolin.">08</button></li>
         <li><button data-shot="custom-dashboard" data-text="Custom Dashboard: a status screen in any resolution.">09</button></li>
-        <li><button data-shot="templates" data-text="Templates: install, copy to every node and clean up what nothing uses.">10</button></li>
       </ol>
     </div>
   </section>
@@ -128,37 +127,13 @@
       <article class="reveal"><h3>Cluster health</h3><p>Nodes, quorum, Ceph and storage on one screen, plus a shareable Custom Dashboard for a wall display.</p></article>
       <article class="reveal"><h3>Orion</h3><p>An assistant through Hermes Agent, OpenClaw or any OpenAI compatible model API, only with the permissions you switch on.</p></article>
       <article class="reveal"><h3>Security</h3><p>Two-factor, Pocket ID single sign-on, signed-in devices, audit log and a strict Content-Security-Policy.</p></article>
-      <article class="reveal"><h3>Templates</h3><p>Install CT templates and ISO images on every node at once, copy them to nodes that miss them and clean up files nothing uses.</p></article>
       <article class="reveal"><h3>Homelab tools</h3><p>IP address management, racks, scheduled tasks and scripts, logs and outage mails.</p></article>
     </div>
     </noscript>
   </section>
 
-  <section id="templates" class="block">
-    <header class="block-head reveal"><p class="label"><span>04</span> // Templates</p><h2>The same templates on every node</h2></header>
-    <div class="tpl reveal">
-      <div class="tpl-text">
-        <p>No more downloading the same template on each node by hand. UPC keeps CT templates and ISO images in one list for the whole cluster and shows on how many nodes each file is.</p>
-        <ol class="install-steps">
-          <li><b>Install once, everywhere.</b> Pick a container template from the Proxmox catalog or paste the URL of an ISO image. Every chosen node downloads it, the checksum is checked.</li>
-          <li><b>Fill the gaps.</b> A file on 2 of 3 nodes gets a copy link. UPC loads it again from the catalog or the same URL, or sends it from node to node with the Tik.</li>
-          <li><b>Clean up.</b> Older versions and files nothing uses are listed for deletion. Offered templates, the App Store base image and ISOs attached to a VM always stay.</li>
-          <li><b>Name it.</b> Give a file a clear name and operating system for Self-service, and choose which templates your users can pick.</li>
-        </ol>
-      </div>
-      <ul class="tpl-grid">
-        <li class="shot"><a class="zoom" href="shots/templates-install.webp"><img src="shots/templates-install-thumb.webp" alt="Install template from the Proxmox catalog on three nodes" width="800" height="600" loading="lazy"></a><span>Install from the catalog</span></li>
-        <li class="shot"><a class="zoom" href="shots/templates.webp"><img src="shots/templates-missing-thumb.webp" alt="Template list with files on 2 of 3 and 1 of 3 nodes and copy links" width="800" height="600" loading="lazy"></a><span>Missing on a node</span></li>
-        <li class="shot"><a class="zoom" href="shots/templates-copy.webp"><img src="shots/templates-copy-thumb.webp" alt="Copy a template to the two nodes that miss it" width="800" height="600" loading="lazy"></a><span>Copy to the missing nodes</span></li>
-        <li class="shot"><a class="zoom" href="shots/templates-copying.webp"><img src="shots/templates-copying-thumb.webp" alt="Copy in progress with a segment bar per node and the log" width="800" height="600" loading="lazy"></a><span>Copy running</span></li>
-        <li class="shot"><a class="zoom" href="shots/templates-cleanup.webp"><img src="shots/templates-cleanup-thumb.webp" alt="Clean up templates: an older version and an unused ISO chosen, files in use are kept" width="800" height="600" loading="lazy"></a><span>Clean up</span></li>
-        <li class="shot"><a class="zoom" href="shots/templates-cleaning.webp"><img src="shots/templates-cleaning-thumb.webp" alt="Clean up running on three nodes with the log" width="800" height="600" loading="lazy"></a><span>Clean up running</span></li>
-      </ul>
-    </div>
-  </section>
-
   <section id="design" class="block">
-    <header class="block-head reveal"><p class="label"><span>05</span> // Make it yours</p><h2>Nine themes and your own</h2></header>
+    <header class="block-head reveal"><p class="label"><span>04</span> // Make it yours</p><h2>Nine themes and your own</h2></header>
     <div class="make reveal">
       <div class="make-text">
         <p>Neon is only the start. Pick one of nine themes, each with its own colours, fonts, corners and effect, or build your own in the live editor. Themes travel as small files: export yours, import a friend's.</p>
@@ -171,7 +146,7 @@ theme crimson</code></pre></div>
   </section>
 
   <section id="repository" class="block">
-    <header class="block-head reveal"><p class="label"><span>06</span> // Official app repository</p><h2>Apps ready to plug in</h2></header>
+    <header class="block-head reveal"><p class="label"><span>05</span> // Official app repository</p><h2>Apps ready to plug in</h2></header>
     <div class="install reveal">
       <div class="repo-text">
         <p>The official UPC app repository is a public catalog of ready-made apps. Add it to your App Store once. UPC then loads new apps and changes by itself every few hours.</p>
@@ -192,7 +167,7 @@ theme crimson</code></pre></div>
   </section>
 
   <section id="install" class="block">
-    <header class="block-head reveal"><p class="label"><span>07</span> // Install</p><h2>Running in five minutes</h2></header>
+    <header class="block-head reveal"><p class="label"><span>06</span> // Install</p><h2>Running in five minutes</h2></header>
     <div class="install reveal">
       <ol class="install-steps">
         <li><b>A Linux host with Docker.</b> A small VM or LXC next to your Proxmox is enough: 2 vCPU, 2 GB RAM.</li>
@@ -216,7 +191,7 @@ docker compose up -d --build</code></pre>
   </section>
 
   <section id="docs" class="block">
-    <header class="block-head reveal"><p class="label"><span>08</span> // Documentation</p><h2>Wiki</h2></header>
+    <header class="block-head reveal"><p class="label"><span>07</span> // Documentation</p><h2>Wiki</h2></header>
     <div class="doc-links">
       <a class="reveal" href="docs/index.html#installation"><b>Installation</b><span>Requirements, Docker Compose, first start</span></a>
       <a class="reveal" href="docs/index.html#first-setup"><b>First setup</b><span>Setup assistant and Proxmox API token</span></a>
@@ -229,19 +204,8 @@ docker compose up -d --build</code></pre>
     </div>
   </section>
 
-  <section id="faq" class="block">
-    <header class="block-head reveal"><p class="label"><span>09</span> // Questions</p><h2>Good to know</h2></header>
-    <div class="faq reveal">
-      <details><summary>Does UPC run on the Proxmox node?</summary><p>No. Run it in a small VM or LXC, or on any machine with Docker that reaches the Proxmox API on port 8006. UPC only uses the API with a token.</p></details>
-      <details><summary>Single node or cluster?</summary><p>Both. In a cluster the address of one node is enough; UPC finds the others. You can also connect several clusters.</p></details>
-      <details><summary>Do I need the Tiks?</summary><p>Only for work inside containers UPC cannot reach over the network: App Store installs, tasks, SSH keys and the file manager. <a href="docs/index.html#tiks">More</a>.</p></details>
-      <details><summary>How do I update UPC?</summary><p>From the portal: Admin · Portal settings · System update installs a new release and can go back to one of the last 5 versions. <a href="docs/index.html#updating">More</a>.</p></details>
-      <details><summary>Will UPC restart my nodes?</summary><p>Never automatically. When an update needs a restart you get a warning on the dashboard and a mail with a link, and you decide.</p></details>
-      <details><summary>Is UPC an official Proxmox product?</summary><p>No. UPC is an independent open source project and is not affiliated with or endorsed by Proxmox Server Solutions GmbH.</p></details>
-    </div>
-  </section>
   <section id="note" class="block">
-    <header class="block-head reveal"><p class="label"><span>10</span> // From the author</p><h2>A note from Giusi</h2></header>
+    <header class="block-head reveal"><p class="label"><span>08</span> // From the author</p><h2>A note from Giusi</h2></header>
     <div class="note-grid">
       <blockquote class="author-note reveal">
         <p>UPC started with a simple idea: I wanted to build my dream tool for managing Proxmox, self-hosting services and sharing them with friends.</p>
@@ -272,6 +236,17 @@ docker compose up -d --build</code></pre>
         </ul>
         <p>This roadmap will grow and change as the project develops. Ideas and feedback are always welcome!</p>
       </div>
+    </div>
+  </section>
+  <section id="faq" class="block">
+    <header class="block-head reveal"><p class="label"><span>09</span> // Questions</p><h2>Good to know</h2></header>
+    <div class="faq reveal">
+      <details><summary>Does UPC run on the Proxmox node?</summary><p>No. Run it in a small VM or LXC, or on any machine with Docker that reaches the Proxmox API on port 8006. UPC only uses the API with a token.</p></details>
+      <details><summary>Single node or cluster?</summary><p>Both. In a cluster the address of one node is enough; UPC finds the others. You can also connect several clusters.</p></details>
+      <details><summary>Do I need the Tiks?</summary><p>Only for work inside containers UPC cannot reach over the network: App Store installs, tasks, SSH keys and the file manager. <a href="docs/index.html#tiks">More</a>.</p></details>
+      <details><summary>How do I update UPC?</summary><p>From the portal: Admin · Portal settings · System update installs a new release and can go back to one of the last 5 versions. <a href="docs/index.html#updating">More</a>.</p></details>
+      <details><summary>Will UPC restart my nodes?</summary><p>Never automatically. When an update needs a restart you get a warning on the dashboard and a mail with a link, and you decide.</p></details>
+      <details><summary>Is UPC an official Proxmox product?</summary><p>No. UPC is an independent open source project and is not affiliated with or endorsed by Proxmox Server Solutions GmbH.</p></details>
     </div>
   </section>
 </main>

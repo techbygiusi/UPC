@@ -47,6 +47,7 @@ const runPages = [
   ['wiki/updating.md', 'updating', 'Updating and backups'],
   ['wiki/tiks.md', 'tiks', 'Tiks: node agents'],
   ['wiki/themes.md', 'themes', 'Themes'],
+  ['wiki/templates.md', 'templates', 'Templates'],
   ['deploy/guacd-gateway/README.md', 'remote-desktop-gateway', 'Remote desktop gateway'],
   ['wiki/troubleshooting.md', 'troubleshooting', 'Troubleshooting and FAQ'],
   ['CHANGELOG.md', 'changelog', 'Changelog']
