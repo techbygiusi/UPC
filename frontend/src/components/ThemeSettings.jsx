@@ -18,7 +18,7 @@ const TEXT = {
   de: {
     theme: 'Theme', themeText: 'Farben, Schriften und Formen des Portals. Gilt sofort, auch für E-Mails.',
     byAdmin: 'Vom Admin festgelegt. Bei „Share with friends“ wählt der Administrator das Theme für alle.',
-    byAdminSelf: 'Als Admin nutzt du immer das Standard-Theme. Ändern im Admin-Modus unter Portal settings, es gilt für alle, die kein eigenes gewählt haben.',
+    byAdminSelf: 'Als Admin nutzt du immer das Standard-Theme. Ändern im Admin-Modus unter Portal-Einstellungen, es gilt für alle, die kein eigenes gewählt haben.',
     ownText: 'Farben, Schriften und Formen des Portals. Wählst du ein Theme, gilt deins statt des Standards. Gilt sofort, auch für E-Mails.',
     standard: 'Standard', standardOwn: 'Du nutzt dein eigenes Theme. Der Standard kommt vom Admin.',
     standardUsed: 'Du nutzt den Standard, den der Admin festlegt. Wählst du oben ein Theme, gilt deins.',

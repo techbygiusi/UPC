@@ -230,6 +230,18 @@ function bridgeToProxmox(clientWs, session) {
       return;
     }
 
+    // 1.5.153: Game Console – type the command of the app recipe once, right after the
+    // login. The browser only sends the control frame, never the command itself.
+    if (text === '3:game-console') {
+      const command = String(session.gameConsoleCommand || '');
+      if (!command || session.gameConsoleSent) return;
+      session.gameConsoleSent = true;
+      const framed = frameConsoleInput(`${command}\r`);
+      if (upstream.readyState === WebSocket.OPEN) upstream.send(framed);
+      else pendingClientMessages.push({ data: framed, acknowledgePasswordPaste: false }, framed.length);
+      return;
+    }
+
     if (upstream.readyState === WebSocket.OPEN) {
       upstream.send(data);
       return;

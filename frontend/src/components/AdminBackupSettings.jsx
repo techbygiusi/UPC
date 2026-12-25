@@ -22,7 +22,7 @@ function ScheduleChoice({ value, checked, onChange }) {
   );
 }
 
-export default function AdminBackupSettings() {
+export default function AdminBackupSettings({ personal = false }) {
   const [clusters, setClusters] = useState([]);
   const [selectedId, setSelectedId] = useState('');
   const [form, setForm] = useState(defaultForm);
@@ -120,7 +120,7 @@ export default function AdminBackupSettings() {
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
 
-      <SectionCard title="Cluster backup policy" subtitle="Configure the limits users must stay within. Only clusters with Backups enabled are available here.">
+      <SectionCard title="Cluster backup policy" subtitle={personal ? 'Limits for backups and snapshots. Only clusters with Backups enabled are available here.' : 'Configure the limits users must stay within. Only clusters with Backups enabled are available here.'}>
         <label className="backup-cluster-select form-group">
           <span>Cluster</span>
           <PortalSelect value={selectedId} onChange={(event) => chooseCluster(event.target.value)}>
@@ -149,7 +149,7 @@ export default function AdminBackupSettings() {
           </div>
 
           <div className="backup-admin-schedules">
-            <div><strong>Allowed backup schedules</strong><span>Users can only choose schedule types enabled here.</span></div>
+            <div><strong>Allowed backup schedules</strong><span>{personal ? 'Only the schedule types enabled here can be chosen.' : 'Users can only choose schedule types enabled here.'}</span></div>
             <div className="backup-schedule-options">
               {['daily', 'weekly', 'monthly'].map((value) => <ScheduleChoice key={value} value={value} checked={(form.allowedSchedules || []).includes(value)} onChange={toggleSchedule} />)}
             </div>

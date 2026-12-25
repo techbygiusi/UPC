@@ -3202,6 +3202,11 @@ router.post('/resources/:id/console', async (req, res, next) => {
 
     const term = await createTermProxy(target.clusterUrl, target.apiToken, target.node, target.type, target.vmid);
     const autoLogin = target.type === 'lxc' ? await getRootConsoleCredential(req.params.id, target.row.provisioned_id ? null : req.user.id) : null;
+    // 1.5.153: Game Console – the command comes from the App Store recipe of the installed app,
+    // the portal types it after the login when the browser asks with "3:game-console".
+    const gameConsoleCommand = target.type === 'lxc' && req.body?.gameConsole === true
+      ? await require('../services/appStoreService').gameConsoleCommand(req.params.id).catch(() => null)
+      : null;
     const sessionToken = createConsoleSession({
       owner: sessionOwner(req), auditTarget: `resource:${req.params.id}`, auditLabel: target.name,
       mode: 'proxmox',
@@ -3213,10 +3218,11 @@ router.post('/resources/:id/console', async (req, res, next) => {
       port: term.port,
       ticket: term.ticket,
       language,
-      pastePassword: autoLogin?.secret || ''
+      pastePassword: autoLogin?.secret || '',
+      gameConsoleCommand: gameConsoleCommand || ''
     });
 
-    await logAudit(req, 'console.open', `resource:${req.params.id}`, `${target.name} (VMID ${target.vmid})`);
+    await logAudit(req, 'console.open', `resource:${req.params.id}`, `${target.name} (VMID ${target.vmid})${gameConsoleCommand ? ' · Game Console' : ''}`);
 
     res.json({
       mode: 'proxmox',
@@ -3227,7 +3233,8 @@ router.post('/resources/:id/console', async (req, res, next) => {
       // 1.4.197: the stored password stays on the server. The browser only learns that an
       // automatic login is possible and asks the portal to type it ("3:paste-user-password").
       autoLogin: autoLogin ? { username: autoLogin.username, serverSide: true } : null,
-      canPasteUserPassword: !!autoLogin?.secret
+      canPasteUserPassword: !!autoLogin?.secret,
+      gameConsole: !!gameConsoleCommand
     });
   } catch (err) {
     next(err);

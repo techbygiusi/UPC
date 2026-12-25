@@ -112,7 +112,7 @@ export default function HermesChatBubble({ language = 'en', mode = 'admin' }) {
   }, [messages, busy, open, controls]);
 
   const ready = status.enabled && status.configured;
-  const placeholder = useMemo(() => ready ? (de ? 'Frage zum Portal stellen…' : 'Ask about the portal…') : (de ? 'Hermes zuerst konfigurieren' : 'Configure Hermes first'), [ready, de]);
+  const placeholder = useMemo(() => ready ? (de ? 'Frage zum Portal stellen…' : 'Ask about the portal…') : (de ? 'Orion zuerst einrichten' : 'Set up Orion first'), [ready, de]);
 
   const send = async () => {
     const text = input.trim();
@@ -269,7 +269,7 @@ export default function HermesChatBubble({ language = 'en', mode = 'admin' }) {
             ))}
             {controls.map((control) => (
               <div className="hermes-chat-approval" key={control.requestId}>
-                <strong>{control.kind === 'clarify' ? (de ? 'Hermes hat eine Frage' : 'Hermes has a question') : (de ? 'Hermes bittet um Freigabe' : 'Hermes asks for approval')}</strong>
+                <strong>{control.kind === 'clarify' ? (de ? 'Orion hat eine Frage' : 'Orion has a question') : (de ? 'Orion bittet um Freigabe' : 'Orion asks for approval')}</strong>
                 {control.text ? <pre data-no-i18n="true">{control.text}</pre> : null}
                 {control.kind === 'clarify' ? (
                   <div className="hermes-chat-approval-input">
@@ -286,9 +286,9 @@ export default function HermesChatBubble({ language = 'en', mode = 'admin' }) {
                 )}
               </div>
             ))}
-            {waitingWithoutId ? <div className="hermes-chat-approval"><strong>{de ? 'Hermes wartet auf eine Freigabe' : 'Hermes is waiting for approval'}</strong><span>{de ? 'Hermes hat keine Freigabe-ID mitgeschickt, deshalb kann sie hier nicht bestätigt werden. Details stehen im Backend-Log unter [hermes-run].' : 'Hermes did not send an approval id, so it cannot be confirmed here. See the backend log ([hermes-run]).'}</span></div> : null}
-            {legacyMode ? <div className="hermes-chat-error">{de ? 'Dein Hermes bietet die Runs-Schnittstelle nicht an – Freigaben können im Portal nicht bestätigt werden. Bitte Orion aktualisieren.' : 'Your Hermes does not offer the runs API – approvals cannot be confirmed in the Portal. Please update Orion.'}</div> : null}
-            {busy ? <div className="hermes-chat-message assistant pending"><span>{controls.length ? (de ? 'Hermes wartet auf deine Freigabe…' : 'Hermes is waiting for your approval…') : (de ? 'Hermes arbeitet…' : 'Hermes is working…')}</span>{jobRef.current ? <button type="button" className="hermes-chat-stop" onClick={stop}>{de ? 'Abbrechen' : 'Stop'}</button> : null}</div> : null}
+            {waitingWithoutId ? <div className="hermes-chat-approval"><strong>{de ? 'Orion wartet auf eine Freigabe' : 'Orion is waiting for approval'}</strong><span>{de ? 'Der Agent hat keine Freigabe-ID mitgeschickt, deshalb kann sie hier nicht bestätigt werden. Details stehen im Backend-Log unter [hermes-run].' : 'The agent did not send an approval id, so it cannot be confirmed here. See the backend log ([hermes-run]).'}</span></div> : null}
+            {legacyMode ? <div className="hermes-chat-error">{de ? 'Dein Agent bietet die Runs-Schnittstelle nicht an. Freigaben können im Portal nicht bestätigt werden. Bitte den Agent aktualisieren.' : 'Your agent does not offer the runs API. Approvals cannot be confirmed in the portal. Please update the agent.'}</div> : null}
+            {busy ? <div className="hermes-chat-message assistant pending"><span>{controls.length ? (de ? 'Orion wartet auf deine Freigabe…' : 'Orion is waiting for your approval…') : (de ? 'Orion arbeitet…' : 'Orion is working…')}</span>{jobRef.current ? <button type="button" className="hermes-chat-stop" onClick={stop}>{de ? 'Abbrechen' : 'Stop'}</button> : null}</div> : null}
             {error ? <div className="hermes-chat-error">{error}</div> : null}
           </div>
           <div className="hermes-chat-compose">
@@ -301,7 +301,7 @@ export default function HermesChatBubble({ language = 'en', mode = 'admin' }) {
         type="button"
         className={`hermes-chat-fab ${(controls.length || waitingWithoutId) ? 'needs-approval' : ''}`}
         onClick={() => setOpen((value) => !value)}
-        aria-label={(controls.length || waitingWithoutId) ? (de ? 'Hermes wartet auf deine Freigabe' : 'Hermes is waiting for your approval') : (de ? 'Hermes Chat öffnen' : 'Open Hermes chat')}
+        aria-label={(controls.length || waitingWithoutId) ? (de ? 'Orion wartet auf deine Freigabe' : 'Orion is waiting for your approval') : (de ? 'Orion öffnen' : 'Open Orion')}
         title="Orion"
       >
         <ChatIcon size={22} />

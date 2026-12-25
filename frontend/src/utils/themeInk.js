@@ -8,7 +8,7 @@
 import { inkScope } from '../themes/themeCss';
 
 // A background token is followed through the theme and the kit (--sidebar-bg → var(--surface)) to the end:
-// --surface = card ink, --bg = page ink, anything else (transparent, a fill) = the ink of the parent (inherit).
+// --surface = card ink, --bg = page ink, --chrome-bg = chrome ink (1.5.153, when it has its own colour), anything else (transparent, a fill) = the ink of the parent (inherit).
 const BACKGROUND = /(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+?)\s*(!important)?\s*(?=;|$)/gi;
 // the colour layer of a background is its last top-level part: var(--name) or var(--name, fallback)
 const COLOR_VAR = /^var\(--([\w-]+)\s*(?:,.*)?\)$/;
@@ -119,9 +119,11 @@ function lastClasses(selector) {
 }
 
 /** Follows a token through the theme and the kit to card, page or inherit. */
-function kindOf(token, values) {
+function kindOf(token, values, chrome) {
   let name = token;
   for (let i = 0; i < 8; i += 1) {
+    // 1.5.153: sidebar and account menu with their own colour (only then; otherwise --chrome-bg is the card)
+    if (chrome && name === '--chrome-bg') return 'chrome';
     if (name === '--surface') return 'card';
     if (name === '--bg') return 'page';
     const value = String(values[name] || '').trim();
@@ -162,25 +164,27 @@ export function inkScopeCss(selection) {
   const values = { ...kitAliases, ...scope.aliases, ...scope.backgrounds };
   const aliases = aliasesOf({ ...kitAliases, ...scope.aliases });
   const inherit = Object.fromEntries(Object.keys({ ...scope.card, ...aliases }).map((n) => [n, 'inherit']));
+  const chrome = !!scope.chrome;
   // a see-through rule only matters for an element that a card rule also paints: keep the ones whose last
   // part names a class of a card selector (keeps the CSS small)
   const cardClasses = new Set();
   groups.forEach((g) => g.byToken.forEach((selectors, token) => {
-    if (token !== 'other' && kindOf(token, values) === 'card') selectors.forEach((s) => lastClasses(s).forEach((c) => cardClasses.add(c)));
+    if (token !== 'other' && kindOf(token, values, chrome) === 'card') selectors.forEach((s) => lastClasses(s).forEach((c) => cardClasses.add(c)));
   }));
   const out = [];
   groups.forEach((g) => {
-    const sel = { card: [], page: [], inherit: [] };
-    g.byToken.forEach((selectors, token) => { sel[token === 'other' ? 'inherit' : kindOf(token, values)].push(...selectors); });
+    const sel = { card: [], page: [], inherit: [], chrome: [] };
+    g.byToken.forEach((selectors, token) => { sel[token === 'other' ? 'inherit' : kindOf(token, values, chrome)].push(...selectors); });
     sel.inherit = sel.inherit.filter((s) => lastClasses(s).some((c) => cardClasses.has(c)));
-    // order: card, then see-through, then page: with the same specificity a field in a card keeps the page ink
+    // order: card, then see-through, then chrome, then page: with the same specificity a field in a card keeps the page ink
     const rules = [];
     if (sel.card.length) rules.push(`${sel.card.join(',')}{${block(scope.card, aliases, g.important)}}`);
     if (sel.inherit.length) rules.push(`${sel.inherit.join(',')}{${block(inherit, {}, g.important)}}`);
+    if (sel.chrome.length) rules.push(`${sel.chrome.join(',')}{${block(scope.chrome, aliases, g.important)}}`);
     if (sel.page.length) rules.push(`${sel.page.join(',')}{${block(scope.page, aliases, g.important)}}`);
     // `color` itself is inherited as a finished colour: the ground sets it again (without weight, so every rule
     // that gives the element its own colour still wins)
-    const ground = [...sel.card, ...sel.page];
+    const ground = [...sel.card, ...sel.chrome, ...sel.page];
     if (ground.length) rules.push(`:where(${ground.join(',')}){color:var(--text)}`);
     let css = rules.join('');
     [...g.cond].reverse().forEach((c) => { css = `${c}{${css}}`; });

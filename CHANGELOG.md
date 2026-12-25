@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.4 (2026-12-25)
+
+- Phone view: round account bubble, account menu above the content, full-screen popups, no frame around the page, server list with dropdown filters, console and file manager toolbars, details with *Open*/*Console* and the rest in ⋯.
+- Popups: same spacing everywhere, fixed footer with the buttons, no visible scrollbar; task, app, cluster and template dialogs reworked.
+- Logs and read-only values: a click copies, no copy button; control codes removed from app logs.
+- *Game Console* for game server apps; app details with their own *Settings* entry.
+- Settings in tabs; admin overview with *Needs attention*; maintenance as one row; wider sidebar; German texts completed.
+- Own themes: ninth colour *Sidebar & menu*; opaque header in every theme.
+- react-router 7; updater and remote desktop gateway on Alpine 3.24, gateway on guacd 1.6.0.
+
 ## 1.1.3 (2026-12-25)
 
 - Templates: install CT templates and ISO images from the Proxmox catalog or an https URL, copy them to nodes that lack them, clean up unused files, rename the display name.

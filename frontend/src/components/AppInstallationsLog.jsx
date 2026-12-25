@@ -73,7 +73,7 @@ export default function AppInstallationsLog({ search = '', language = 'en' }) {
     setOpen(response.data?.deployment || deployment);
   });
   const cancel = async (deployment) => {
-    if (!(await portalConfirm(`${deployment.appName} · ${deployment.hostname}\n\n${L('Cancel the installation? The container, Public Access entries and everything created so far will be removed.', 'Installation abbrechen? Der Container, Public-Access-Einträge und alles bisher Angelegte werden entfernt.')}`, { danger: true }))) return;
+    if (!(await portalConfirm(`${deployment.appName} · ${deployment.hostname}\n\n${L('Cancel the installation? The container, Public Access entries and everything created so far will be removed.', 'Installation abbrechen? Der Container, seine öffentlichen Adressen und alles bisher Angelegte werden entfernt.')}`, { danger: true }))) return;
     act(async () => {
       const response = await adminApi.cancelAppStoreDeployment(deployment.id);
       setOpen(response.data?.deployment || deployment);
@@ -138,7 +138,7 @@ export default function AppInstallationsLog({ search = '', language = 'en' }) {
             </div>
             {open.status === 'failed' && open.error ? <div className="alert alert-danger" data-persistent="true">{translateMessage(open.error)}</div> : null}
             {/* 1.5.30: broken link to the server / deleted catalog entry */}
-            {open.orphaned ? <InlineNotice tone="warning" persistent>{L('The server entry of this installation was removed. If the container still runs, “Link server again” brings the app back to the user (Public Access is created again).', 'Der Server-Eintrag dieser Installation wurde entfernt. Läuft der Container noch, holt „Server wieder verknüpfen“ die App zum Benutzer zurück (Public Access wird neu angelegt).')}</InlineNotice> : null}
+            {open.orphaned ? <InlineNotice tone="warning" persistent>{L('The server entry of this installation was removed. If the container still runs, “Link server again” brings the app back to the user (Public Access is created again).', 'Der Server-Eintrag dieser Installation wurde entfernt. Läuft der Container noch, holt „Server wieder verknüpfen“ die App zum Benutzer zurück (der öffentliche Zugriff wird neu angelegt).')}</InlineNotice> : null}
             {open.appMissing ? <InlineNotice tone="info" persistent>{L('The catalog entry of this app was deleted. It can be restored from the recipe of this installation (disabled).', 'Der Katalogeintrag dieser App wurde gelöscht. Er lässt sich aus dem Rezept dieser Installation wiederherstellen (deaktiviert).')}</InlineNotice> : null}
             {open.urls?.length ? (
               <div className="app-store-links">

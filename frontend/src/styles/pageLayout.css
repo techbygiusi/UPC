@@ -1,0 +1,118 @@
+/* 1.5.153 (Durchsicht): layout of whole pages on PC and phone. Colours, borders and rounding come only from
+   theme variables. Loaded after selfhosted.css and serverDetail.css. */
+
+/* ---- Orion button: the last buttons of a page can always be scrolled above it (54 px button + 24 px edge + 14 px gap) ---- */
+@media (min-width: 761px) {
+  html body.portal-shell-active:has(.hermes-chat-fab) .portal-main-area { padding-bottom: 92px !important; }
+}
+
+/* ---- Admin › Backup Center: list of servers on narrow screens ---- */
+.bc-guest-brief { display: none !important; }
+@media (max-width: 1200px) {
+  html body .bc-guest-brief { display: block !important; white-space: normal !important; color: var(--text-soft); }
+  html body .bc-guest-brief.is-warning { color: var(--warn); }
+  html body .bc-guest-brief.is-danger { color: var(--danger-text); }
+}
+@media (max-width: 760px) {
+  html body .bc-page .bc-guest-row { grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; }
+  html body .bc-page .bc-guest-row > .bc-actions { grid-column: 3; grid-row: 1; }
+}
+
+/* ---- Server and app details on phones ---- */
+html body .svd-phone-actions { display: none; }
+@media (max-width: 760px) {
+  /* the breadcrumb names page and server, the large page title above it says the same again */
+  html body .portal-main-area:has(.svd) > .portal-page-heading,
+  html body .portal-main-area:has(.svd) .portal-page-heading { display: none !important; }
+  html body .svd { gap: 14px; }
+  html body .svd-hero { gap: 14px; padding: 4px 0 14px; }
+  html body .svd-hero-id { gap: 14px; }
+  html body .svd-hero .svd-emblem { width: 56px; height: 56px; }
+  html body .svd-hero h2 { font-size: 24px; }
+  html body .svd-hero-text { gap: 2px; }
+  html body .svd-hero-meta { gap: 6px 14px; }
+  html body .svd-hero > .svd-phone-actions + .svd-hero-actions { display: none; }
+  html body .svd-phone-actions { display: flex; align-items: stretch; gap: 8px; }
+  html body .svd-phone-actions > :is(a, button) { flex: 1 1 0; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+  html body .svd-phone-actions > .action-menu { flex: none; margin-left: auto; }
+  html body .svd-phone-actions .action-menu-trigger { width: 44px; height: 44px; }
+  html body .svd-body { gap: 14px; }
+  /* cluster, node, ID and role stand below the content, not between the tabs and the content */
+  html body .svd-rail { display: contents; }
+  html body .svd-rail > .svd-nav { order: 1; min-width: 0; }
+  html body .svd-body > .svd-main { order: 2; }
+  html body .svd-rail > .svd-facts { order: 3; }
+}
+
+/* ---- Server tiles on phones: CPU and RAM as two bars in one row ---- */
+.service-tile-bars { display: none; }
+@media (max-width: 760px) {
+  html body .service-tile > .service-metric-charts { display: none !important; }
+  html body .service-tile > .service-tile-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .service-tile-bars > div { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; min-width: 0; font-size: 13px; }
+  .service-tile-bars span { color: var(--text-soft); }
+  .service-tile-bars strong { color: var(--heading); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .service-tile-bars .upc-seg { grid-column: 1 / -1; }
+}
+
+/* ---- Settings pages: tabs, full width ---- */
+html body .settings-v8 { max-width: none; }
+html body .settings-v8-tabs { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+html body .settings-v8-tabpanel { display: flex; flex-direction: column; min-width: 0; }
+html body .settings-v8-tabpanel[hidden] { display: none; }
+html body .settings-v8-tabpanel > .upc-help-entry { margin: 0 0 14px; }
+
+/* ---- Updates: systems without updates in one line ---- */
+html body .patch-current-line { display: grid; grid-template-columns: 28px auto minmax(0, 1fr); align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 10px 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+html body .patch-list > .patch-current-line:first-child { border-top: 0; }
+html body .patch-current-line > svg { justify-self: center; color: var(--text-soft); }
+html body .patch-current-line strong { color: var(--ok); font-weight: 600; }
+html body .patch-current-line span { color: var(--text-soft); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .patch-current-line:hover strong { color: var(--heading); }
+
+/* ---- Admin overview: needs attention ---- */
+.attention-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) max-content; column-gap: 14px; }
+.attention-list > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.attention-list > li:first-child { border-top: 0; padding-top: 0; }
+.attention-list > li:last-child { padding-bottom: 0; }
+.attention-list > li > div { display: grid; gap: 2px; min-width: 0; }
+.attention-list strong { color: var(--heading); font-weight: 600; }
+.attention-list span { color: var(--text-soft); font-size: 13px; overflow-wrap: anywhere; }
+html body .attention-list .btn-secondary { width: 100%; justify-content: center; }
+.attention-empty { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text); }
+@media (max-width: 760px) {
+  .attention-list { grid-template-columns: auto minmax(0, 1fr); }
+  html body .attention-list .btn-secondary { grid-column: 2; justify-self: end; width: auto; margin-top: 10px; }
+}
+
+/* ---- Planned maintenance as one line (every page except the start page) ---- */
+html body .maintenance-line { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 14px; border: var(--bw-card, 1px) solid var(--line-strong); border-radius: var(--r-control); color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+html body .maintenance-line.maintenance-warning { border-color: color-mix(in srgb, var(--warn) 28%, transparent); }
+html body .maintenance-line.maintenance-critical { border-color: color-mix(in srgb, var(--danger) 30%, transparent); }
+.maintenance-line > svg { flex: none; color: var(--text-soft); }
+.maintenance-line > strong { flex: none; color: var(--heading); font-weight: 600; }
+.maintenance-line > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-soft); }
+
+/* ---- IP addresses on phones: address and name in one line, status on the right, larger cells ---- */
+@media (max-width: 720px) {
+  html body .ipam-row { grid-template-columns: max-content minmax(0, 1fr) auto auto; gap: 4px 10px; padding: 10px 0; }
+  html body .ipam-row > .ipam-ip { grid-column: 1; grid-row: 1; }
+  html body .ipam-row > .ipam-main { display: contents; }
+  html body .ipam-row > .ipam-main > strong { grid-column: 2; grid-row: 1; }
+  html body .ipam-row > .ipam-main > .ipam-meta { grid-column: 1 / -1; grid-row: 2; }
+  html body .ipam-row > .ipam-main > .ipam-meta:empty { display: none; }
+  html body .ipam-row > .ipam-state { grid-column: 3; grid-row: 1; }
+  html body .ipam-row > .ipam-actions { grid-column: 4; grid-row: 1; }
+  html body .user-ipam .ipam-map { grid-template-columns: repeat(auto-fill, minmax(26px, 1fr)); gap: 4px; }
+}
+
+/* ---- Menu on phones: slightly tighter rows, so the last entry is visible without scrolling ---- */
+@media (max-width: 760px) {
+  html body .mobile-drawer { gap: 12px; }
+  html body .mobile-drawer .portal-nav.mobile-nav { gap: 8px; }
+  html body .mobile-drawer .portal-nav.mobile-nav .portal-nav-item { min-height: 40px; padding-top: 7px; padding-bottom: 7px; }
+}
+@media (max-width: 760px) { html body .settings-v8 { width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); } }
+
+/* The shell used a fixed 248px column in globals.css, so --portal-sidebar had no effect (long German names were cut). */
+@media (min-width: 1181px) { html body .portal-shell:not(.is-rail) { grid-template-columns: var(--portal-sidebar) minmax(0, 1fr); } }

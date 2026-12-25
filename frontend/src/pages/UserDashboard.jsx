@@ -16,6 +16,7 @@ import PatchManagement from '../components/PatchManagement';
 import BackupCenter, { GuestSnapshots } from '../components/BackupCenter'; // 1.5.102
 import { useClusterHealth, clusterModules } from '../components/ClusterOverview';
 import { ActionMenu, Breadcrumb, DetailPanel, EmptyState, InlineNotice, SectionCard, StatCard, StatusBadge } from '../components/UiBits';
+import PortalSelect from '../components/PortalSelect';
 import { useAuth } from '../context/AuthContext';
 import { userApi, adminApi, getErrorMessage } from '../services/api';
 import { readStoredLanguage, storeLanguage } from '../components/LanguageSwitch';
@@ -29,7 +30,7 @@ import NetworkSettingsPanel from '../components/NetworkSettingsPanel';
 import SshKeysSettingsPanel from '../components/SshKeysSettingsPanel';
 import { OidcLinkPanel } from '../components/OidcSettingsPanels';
 import AppearanceSettingsSection from '../components/AppearanceSettingsSection';
-import { SettingsPage, SettingsSection, SettingsField, SettingsMessage } from '../components/SettingsLayout';
+import { SettingsPage, SettingsTabs, SettingsSection, SettingsField, SettingsMessage } from '../components/SettingsLayout';
 import CreateMachineModal from '../components/CreateMachineModal';
 import CloneServerForm from '../components/CloneServerForm';
 import UserLogs from '../components/UserLogs';
@@ -282,6 +283,13 @@ function ServiceCard({ resource, history = [], onDetails, onConsole, compact = f
           <MetricSparkline label="Memory" value={memory} history={history} field="memoryPercent" />
         </div>
       ) : null}
+      {/* 1.5.153: phones show two bars in one row instead of the charts; the charts are in the details */}
+      {!compact ? (
+        <div className="service-tile-bars">
+          <div><span>CPU</span><strong>{Math.round(cpu)} %</strong><SegmentBar value={cpu} size="small" label="CPU" /></div>
+          <div><span>RAM</span><strong>{Math.round(memory)} %</strong><SegmentBar value={memory} size="small" label="RAM" /></div>
+        </div>
+      ) : null}
 
       {/* 1.5.31: four or more buttons show only their icons, so every card keeps one row of buttons
           and all cards in a row have the same height. Text stays as tooltip and for screen readers. */}
@@ -320,7 +328,7 @@ function PowerGlyph({ kind }) {
   return <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7" /><path d="M20 4v5h-5" /></svg>;
 }
 
-function ServiceDetailView({ resource, history = [], language = 'en', onBack, onConsole, onOpenFiles = null, onResourceUpdate, onDeleted, onTransferred, backLabel = '', onOpenPublicAccess, onClone = null }) {
+function ServiceDetailView({ resource, history = [], language = 'en', onBack, onConsole, onOpenFiles = null, onResourceUpdate, onDeleted, onTransferred, backLabel = '', onOpenPublicAccess, onClone = null, initialTab = '' }) {
   const [liveResource, setLiveResource] = useState(resource);
   const [iconOpen, setIconOpen] = useState(false); // 1.5.120
   const saveIcon = async (icon) => {
@@ -336,7 +344,7 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
   const [deleteConfirm, setDeleteConfirm] = useState('');
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
-  const [detailTab, setDetailTab] = useState(() => (resource?.appStoreApp ? 'app' : 'overview'));
+  const [detailTab, setDetailTab] = useState(() => initialTab || (resource?.appStoreApp ? 'app' : 'overview')); // 1.5.153: initialTab, e.g. „Settings“ from the app menu
   // 1.5.88: installation of an App Store app (App section of the detail page)
   const [appDeployment, setAppDeployment] = useState(null);
   const [appBusy, setAppBusy] = useState('');
@@ -361,7 +369,7 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
   const [ipCopied, setIpCopied] = useState(false);
 
   useEffect(() => { setLiveResource(resource); }, [resource]);
-  useEffect(() => { setDetailTab(resource?.appStoreApp ? 'app' : 'overview'); }, [resource?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setDetailTab(initialTab || (resource?.appStoreApp ? 'app' : 'overview')); }, [resource?.id, initialTab]); // eslint-disable-line react-hooks/exhaustive-deps
   // 1.4.43: VMs report their disk usage through the QEMU Guest Agent.
   const guestDiskId = liveResource?.id;
   const guestDiskEligible = isRunningVm(liveResource);
@@ -385,7 +393,7 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
 
   const text = language === 'de'
     ? {
-        back: 'Server', openService: 'Öffnen', publicAccess: 'Public Access', openAdmin: 'Admin öffnen', openSetup: 'Einrichtung öffnen', openConsole: 'Konsole öffnen',
+        back: 'Server', openService: 'Öffnen', publicAccess: 'Öffentlicher Zugriff', openAdmin: 'Admin öffnen', openSetup: 'Einrichtung öffnen', openConsole: 'Konsole öffnen',
         start: 'Starten', stop: 'Stoppen', restart: 'Neustarten', unavailable: 'Power-Steuerung ist mit dem aktuellen Proxmox-Token nicht verfügbar.',
         started: 'Aktion wurde gestartet.', failed: 'Power-Aktion konnte nicht ausgeführt werden.',
         dangerZone: 'Gefahrenzone', deleteTitle: 'Container dauerhaft löschen',
@@ -535,6 +543,8 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
   const snapshotsEnabled = authUser?.portalMode === 'personal' && authUser?.role === 'admin' && authUser?.features?.backupCenter !== false && !!liveResource.clusterId && !!(liveResource.vmid || liveResource.containerId);
   const tabs = [
     ...(liveResource.appStoreApp ? [{ id: 'app', label: 'App' }] : []),
+    // 1.5.153: app settings as their own menu entry instead of a block in the tab "App"
+    ...(liveResource.appStoreApp && appDeployment?.hasSettings ? [{ id: 'settings', label: language === 'de' ? 'Einstellungen' : 'Settings' }] : []),
     { id: 'overview', label: liveResource.appStoreApp ? 'Container' : text.tabOverview },
     { id: 'access', label: text.tabAccess },
     ...(liveResource.canResize || liveResource.canManageAutostart ? [{ id: 'resources', label: text.tabResources }] : []),
@@ -611,6 +621,26 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
             </div>
           </div>
         </div>
+        {/* 1.5.153: phones: the two main actions and everything else in the menu, so the content starts on the first screen */}
+        <div className="svd-phone-actions">
+          {appUrl ? <a className="btn-primary" href={appUrl} target="_blank" rel="noreferrer"><OpenExternalIcon size={15} />{text.openService}</a> : null}
+          {!running ? <button type="button" className={appUrl ? 'btn-secondary' : 'btn-primary'} disabled={!canPower || !!powerBusy} onClick={() => runPowerAction('start')}><PowerGlyph kind="start" />{powerBusy === 'start' ? '…' : text.start}</button>
+            : liveResource?.capabilities?.canConsole ? <button type="button" className="btn-secondary" onClick={() => onConsole(liveResource.id)}><ConsoleTypeIcon resource={liveResource} size={16} />{de ? 'Konsole' : 'Console'}</button> : null}
+          <ActionMenu
+            label={de ? 'Weitere Aktionen' : 'More actions'}
+            items={[
+              running ? { key: 'reboot', label: text.restart, icon: <PowerGlyph kind="restart" />, disabled: !canPower || !!powerBusy, onClick: () => runPowerAction('reboot') } : null,
+              running ? { key: 'stop', label: text.stop, icon: <PowerGlyph kind="stop" />, danger: true, disabled: !canPower || !!powerBusy, onClick: () => runPowerAction('stop') } : null,
+              { separator: true },
+              !running && liveResource?.capabilities?.canConsole ? { key: 'console', label: de ? 'Konsole' : 'Console', icon: <ConsoleTypeIcon resource={liveResource} size={16} />, onClick: () => onConsole(liveResource.id) } : null,
+              onOpenFiles && liveResource?.canUseFiles && running ? { key: 'files', label: de ? 'Dateien' : 'Files', icon: <FolderIcon size={16} />, onClick: () => onOpenFiles(liveResource) } : null,
+              onOpenPublicAccess && canUsePublicAccess(liveResource) ? { key: 'public', label: text.publicAccess, icon: <GlobeIcon size={16} />, onClick: () => onOpenPublicAccess(liveResource.id) } : null,
+              onClone && liveResource?.canClone ? { key: 'clone', label: de ? 'Klonen' : 'Clone', icon: <CopyIcon size={16} />, onClick: () => onClone(liveResource) } : null,
+              liveResource.setupUrl ? { key: 'setup', label: de ? 'Einrichtung' : 'Setup', icon: <OpenExternalIcon size={15} />, onClick: () => window.open(liveResource.setupUrl, '_blank', 'noopener,noreferrer') } : null,
+              liveResource.adminUrl ? { key: 'admin', label: 'Admin', icon: <OpenExternalIcon size={15} />, onClick: () => window.open(liveResource.adminUrl, '_blank', 'noopener,noreferrer') } : null
+            ]}
+          />
+        </div>
         <div className="svd-hero-actions">
           <div className="svd-power" role="group" aria-label={de ? 'Energie' : 'Power'} title={!canPower ? text.unavailable : ''}>
             <button type="button" disabled={!canPower || !!powerBusy || running} onClick={() => runPowerAction('start')}><PowerGlyph kind="start" />{powerBusy === 'start' ? '…' : text.start}</button>
@@ -683,19 +713,20 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
                   {liveResource.canDelete ? <p>{de ? 'Die App löschst du unter ' : 'Delete the app under '}<button type="button" className="svd-inline-link" onClick={() => setDetailTab('danger')}>{text.tabDanger}</button>.</p> : null}
                 </div>
               </div>
-              {/* 1.5.149: Einstellungen und Protokolle der App stehen hier statt in einem eigenen Popup aus dem Menü „⋯“ */}
+              {/* 1.5.149: logs of the app; 1.5.153: the settings moved to their own menu entry */}
               {appDeployment?.hasSettings ? (
-                <>
-                  <section className="svd-section svd-app-settings">
-                    <div className="svd-section-head"><h3>{de ? 'Einstellungen' : 'Settings'}</h3><span>{de ? 'Werte der App ändern und die Konfiguration exportieren.' : 'Change the values of the app and export the configuration.'}</span></div>
-                    <AppSettingsPanel deploymentId={appDeployment.id} language={language} onApplied={() => userApi.getAppStoreDeployment(appDeployment.id).then((response) => refreshApp(response.data?.deployment)).catch(() => {})} />
-                  </section>
-                  <section className="svd-section svd-app-logs">
-                    <div className="svd-section-head"><h3>{de ? 'Protokolle' : 'Logs'}</h3><span>{de ? 'Ausgabe der Container dieser App.' : 'Output of the containers of this app.'}</span></div>
-                    <AppLogsPanel deploymentId={appDeployment.id} language={language} />
-                  </section>
-                </>
+                <section className="svd-section svd-app-logs">
+                  <div className="svd-section-head"><h3>{de ? 'Protokolle' : 'Logs'}</h3><span>{de ? 'Ausgabe der Container dieser App.' : 'Output of the containers of this app.'}</span></div>
+                  <AppLogsPanel deploymentId={appDeployment.id} language={language} />
+                </section>
               ) : null}
+            </section>
+          ) : null}
+
+          {current === 'settings' && isApp && appDeployment?.hasSettings ? (
+            <section className="svd-section svd-app-settings">
+              <div className="svd-section-head"><h3>{de ? 'Einstellungen' : 'Settings'}</h3><span>{de ? 'Werte der App ändern und die Konfiguration exportieren.' : 'Change the values of the app and export the configuration.'}</span></div>
+              <AppSettingsPanel deploymentId={appDeployment.id} language={language} onApplied={() => userApi.getAppStoreDeployment(appDeployment.id).then((response) => refreshApp(response.data?.deployment)).catch(() => {})} />
             </section>
           ) : null}
 
@@ -736,7 +767,7 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
           {current === 'danger' && liveResource.canDelete ? (
             <section className="svd-section svd-danger">
               <div className="svd-section-head"><h3>{text.dangerZone}</h3><span>{text.dangerHint}</span></div>
-              <ResourceOwnershipTransfer resource={liveResource} language={language} onTransferred={onTransferred} />
+              {authUser?.portalMode === 'personal' ? null : <ResourceOwnershipTransfer resource={liveResource} language={language} onTransferred={onTransferred} />}
               <div className="service-danger-zone-row service-danger-zone-delete-row">
                 <div className="service-danger-zone-row-copy">
                   <strong>{text.deleteTitle}</strong>
@@ -806,7 +837,7 @@ function UserOverview({ resources: allResources, metrics, language, onOpenProvis
       <section className="hero-card-clean user-dashboard-hero-v4">
         <div>
           <p className="eyebrow-clean">Overview</p>
-          <h2>{running === resources.length && resources.length ? (de ? 'Alles läuft.' : 'Everything is running.') : (de ? 'Deine Hosting-Übersicht' : 'Your hosting overview')}</h2>
+          <h2>{running === resources.length && resources.length ? (de ? 'Alles läuft.' : 'Everything is running.') : (de ? 'Deine Übersicht' : 'Your overview')}</h2>
           <p>{de
             ? `${servers.length} Server und ${apps.length} ${apps.length === 1 ? 'App' : 'Apps'} auf ${clusters.size} ${clusters.size === 1 ? 'Cluster' : 'Clustern'}.`
             : `${servers.length} ${servers.length === 1 ? 'server' : 'servers'} and ${apps.length} ${apps.length === 1 ? 'app' : 'apps'} across ${clusters.size} ${clusters.size === 1 ? 'cluster' : 'clusters'}.`}</p>
@@ -954,7 +985,7 @@ function ServiceTable({ resources, language, onDetails, onConsole, onOpenPublicA
                 label={de ? 'Weitere Aktionen' : 'More actions'}
                 items={[
                   { key: 'details', label: 'Details', icon: <ServerIcon size={16} />, onClick: () => onDetails(resource.id) },
-                  onOpenPublicAccess && canUsePublicAccess(resource) ? { key: 'public-access', label: 'Public Access', icon: <GlobeIcon size={16} />, onClick: () => onOpenPublicAccess(resource.id) } : null,
+                  onOpenPublicAccess && canUsePublicAccess(resource) ? { key: 'public-access', label: readStoredLanguage() === 'de' ? 'Öffentlicher Zugriff' : 'Public Access', icon: <GlobeIcon size={16} />, onClick: () => onOpenPublicAccess(resource.id) } : null,
                   resource.setupUrl ? { key: 'setup', label: de ? 'Einrichtung' : 'Setup', icon: <OpenExternalIcon size={16} />, onClick: () => window.open(resource.setupUrl, '_blank', 'noopener,noreferrer') } : null,
                   resource.adminUrl ? { key: 'admin', label: 'Admin', icon: <OpenExternalIcon size={16} />, onClick: () => window.open(resource.adminUrl, '_blank', 'noopener,noreferrer') } : null
                 ]}
@@ -968,7 +999,7 @@ function ServiceTable({ resources, language, onDetails, onConsole, onOpenPublicA
   );
 }
 
-function UserServices({ onAddServer = null, resources, metrics, selectedId, detailOpen, language, onDetails, onCloseDetails, onConsole, onOpenProvisioning, onResourceUpdate, onResourceDeleted, onResourceTransferred, view = 'tiles', onViewChange, hideApps = true, onOpenPublicAccess, onOpenFiles = null, onClone = null }) {
+function UserServices({ onAddServer = null, resources, metrics, selectedId, detailOpen, language, onDetails, onCloseDetails, onConsole, onOpenProvisioning, onResourceUpdate, onResourceDeleted, onResourceTransferred, view = 'tiles', onViewChange, hideApps = true, onOpenPublicAccess, onOpenFiles = null, onClone = null, detailSection = '' }) {
   const personalView = useAuth().user?.portalMode === 'personal';
   const [filter, setFilter] = useState('');
   // 1.4.51: filter by origin – created by the user, assigned by an admin or
@@ -1028,11 +1059,29 @@ function UserServices({ onAddServer = null, resources, metrics, selectedId, deta
   const selected = resources.find((item) => String(item.id) === String(selectedId)) || null;
 
   if (detailOpen && selected) {
-    return <ServiceDetailView resource={selected} history={metrics?.[String(selected.id)]?.points || []} language={language} backLabel={hideApps && isAppResource(selected) ? 'Apps' : ''} onOpenPublicAccess={onOpenPublicAccess} onClone={onClone} onOpenFiles={onOpenFiles} onBack={onCloseDetails} onConsole={onConsole} onResourceUpdate={onResourceUpdate} onDeleted={onResourceDeleted} onTransferred={onResourceTransferred} />;
+    return <ServiceDetailView resource={selected} history={metrics?.[String(selected.id)]?.points || []} language={language} backLabel={hideApps && isAppResource(selected) ? 'Apps' : ''} onOpenPublicAccess={onOpenPublicAccess} onClone={onClone} onOpenFiles={onOpenFiles} initialTab={detailSection} onBack={onCloseDetails} onConsole={onConsole} onResourceUpdate={onResourceUpdate} onDeleted={onResourceDeleted} onTransferred={onResourceTransferred} />;
   }
 
+  const de = language === 'de';
+  const viewToggle = (extra = '') => (
+    <div className={`svc-view-toggle${extra}`} role="group" aria-label={de ? 'Ansicht' : 'View'}>
+      <button type="button" className={view === 'tiles' ? 'active' : ''} aria-pressed={view === 'tiles'} onClick={() => onViewChange?.('tiles')} title={de ? 'Kacheln' : 'Tiles'} aria-label={de ? 'Kacheln' : 'Tiles'}><ViewGlyph type="tiles" /></button>
+      <button type="button" className={view === 'table' ? 'active' : ''} aria-pressed={view === 'table'} onClick={() => onViewChange?.('table')} title={de ? 'Tabelle' : 'Table'} aria-label={de ? 'Tabelle' : 'Table'}><ViewGlyph type="table" /></button>
+    </div>
+  );
+  const createButtons = (
+    <>
+      {onAddServer ? <button type="button" className="btn-secondary" onClick={onAddServer}>{de ? 'Server hinzufügen' : 'Add server'}</button> : null}
+      <button type="button" className="btn-primary" onClick={onOpenProvisioning}>Create container</button>
+    </>
+  );
+  const showOriginFilter = originOptions.length > 2;
+
+  // 1.5.153: on phones (up to 760 px) search and view toggle share one row, origin and node are two
+  // dropdowns side by side instead of rows of chips, and "Create container" sits at the bottom right of the list.
+  // The chips, the toggle and the buttons in the header stay for wider screens (CSS in selfhosted.css).
   return (
-    <SectionCard lead={(
+    <SectionCard className="svc-list-card" lead={(
       /* 1.4.53: search and origin chips like on the App Store page. */
       <div className="app-store-toolbar app-store-admin-toolbar svc-list-toolbar">
         <label className="app-store-search">
@@ -1060,15 +1109,27 @@ function UserServices({ onAddServer = null, resources, metrics, selectedId, deta
             ))}
           </div>
         ) : null}
+        {viewToggle(' svc-mobile-only svc-mobile-toggle')}
+        {showOriginFilter || showNodeFilter ? (
+          <div className="svc-mobile-only svc-mobile-filters">
+            {showOriginFilter ? (
+              <PortalSelect className="toolbar-filter-select" value={activeOrigin} onChange={(event) => setOrigin(event.target.value)} aria-label={de ? 'Herkunft' : 'Origin'}>
+                {originOptions.map((option) => <option key={option.key} value={option.key}>{`${option.label} · ${option.count}`}</option>)}
+              </PortalSelect>
+            ) : null}
+            {showNodeFilter ? (
+              <PortalSelect className="toolbar-filter-select" value={activeNode} onChange={(event) => setNodeFilter(event.target.value)} aria-label="Node">
+                <option value="all">{`${de ? 'Alle Nodes' : 'All nodes'} · ${byOrigin.length}`}</option>
+                {nodeOptions.map((option) => <option key={option.key} value={option.key}>{`${option.label} · ${option.count}`}</option>)}
+              </PortalSelect>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     )} action={(
       <div className="services-section-actions">
-        <div className="svc-view-toggle" role="group" aria-label={language === 'de' ? 'Ansicht' : 'View'}>
-          <button type="button" className={view === 'tiles' ? 'active' : ''} aria-pressed={view === 'tiles'} onClick={() => onViewChange?.('tiles')} title={language === 'de' ? 'Kacheln' : 'Tiles'} aria-label={language === 'de' ? 'Kacheln' : 'Tiles'}><ViewGlyph type="tiles" /></button>
-          <button type="button" className={view === 'table' ? 'active' : ''} aria-pressed={view === 'table'} onClick={() => onViewChange?.('table')} title={language === 'de' ? 'Tabelle' : 'Table'} aria-label={language === 'de' ? 'Tabelle' : 'Table'}><ViewGlyph type="table" /></button>
-        </div>
-        {onAddServer ? <button type="button" className="btn-secondary" onClick={onAddServer}>{language === 'de' ? 'Server hinzufügen' : 'Add server'}</button> : null}
-        <button type="button" className="btn-primary" onClick={onOpenProvisioning}>Create container</button>
+        {viewToggle()}
+        {createButtons}
       </div>
     )}>
       {view === 'table' && filtered.length ? (
@@ -1081,6 +1142,7 @@ function UserServices({ onAddServer = null, resources, metrics, selectedId, deta
           {!filtered.length ? <EmptyState title={servers.length ? (language === 'de' ? 'Kein Server passt zum Filter' : 'No matching servers') : (language === 'de' ? 'Noch keine Server' : 'No servers yet')} text={servers.length ? (language === 'de' ? 'Anderen Filter versuchen.' : 'Try another filter.') : (language === 'de' ? 'Erstelle einen Container oder installiere eine App.' : 'Create a container or install an app.')} /> : null}
         </div>
       )}
+      <div className="svc-mobile-only svc-mobile-create">{createButtons}</div>
     </SectionCard>
   );
 }
@@ -1333,7 +1395,10 @@ export default function UserDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const openServiceDetails = (resourceId) => {
+  // 1.5.153: optional section of the detail page, e.g. 'settings' from the app menu „Settings“
+  const [detailSection, setDetailSection] = useState('');
+  const openServiceDetails = (resourceId, section = '') => {
+    setDetailSection(typeof section === 'string' ? section : '');
     rememberSearchVisit(`${user?.id || 'user'}-user`, `service-${resourceId}`); // 1.5.149: recently visited in the search
     setSelectedId(resourceId);
     setDetailOpen(true);
@@ -1543,7 +1608,7 @@ export default function UserDashboard() {
         onOpenTab={selectTab}
       />;
     } else if (tab === 'services') {
-      return <UserServices onAddServer={user?.portalMode === 'personal' && user?.role === 'admin' ? () => setAddServerOpen(true) : null} onOpenFiles={openServerFiles} resources={resources} metrics={metrics} selectedId={selectedId} detailOpen={detailOpen} language={language} onDetails={openServiceDetails} onCloseDetails={closeServiceDetails} onConsole={openConsole} onOpenProvisioning={() => setCreateOpen(true)} onResourceUpdate={updateResource} onResourceDeleted={handleResourceDeleted} onResourceTransferred={handleResourceTransferred} view={servicesView} onViewChange={changeServicesView} hideApps={appStoreEnabled} onOpenPublicAccess={openPublicAccess} onClone={setCloneSource} />;
+      return <UserServices onAddServer={user?.portalMode === 'personal' && user?.role === 'admin' ? () => setAddServerOpen(true) : null} onOpenFiles={openServerFiles} resources={resources} metrics={metrics} selectedId={selectedId} detailOpen={detailOpen} language={language} onDetails={openServiceDetails} onCloseDetails={closeServiceDetails} onConsole={openConsole} onOpenProvisioning={() => setCreateOpen(true)} onResourceUpdate={updateResource} onResourceDeleted={handleResourceDeleted} onResourceTransferred={handleResourceTransferred} view={servicesView} onViewChange={changeServicesView} hideApps={appStoreEnabled} onOpenPublicAccess={openPublicAccess} onClone={setCloneSource} detailSection={detailSection} />;
     } else if (tab === 'public-access') {
       if (!loading && !loadedFlags.publicAccess) return renderTab('dashboard'); // 1.5.87: no cluster allows publishing
       return <UserPublicAccess resources={resources} language={language} onResourceUpdate={updateResource} initialResourceId={publicAccessTarget} onOpenDetails={openServiceDetails} />;
@@ -1569,25 +1634,34 @@ export default function UserDashboard() {
     } else {
       return (
         <SettingsPage className="user-settings-v8">
-          <button type="button" className="upc-help-entry" onClick={() => selectTab('help')}>
-            <span className="upc-help-entry-icon"><BookIcon size={20} /></span>
-            <span className="upc-help-entry-text"><strong>{de ? 'Hilfe & Dokumentation' : 'Help & documentation'}</strong><small>{de ? 'Anleitungen mit Bildern zu Servern, Apps, Backups und mehr.' : 'Guides with pictures for servers, apps, backups and more.'}</small></span>
-            <ChevronRightIcon size={16} />
-          </button>
-          <SettingsSummary profile={profile} setProfile={setProfile} saveProfile={saveProfile} savingProfile={savingProfile} error={error} notice={notice} language={language} />
-          <AvatarSettingsPanel language={language} />
-          <AppearanceSettingsSection language={language} theme={theme} setTheme={setTheme} onLanguageChange={changeLanguage} />
-          <FeatureSettingsSection language={language} />
-          <SearchSettingsSection language={language} />
-          <AccountEmailSettingsPanel language={language} />
-          <AccountPasswordSettingsPanel language={language} />
-          <MfaSettingsPanel language={language} />
-          <SessionsPanel language={language} />
-          <NotificationSettingsPanel language={language} />
-          {/* 1.5.113: no firewall rules in "Only for me", so no network settings either */}
-          {user?.portalMode === 'personal' && !user?.personalFirewall ? null : <NetworkSettingsPanel language={language} />}
-          <SshKeysSettingsPanel language={language} />
-          <OidcLinkPanel language={language} />
+          {/* 1.5.153: four tabs instead of one very long page */}
+          <SettingsTabs language={language} tabs={[
+            { key: 'account', label: de ? 'Konto' : 'Account', content: <>
+              <button type="button" className="upc-help-entry" onClick={() => selectTab('help')}>
+                <span className="upc-help-entry-icon"><BookIcon size={20} /></span>
+                <span className="upc-help-entry-text"><strong>{de ? 'Hilfe & Dokumentation' : 'Help & documentation'}</strong><small>{de ? 'Anleitungen mit Bildern zu Servern, Apps, Backups und mehr.' : 'Guides with pictures for servers, apps, backups and more.'}</small></span>
+                <ChevronRightIcon size={16} />
+              </button>
+              <SettingsSummary profile={profile} setProfile={setProfile} saveProfile={saveProfile} savingProfile={savingProfile} error={error} notice={notice} language={language} />
+              <AvatarSettingsPanel language={language} />
+              <AccountEmailSettingsPanel language={language} />
+            </> },
+            { key: 'look', label: de ? 'Darstellung' : 'Appearance', content: <>
+              <AppearanceSettingsSection language={language} theme={theme} setTheme={setTheme} onLanguageChange={changeLanguage} />
+              <FeatureSettingsSection language={language} />
+              <SearchSettingsSection language={language} />
+            </> },
+            { key: 'security', label: de ? 'Sicherheit' : 'Security', content: <>
+              <AccountPasswordSettingsPanel language={language} />
+              <MfaSettingsPanel language={language} />
+              <SessionsPanel language={language} />
+              <SshKeysSettingsPanel language={language} />
+              <OidcLinkPanel language={language} />
+              {/* 1.5.113: no firewall rules in "Only for me", so no network settings either */}
+              {user?.portalMode === 'personal' && !user?.personalFirewall ? null : <NetworkSettingsPanel language={language} />}
+            </> },
+            { key: 'notifications', label: de ? 'Benachrichtigungen' : 'Notifications', content: <NotificationSettingsPanel language={language} /> }
+          ]} />
         </SettingsPage>
       );
     }

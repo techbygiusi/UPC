@@ -3,6 +3,7 @@ import { adminApi, getErrorMessage } from '../services/api';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import AppInstallationsLog from './AppInstallationsLog';
 import { SearchIcon } from './Icons';
+import { auditActionLabel } from '../utils/auditActions';
 
 function actionTone(action) {
   const value = String(action || '').toLowerCase();
@@ -20,11 +21,6 @@ function formatTime(value) {
     date: date.toLocaleDateString(undefined, { day: '2-digit', month: '2-digit', year: 'numeric' }),
     time: date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   };
-}
-
-function formatAction(action) {
-  const value = String(action || '').replace(/[._-]+/g, ' ');
-  return value.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 export default function AuditLog({ language = 'en' }) {
@@ -61,6 +57,10 @@ export default function AuditLog({ language = 'en' }) {
     setSearch(draft.trim());
   };
 
+  const refreshButton = (extra) => (
+    <button type="button" className={`btn-secondary${extra}`} onClick={() => (installs ? setRefreshKey((value) => value + 1) : load(page, search))} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button>
+  );
+
   return (
     <div className="settings-layout-clean">
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
@@ -68,7 +68,7 @@ export default function AuditLog({ language = 'en' }) {
         title="Filter"
         subtitle={installs ? 'Search by app, hostname, user, cluster or status.' : 'Search by action, user, target or IP address.'}
         className="audit-filter-section"
-        action={<button type="button" className="btn-secondary" onClick={() => (installs ? setRefreshKey((value) => value + 1) : load(page, search))} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button>}
+        action={refreshButton('')}
       >
         {/* 1.4.57: search first, filter chips to the right. */}
         <div className="app-store-toolbar app-store-admin-toolbar audit-toolbar-row">
@@ -82,6 +82,8 @@ export default function AuditLog({ language = 'en' }) {
             <button key={key} type="button" role="tab" aria-selected={view === key} className={`app-store-chip ${view === key ? 'active' : ''}`} onClick={() => setView(key)}>{label}</button>
           ))}
         </div>
+        {/* 1.5.153: on phones Refresh stands in the row of the two view chips, at the right */}
+        {refreshButton(' svc-mobile-only audit-refresh-mobile')}
         </div>
       </SectionCard>
 
@@ -106,7 +108,7 @@ export default function AuditLog({ language = 'en' }) {
                 <div key={entry.id} className="audit-log-v2-row" role="listitem">
                   <span className="audit-log-v2-time"><strong>{time.time}</strong><small>{time.date}</small></span>
                   <span className="audit-log-v2-main">
-                    <span className={`audit-log-v2-action tone-${actionTone(entry.action)}`}>{formatAction(entry.action)}</span>
+                    <span className={`audit-log-v2-action tone-${actionTone(entry.action)}`}>{auditActionLabel(entry.action, language)}</span>
                     <span className="audit-log-v2-detail" title={detail}>{detail || <em>No additional detail</em>}</span>
                   </span>
                   <span className="audit-log-v2-who">

@@ -9,17 +9,18 @@ import PortalSelect from './PortalSelect';
 import MarkdownView from './MarkdownView';
 import { ActionMenu, EmptyState, InlineNotice, SectionCard } from './UiBits';
 import { canUsePublicAccess } from './UserPublicAccess';
-import { AppStoreIcon, BookIcon, FolderIcon, GlobeIcon, LinkIcon, OpenExternalIcon, LogsIcon, PlayIcon, RefreshIcon, SearchIcon, ServerIcon, SettingsIcon, StopIcon, TerminalIcon, TrashIcon } from './Icons';
+import { AppStoreIcon, BookIcon, FolderIcon, GamepadIcon, GlobeIcon, LinkIcon, OpenExternalIcon, LogsIcon, PlayIcon, RefreshIcon, SearchIcon, ServerIcon, SettingsIcon, StopIcon, TerminalIcon, TrashIcon } from './Icons';
 import { userApi, getErrorMessage, translateMessage } from '../services/api';
 import {
-  AppIcon, AppDeployFields, DeploymentEvents, formatEventTime, deploymentStatusLabel, deploymentTone, deploymentReadiness,
+  AppIcon, AppDeployFields, DeployExportButton, DeploymentEvents, formatEventTime, deploymentStatusLabel, deploymentTone, deploymentReadiness,
   initialDeployForm, validateDeployForm, DeploymentUpdateBar, AppImageList, AppPostInstall, AppVerifiedBadge, AppLinkRow,
-  appGroups, APP_GROUP_LABELS
+  appGroups, APP_GROUP_LABELS, appCategoryLabel
 } from './AppStoreShared';
 import { AppOutputValues, AppSettingsPanel, AppLogsPanel } from './AppStoreManage';
 import CustomAppModal from './CustomAppModal';
 import { openPortalTab } from '../services/portalContext';
 import { useAuth } from '../context/AuthContext';
+import ChipFilter from './ChipFilter';
 import { EditionSlot } from '../editions'; // 1.5.141: place for an edition below the store (empty in UPC)
 
 const TEXT = {
@@ -34,12 +35,12 @@ const TEXT = {
     ready: 'The app is ready.', failed: 'The installation failed.', warnings: 'Finished with warnings – see the progress log.',
     notes: 'Next steps', credentialsHint: 'Generated credentials are stored under App details → Access & SSH.', progress: 'Progress',
     public: 'public', local: 'local only',
-    logs: 'Logs', settings: 'Settings', installLog: 'Installation log', appLogs: 'App logs', appSettings: 'App settings', back: 'Back', more: 'More actions', files: 'Files', console: 'Console', start: 'Start', stop: 'Stop', restart: 'Restart', publicAccess: 'Public Access', powerFailed: 'The action failed.'
+    logs: 'Logs', settings: 'Settings', installLog: 'Installation log', appLogs: 'App logs', appSettings: 'App settings', back: 'Back', more: 'More actions', files: 'Files', console: 'Console', gameConsole: 'Game Console', start: 'Start', stop: 'Stop', restart: 'Restart', publicAccess: 'Public Access', powerFailed: 'The action failed.'
   },
   de: {
     myApps: 'Meine Apps', myAppsHint: 'Installationen, die du aus dem App Store gestartet hast.', installApp: 'App installieren', openStore: 'App Store öffnen', noInstalled: 'Noch keine Apps installiert', noInstalledText: 'Wähle eine Anwendung im App Store – das Portal richtet alles automatisch ein.',
     catalog: 'Verfügbare Apps', catalogHint: 'Wähle eine Anwendung. Das Portal erstellt einen eigenen Container, installiert die App und richtet öffentlichen Zugriff und Zugangsdaten automatisch ein.',
-    search: 'Apps durchsuchen…', all: 'Alle', install: 'Installieren', details: 'Details', open: 'Öffnen', openSetup: 'Einrichtung öffnen', service: 'App-Details', retry: 'Erneut versuchen', remove: 'Entfernen', deleteApp: 'App löschen', deleteConfirm: 'Diese App inklusive Container und aller Daten löschen? Das kann nicht rückgängig gemacht werden.', customApp: 'Eigene App', customBadge: 'Eigene App', editCustom: 'Compose-Datei bearbeiten', cancelInstall: 'Installation abbrechen', cancelConfirm: 'Installation abbrechen? Der Container, Public-Access-Einträge und alles bisher Angelegte werden entfernt.', cancelling: 'Die Installation wird abgebrochen. Alles bisher Angelegte wird entfernt – das kann eine Minute dauern.', cancelled: 'Die Installation wurde abgebrochen und alles wurde entfernt.', cancelledTitle: 'Installation abgebrochen', cancelFailed: 'Die Installation konnte nicht abgebrochen werden.', deleteFailed: 'Die App konnte nicht gelöscht werden.', log: 'Fortschritt',
+    search: 'Apps durchsuchen…', all: 'Alle', install: 'Installieren', details: 'Details', open: 'Öffnen', openSetup: 'Einrichtung öffnen', service: 'App-Details', retry: 'Erneut versuchen', remove: 'Entfernen', deleteApp: 'App löschen', deleteConfirm: 'Diese App inklusive Container und aller Daten löschen? Das kann nicht rückgängig gemacht werden.', customApp: 'Eigene App', customBadge: 'Eigene App', editCustom: 'Compose-Datei bearbeiten', cancelInstall: 'Installation abbrechen', cancelConfirm: 'Installation abbrechen? Der Container, seine öffentlichen Adressen und alles bisher Angelegte werden entfernt.', cancelling: 'Die Installation wird abgebrochen. Alles bisher Angelegte wird entfernt – das kann eine Minute dauern.', cancelled: 'Die Installation wurde abgebrochen und alles wurde entfernt.', cancelledTitle: 'Installation abgebrochen', cancelFailed: 'Die Installation konnte nicht abgebrochen werden.', deleteFailed: 'Die App konnte nicht gelöscht werden.', log: 'Fortschritt',
     noApps: 'Keine Apps verfügbar', noAppsText: 'Aktuell gibt es keine Anwendungen, die du installieren kannst.', noMatch: 'Keine App passt zu deiner Suche.',
     unavailable: 'Derzeit nicht installierbar (kein Cluster mit ausreichend Ressourcen).', requirements: 'Mindestressourcen', ports: 'Ports',
     cancel: 'Abbrechen', installing: 'Installation läuft', failedTitle: 'Installation fehlgeschlagen', readyTitle: 'Installation abgeschlossen', close: 'Schließen', website: 'Projekt-Website',
@@ -47,7 +48,7 @@ const TEXT = {
     ready: 'Die App ist bereit.', failed: 'Die Installation ist fehlgeschlagen.', warnings: 'Mit Warnungen abgeschlossen – siehe Fortschrittsprotokoll.',
     notes: 'Nächste Schritte', credentialsHint: 'Erzeugte Zugangsdaten findest du unter App-Details → Zugriff & SSH.', progress: 'Fortschritt',
     public: 'öffentlich', local: 'nur lokal',
-    logs: 'Logs', settings: 'Einstellungen', installLog: 'Installationsprotokoll', appLogs: 'App-Logs', appSettings: 'App-Einstellungen', back: 'Zurück', more: 'Weitere Aktionen', files: 'Dateien', console: 'Konsole', start: 'Starten', stop: 'Stoppen', restart: 'Neustarten', publicAccess: 'Public Access', powerFailed: 'Die Aktion ist fehlgeschlagen.'
+    logs: 'Logs', settings: 'Einstellungen', installLog: 'Installationsprotokoll', appLogs: 'App-Logs', appSettings: 'App-Einstellungen', back: 'Zurück', more: 'Weitere Aktionen', files: 'Dateien', console: 'Konsole', gameConsole: 'Game Console', start: 'Starten', stop: 'Stoppen', restart: 'Neustarten', publicAccess: 'Public Access', powerFailed: 'Die Aktion ist fehlgeschlagen.'
   }
 };
 
@@ -272,7 +273,7 @@ function AppInstallModal({ app, language, t, takenHostnames, onClose, onDeployed
       <AppIcon src={app.logoUrl} name={app.name} size={64} />
       <div>
         <strong>{app.name}</strong>
-        <small>{[app.category, resourceSummary(app, language)].filter(Boolean).join(' · ')}</small>
+        <small>{[appCategoryLabel(app.category, language), resourceSummary(app, language)].filter(Boolean).join(' · ')}</small>
         {app.websiteUrl ? <a href={app.websiteUrl} target="_blank" rel="noopener noreferrer">{t.website}</a> : null}
       </div>
     </div>
@@ -285,9 +286,7 @@ function AppInstallModal({ app, language, t, takenHostnames, onClose, onDeployed
           {head}
           {description ? <div className="app-store-description"><MarkdownView content={description} language={language} /></div> : null}
           {app.ports?.length ? (
-            <div className="template-badges-clean">
-              {app.ports.map((port) => <span key={port.key} className="pill pill-neutral">{port.name} · {port.protocol.toUpperCase()} {port.targetPort}</span>)}
-            </div>
+            <p className="upc-modal-hint"><GlobeIcon size={14} /><span>{app.ports.map((port) => `${port.name} · ${port.protocol.toUpperCase()} ${port.targetPort}`).join(', ')}</span></p>
           ) : null}
           <AppPostInstall notesEn={app.postInstallEn} notesDe={app.postInstallDe} commands={app.postInstallCommands} language={language} preview ports={app.ports} slug={app.slug} />
           <AppImageList images={app.images} language={language} />
@@ -307,10 +306,11 @@ function AppInstallModal({ app, language, t, takenHostnames, onClose, onDeployed
         {head}
         {error ? <div className="alert alert-danger">{error}</div> : null}
         {app.available ? (
-          <AppDeployFields app={app} clusters={app.clusters || []} form={form} setForm={setForm} language={language} PortalSelect={PortalSelect} vmidChoice={vmidChoice} sections />
+          <AppDeployFields app={app} clusters={app.clusters || []} form={form} setForm={setForm} language={language} PortalSelect={PortalSelect} vmidChoice={vmidChoice} sections hideExport />
         ) : <InlineNotice tone="warning" persistent>{t.unavailable}</InlineNotice>}
-        {app.available ? <section className="app-install-section app-install-options"><IpamAutoToggle value={ipamAuto} onChange={setIpamAuto} language={language} /></section> : null}
+        {app.available ? <section className="app-install-section app-install-options"><h4>{language === 'de' ? 'Optionen' : 'Options'}</h4><div className="upc-switch-cards"><IpamAutoToggle value={ipamAuto} onChange={setIpamAuto} language={language} /></div></section> : null}
         <div className="form-actions">
+          {app.available ? <DeployExportButton app={app} clusters={app.clusters || []} form={form} language={language} className="upc-foot-left" /> : null}
           <button type="button" className="btn-secondary" onClick={initialMode === 'details' ? () => setMode('details') : onClose}>{initialMode === 'details' ? t.back : t.cancel}</button>
           <button type="submit" className="btn-primary" disabled={busy || !app.available}>{busy ? '…' : t.install}</button>
         </div>
@@ -657,7 +657,9 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
                         ready && deployment.setupUrl && !deployment.setupPending ? { key: 'setup', label: t.openSetup, icon: <OpenExternalIcon size={16} />, onClick: () => window.open(deployment.setupUrl, '_blank', 'noopener,noreferrer') } : null,
                         ready && onOpenPublicAccess && canUsePublicAccess(resource) ? { key: 'public-access', label: t.publicAccess, icon: <GlobeIcon size={16} />, onClick: () => onOpenPublicAccess(deployment.resourceId) } : null,
                         // 1.5.149: settings and logs live in the app details (no separate popup any more)
-                        deployment.hasSettings && ready ? { key: 'settings', label: t.settings, icon: <SettingsIcon size={16} />, onClick: () => onOpenService?.(deployment.resourceId) } : null,
+                        deployment.hasSettings && ready ? { key: 'settings', label: t.settings, icon: <SettingsIcon size={16} />, onClick: () => onOpenService?.(deployment.resourceId, 'settings') } : null, // 1.5.153: straight to the menu entry „Settings“
+                        // 1.5.153: Game Console (command from the App Store recipe, typed after the login)
+                        deployment.gameConsole && deployment.resourceId && deployment.status === 'ready' ? { key: 'game-console', label: t.gameConsole, icon: <GamepadIcon size={16} />, onClick: () => openPortalTab(`/console/${deployment.resourceId}?game=1`) } : null,
                         deployment.resourceId && deployment.status === 'ready' ? { key: 'console', label: t.console, icon: <TerminalIcon size={16} />, onClick: () => openPortalTab(`/console/${deployment.resourceId}`) } : null,
                         deployment.fileManager ? { key: 'files', label: t.files, icon: <FolderIcon size={16} />, onClick: () => openPortalTab(`/apps/${deployment.id}/files`) } : null,
                         deployment.custom && deployment.resourceId && ['ready', 'failed'].includes(deployment.status) ? { key: 'edit-custom', label: t.editCustom, icon: <SettingsIcon size={16} />, onClick: () => setCustomModal({ id: deployment.id }), disabled: ['checking', 'updating'].includes(deployment.updateStatus) } : null,
@@ -691,10 +693,12 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} />
             </label>
             {categories.length ? (
-              <div className="app-store-categories">
-                <button type="button" className={`app-store-chip ${!category ? 'active' : ''}`} onClick={() => setCategory('')}>{t.all}</button>
-                {categories.map((item) => <button key={item} type="button" className={`app-store-chip ${category === item ? 'active' : ''}`} onClick={() => setCategory(item)}>{APP_GROUP_LABELS[language === 'de' ? 'de' : 'en'][item]}</button>)}
-              </div>
+              <ChipFilter
+                label={language === 'de' ? 'Kategorie' : 'Category'}
+                value={category}
+                onChange={setCategory}
+                options={[{ value: '', label: t.all }, ...categories.map((item) => ({ value: item, label: APP_GROUP_LABELS[language === 'de' ? 'de' : 'en'][item] }))]}
+              />
             ) : null}
           </div>
         ) : null}
@@ -711,7 +715,7 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
                     <AppIcon src={app.logoUrl} name={app.name} size={52} />
                     <div>
                       <h3>{app.name}</h3>
-                      {app.category ? <span className="app-store-category">{app.category}</span> : null}
+                      {app.category ? <span className="app-store-category">{appCategoryLabel(app.category, language)}</span> : null}
                     </div>
                     {app.verified ? <AppVerifiedBadge language={language} /> : null}
                   </div>

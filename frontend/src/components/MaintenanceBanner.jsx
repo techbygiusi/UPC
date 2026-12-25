@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { publicApi } from '../services/api';
+import { ChevronDownIcon, ClockIcon } from './Icons';
 
 const COPY = {
   en: {
@@ -94,8 +95,11 @@ export function MaintenanceWidget({ announcement, language = 'en' }) {
   );
 }
 
-export default function MaintenanceBanner({ language = 'en' }) {
+// 1.5.153: compact (every page except the start page): a planned maintenance is one line, a click opens the details.
+// While a maintenance runs the full banner stays on every page.
+export default function MaintenanceBanner({ language = 'en', compact = false }) {
   const announcement = useMaintenanceAnnouncement();
+  const [open, setOpen] = useState(false);
   const text = COPY[language === 'de' ? 'de' : 'en'];
   if (!announcement) return null;
 
@@ -107,6 +111,20 @@ export default function MaintenanceBanner({ language = 'en' }) {
       return value;
     }
   };
+
+  if (compact && !announcement.active && !open) {
+    const start = new Date(announcement.startsAt);
+    const day = start.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' });
+    const time = start.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+    return (
+      <button type="button" className={`maintenance-line maintenance-${announcement.severity || 'info'}`} aria-expanded="false" onClick={() => setOpen(true)}>
+        <ClockIcon size={16} />
+        <strong>{language === 'de' ? `Wartung am ${day}, ${time}` : `Maintenance on ${day}, ${time}`}</strong>
+        <span>{announcement.title}</span>
+        <ChevronDownIcon size={16} />
+      </button>
+    );
+  }
 
   return (
     <div className={`maintenance-banner maintenance-${announcement.severity || 'info'}`} role="status" aria-live="polite">

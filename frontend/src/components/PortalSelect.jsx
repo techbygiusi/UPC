@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDownIcon } from './Icons';
+import { CheckIcon, ChevronDownIcon } from './Icons';
 
 function optionText(node) {
   if (node === null || node === undefined || typeof node === 'boolean') return '';
@@ -44,6 +44,9 @@ export default function PortalSelect({
   name,
   title,
   'aria-label': ariaLabel,
+  // 1.5.153: multiple = several values (value is an array); the list stays open while ticking entries.
+  multiple = false,
+  placeholder = '—',
   ...rest
 }) {
   const rootRef = useRef(null);
@@ -56,7 +59,10 @@ export default function PortalSelect({
   const options = useMemo(() => collectOptions(children, []), [children]);
   const visibleOptions = useMemo(() => options.filter((option) => !option.hidden), [options]);
   const currentValue = value === null || value === undefined ? '' : String(value);
-  const selected = options.find((option) => option.value === currentValue) || null;
+  const currentValues = multiple ? (Array.isArray(value) ? value.map(String) : []) : null;
+  const isSelected = (option) => (multiple ? currentValues.includes(option.value) : option.value === currentValue);
+  const selected = multiple ? null : (options.find((option) => option.value === currentValue) || null);
+  const selectedText = multiple ? options.filter((option) => currentValues.includes(option.value)).map((option) => option.text).join(', ') : '';
 
   const selectableIndexes = useMemo(
     () => visibleOptions.map((option, index) => (!option.disabled ? index : -1)).filter((index) => index >= 0),
@@ -80,10 +86,10 @@ export default function PortalSelect({
   useLayoutEffect(() => {
     if (!open) return undefined;
     measureMenu();
-    const selectedIndex = visibleOptions.findIndex((option) => option.value === currentValue && !option.disabled);
+    const selectedIndex = visibleOptions.findIndex((option) => isSelected(option) && !option.disabled);
     setActiveIndex(selectedIndex >= 0 ? selectedIndex : (selectableIndexes[0] ?? -1));
     return undefined;
-  }, [open, currentValue, visibleOptions, selectableIndexes]);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!open) return undefined;
@@ -119,6 +125,12 @@ export default function PortalSelect({
 
   const emitChange = (option) => {
     if (!option || option.disabled) return;
+    if (multiple) {
+      const next = currentValues.includes(option.value) ? currentValues.filter((item) => item !== option.value) : [...currentValues, option.value];
+      const target = { value: next, name, id };
+      onChange?.({ target, currentTarget: target, type: 'change' });
+      return;
+    }
     const target = { value: option.value, name, id };
     onChange?.({ target, currentTarget: target, type: 'change' });
     setOpen(false);
@@ -176,6 +188,7 @@ export default function PortalSelect({
       ref={menuRef}
       className="portal-select-menu"
       role="listbox"
+      aria-multiselectable={multiple || undefined}
       aria-label={ariaLabel || title || undefined}
       style={menuStyle}
     >
@@ -184,15 +197,16 @@ export default function PortalSelect({
           type="button"
           key={option.key}
           role="option"
-          aria-selected={option.value === currentValue}
+          aria-selected={isSelected(option)}
           disabled={option.disabled}
           data-portal-select-index={index}
-          className={`portal-select-option${option.value === currentValue ? ' selected' : ''}${activeIndex === index ? ' active' : ''}`}
+          className={`portal-select-option${isSelected(option) ? ' selected' : ''}${activeIndex === index ? ' active' : ''}${multiple ? ' is-multi' : ''}`}
           onMouseEnter={() => { if (!option.disabled) setActiveIndex(index); }}
           onClick={() => emitChange(option)}
         >
+          {multiple ? <span className={`portal-select-box${isSelected(option) ? ' on' : ''}`} aria-hidden="true"><CheckIcon size={12} /></span> : null}
           <span>{option.label}</span>
-          {option.value === currentValue ? <span className="portal-select-check" aria-hidden="true">✓</span> : null}
+          {!multiple && isSelected(option) ? <span className="portal-select-check" aria-hidden="true">✓</span> : null}
         </button>
       ))}
       {!visibleOptions.length ? <div className="portal-select-empty">No options</div> : null}
@@ -222,10 +236,12 @@ export default function PortalSelect({
         onClick={() => setOpen((current) => !current)}
         onKeyDown={onKeyDown}
       >
-        <span className={`portal-select-value${selected ? '' : ' placeholder'}`}>{selected?.label ?? '—'}</span>
+        {multiple
+          ? <span className={`portal-select-value${selectedText ? '' : ' placeholder'}`}>{selectedText || placeholder}</span>
+          : <span className={`portal-select-value${selected ? '' : ' placeholder'}`}>{selected?.label ?? placeholder}</span>}
         <ChevronDownIcon size={16} className="portal-select-chevron" />
       </button>
-      {name ? <input type="hidden" name={name} value={currentValue} /> : null}
+      {name && !multiple ? <input type="hidden" name={name} value={currentValue} /> : null}
       {menu}
     </div>
   );

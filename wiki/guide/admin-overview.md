@@ -4,7 +4,7 @@ _Key figures, cluster usage and operations._
 
 > **Applies to:** Administrators
 
-The start page of the administration shows the state of the whole installation: how many services run, servers, clusters, nodes, public endpoints and backups, the usage of each cluster, operations and quick access.
+At the top is "Needs attention": stopped servers, servers without a backup in the last 7 days, failed backups, restarts and Tik updates, each with a button to the right page. If nothing is open, it says "All good". Below you see the state of the whole installation: servers, clusters, nodes, public endpoints and backups, the usage of each cluster, operations and quick access.
 
 ![The administration overview.](../../website/guide-shots/admin-overview.jpg)
 

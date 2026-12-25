@@ -618,6 +618,63 @@ function bugReportTemplate({ name, report, imageCount = 0, skippedImages = 0, li
   return { subject, text, html };
 }
 
+// 1.5.153: the reporter learns that an administrator changed the status of their report or request.
+function bugReportStatusTemplate({ name, report, previousStatus = '', link = '', language = 'en', theme = 'light' }) {
+  const lang = normalizeLanguage(language);
+  const de = lang === 'de';
+  const palette = THEMES[normalizeTheme(theme)];
+  const label = (status) => ({
+    open: de ? 'Offen' : 'Open',
+    in_progress: de ? 'In Bearbeitung' : 'In progress',
+    done: de ? 'Erledigt' : 'Done'
+  })[status] || (de ? 'Offen' : 'Open');
+  const color = ({ open: palette.warning, in_progress: palette.info || palette.accent, done: palette.success })[report.status] || palette.warning;
+  const kindName = report.kind === 'app' ? (de ? 'Dein App-Wunsch' : 'Your app request')
+    : report.kind === 'feature' ? (de ? 'Dein Funktionswunsch' : 'Your feature request') : (de ? 'Deine Fehlermeldung' : 'Your bug report');
+  const sentence = ({
+    in_progress: de ? `${kindName} wird jetzt bearbeitet.` : `${kindName} is now being worked on.`,
+    done: de ? `${kindName} ist erledigt.` : `${kindName} is done.`,
+    open: previousStatus === 'done'
+      ? (de ? `${kindName} wurde wieder geöffnet.` : `${kindName} was reopened.`)
+      : (de ? `${kindName} steht wieder auf offen.` : `${kindName} is open again.`)
+  })[report.status] || (de ? 'Der Status hat sich geändert.' : 'The status changed.');
+  const subject = `${label(report.status)}: ${report.title}`;
+  const portal = link || portalAddress();
+  const html = baseLayout({
+    language: lang,
+    theme,
+    preheader: sentence,
+    title: de ? 'Neuer Status' : 'New status',
+    eyebrow: de ? 'Statusmeldung' : 'Status update',
+    bodyHtml: `
+      <div style="margin:0 0 16px;">${statusPill(label(report.status), color)}</div>
+      ${paragraph(hello(name, lang), theme)}
+      ${paragraph(escapeHtml(sentence), theme)}
+      ${infoTable([
+        infoRow(report.kind === 'app' ? 'App' : (de ? 'Titel' : 'Title'), report.title, theme),
+        infoRow(de ? 'Status' : 'Status', label(report.status), theme),
+        ...(previousStatus ? [infoRow(de ? 'Vorher' : 'Before', label(previousStatus), theme)] : []),
+        infoRow(de ? 'Gemeldet' : 'Reported', formatDateTime(report.createdAt, lang), theme),
+        infoRow(de ? 'Geändert' : 'Changed', formatDateTime(report.updatedAt || new Date(), lang), theme)
+      ], theme)}
+      ${paragraph(de ? 'Den Stand deiner Meldungen siehst du auch im Portal unter Feedback.' : 'You can also see the state of your reports in the portal under Feedback.', theme)}
+      ${portal ? button(portal, de ? 'Portal öffnen' : 'Open portal', theme) : ''}`
+  });
+  const text = [
+    de ? `Hallo ${name || ''},` : `Hello ${name || ''},`,
+    '',
+    sentence,
+    '',
+    `${report.kind === 'app' ? 'App' : (de ? 'Titel' : 'Title')}: ${report.title}`,
+    `Status: ${label(report.status)}`,
+    ...(previousStatus ? [`${de ? 'Vorher' : 'Before'}: ${label(previousStatus)}`] : []),
+    '',
+    de ? 'Den Stand deiner Meldungen siehst du auch im Portal unter Feedback.' : 'You can also see the state of your reports in the portal under Feedback.',
+    ...(portal ? ['', portal] : [])
+  ].join('\n');
+  return { subject, text, html };
+}
+
 // 1.5.100: nodes with a vulnerability at or above the threshold (update pending or restart missing).
 function securityAlertTemplate({ name, nodes = [], threshold: limit = 8, path = 'dashboard?tab=updates', language = 'en', theme = 'light' }) {
   const lang = normalizeLanguage(language); const de = lang === 'de';
@@ -662,4 +719,4 @@ function windowsRestartTemplate({ name, vms = [], path = 'dashboard?tab=updates'
   return { subject, text, html };
 }
 
-module.exports = { securityAlertTemplate, windowsRestartTemplate, loginAlertTemplate, passwordResetTemplate, welcomeTemplate, inviteTemplate, resourceDownTemplate, resourceRecoveredTemplate, maintenanceTemplate, infrastructureDownTemplate, serviceShareTemplate, serviceOwnershipTransferTemplate, testMailTemplate, bugReportTemplate, mailForRecipient, RECIPIENT_MARK };
+module.exports = { securityAlertTemplate, windowsRestartTemplate, loginAlertTemplate, passwordResetTemplate, welcomeTemplate, inviteTemplate, resourceDownTemplate, resourceRecoveredTemplate, maintenanceTemplate, infrastructureDownTemplate, serviceShareTemplate, serviceOwnershipTransferTemplate, testMailTemplate, bugReportTemplate, bugReportStatusTemplate, mailForRecipient, RECIPIENT_MARK };

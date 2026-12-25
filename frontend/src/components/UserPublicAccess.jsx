@@ -1,10 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { portalConfirm } from '../services/confirm';
-import { copyTextToClipboard } from '../utils/clipboard';
 import { CopyIcon, GlobeIcon, LinkIcon, TrashIcon } from './Icons';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import { getErrorMessage, userApi } from '../services/api';
 import PortalSelect from './PortalSelect';
+
+// Copied endpoints never carry the protocol prefix
+// (e.g. "minecraft.apps.example.com:20003" instead of "tcp://…").
+const endpointText = (url) => String(url || '').replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
 
 export const PA_TEXT = {
   en: {
@@ -67,18 +70,18 @@ export const PA_TEXT = {
   de: {
     chooseTitle: 'Server oder App wählen',
     chooseText: 'Der öffentliche Zugriff gilt immer für den ausgewählten Server bzw. die ausgewählte App.',
-    editTitle: 'Public Access bearbeiten',
+    editTitle: 'Öffentlichen Zugriff bearbeiten',
     service: 'Server oder App',
     cluster: 'Cluster',
     baseDomain: 'Öffentliche Domain',
     serviceIp: 'IP-Adresse',
-    loading: 'Public Access wird geladen…',
+    loading: 'Öffentlicher Zugriff wird geladen…',
     noResources: 'Keine Server oder Apps verfügbar',
     noResourcesText: 'Hier können nur Server und Apps veröffentlicht werden, die du selbst erstellt hast.',
-    unavailable: 'Public Access ist für diesen Cluster deaktiviert.',
-    unavailableHint: 'Der Administrator muss Public Access aktivieren und Pangolin für diesen Cluster konfigurieren, bevor neue Zugänge erstellt werden können.',
-    noIp: 'Hierfür ist noch keine IP-Adresse verfügbar. Public Access kann erstellt werden, sobald der Container eine erreichbare IPv4-Adresse hat.',
-    addTitle: 'Public Access hinzufügen',
+    unavailable: 'Der öffentliche Zugriff ist für diesen Cluster deaktiviert.',
+    unavailableHint: 'Der Administrator muss den öffentlichen Zugriff aktivieren und Pangolin für diesen Cluster konfigurieren, bevor neue Zugänge erstellt werden können.',
+    noIp: 'Hierfür ist noch keine IP-Adresse verfügbar. Der öffentliche Zugriff kann erstellt werden, sobald der Container eine erreichbare IPv4-Adresse hat.',
+    addTitle: 'Öffentlichen Zugriff hinzufügen',
     addText: 'Domain, Connector und erlaubte Ports werden automatisch anhand des Clusters ausgewählt.',
     website: 'Webseite',
     websiteText: 'Einen Webdienst mit automatischem HTTPS veröffentlichen.',
@@ -93,14 +96,14 @@ export const PA_TEXT = {
     publicPort: 'Öffentlicher Port',
     backendProtocol: 'Backend-Protokoll',
     allowedPorts: 'Erlaubte Ports',
-    create: 'Public Access hinzufügen',
+    create: 'Öffentlichen Zugriff hinzufügen',
     save: 'Änderungen speichern',
     saving: 'Wird gespeichert…',
     cancel: 'Bearbeiten abbrechen',
-    activeTitle: 'Aktiver Public Access',
+    activeTitle: 'Aktiver öffentlicher Zugriff',
     activeText: 'Alle hierfür konfigurierten öffentlichen Endpunkte.',
     openDetails: 'Server-Details', openAppDetails: 'App-Details', appTag: 'App',
-    noAccess: 'Kein Public Access konfiguriert',
+    noAccess: 'Kein öffentlicher Zugriff eingerichtet',
     noAccessText: 'Oben kann eine Webseite oder ein TCP-/UDP-Endpunkt erstellt werden.',
     target: 'Internes Ziel',
     public: 'Öffentlicher Endpunkt',
@@ -110,10 +113,10 @@ export const PA_TEXT = {
     edit: 'Bearbeiten',
     remove: 'Entfernen',
     removing: 'Wird entfernt…',
-    removeConfirm: 'Diesen Public Access entfernen?',
-    added: 'Public Access wurde erstellt.',
-    updated: 'Public Access wurde aktualisiert.',
-    removed: 'Public Access wurde entfernt.',
+    removeConfirm: 'Diesen öffentlichen Zugriff entfernen?',
+    added: 'Der öffentliche Zugriff wurde erstellt.',
+    updated: 'Der öffentliche Zugriff wurde aktualisiert.',
+    removed: 'Der öffentliche Zugriff wurde entfernt.',
     statusActive: 'Aktiv',
     statusError: 'Fehler',
     protocolLocked: 'Das Protokoll kann beim Bearbeiten eines bestehenden Endpunkts nicht geändert werden.',
@@ -175,7 +178,6 @@ export default function UserPublicAccess({ resources = [], language = 'en', onRe
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [copiedId, setCopiedId] = useState('');
 
   const selectedResource = eligibleResources.find((resource) => String(resource.id) === String(resourceId)) || eligibleResources[0] || null;
 
@@ -345,19 +347,6 @@ export default function UserPublicAccess({ resources = [], language = 'en', onRe
     }
   };
 
-  const copyEndpoint = async (publication) => {
-    // Always copy the plain endpoint without the protocol prefix
-    // (e.g. "minecraft.apps.example.com:20003" instead of "tcp://…").
-    const value = String(publication.publicUrl || '').replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
-    if (!value) return;
-    try {
-      await copyTextToClipboard(value);
-      setCopiedId(String(publication.id));
-      window.setTimeout(() => setCopiedId(''), 1500);
-    } catch (_) {
-    }
-  };
-
   if (!eligibleResources.length) {
     return <SectionCard><EmptyState title={text.noResources} text={text.noResourcesText} /></SectionCard>;
   }
@@ -520,7 +509,8 @@ export default function UserPublicAccess({ resources = [], language = 'en', onRe
                       {/* 1.5.25: "no health check" as a badge next to the status instead of a line under the address */}
                       {publication.protocol !== 'udp' && publication.healthCheck === false ? <span className="status-badge neutral pa-health-off">{text.healthOff}</span> : null}
                     </div>
-                    <span>{publication.publicUrl || '—'}</span>
+                    {/* 1.5.153: click on the address copies it without the protocol (no copy button) */}
+                    {publication.publicUrl ? <span className="upc-copy" data-copy-text={endpointText(publication.publicUrl)}>{publication.publicUrl}</span> : <span>—</span>}
                     {publication.lastError ? <small className="power-error">{publication.lastError}</small> : null}
                   </div>
                   <div className="pa-row-target">
@@ -529,7 +519,6 @@ export default function UserPublicAccess({ resources = [], language = 'en', onRe
                   </div>
                   <div className="pa-row-actions">
                     {publication.protocol === 'http' && publication.publicUrl ? <a className="btn-secondary btn-small" href={publication.publicUrl} target="_blank" rel="noreferrer">{text.open}</a> : null}
-                    <button type="button" className="btn-secondary btn-small" onClick={() => copyEndpoint(publication)} disabled={!publication.publicUrl}>{copiedId === String(publication.id) ? text.copied : text.copy}</button>
                     {publishing?.enabled ? <button type="button" className="btn-secondary btn-small" onClick={() => startEdit(publication)} disabled={!!busy}>{text.edit}</button> : null}
                     <button type="button" className="btn-danger btn-small" onClick={() => removePublication(publication)} disabled={!!busy}>
                       {busy === `remove-${publication.id}` ? text.removing : text.remove}
@@ -558,7 +547,7 @@ export default function UserPublicAccess({ resources = [], language = 'en', onRe
                     <strong>{protocolLabel(item.protocol, text)}</strong>
                     <span className={`status-badge ${item.enabled ? 'neutral' : 'status-stopped'}`}>{item.enabled ? 'Pangolin' : (language === 'de' ? 'Deaktiviert' : 'Disabled')}</span>
                   </div>
-                  <span>{item.publicUrl || item.name || '—'}</span>
+                  {item.publicUrl ? <span className="upc-copy" data-copy-text={endpointText(item.publicUrl)}>{item.publicUrl}</span> : <span>{item.name || '—'}</span>}
                   {Array.isArray(item.sites) && item.sites.length ? <small className="svc-muted">{item.sites.length > 1 ? (language === 'de' ? `${item.sites.length} Standorte: ` : `${item.sites.length} sites: `) : ''}{item.sites.join(', ')}</small> : null}
                 </div>
                 <div className="pa-row-target">
@@ -567,7 +556,6 @@ export default function UserPublicAccess({ resources = [], language = 'en', onRe
                 </div>
                 <div className="pa-row-actions">
                   {item.protocol === 'http' && item.publicUrl ? <a className="btn-secondary btn-small" href={item.publicUrl} target="_blank" rel="noreferrer">{text.open}</a> : null}
-                  <button type="button" className="btn-secondary btn-small" onClick={() => copyEndpoint({ id: `ext-${item.pangolinResourceId}`, publicUrl: item.publicUrl })} disabled={!item.publicUrl}>{copiedId === `ext-${item.pangolinResourceId}` ? text.copied : text.copy}</button>
                   {publishing?.enabled ? <button type="button" className="btn-primary btn-small" onClick={() => adopt(item)} disabled={!!busy}>{busy === `adopt-${item.pangolinResourceId}` ? (language === 'de' ? 'Übernimmt…' : 'Taking over…') : (language === 'de' ? 'Übernehmen' : 'Take over')}</button> : null}
                 </div>
               </article>

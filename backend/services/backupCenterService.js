@@ -176,6 +176,27 @@ async function state(clusterId) {
   };
 }
 
+// 1.5.153: servers of a cluster without a backup newer than `days` (admin overview). null when the cluster does not use
+// backups or when a backup storage did not answer: a storage that is offline must not look like missing backups.
+async function withoutRecentBackup(clusterId, days = 7) {
+  const cluster = await clusterById(clusterId);
+  const client = clientOf(cluster, 10000);
+  const nodes = await onlineNodes(client);
+  const [guests, storages, jobs] = await Promise.all([guestsOf(client), backupStorages(client, nodes), pve(client, 'get', '/cluster/backup').catch(() => [])]);
+  const latest = new Map();
+  for (const storage of storages) {
+    if (!storage.nodes.length) return null;
+    for (const node of storage.nodes) {
+      // eslint-disable-next-line no-await-in-loop
+      const items = await pve(client, 'get', `/nodes/${enc(node)}/storage/${enc(storage.storage)}/content?content=backup`);
+      (items || []).forEach((item) => latest.set(Number(item.vmid), Math.max(latest.get(Number(item.vmid)) || 0, Number(item.ctime || 0))));
+    }
+  }
+  if (!latest.size && !(jobs || []).some((job) => Number(job.enabled ?? 1) === 1)) return null;
+  const limit = Date.now() / 1000 - days * 86400;
+  return guests.filter((guest) => (latest.get(guest.vmid) || 0) < limit).map((guest) => ({ vmid: guest.vmid, name: guest.name, last: latest.get(guest.vmid) || null }));
+}
+
 async function createJob(clusterId, input) {
   const client = clientOf(await clusterById(clusterId));
   await pve(client, 'post', '/cluster/backup', jobBody(input, { create: true }));
@@ -370,6 +391,7 @@ async function taskLog(clusterId, node, upid) {
 }
 
 module.exports = {
+  withoutRecentBackup,
   listClusters, state, createJob, updateJob, setJobEnabled, deleteJob, runJob, backupNow, deleteBackup, updateBackup, restore,
   snapshots, createSnapshot, rollbackSnapshot, deleteSnapshot, attachPbs, taskLog
 };

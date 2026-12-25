@@ -173,10 +173,12 @@ export default function CreateMachineModal({ options = [], onClose, onCreated, i
       {error && <div className="alert alert-danger">{translateMessage(error)}</div>}
       <label className="form-group"><span>{t.cluster}</span><PortalSelect value={clusterId} onChange={e => { setClusterId(e.target.value); setField('templateProfileId', ''); }}><option value="">{t.select}</option>{options.map(item => <option key={item.clusterId} value={item.clusterId} disabled={item.available === false}>{item.clusterName}{item.available === false ? ` · ${item.unavailableReason ? translateMessage(item.unavailableReason) : t.unavailable}` : ''}</option>)}</PortalSelect></label>
       {cluster && cluster.available !== false && vmAllowed ? (
-        <div className="app-store-categories create-machine-type-chips" role="tablist" aria-label={t.template}>
-          <button type="button" role="tab" aria-selected={!isVm} className={`app-store-chip ${!isVm ? 'active' : ''}`} onClick={() => { setMachineType('ct'); setField('templateProfileId', ''); }}>{t.typeCt}</button>
-          <button type="button" role="tab" aria-selected={isVm} className={`app-store-chip ${isVm ? 'active' : ''}`} onClick={() => { setMachineType('vm'); setField('templateProfileId', ''); }}>{t.typeVm}</button>
-        </div>
+        <label className="form-group create-machine-kind"><span>{language === 'de' ? 'Art' : 'Type'}</span>
+          <PortalSelect value={isVm ? 'vm' : 'ct'} onChange={e => { setMachineType(e.target.value); setField('templateProfileId', ''); }}>
+            <option value="ct">{t.typeCt}</option>
+            <option value="vm">{t.typeVm}</option>
+          </PortalSelect>
+        </label>
       ) : null}
       {cluster && cluster.available !== false && <div className="provisioning-source-card create-machine-source-card"><div className="provisioning-mode-content">
         <label className="form-group"><span>{t.hostname}</span><input value={form.hostname} onChange={e => setField('hostname', e.target.value.toLowerCase())} placeholder="my-app" autoComplete="off" /></label>
@@ -198,7 +200,7 @@ export default function CreateMachineModal({ options = [], onClose, onCreated, i
         </>}
       </div></div>}
       {cluster && cluster.available !== false && form.templateProfileId && !isVm && customOptions && lxcCustom ? <CreateLxcCustom custom={customOptions} value={lxcCustom} onChange={value => { setLxcCustom(value); setError(''); }} language={language} /> : null}
-      {ipamEnabled ? <section className="task-form-section task-form-options"><IpamAutoToggle value={ipamAuto} onChange={setIpamAuto} language={language} /></section> : null}
+      {ipamEnabled ? <section className="task-form-section task-form-options"><h3 className="task-form-heading">{language === 'de' ? 'Optionen' : 'Options'}</h3><IpamAutoToggle value={ipamAuto} onChange={setIpamAuto} language={language} /></section> : null}
       <div className="form-actions"><button type="button" className="btn-secondary" onClick={onClose}>{t.cancel}</button><button type="submit" className="btn-primary" disabled={busy || !cluster || cluster.available === false || !usableTemplates.length}>{busy ? (isVm ? t.vmQueued : t.queued) : (isVm ? t.vmCreate : t.create)}</button></div>
     </form>
   </Frame>;

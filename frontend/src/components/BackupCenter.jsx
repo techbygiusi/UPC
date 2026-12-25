@@ -499,7 +499,11 @@ function GuestRow({ group, state, de, language, busy, act, clusterId, defaultSto
     <div className="bc-row">
       <div className="bc-row-main bc-guest-row">
         <button type="button" className="patch-row-toggle" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label={de ? 'Details' : 'Details'}>{open ? <ChevronDownIcon size={16} /> : <ChevronRightIcon size={16} />}</button>
-        <div className="patch-row-name"><strong>{guest ? guest.name : (latest?.notes || `${vmid}`)}</strong><span>{guest ? `${vmid} · ${kindLabel(guest.type === 'qemu' ? 'qemu' : 'lxc')} · ${guest.node}` : `${vmid} · ${de ? 'nicht mehr vorhanden' : 'no longer exists'}`}</span></div>
+        <div className="patch-row-name"><strong>{guest ? guest.name : (latest?.notes || `${vmid}`)}</strong><span>{guest ? `${vmid} · ${kindLabel(guest.type === 'qemu' ? 'qemu' : 'lxc')} · ${guest.node}` : `${vmid} · ${de ? 'nicht mehr vorhanden' : 'no longer exists'}`}</span>
+          {/* 1.5.153: narrow screens have no room for the two columns, the same facts stand in one line below the name */}
+          <span className={`bc-guest-brief ${failed ? 'is-danger' : stale ? 'is-warning' : ''}`}>{!latest ? (de ? 'Kein Backup' : 'No backup')
+            : `${backups.length} ${backups.length === 1 ? 'Backup' : 'Backups'}, ${formatAgo(latest.time, de)}`}{failed ? (de ? `, ${failed} Prüfung fehlgeschlagen` : `, ${failed} verify failed`) : ''}</span>
+        </div>
         <div className="patch-row-state">
           <span className={`patch-badge ${backups.length ? '' : 'tone-warning'}`}>{backups.length} {backups.length === 1 ? 'Backup' : 'Backups'}</span>
           {protectedCount ? <span className="patch-badge tone-info"><LockIcon size={11} />{protectedCount}</span> : null}

@@ -4,6 +4,7 @@ import { InlineNotice, SwitchCard, SwitchCards } from './UiBits';
 import Modal from './Modal';
 import SegmentBar from './SegmentBar';
 import LogOutput from './LogOutput';
+import PortalSelect from './PortalSelect';
 import { SearchIcon, LockIcon } from './Icons';
 
 /*
@@ -166,16 +167,18 @@ export function InstallTemplateModal({ clusterId, initialKind = 'ct', onClose, o
     <Modal title="Install template" onClose={onClose} className="tpl-tool-modal" disableBackdropClose>
       <form className="tpl-tool" onSubmit={submit}>
         <p className="tpl-tool-sub">Proxmox downloads the file directly on every chosen node.</p>
-        <div className="tpl-tool-pills" role="tablist" aria-label="Template type">
-          <button type="button" role="tab" aria-selected={kind === 'ct'} className={`app-store-chip ${kind === 'ct' ? 'active' : ''}`} onClick={() => switchKind('ct')}>Container</button>
-          <button type="button" role="tab" aria-selected={kind === 'vm'} className={`app-store-chip ${kind === 'vm' ? 'active' : ''}`} onClick={() => switchKind('vm')}>VM (ISO image)</button>
+        <div className="tpl-tool-kind">
+          <PortalSelect aria-label="Template type" value={kind} onChange={(event) => switchKind(event.target.value)}>
+            <option value="ct">Container template</option>
+            <option value="vm">ISO image (VM)</option>
+          </PortalSelect>
+          {kind === 'ct' ? (
+            <div className="tpl-tool-source" role="group" aria-label="Source">
+              <button type="button" aria-pressed={source === 'catalog'} className={`btn ${source === 'catalog' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setSource('catalog')}>Proxmox catalog</button>
+              <button type="button" aria-pressed={source === 'url'} className={`btn ${source === 'url' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setSource('url')}>From URL</button>
+            </div>
+          ) : null}
         </div>
-        {kind === 'ct' ? (
-          <div className="tpl-tool-pills" role="tablist" aria-label="Source">
-            <button type="button" role="tab" aria-selected={source === 'catalog'} className={`app-store-chip ${source === 'catalog' ? 'active' : ''}`} onClick={() => setSource('catalog')}>Proxmox catalog</button>
-            <button type="button" role="tab" aria-selected={source === 'url'} className={`app-store-chip ${source === 'url' ? 'active' : ''}`} onClick={() => setSource('url')}>From URL</button>
-          </div>
-        ) : null}
 
         {source === 'catalog' ? (
           <div className="tpl-tool-field">

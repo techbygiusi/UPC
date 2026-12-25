@@ -14,6 +14,23 @@
 // place of use: `de ? '…' : '…'`). German style: informal "du", no hyphen as a
 // separator, "Tiks".
 export const EN_DE_ADDED = {
+  // 1.5.153: texts that stayed English on German pages (found with pruefkette/sprach-check.js)
+  "since the last start": "seit dem letzten Start",
+  "Where this server runs.": "Wo dieser Server läuft.",
+  "Managed": "Verwaltet",
+  "Used by the console": "Wird von der Konsole benutzt",
+  "Actions that cannot be undone.": "Aktionen, die sich nicht rückgängig machen lassen.",
+  "Settings for new containers and apps, per cluster. Only clusters with self-service enabled appear here.": "Einstellungen für neue Container und Apps, je Cluster. Hier stehen nur Cluster mit eingeschaltetem Self-Service.",
+  "Optional. Without a VMID range UPC takes the next free ID (or the CT ID you enter). Without an IP pool you enter a static IP or use DHCP when creating a container. Apps need the IP pool.": "Optional. Ohne VMID-Bereich nimmt UPC die nächste freie ID (oder die CT-ID, die du einträgst). Ohne IP-Pool gibst du beim Erstellen eines Containers eine feste IP an oder nutzt DHCP. Apps brauchen den IP-Pool.",
+  "Save container settings": "Container-Einstellungen speichern",
+  "Limits for backups and snapshots. Only clusters with Backups enabled are available here.": "Grenzen für Backups und Snapshots. Hier stehen nur Cluster mit aktivierten Backups zur Auswahl.",
+  "Only the schedule types enabled here can be chosen.": "Nur die hier aktivierten Zeitplan-Typen stehen zur Wahl.",
+  "Daily": "Täglich",
+  "Weekly": "Wöchentlich",
+  "Monthly": "Monatlich",
+  "days": "Tage",
+  "member": "Mitglied",
+  "members": "Mitglieder",
   // 1.5.152: template management (TemplateTools.jsx)
   "Copy to": "Kopieren nach",
   "Failed": "Fehlgeschlagen",
@@ -34,6 +51,13 @@ export const EN_DE_ADDED = {
   "Target nodes": "Ziel-Nodes",
   "Proxmox catalog": "Proxmox-Katalog",
   "From URL": "Von URL",
+  "Container template": "Container-Vorlage",
+  "Features": "Funktionen",
+  "Click to copy": "Klick kopiert",
+  "Drop an image here or paste its URL": "Bild hierher ziehen oder URL einfügen",
+  "Logo URL": "Logo-URL",
+  "PNG, SVG, JPEG, WebP, GIF or ICO, max. 512 KB.": "PNG, SVG, JPEG, WebP, GIF oder ICO, höchstens 512 KB.",
+  "ISO image (VM)": "ISO-Image (VM)",
   "Download URL": "Download-URL",
   "Yes, delete": "Ja, löschen",
   "Run in background": "Im Hintergrund weiterlaufen lassen",
@@ -222,6 +246,7 @@ export const EN_DE_ADDED = {
   "Thank you, the report was sent": "Danke, die Meldung wurde gesendet",
   "A chosen recipient no longer exists.": "Ein ausgewählter Empfänger existiert nicht mehr.",
   "Report not found": "Meldung nicht gefunden",
+  "Unknown status": "Unbekannter Status",
   "Image not found": "Bild nicht gefunden",
   "Report deleted": "Meldung gelöscht",
   // 1.5.6: backup tasks
@@ -265,7 +290,7 @@ export const EN_DE_ADDED = {
   "Allocated resources": "Zugewiesene Ressourcen",
   "Allow publishing via Pangolin.": "Veröffentlichung über Pangolin erlauben.",
   "Allowed backup schedules": "Erlaubte Backup-Zeitpläne",
-  "and the agent keys of its nodes. Proxmox and Pangolin are not changed: no container or VM is deleted, Public Access resources in Pangolin stay until you remove them there.": "und die Agent-Schlüssel seiner Nodes. Proxmox und Pangolin werden nicht verändert: Kein Container und keine VM wird gelöscht, Public-Access-Ressourcen in Pangolin bleiben, bis du sie dort entfernst.",
+  "and the agent keys of its nodes. Proxmox and Pangolin are not changed: no container or VM is deleted, Public Access resources in Pangolin stay until you remove them there.": "und die Agent-Schlüssel seiner Nodes. Proxmox und Pangolin werden nicht verändert: Kein Container und keine VM wird gelöscht, öffentliche Adressen in Pangolin bleiben, bis du sie dort entfernst.",
   "App installations": "App-Installationen",
   "App Store settings": "App-Store-Einstellungen",
   "Apps installed by users from the App Store": "Von Benutzern aus dem App Store installierte Apps",
@@ -543,9 +568,9 @@ export const EN_DE_ADDED = {
   "Proxmox cluster": "Proxmox-Cluster",
   "Proxmox node (cluster ID:": "Proxmox-Node (Cluster-ID:",
   "Proxmox nodes across": "Proxmox-Nodes in",
-  "Public Access could not be loaded.": "Public Access konnte nicht geladen werden.",
-  "Public Access could not be removed.": "Public Access konnte nicht entfernt werden.",
-  "Public Access could not be saved.": "Public Access konnte nicht gespeichert werden.",
+  "Public Access could not be loaded.": "Der öffentliche Zugriff konnte nicht geladen werden.",
+  "Public Access could not be removed.": "Der öffentliche Zugriff konnte nicht entfernt werden.",
+  "Public Access could not be saved.": "Der öffentliche Zugriff konnte nicht gespeichert werden.",
   "Public access enabled for this cluster": "Öffentlicher Zugriff ist für diesen Cluster aktiviert",
   "public endpoints": "öffentliche Endpunkte",
   "Published endpoints": "Veröffentlichte Endpunkte",
@@ -1013,6 +1038,9 @@ export const EN_DE_ADDED = {
   "Readiness check: enter the command that exits with 0 when the app is ready": "Bereitschaftsprüfung: Gib den Befehl ein, der mit 0 endet, wenn die App bereit ist",
   "Readiness check: the command is too long (max 250 characters)": "Bereitschaftsprüfung: Der Befehl ist zu lang (höchstens 250 Zeichen)",
   "Readiness check: the failure text must be one line (max 120 characters)": "Bereitschaftsprüfung: Der Fehlertext muss eine Zeile sein (höchstens 120 Zeichen)",
+  "Game Console must be a JSON object": "Game Console muss ein JSON-Objekt sein",
+  "Game Console: the command must be one line (max 250 characters)": "Game Console: Der Befehl muss eine Zeile sein (höchstens 250 Zeichen)",
+  "Game Console: enter the command that opens the game console": "Game Console: Gib den Befehl ein, der die Spielkonsole öffnet",
   "The logo must be an uploaded image or an image URL": "Das Logo muss ein hochgeladenes Bild oder eine Bild-URL sein",
   "File manager path is too long (max 200 characters)": "Der Pfad der Dateiverwaltung ist zu lang (höchstens 200 Zeichen)",
   "File manager path may only contain letters, numbers, \".\", \"_\", \"-\" and \"/\"": "Der Pfad der Dateiverwaltung darf nur Buchstaben, Ziffern, \".\", \"_\", \"-\" und \"/\" enthalten",
@@ -1131,6 +1159,12 @@ export const EN_DE_ADDED = {
 };
 
 export const EN_DE_DYNAMIC = [
+  // 1.5.153
+  [/^(\d+) % in use$/, "$1 % belegt"],
+  [/^([\d.,]+ [KMGTP]?i?B) of ([\d.,]+ [KMGTP]?i?B)$/, "$1 von $2"],
+  [/^(\d+) members$/, "$1 Mitglieder"],
+  [/^(\d+) member$/, "$1 Mitglied"],
+  [/^(\d+) nodes?$/, "$1 Nodes"],
   // 1.5.152: template management
   [/^Copy to (\d+) nodes$/, "Auf $1 Nodes kopieren"],
   [/^Copy to (\d+) node$/, "Auf $1 Node kopieren"],

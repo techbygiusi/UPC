@@ -193,10 +193,14 @@ export default function TerminalView({ resourceId, resourceName, fullscreen = fa
 
     (async () => {
       try {
-        const res = await userApi.openConsole(resourceId);
+        // 1.5.153: "?game=1" (Game Console in the app menu) – the portal types the
+        // console command of the app after the login.
+        let gameConsoleWanted = false;
+        try { gameConsoleWanted = new URLSearchParams(window.location.search).get('game') === '1'; } catch (_) { gameConsoleWanted = false; }
+        const res = await userApi.openConsole(resourceId, { gameConsole: gameConsoleWanted });
         if (disposed) return;
 
-        const { wsPath, user, ticket, autoLogin, mode = 'proxmox', canPasteUserPassword: canPasteStoredPassword = false } = res.data;
+        const { wsPath, user, ticket, autoLogin, mode = 'proxmox', canPasteUserPassword: canPasteStoredPassword = false, gameConsole = false } = res.data;
         setCanPasteUserPassword(!!canPasteStoredPassword);
         const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
         ws = new WebSocket(`${protocol}://${window.location.host}${wsPath}`);
@@ -301,6 +305,10 @@ export default function TerminalView({ resourceId, resourceName, fullscreen = fa
             fitAndResize();
             term.focus();
           });
+          // 1.5.153: Game Console – the shell is ready, the portal types the app's command.
+          if (gameConsole && ws && ws.readyState === WebSocket.OPEN) {
+            setTimeout(() => { if (ws && ws.readyState === WebSocket.OPEN) ws.send('3:game-console'); }, 120);
+          }
           return true;
         };
         const maybeSendAutoLogin = (chunk, replaceBuffer = false) => {

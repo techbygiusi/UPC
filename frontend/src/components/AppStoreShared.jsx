@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { apiAssetUrl, getErrorMessage } from '../services/api';
 import { copyTextToClipboard } from '../utils/clipboard';
-import { CopyIcon, DownloadIcon, EyeIcon, EyeOffIcon, VerifiedIcon, WandIcon, RefreshIcon } from './Icons';
+import { ChevronDownIcon, CopyIcon, DownloadIcon, EyeIcon, EyeOffIcon, VerifiedIcon, WandIcon, RefreshIcon } from './Icons';
 import MarkdownView from './MarkdownView';
 import LogOutput from './LogOutput';
 
@@ -490,6 +490,17 @@ function buildDeployExport(app, clusters, form, language) {
   return `${lines.join('\n')}\n`;
 }
 
+// 1.5.153: „Config exportieren“ als Knopf in der Fußleiste des Installationsfensters (links)
+export function DeployExportButton({ app, clusters, form, language, className = '' }) {
+  const de = language === 'de';
+  return (
+    <button type="button" className={`btn-secondary ${className}`.trim()} title={de ? 'Speichert alle Angaben inklusive Passwörtern als Textdatei.' : 'Saves all values including passwords as a text file.'}
+      onClick={() => downloadTextFile(`${app.slug || 'app'}${form.hostname ? `-${form.hostname}` : ''}-config.txt`, buildDeployExport(app, clusters, form, language))}>
+      <DownloadIcon size={16} /> {de ? 'Config exportieren' : 'Export config'}
+    </button>
+  );
+}
+
 export function suggestHostname(slug, taken = []) {
   const base = String(slug || 'app').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'app';
   const set = new Set(taken.map((item) => String(item || '').toLowerCase()));
@@ -512,6 +523,7 @@ export function AppDeployFields({ app, clusters, form, setForm, language, Portal
   const maxDisk = Math.max(cluster?.maxDiskGb || app.minDiskGb, app.minDiskGb);
   const minMemoryGb = Math.max(Math.floor(app.minMemoryMb / 1024), 1);
   const set = (field, value) => setForm((current) => ({ ...current, [field]: value }));
+  const [vmidOpen, setVmidOpen] = useState(false);
   const setValue = (key, value) => setForm((current) => ({ ...current, values: { ...current.values, [key]: value } }));
 
   // 1.5.149: im Installationsfenster drei Bereiche mit Überschrift, nur durch
@@ -543,7 +555,12 @@ export function AppDeployFields({ app, clusters, form, setForm, language, Portal
         <small className="hint-text">{de ? 'Wird auch für die öffentliche Subdomain verwendet.' : 'Also used for the public subdomain.'}</small>
       </label>
       {/* 1.5.147: own CT ID in "Only for me" (UPC); empty = next free ID */}
-      {vmidChoice ? (
+      {vmidChoice && !vmidOpen && !form.vmid ? (
+        <button type="button" className="upc-adv-toggle" onClick={() => setVmidOpen(true)}>
+          <ChevronDownIcon size={14} /> {de ? 'Erweitert: eigene CT-ID (leer = nächste freie)' : 'Advanced: own CT ID (empty = next free)'}
+        </button>
+      ) : null}
+      {vmidChoice && (vmidOpen || form.vmid) ? (
         <label className="form-group"><span>{de ? 'CT-ID' : 'CT ID'}</span>
           <input value={form.vmid || ''} inputMode="numeric" onChange={(event) => set('vmid', String(event.target.value || '').replace(/\D+/g, '').slice(0, 9))} placeholder={de ? 'Leer = nächste freie ID' : 'Empty = next free ID'} autoComplete="off" />
         </label>
@@ -784,6 +801,20 @@ export const APP_GROUP_LABELS = {
   de: { productivity: 'Produktivität', development: 'Entwicklung & KI', media: 'Medien & Spiele', operations: 'Betrieb & Sicherheit', more: 'Weitere' },
   en: { productivity: 'Productivity', development: 'Development & AI', media: 'Media & games', operations: 'Operations & security', more: 'More' }
 };
+// 1.5.153: the category of an app is free text of its publisher, some German, some English. Common names
+// are shown in the language of the page, everything else stays as written.
+const CATEGORY_NAMES = [
+  ['Productivity', 'Produktivität'], ['Development', 'Entwicklung'], ['Developer Tools', 'Entwicklerwerkzeuge'], ['Utilities', 'Werkzeuge'], ['Tools', 'Werkzeuge'],
+  ['Photos & Video', 'Fotos & Video'], ['Media', 'Medien'], ['Games', 'Spiele'], ['Gaming', 'Spiele'], ['Household', 'Haushalt'], ['Finance', 'Finanzen'], ['Security', 'Sicherheit'],
+  ['Networking', 'Netzwerk'], ['Network', 'Netzwerk'], ['Analytics', 'Analyse'], ['Automation', 'Automatisierung'], ['Infrastructure', 'Infrastruktur'], ['Web Hosting', 'Webhosting'],
+  ['AI', 'KI'], ['Monitoring', 'Monitoring'], ['Custom', 'Eigene'], ['Storage', 'Speicher'], ['Communication', 'Kommunikation'], ['Documents', 'Dokumente'],
+  ['Operations & security', 'Betrieb & Sicherheit'], ['Development & AI', 'Entwicklung & KI'], ['Media & games', 'Medien & Spiele'], ['More', 'Weitere']
+];
+export function appCategoryLabel(category, language = 'en') {
+  const key = String(category || '').trim().toLowerCase();
+  const hit = CATEGORY_NAMES.find((pair) => pair.some((name) => name.toLowerCase() === key));
+  return hit ? hit[language === 'de' ? 1 : 0] : category;
+}
 export function appGroupOf(category) {
   const key = String(category || '').toLowerCase();
   const hit = APP_GROUPS.find(([, pattern]) => pattern.test(key));

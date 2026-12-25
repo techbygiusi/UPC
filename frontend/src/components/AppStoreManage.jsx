@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import PortalSelect from './PortalSelect';
 import { userApi, getErrorMessage } from '../services/api';
-import { copyTextToClipboard } from '../utils/clipboard';
+import { setCopySource } from '../services/copyCommands';
 import { SecretInput, downloadTextFile, AppPostInstall } from './AppStoreShared';
 import { DownloadIcon } from './Icons';
 import LogOutput from './LogOutput';
@@ -32,28 +32,19 @@ function ValueRow({ deploymentId, item, language, initialValue = '' }) {
     } catch (err) { setState(getErrorMessage(err, L('Could not load the value.', 'Wert konnte nicht geladen werden.'))); }
   };
 
-  const copy = async () => {
-    try {
-      const text = await load();
-      await copyTextToClipboard(text);
-      setState(L('Copied', 'Kopiert'));
-      window.setTimeout(() => setState(''), 1800);
-    } catch (err) { setState(getErrorMessage(err, L('Copy failed.', 'Kopieren fehlgeschlagen.'))); }
-  };
-
   const label = (language === 'de' ? item.labelDe : item.labelEn) || item.key;
   const hint = language === 'de' ? item.hintDe : item.hintEn;
   return (
     <div className="app-store-value-row">
       <div className="app-store-value-text">
         <strong>{label}</strong>
-        <code>{visible && value ? value : '••••••••••••'}</code>
+        {/* 1.5.153: the value cannot be edited, a click copies it (also while hidden; no copy button) */}
+        <code className="upc-copy" data-no-i18n="true" ref={(node) => setCopySource(node, load)}>{visible && value ? value : '••••••••••••'}</code>
         {hint ? <small>{hint}</small> : null}
       </div>
       <div className="app-store-value-actions">
         {state ? <small className="app-store-value-state">{state}</small> : null}
         {item.secret !== false ? <button type="button" className="btn-secondary btn-small" onClick={reveal}>{visible ? L('Hide', 'Verbergen') : L('Show', 'Anzeigen')}</button> : null}
-        <button type="button" className="btn-primary btn-small" onClick={copy}>{L('Copy', 'Kopieren')}</button>
       </div>
     </div>
   );

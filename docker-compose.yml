@@ -254,6 +254,9 @@ services:
   updater:
     build:
       context: ./updater
+      args:
+        # 1.5.153: Alpine release of the updater image; set UPDATER_ALPINE=3.21 in .env to go back.
+        UPDATER_ALPINE: ${UPDATER_ALPINE:-3.24}
     container_name: hosting-portal-updater
     security_opt:
       - no-new-privileges:true

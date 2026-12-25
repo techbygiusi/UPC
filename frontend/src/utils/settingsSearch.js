@@ -24,6 +24,15 @@ const ENTRIES = [
   { id: 'settings-search', where: ['admin', 'user'], en: 'Search', de: 'Suche', keys: 'search suche ctrl k aktionen actions favoriten favorites' }
 ];
 
+// 1.5.153: the tab a section stands in, as [en, de]
+const SECTION_TABS = {
+  'settings-usage': ['General', 'Allgemein'], 'settings-appearance': ['Appearance', 'Darstellung'], 'settings-search': ['Appearance', 'Darstellung'],
+  'settings-avatar': ['Account', 'Konto'], 'account-email-settings': ['Account', 'Konto'],
+  'account-password-settings': ['Security', 'Sicherheit'], 'account-mfa-settings': ['Security', 'Sicherheit'], 'account-sessions': ['Security', 'Sicherheit'],
+  'settings-security-policy': ['Security', 'Sicherheit'], 'settings-sso': ['Security', 'Sicherheit'], 'settings-ssh-keys': ['Security', 'Sicherheit'],
+  'settings-notifications': ['Notifications', 'Benachrichtigungen'], 'settings-admin-notifications': ['Notifications', 'Benachrichtigungen']
+};
+
 // 1.5.149: headings of the sections on the settings pages, where they differ from the entry's name
 const SECTION_HEADS = { 'settings-appearance': 'Appearance & language', 'account-sessions': ['Signed-in devices', 'Angemeldete Geräte'], 'settings-sso': 'Pocket ID', 'settings-notifications': { admin: 'Service notifications', user: ['Notifications', 'Benachrichtigungen'] } };
 
@@ -42,7 +51,14 @@ const TAB = {
   pgProto: ['Protocols', 'Protokolle'],
   dashLayout: ['Layout', 'Layout'],
   dashDisplay: ['Display', 'Anzeige'],
-  dashShare: ['Sharing', 'Teilen']
+  dashShare: ['Sharing', 'Teilen'],
+  // 1.5.153: tabs of the settings pages (SettingsTabs)
+  setAccount: ['Account', 'Konto'],
+  setLook: ['Appearance', 'Darstellung'],
+  setSecurity: ['Security', 'Sicherheit'],
+  setNotify: ['Notifications', 'Benachrichtigungen'],
+  setGeneral: ['General', 'Allgemein'],
+  setUpdate: ['System update', 'System-Update']
 };
 export const PAGE_SETTINGS = {
   admin: [
@@ -119,35 +135,35 @@ export const PAGE_SETTINGS = {
     S('updates', null, ['Install security updates automatically', 'Sicherheitsupdates automatisch installieren'], 'updates automatisch security sicherheit cve auto install'),
     S('updates', null, ['From CVSS score', 'Ab CVSS-Wert'], 'cvss score schwachstellen vulnerabilities'),
     S('updates', null, ['Mail to the administrators', 'Mail an die Administratoren'], 'updates mail schwachstellen admins'),
-    S('portalsettings', null, ['Theme', 'Theme'], 'theme farben colours colors portal alle benutzer standard default', { section: 'settings-portal-theme' }),
-    S('portalsettings', null, ['System update', 'System-Update'], 'update aktualisieren version system release zurück', { section: 'settings-system-update' }),
-    S('portalsettings', null, ['Two-factor authentication for administrators', 'Zwei-Faktor-Anmeldung für Administratoren'], '2fa mfa pflicht admins', { alt: [['Two-factor authentication', 'Zwei-Faktor-Anmeldung']] }),
-    S('portalsettings', null, ['Two-factor authentication for all users', 'Zwei-Faktor-Anmeldung für alle Benutzer'], '2fa mfa pflicht benutzer users', { only: 'shared' }),
-    S('portalsettings', null, ['E-mail on sign-in from a new device', 'E-Mail bei Anmeldung von neuem Gerät'], 'neues gerät new device mail anmeldung login'),
-    S('portalsettings', null, ['Cluster unavailable', 'Cluster nicht erreichbar'], 'cluster ausfall offline mail benachrichtigung'),
-    S('portalsettings', null, ['Node unavailable', 'Node nicht erreichbar'], 'node ausfall offline mail benachrichtigung'),
-    S('portalsettings', null, ['Pangolin unavailable', 'Pangolin nicht erreichbar'], 'pangolin ausfall offline mail benachrichtigung'),
-    S('settings', null, ['Language', 'Sprache'], 'sprache language deutsch english englisch'),
-    S('settings', null, ['Admin menu', 'Admin-Menü'], 'menü menu liste list einklappbar collapsible'),
-    S('settings', null, ['Effect', 'Effekt'], 'effekt glitch animation bewegung motion'),
-    S('settings', null, ['Theme', 'Theme'], 'theme farben colours dark hell dunkel eigenes custom standard default', { section: 'settings-appearance' }),
-    S('settings', null, ['Service offline', 'Dienst offline'], 'benachrichtigung notification mail offline'),
-    S('settings', null, ['Service online again', 'Dienst wieder online'], 'benachrichtigung notification mail online'),
-    S('settings', null, ['Actions in the search', 'Aktionen in der Suche'], 'suche search aktionen actions neu starten snapshot ctrl k')
+    S('portalsettings', TAB.setGeneral, ['Theme', 'Theme'], 'theme farben colours colors portal alle benutzer standard default', { section: 'settings-portal-theme' }),
+    S('portalsettings', TAB.setUpdate, ['System update', 'System-Update'], 'update aktualisieren version system release zurück', { section: 'settings-system-update' }),
+    S('portalsettings', TAB.setSecurity, ['Two-factor authentication for administrators', 'Zwei-Faktor-Anmeldung für Administratoren'], '2fa mfa pflicht admins', { alt: [['Two-factor authentication', 'Zwei-Faktor-Anmeldung']] }),
+    S('portalsettings', TAB.setSecurity, ['Two-factor authentication for all users', 'Zwei-Faktor-Anmeldung für alle Benutzer'], '2fa mfa pflicht benutzer users', { only: 'shared' }),
+    S('portalsettings', TAB.setSecurity, ['E-mail on sign-in from a new device', 'E-Mail bei Anmeldung von neuem Gerät'], 'neues gerät new device mail anmeldung login'),
+    S('portalsettings', TAB.setNotify, ['Cluster unavailable', 'Cluster nicht erreichbar'], 'cluster ausfall offline mail benachrichtigung'),
+    S('portalsettings', TAB.setNotify, ['Node unavailable', 'Node nicht erreichbar'], 'node ausfall offline mail benachrichtigung'),
+    S('portalsettings', TAB.setNotify, ['Pangolin unavailable', 'Pangolin nicht erreichbar'], 'pangolin ausfall offline mail benachrichtigung'),
+    S('settings', TAB.setLook, ['Language', 'Sprache'], 'sprache language deutsch english englisch'),
+    S('settings', TAB.setLook, ['Admin menu', 'Admin-Menü'], 'menü menu liste list einklappbar collapsible'),
+    S('settings', TAB.setLook, ['Effect', 'Effekt'], 'effekt glitch animation bewegung motion'),
+    S('settings', TAB.setLook, ['Theme', 'Theme'], 'theme farben colours dark hell dunkel eigenes custom standard default', { section: 'settings-appearance' }),
+    S('settings', TAB.setNotify, ['Service offline', 'Dienst offline'], 'benachrichtigung notification mail offline'),
+    S('settings', TAB.setNotify, ['Service online again', 'Dienst wieder online'], 'benachrichtigung notification mail online'),
+    S('settings', TAB.setLook, ['Actions in the search', 'Aktionen in der Suche'], 'suche search aktionen actions neu starten snapshot ctrl k')
   ],
   user: [
     S('updates', null, ['Install security updates automatically', 'Sicherheitsupdates automatisch installieren'], 'updates automatisch security sicherheit cve auto install', { only: 'personal' }),
     S('updates', null, ['From CVSS score', 'Ab CVSS-Wert'], 'cvss score schwachstellen vulnerabilities', { only: 'personal' }),
     S('updates', null, ['Mail to the administrators', 'Mail an die Administratoren'], 'updates mail schwachstellen admins', { only: 'personal' }),
-    S('settings', null, ['Language', 'Sprache'], 'sprache language deutsch english englisch'),
-    S('settings', null, ['Effect', 'Effekt'], 'effekt glitch animation bewegung motion'),
-    S('settings', null, ['Theme', 'Theme'], 'theme farben colours dark hell dunkel eigenes custom standard default', { section: 'settings-appearance' }),
-    S('settings', null, ['IP addresses', 'IP-Adressen'], 'ip adressen ipam funktion feature einschalten', { only: 'personal', section: 'settings-features' }),
-    S('settings', null, ['Racks', 'Racks'], 'racks funktion feature einschalten', { only: 'personal', section: 'settings-features' }),
-    S('settings', null, ['Service offline', 'Dienst offline'], 'benachrichtigung notification mail offline'),
-    S('settings', null, ['Service online again', 'Dienst wieder online'], 'benachrichtigung notification mail online'),
-    S('settings', null, ['Maintenance announcements', 'Wartungsankündigungen'], 'wartung maintenance mail benachrichtigung', { only: 'shared' }),
-    S('settings', null, ['Actions in the search', 'Aktionen in der Suche'], 'suche search aktionen actions neu starten snapshot ctrl k')
+    S('settings', TAB.setLook, ['Language', 'Sprache'], 'sprache language deutsch english englisch'),
+    S('settings', TAB.setLook, ['Effect', 'Effekt'], 'effekt glitch animation bewegung motion'),
+    S('settings', TAB.setLook, ['Theme', 'Theme'], 'theme farben colours dark hell dunkel eigenes custom standard default', { section: 'settings-appearance' }),
+    S('settings', TAB.setLook, ['IP addresses', 'IP-Adressen'], 'ip adressen ipam funktion feature einschalten', { only: 'personal', section: 'settings-features' }),
+    S('settings', TAB.setLook, ['Racks', 'Racks'], 'racks funktion feature einschalten', { only: 'personal', section: 'settings-features' }),
+    S('settings', TAB.setNotify, ['Service offline', 'Dienst offline'], 'benachrichtigung notification mail offline'),
+    S('settings', TAB.setNotify, ['Service online again', 'Dienst wieder online'], 'benachrichtigung notification mail online'),
+    S('settings', TAB.setNotify, ['Maintenance announcements', 'Wartungsankündigungen'], 'wartung maintenance mail benachrichtigung', { only: 'shared' }),
+    S('settings', TAB.setLook, ['Actions in the search', 'Aktionen in der Suche'], 'suche search aktionen actions neu starten snapshot ctrl k')
   ]
 };
 
@@ -192,7 +208,8 @@ export const deName = (pair, de) => {
   return shown && shown !== en ? shown : own;
 };
 export function searchPath(parts, de) {
-  return parts.filter(Boolean).map((part) => deName(part, de)).join(' › ');
+  // a section named like its tab is shown once
+  return parts.filter(Boolean).map((part) => deName(part, de)).filter((name, index, all) => name !== all[index - 1]).join(' › ');
 }
 // names of the menu pages, for paths of results that lead to another view
 const PAGE_NAMES = {
@@ -223,6 +240,16 @@ function findTab(pair) {
 const LABEL_SELECTOR = 'label > span, label, legend, strong, h2, h3, h4, dt, th';
 const HOLDER_SELECTOR = '.switch-card, .settings-v8-row, .patch-security-row, label, .pg-row, .pg-field, .settings-v8-section, .section-card, section';
 
+// 1.5.153: a field in a settings tab that is not shown right now: show the tab, the caller tries again
+function revealHiddenTab(spec) {
+  const wanted = new Set([spec.label, ...(spec.alt || [])].filter((pair) => pair && both(pair)[0]).flatMap(textsOf));
+  const byId = spec.section ? document.getElementById(`${spec.section}-title`) || document.getElementById(spec.section) : null;
+  const element = byId || [...document.querySelectorAll('.settings-v8-tabpanel[hidden]')].flatMap((panel) => [...panel.querySelectorAll(LABEL_SELECTOR)]).find((item) => wanted.has(norm(item.textContent)));
+  if (!element?.closest('.settings-v8-tabpanel[hidden]')) return false;
+  element.dispatchEvent(new CustomEvent('upc-show-settings-tab', { bubbles: true }));
+  return true;
+}
+
 function findField(spec) {
   const pairs = [spec.label, ...(spec.alt || [])].filter((pair) => both(pair)[0]);
   if (!pairs.length) return null;
@@ -243,10 +270,26 @@ function lightUp(element) {
   // a switch that is its own card: the card's border lights up (the card is the field there)
   const card = element.closest('.switch-card');
   const target = (card && control && control.matches('[role="switch"], .toggle-clean')) ? card : (control || element);
-  target.classList.remove('upc-search-hit');
+  // 1.5.153: a whole block without its own border (e.g. "Tik updates") gets a frame around it instead:
+  // theme rounding and the same gap to the content on all four sides (is-area in selfhosted.css)
+  const area = target === element && !target.matches('input, select, textarea, button, [role="tab"], .switch-card, .portal-select-trigger');
+  const HIT = ['upc-search-hit', 'is-area', 'is-area-pos', 'is-area-outline', 'is-area-frame'];
+  target.classList.remove(...HIT);
   void target.offsetWidth; // restarts the animation when the same field is chosen twice
   target.classList.add('upc-search-hit');
-  window.setTimeout(() => target.classList.remove('upc-search-hit'), 3200);
+  if (area) {
+    // the frame is drawn by ::after; an element that already uses ::after gets an outline instead
+    const free = getComputedStyle(target, '::after').content === 'none';
+    target.classList.add('is-area', free ? 'is-area-frame' : 'is-area-outline');
+    const style = getComputedStyle(target);
+    if (free && style.position === 'static') target.classList.add('is-area-pos');
+    // same gap to the content on every side, whatever padding the block has itself
+    ['top', 'right', 'bottom', 'left'].forEach((side) => target.style.setProperty(`--upc-hit-pad-${side}`, style[`padding-${side}`] || '0px'));
+  }
+  window.setTimeout(() => {
+    target.classList.remove(...HIT);
+    ['top', 'right', 'bottom', 'left'].forEach((side) => target.style.removeProperty(`--upc-hit-pad-${side}`));
+  }, 3200);
 }
 
 /** Opens the tab and lets the field light up. Waits up to 6 s for a page that is still loading. */
@@ -268,6 +311,7 @@ export function jumpToSetting(spec, tries = 50) {
     if (tries > 30) { window.setTimeout(() => jumpToSetting(spec, tries - 1), 120); return; }
     spec = { ...spec, tab: null, tabWanted: spec.tab };
   }
+  if (revealHiddenTab(spec) && tries > 0) { window.setTimeout(() => jumpToSetting(spec, tries - 1), 120); return; }
   if (spec.tabOnly) {
     const tab = spec.tabWanted ? findTab(spec.tabWanted) : null;
     if (tab) lightUp(tab);
@@ -312,7 +356,7 @@ export function settingsSearchItems({ where, de, openSettings, openPortalSetting
   return ENTRIES.filter((entry) => entry.where.includes(where) && !skip.includes(entry.id)).map((entry) => ({
     id: `setting-${entry.id}`,
     label: de ? entry.de : entry.en,
-    description: searchPath([page(entry), heading(entry)], de),
+    description: searchPath([page(entry), SECTION_TABS[entry.id], heading(entry)], de),
     category: de ? 'Einstellung' : 'Setting',
     group: 'setting',
     icon: SlidersIcon,
@@ -340,7 +384,7 @@ export function pageSettingsSearchItems({ where, de, personal, pages = [], open,
       // the German name as the page shows it (DOM translation), so search and page say the same
       const shownDe = translatePortalText(en, 'de');
       const deLabel = shownDe && shownDe !== en ? shownDe : ownDe;
-      const path = [root, tr(pageLabel.get(entry.page)), entry.tab ? deName(entry.tab, de) : '', deName(cardOf(where, entry), de)].filter(Boolean).join(' › ');
+      const path = [root, tr(pageLabel.get(entry.page)), entry.tab ? deName(entry.tab, de) : '', deName(cardOf(where, entry), de)].filter((name, index, all) => name && name !== all[index - 1]).join(' › ');
       const spec = { tab: entry.tab, label: entry.label, alt: entry.alt, section: entry.section, tabOnly: entry.tabOnly };
       return {
         id: `${idPrefix}pset-${where}-${entry.page}-${index}`,
