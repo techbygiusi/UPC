@@ -1200,12 +1200,19 @@ async function chosenAppVmid(cluster, vmid) {
   return { mode: 'pool', vmid: clean };
 }
 
+// 1.5.150: in "Only for me" (UPC) the administrator is the only person and installs apps for themselves.
+async function appOwnerAllowed(user) {
+  if (!user) return false;
+  if (user.role === 'user') return true;
+  return user.role === 'admin' && await require('./lxcCustomOptions').personalUpc();
+}
+
 async function requestDeployment({ userId, appId, clusterId, hostname, cores, memoryMb, diskGb, values: inputValues = {}, requestedBy = 'user', allowDisabled = false, vmid = null }) {
   if (isSystemUpdateDraining()) throw new AppError('A portal update is waiting to be installed. Please try again in a few minutes.', HTTP_STATUS.SERVICE_UNAVAILABLE || 503);
   const settings = await getAppStoreSettings();
   if (!settings.enabled && requestedBy === 'user') throw new AppError('Not found', HTTP_STATUS.NOT_FOUND);
   const user = await get('SELECT id, role FROM users WHERE id = ?', [userId]);
-  if (!user || user.role !== 'user') throw bad('Apps can only be deployed for regular users');
+  if (!(await appOwnerAllowed(user))) throw bad('Apps can only be deployed for regular users');
   const app = await getApp(appId);
   const groups = await userGroupIds(userId);
   if (!allowDisabled && !appVisibleForGroups(app, groups)) throw new AppError('App not found', HTTP_STATUS.NOT_FOUND);
@@ -2430,7 +2437,7 @@ async function requestCustomDeployment({ userId, name, hostname, composeYaml, en
   const settings = await getAppStoreSettings();
   if (!settings.enabled || !settings.customApps) throw new AppError('Custom apps are not enabled', HTTP_STATUS.FORBIDDEN);
   const user = await get('SELECT id, role FROM users WHERE id = ?', [userId]);
-  if (!user || user.role !== 'user') throw bad('Custom apps can only be created for regular users');
+  if (!(await appOwnerAllowed(user))) throw bad('Custom apps can only be created for regular users');
   const recipe = await withCustomBranding(buildCustomRecipe({ name, composeYaml, envTemplate, webPort, publishWeb, webHttps }), { websiteUrl, logoUrl });
   const cluster = (await eligibleClusters(settings)).find((item) => Number(item.clusterId) === Number(clusterId));
   if (!cluster) throw bad('Choose a cluster that is enabled for apps');

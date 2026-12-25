@@ -21711,6 +21711,8 @@ html body .portal-bug-button:hover, html body .portal-bug-button:focus-visible {
    the same height. No action row is aligned to the left any more.
    ================================================================== */
 html body .portal-content .pg-card .pg-actions { margin-top: 16px; flex-wrap: wrap; align-items: stretch; }
+/* 1.5.150: Pangolin tab actions (Test, Save) stand below the cards of the tab, bottom right */
+html body .portal-content .pg-form > .pg-tab-actions { margin: 0; flex-wrap: wrap; align-items: stretch; }
 html body .portal-content .section-card .cluster-health-builder-actions { margin-top: 18px !important; }
 html body .portal-content .rdp-gateway-card .svc-panel-actions { flex-wrap: wrap; align-items: stretch; }
 /* Step guides (UPC agent, RDP gateway): Back and Next sit together on the right. */

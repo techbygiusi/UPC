@@ -21,17 +21,6 @@ function Row({ classic, label, hint, children, switchRow = false, className = ''
   const rowClass = [switchRow ? 'mac-toggle-row' : '', className === 'inline' ? '' : className].filter(Boolean).join(' ');
   return <div className={rowClass || undefined}><dt>{switchRow ? <span>{label}</span> : label}{hint ? <small>{hint}</small> : null}</dt><dd className={className === 'inline' ? 'mac-inline-actions' : undefined}>{children}</dd></div>;
 }
-// 1.5.44: the classic save row sits inside the last card of the chapter (bottom right),
-// not below the cards on the page. Falls back to the plain row when there is no card.
-function withFooter(node, footer) {
-  const list = React.Children.toArray(node && node.type === React.Fragment ? node.props.children : node);
-  const flat = [];
-  list.forEach((child) => (child && child.type === React.Fragment ? flat.push(...React.Children.toArray(child.props.children)) : flat.push(child)));
-  let last = -1;
-  flat.forEach((child, index) => { if (child && child.type === Group) last = index; });
-  if (last < 0) return <>{flat}{footer}</>;
-  return <>{flat.map((child, index) => (index === last ? React.cloneElement(child, { footer }) : child))}</>;
-}
 function Note({ classic, children }) {
   return <p className={classic ? 'pg-note' : 'mac-note'}>{children}</p>;
 }
@@ -394,12 +383,14 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
         <PillTabs className="pg-tabs" label="Pangolin" language={language} tabs={sections.map((item) => ({ key: item.key, label: item.label, count: item.meta }))} active={section} onChange={(key) => { setSection(key); setConfirm(''); }} />
         {result ? <InlineNotice tone={result.success ? 'success' : 'danger'} persistent={!result.success}>{result.message}</InlineNotice> : null}
         <form className="pg-form" onSubmit={save}>
-          {section !== 'publications' ? withFooter(body, (
-            <div className="form-actions pg-actions">
+          {body}
+          {/* 1.5.150: Test and Save belong to the whole tab, so they sit below all cards (bottom right), not inside the last card */}
+          {section !== 'publications' ? (
+            <div className="form-actions pg-actions pg-tab-actions">
               <button type="button" className="btn-secondary" onClick={test} disabled={!!busy || loading}>{busy === 'test' ? text.testing : text.test}</button>
               <button type="submit" className="btn-primary" disabled={!!busy || loading}>{busy === 'save' ? text.saving : L('Speichern', 'Save')}</button>
             </div>
-          )) : body}
+          ) : null}
         </form>
       </div>
     );

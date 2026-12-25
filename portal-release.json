@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "line": 2,
-  "description": "UPC 1.1.0: new search with favourites and actions, new dashboard tiles, addresses per server, dashboard editor, pill tabs, dpkg repair for updates, themed mails"
+  "description": "UPC 1.1.1: app installs in Only for me, no line on the IP page while scrolling, Pangolin buttons below the tab, editor hint removed, thin Crimson borders"
 }
