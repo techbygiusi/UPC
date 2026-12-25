@@ -129,7 +129,8 @@ export default function OverviewBoard({ scope = 'user', language = 'en', modules
 
   const current = useMemo(() => {
     const source = editing ? draft : (withAuto || standard);
-    return compact(source.filter((item) => byType.has(item.type)).map((item) => ({ ...item, w: Math.min(item.w, OVERVIEW_COLUMNS), h: clampH(item.h) })));
+    // 1.5.154: a module with `autoHeight` is as high as its content (one row grows with it), also in saved layouts
+    return compact(source.filter((item) => byType.has(item.type)).map((item) => ({ ...item, w: Math.min(item.w, OVERVIEW_COLUMNS), h: byType.get(item.type).autoHeight ? 1 : clampH(item.h) })));
   }, [editing, draft, withAuto, standard, byType]);
 
   // 1.5.149: the page learns which modules are shown (the new tiles only load their data then)

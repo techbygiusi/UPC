@@ -30,7 +30,7 @@ import NetworkSettingsPanel from '../components/NetworkSettingsPanel';
 import SshKeysSettingsPanel from '../components/SshKeysSettingsPanel';
 import { OidcLinkPanel } from '../components/OidcSettingsPanels';
 import AppearanceSettingsSection from '../components/AppearanceSettingsSection';
-import { SettingsPage, SettingsTabs, SettingsSection, SettingsField, SettingsMessage } from '../components/SettingsLayout';
+import { SettingsPage, SettingsSection, SettingsField, SettingsMessage } from '../components/SettingsLayout';
 import CreateMachineModal from '../components/CreateMachineModal';
 import CloneServerForm from '../components/CloneServerForm';
 import UserLogs from '../components/UserLogs';
@@ -1634,34 +1634,25 @@ export default function UserDashboard() {
     } else {
       return (
         <SettingsPage className="user-settings-v8">
-          {/* 1.5.153: four tabs instead of one very long page */}
-          <SettingsTabs language={language} tabs={[
-            { key: 'account', label: de ? 'Konto' : 'Account', content: <>
-              <button type="button" className="upc-help-entry" onClick={() => selectTab('help')}>
-                <span className="upc-help-entry-icon"><BookIcon size={20} /></span>
-                <span className="upc-help-entry-text"><strong>{de ? 'Hilfe & Dokumentation' : 'Help & documentation'}</strong><small>{de ? 'Anleitungen mit Bildern zu Servern, Apps, Backups und mehr.' : 'Guides with pictures for servers, apps, backups and more.'}</small></span>
-                <ChevronRightIcon size={16} />
-              </button>
-              <SettingsSummary profile={profile} setProfile={setProfile} saveProfile={saveProfile} savingProfile={savingProfile} error={error} notice={notice} language={language} />
-              <AvatarSettingsPanel language={language} />
-              <AccountEmailSettingsPanel language={language} />
-            </> },
-            { key: 'look', label: de ? 'Darstellung' : 'Appearance', content: <>
-              <AppearanceSettingsSection language={language} theme={theme} setTheme={setTheme} onLanguageChange={changeLanguage} />
-              <FeatureSettingsSection language={language} />
-              <SearchSettingsSection language={language} />
-            </> },
-            { key: 'security', label: de ? 'Sicherheit' : 'Security', content: <>
-              <AccountPasswordSettingsPanel language={language} />
-              <MfaSettingsPanel language={language} />
-              <SessionsPanel language={language} />
-              <SshKeysSettingsPanel language={language} />
-              <OidcLinkPanel language={language} />
-              {/* 1.5.113: no firewall rules in "Only for me", so no network settings either */}
-              {user?.portalMode === 'personal' && !user?.personalFirewall ? null : <NetworkSettingsPanel language={language} />}
-            </> },
-            { key: 'notifications', label: de ? 'Benachrichtigungen' : 'Notifications', content: <NotificationSettingsPanel language={language} /> }
-          ]} />
+          <button type="button" className="upc-help-entry" onClick={() => selectTab('help')}>
+            <span className="upc-help-entry-icon"><BookIcon size={20} /></span>
+            <span className="upc-help-entry-text"><strong>{de ? 'Hilfe & Dokumentation' : 'Help & documentation'}</strong><small>{de ? 'Anleitungen mit Bildern zu Servern, Apps, Backups und mehr.' : 'Guides with pictures for servers, apps, backups and more.'}</small></span>
+            <ChevronRightIcon size={16} />
+          </button>
+          <SettingsSummary profile={profile} setProfile={setProfile} saveProfile={saveProfile} savingProfile={savingProfile} error={error} notice={notice} language={language} />
+          <AvatarSettingsPanel language={language} />
+          <AppearanceSettingsSection language={language} theme={theme} setTheme={setTheme} onLanguageChange={changeLanguage} />
+          <FeatureSettingsSection language={language} />
+          <SearchSettingsSection language={language} />
+          <AccountEmailSettingsPanel language={language} />
+          <AccountPasswordSettingsPanel language={language} />
+          <MfaSettingsPanel language={language} />
+          <SessionsPanel language={language} />
+          <NotificationSettingsPanel language={language} />
+          {/* 1.5.113: no firewall rules in "Only for me", so no network settings either */}
+          {user?.portalMode === 'personal' && !user?.personalFirewall ? null : <NetworkSettingsPanel language={language} />}
+          <SshKeysSettingsPanel language={language} />
+          <OidcLinkPanel language={language} />
         </SettingsPage>
       );
     }

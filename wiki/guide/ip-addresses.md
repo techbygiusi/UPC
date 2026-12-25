@@ -16,4 +16,4 @@ The IP addresses page exists in "Only for me" mode. It shows per network which a
 - "Add IP" creates your own device, optionally with machine, subnet mask, gateway and note. Use "⋯" to edit or delete an entry.
 
 > [!TIP]
-> You switch the page on or off under Settings › Appearance › Features.
+> You switch the page on or off under Settings › Features.

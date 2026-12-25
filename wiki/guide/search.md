@@ -33,5 +33,5 @@ Without a query the search shows your favourites as tiles (two rows at most) and
 ## Actions and hints
 
 - Actions: start, restart or shut down a server, take a snapshot, new container, add a server and, as an administrator, add a user or a cluster. Anything that changes something asks right in the row.
-- You switch the actions off under Settings › Appearance › Search.
+- You switch the actions off under Settings › Search.
 - If a feature still needs setting up (e.g. App Store without an IP pool, Public Access without Pangolin, no e-mail provider), the search shows the reason and a button that leads straight to the right place.

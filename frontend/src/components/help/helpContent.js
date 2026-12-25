@@ -79,7 +79,7 @@ export const HELP_ARTICLES = [
           'Abmelden beendet die Sitzung auf diesem Gerät.'
         ] },
         { type: 'h', text: 'Themes und Effekte' },
-        { type: 'p', text: 'Unter Einstellungen › Darstellung wählst du eines von neun Themes (Neon, Klar, Nordlicht, Crimson, Blaupause, Zeitung, Studio, Tiefsee, Phosphor) oder legst mit „Eigenes“ ein eigenes an: Farben, Schriften, Rundung, Leisten, Hintergrund und Effekt. Das ganze Portal zeigt die Änderung sofort, auch die E-Mails folgen dem Theme. Eigene Themes lassen sich als .upc-theme.json exportieren und importieren. Bei „Share with friends“ legt der Administrator im Admin mode unter Portal-Einstellungen · Theme das Standard-Theme fest. Es gilt für alle, die kein eigenes gewählt haben, für den Administrator selbst, die Anmeldeseite und E-Mails. Wer ein eigenes Theme wählt, sieht seins; „Standard verwenden“ führt zurück zum Standard.' },
+        { type: 'p', text: 'Unter Einstellungen · Darstellung & Sprache wählst du eines von neun Themes (Neon, Klar, Nordlicht, Crimson, Blaupause, Zeitung, Studio, Tiefsee, Phosphor) oder legst mit „Eigenes“ ein eigenes an: Farben, Schriften, Rundung, Leisten, Hintergrund und Effekt. Das ganze Portal zeigt die Änderung sofort, auch die E-Mails folgen dem Theme. Eigene Themes lassen sich als .upc-theme.json exportieren und importieren. Bei „Share with friends“ legt der Administrator im Admin mode unter Portal-Einstellungen · Theme das Standard-Theme fest. Es gilt für alle, die kein eigenes gewählt haben, für den Administrator selbst, die Anmeldeseite und E-Mails. Wer ein eigenes Theme wählt, sieht seins; „Standard verwenden“ führt zurück zum Standard.' },
         { type: 'p', text: 'Jedes Theme hat einen eigenen Effekt beim Öffnen von Seiten und Menüs. Der Schalter „Effekt“ schaltet ihn ein oder aus. Aus heißt: sanfte Übergänge.' },
         { type: 'h', text: 'Die Rakete' },
         { type: 'p', text: 'Die Rakete unten links startet beim Klick und öffnet die UPC Webseite in einem neuen Tab. Ist der Effekt aus, öffnet sich die Webseite sofort.' },
@@ -100,7 +100,7 @@ export const HELP_ARTICLES = [
           'Log out ends the session on this device.'
         ] },
         { type: 'h', text: 'Themes and effects' },
-        { type: 'p', text: 'Under Settings › Appearance you pick one of nine themes (Neon, Clear, Northern Light, Crimson, Blueprint, Newsprint, Studio, Deep Sea, Phosphor) or create your own with "Own": colours, fonts, radius, bars, background and effect. The whole portal shows the change at once, and e-mails follow the theme too. Own themes can be exported and imported as .upc-theme.json. With "Share with friends" the administrator sets the default theme in admin mode under Portal settings · Theme. It applies to everyone who has not picked their own, to the administrator, the sign-in page and e-mails. Whoever picks their own theme sees theirs; "Use default" goes back to the default.' },
+        { type: 'p', text: 'Under Settings · Appearance & language you pick one of nine themes (Neon, Clear, Northern Light, Crimson, Blueprint, Newsprint, Studio, Deep Sea, Phosphor) or create your own with "Own": colours, fonts, radius, bars, background and effect. The whole portal shows the change at once, and e-mails follow the theme too. Own themes can be exported and imported as .upc-theme.json. With "Share with friends" the administrator sets the default theme in admin mode under Portal settings · Theme. It applies to everyone who has not picked their own, to the administrator, the sign-in page and e-mails. Whoever picks their own theme sees theirs; "Use default" goes back to the default.' },
         { type: 'p', text: 'Every theme has its own effect when pages and menus open. The switch "Effect" turns it on or off. Off means soft fades.' },
         { type: 'h', text: 'The rocket' },
         { type: 'p', text: 'The rocket at the bottom left takes off when you click it and opens the UPC website in a new tab. With the effect off the website opens right away.' },
@@ -135,7 +135,7 @@ export const HELP_ARTICLES = [
         { type: 'h', text: 'Aktionen und Hinweise' },
         { type: 'list', items: [
           'Aktionen: Server starten, neu starten oder herunterfahren, Snapshot anlegen, neuer Container, Server hinzufügen und als Administrator Benutzer oder Cluster hinzufügen. Was etwas verändert, fragt direkt in der Zeile nach.',
-          'Die Aktionen schaltest du unter Einstellungen › Darstellung › Suche aus.',
+          'Die Aktionen schaltest du unter Einstellungen › Suche aus.',
           'Fehlt für eine Funktion noch eine Einrichtung (z. B. App Store ohne IP-Pool, öffentlicher Zugriff ohne Pangolin, kein E-Mail-Anbieter), zeigt die Suche den Grund und einen Knopf, der direkt an die richtige Stelle führt.'
         ] }
       ]
@@ -164,7 +164,7 @@ export const HELP_ARTICLES = [
         { type: 'h', text: 'Actions and hints' },
         { type: 'list', items: [
           'Actions: start, restart or shut down a server, take a snapshot, new container, add a server and, as an administrator, add a user or a cluster. Anything that changes something asks right in the row.',
-          'You switch the actions off under Settings › Appearance › Search.',
+          'You switch the actions off under Settings › Search.',
           'If a feature still needs setting up (e.g. App Store without an IP pool, Public Access without Pangolin, no e-mail provider), the search shows the reason and a button that leads straight to the right place.'
         ] }
       ]
@@ -1206,7 +1206,7 @@ export const HELP_ARTICLES = [
           'Die Liste darunter lässt sich durchsuchen (IP, Name, Notiz) und nach Alle, Verknüpft (Server aus Proxmox) und Manuell filtern. Ein Klick auf die IP kopiert sie.',
           '„IP eintragen“ legt ein eigenes Gerät an, wahlweise mit Maschine, Subnetzmaske, Gateway und Notiz. Über „⋯“ bearbeitest oder löschst du einen Eintrag.'
         ] },
-        { type: 'tip', text: 'Die Seite schaltest du unter Einstellungen › Darstellung › Funktionen ein oder aus.' }
+        { type: 'tip', text: 'Die Seite schaltest du unter Einstellungen › Funktionen ein oder aus.' }
       ]
     },
     en: {
@@ -1220,7 +1220,7 @@ export const HELP_ARTICLES = [
           'The list below can be searched (IP, name, note) and filtered by All, Linked (servers from Proxmox) and Manual. A click on the IP copies it.',
           '"Add IP" creates your own device, optionally with machine, subnet mask, gateway and note. Use "⋯" to edit or delete an entry.'
         ] },
-        { type: 'tip', text: 'You switch the page on or off under Settings › Appearance › Features.' }
+        { type: 'tip', text: 'You switch the page on or off under Settings › Features.' }
       ]
     }
   },
@@ -1238,7 +1238,7 @@ export const HELP_ARTICLES = [
           'An eine Komponente schließt du Geräte an: Nodes und Server aus Proxmox oder eigene Objekte, etwa ein NAS. Verbindungen zeigen, welcher Switch oder welche USV welche Geräte versorgt.',
           'Eine belegte Einheit antippen öffnet die Komponente zum Bearbeiten, Verschieben oder Entfernen.'
         ] },
-        { type: 'tip', text: 'Das Rack passt sich der Bildschirmhöhe an, bis 18 U ohne Scrollen. Die Seite schaltest du unter Einstellungen › Darstellung › Funktionen ein oder aus.' }
+        { type: 'tip', text: 'Das Rack passt sich der Bildschirmhöhe an, bis 18 U ohne Scrollen. Die Seite schaltest du unter Einstellungen › Funktionen ein oder aus.' }
       ]
     },
     en: {
@@ -1253,7 +1253,7 @@ export const HELP_ARTICLES = [
           'You connect devices to a component: nodes and servers from Proxmox or your own objects, such as a NAS. Connections show which switch or UPS serves which devices.',
           'Tap a used unit to edit, move or remove the component.'
         ] },
-        { type: 'tip', text: 'The rack adapts to the screen height, up to 18 U without scrolling. You switch the page on or off under Settings › Appearance › Features.' }
+        { type: 'tip', text: 'The rack adapts to the screen height, up to 18 U without scrolling. You switch the page on or off under Settings › Features.' }
       ]
     }
   },
@@ -1307,7 +1307,7 @@ export const HELP_ARTICLES = [
           'Suche: „Aktionen in der Suche“ schaltet Starten, Neustarten, Snapshots und Co. in der Suche ein oder aus.',
           'Funktionen (bei „Nur für mich“): IP-Adressen und Racks ein- oder ausschalten.'
         ] },
-        { type: 'p', text: 'Administratoren haben zwei Seiten: „Benutzereinstellungen“ für das eigene Konto (Darstellung, Profilbild, E-Mail, Passwort, Zwei-Faktor, Geräte, Pocket ID, Dienst-Benachrichtigungen) und „Portal-Einstellungen“ für das ganze Portal (Nutzungsmodus, Standard-Theme bei „Share with friends“, Anmeldesicherheit, Administrator-Benachrichtigungen). Beide Seiten sind in Reiter geteilt, zum Beispiel Konto, Darstellung, Sicherheit und Benachrichtigungen.' },
+        { type: 'p', text: 'Administratoren haben zwei Seiten: „Benutzereinstellungen“ für das eigene Konto (Darstellung, Profilbild, E-Mail, Passwort, Zwei-Faktor, Geräte, Pocket ID, Dienst-Benachrichtigungen) und „Portal-Einstellungen“ für das ganze Portal (Nutzungsmodus, Standard-Theme bei „Share with friends“, Anmeldesicherheit, Administrator-Benachrichtigungen).' },
         { type: 'tip', text: 'Zwei-Faktor, Geräte, Benachrichtigungen, Netzwerk und SSH-Keys haben eigene Kapitel.' }
       ]
     },
@@ -1326,7 +1326,7 @@ export const HELP_ARTICLES = [
           'Search: "Actions in the search" switches start, restart, snapshots and the like in the search on or off.',
           'Features (in "Only for me"): switch IP addresses and Racks on or off.'
         ] },
-        { type: 'p', text: 'Administrators have two pages: "User settings" for their own account (appearance, picture, e-mail, password, two-factor, devices, Pocket ID, service notifications) and "Portal settings" for the whole portal (usage mode, default theme with "Share with friends", sign-in security, administrator notifications). Both pages are split into tabs, for example Account, Appearance, Security and Notifications.' },
+        { type: 'p', text: 'Administrators have two pages: "User settings" for their own account (appearance, picture, e-mail, password, two-factor, devices, Pocket ID, service notifications) and "Portal settings" for the whole portal (usage mode, default theme with "Share with friends", sign-in security, administrator notifications).' },
         { type: 'tip', text: 'Two-factor, devices, notifications, network and SSH keys have their own chapters.' }
       ]
     }
@@ -1532,7 +1532,7 @@ export const HELP_ARTICLES = [
       "blocks": [
         {
           "type": "p",
-          "text": "Unter Verwaltung › Portal-Einstellungen › Allgemein legst du fest, wofür das Portal da ist. Beim Umschalten werden Benutzer, Daten und Server nicht gelöscht, Bereiche werden nur aus- oder eingeblendet. Was sich ändert, sind die Firewallregeln (siehe unten)."
+          "text": "Unter Verwaltung › Portal-Einstellungen › Nutzung legst du fest, wofür das Portal da ist. Beim Umschalten werden Benutzer, Daten und Server nicht gelöscht, Bereiche werden nur aus- oder eingeblendet. Was sich ändert, sind die Firewallregeln (siehe unten)."
         },
         {
           "type": "img",
@@ -1549,7 +1549,7 @@ export const HELP_ARTICLES = [
             "Mehrere Benutzer mit eigenen Konten, Gruppen und Self-Service.",
             "Server und Apps lassen sich mit anderen teilen und übertragen.",
             "Wartungsfenster und die Benutzerverwaltung sind sichtbar.",
-            "Jeder Container und jede VM, die das Portal erstellt, bekommt eigene Firewallregeln: Internet ja, Heimnetz, Proxmox-Hosts und Server anderer Benutzer nein. Unter Einstellungen › Sicherheit › Netzwerk legt jeder fest, welche seiner Server sich erreichen."
+            "Jeder Container und jede VM, die das Portal erstellt, bekommt eigene Firewallregeln: Internet ja, Heimnetz, Proxmox-Hosts und Server anderer Benutzer nein. Unter Einstellungen › Netzwerk legt jeder fest, welche seiner Server sich erreichen."
           ]
         },
         {
@@ -1592,7 +1592,7 @@ export const HELP_ARTICLES = [
       "blocks": [
         {
           "type": "p",
-          "text": "Under Administration › Portal settings › General you decide what the portal is for. Switching deletes no users, data or servers, areas are only hidden or shown. What changes are the firewall rules (see below)."
+          "text": "Under Administration › Portal settings › Usage you decide what the portal is for. Switching deletes no users, data or servers, areas are only hidden or shown. What changes are the firewall rules (see below)."
         },
         {
           "type": "img",
@@ -1609,7 +1609,7 @@ export const HELP_ARTICLES = [
             "Several users with their own accounts, groups and self-service.",
             "Servers and apps can be shared with others and transferred.",
             "Maintenance windows and user management are visible.",
-            "Every container and VM the portal creates gets its own firewall rules: internet yes, home network, Proxmox hosts and other users' servers no. Under Settings › Security › Network everyone decides which of their servers reach each other."
+            "Every container and VM the portal creates gets its own firewall rules: internet yes, home network, Proxmox hosts and other users' servers no. Under Settings › Network everyone decides which of their servers reach each other."
           ]
         },
         {

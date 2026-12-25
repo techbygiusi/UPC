@@ -3190,6 +3190,27 @@ html body:not(#upc-ps1):not(#upc-ps2):not(#upc-ps3) .preference-slider > .prefer
    (wie andere Log-Ausgaben), vorher immer eckig. */
 html body:not(#upc-r1) :is(.sysupd-notes, .sysupd-log) pre { border-radius: var(--r-control); }
 
+/* 1.5.154: Kontomenü ruhiger. Einträge behalten einen Umriss, aber dünn und leise (1 px --line statt
+   --line-strong in Kontrollbreite), Hover als getönte Fläche, Menürahmen mit leiser Linie (--line), keine Linie unter dem Kopf,
+   Abmelden mit leisem Fehler-Umriss, Umschalter mit dünnem Umriss, gewählte Seite bleibt gefüllt. Nur Theme-Variablen. */
+html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel { padding: 12px; gap: 8px; border-color: var(--line) !important; }
+html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel .account-menu-head { padding: 2px 2px 6px; border-bottom: 0 !important; }
+html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel .account-menu-item {
+  min-height: var(--account-item-height); padding: 0 12px; gap: 12px; justify-content: flex-start;
+  border: 1px solid var(--line) !important; background: transparent !important; color: var(--heading) !important;
+  border-radius: var(--r-control) !important;
+}
+html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel .account-menu-item svg { color: var(--text-soft); }
+html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel .account-menu-item:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--neon-soft) !important; color: var(--neon) !important; border-color: var(--neon-line) !important;
+}
+html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel .account-menu-item:is(:hover, :focus-visible):not(:disabled) svg { color: currentColor; }
+html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel .account-menu-item.account-menu-item-danger { color: var(--danger-text) !important; border-color: color-mix(in srgb, var(--danger) 40%, transparent) !important; }
+html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel .account-menu-item.account-menu-item-danger svg { color: currentColor; }
+html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel .account-menu-item.account-menu-item-danger:is(:hover, :focus-visible) { background: var(--danger-soft) !important; color: var(--danger-text) !important; border-color: var(--danger) !important; }
+html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel .admin-mode-switch { min-height: var(--account-item-height); padding: 0 12px; }
+html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel .preference-slider { border: 1px solid var(--line) !important; height: var(--account-item-height); min-height: var(--account-item-height);  }
+
 /* 1.5.153: Popups nach dem Mockup „Popups neu“. Feste Fußleiste: die Knopfreihe am Ende bleibt unten stehen, nur der Inhalt
    darüber scrollt; eine feine Linie über der Leiste erscheint nur, solange noch Inhalt darunter liegt (Scroll-Zeitleiste).
    Popups scrollen ohne sichtbare Scrollleiste. Am Handy (ganze Seite) wandert das Polster für den unteren Rand in die Leiste. */
