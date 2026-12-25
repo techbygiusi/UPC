@@ -344,8 +344,10 @@ html, body { overflow-x: clip; }
   /* same gap above and to the right of the button: (68px bar - 44px button) / 2 = 12px */
   .menu-btn { display: block; margin-right: calc(12px - clamp(16px, 4vw, 40px)); }
   .top-nav { position: fixed; top: 68px; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; padding: 8px clamp(16px, 4vw, 40px) 20px;
-    background: rgba(7,9,9,.97); border-bottom: 1px solid var(--line); transform: translateY(-8px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s var(--ease); }
+    background: var(--bg); border-bottom: 1px solid var(--line); transform: translateY(-8px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s var(--ease); }
   .top-nav.open { opacity: 1; transform: none; pointer-events: auto; }
+  /* open menu: bar and menu fully opaque, nothing of the page shows through */
+  .top:has(.top-nav.open) { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
   .top-nav a { padding: 14px 0; border-bottom: 1px solid var(--line); }
   .top-nav .pill { margin: 14px 0 0; text-align: center; }
   /* docs: search and menu button in the first row, the usage mode switch fills the second one; tabs and GitHub move into the menu */

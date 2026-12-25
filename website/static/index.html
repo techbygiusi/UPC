@@ -204,19 +204,8 @@ docker compose up -d --build</code></pre>
     </div>
   </section>
 
-  <section id="faq" class="block">
-    <header class="block-head reveal"><p class="label"><span>08</span> // Questions</p><h2>Good to know</h2></header>
-    <div class="faq reveal">
-      <details><summary>Does UPC run on the Proxmox node?</summary><p>No. Run it in a small VM or LXC, or on any machine with Docker that reaches the Proxmox API on port 8006. UPC only uses the API with a token.</p></details>
-      <details><summary>Single node or cluster?</summary><p>Both. In a cluster the address of one node is enough; UPC finds the others. You can also connect several clusters.</p></details>
-      <details><summary>Do I need the Tiks?</summary><p>Only for work inside containers UPC cannot reach over the network: App Store installs, tasks, SSH keys and the file manager. <a href="docs/index.html#tiks">More</a>.</p></details>
-      <details><summary>How do I update UPC?</summary><p>From the portal: Admin · Portal settings · System update installs a new release and can go back to one of the last 5 versions. <a href="docs/index.html#updating">More</a>.</p></details>
-      <details><summary>Will UPC restart my nodes?</summary><p>Never automatically. When an update needs a restart you get a warning on the dashboard and a mail with a link, and you decide.</p></details>
-      <details><summary>Is UPC an official Proxmox product?</summary><p>No. UPC is an independent open source project and is not affiliated with or endorsed by Proxmox Server Solutions GmbH.</p></details>
-    </div>
-  </section>
   <section id="note" class="block">
-    <header class="block-head reveal"><p class="label"><span>09</span> // From the author</p><h2>A note from Giusi</h2></header>
+    <header class="block-head reveal"><p class="label"><span>08</span> // From the author</p><h2>A note from Giusi</h2></header>
     <div class="note-grid">
       <blockquote class="author-note reveal">
         <p>UPC started with a simple idea: I wanted to build my dream tool for managing Proxmox, self-hosting services and sharing them with friends.</p>
@@ -247,6 +236,17 @@ docker compose up -d --build</code></pre>
         </ul>
         <p>This roadmap will grow and change as the project develops. Ideas and feedback are always welcome!</p>
       </div>
+    </div>
+  </section>
+  <section id="faq" class="block">
+    <header class="block-head reveal"><p class="label"><span>09</span> // Questions</p><h2>Good to know</h2></header>
+    <div class="faq reveal">
+      <details><summary>Does UPC run on the Proxmox node?</summary><p>No. Run it in a small VM or LXC, or on any machine with Docker that reaches the Proxmox API on port 8006. UPC only uses the API with a token.</p></details>
+      <details><summary>Single node or cluster?</summary><p>Both. In a cluster the address of one node is enough; UPC finds the others. You can also connect several clusters.</p></details>
+      <details><summary>Do I need the Tiks?</summary><p>Only for work inside containers UPC cannot reach over the network: App Store installs, tasks, SSH keys and the file manager. <a href="docs/index.html#tiks">More</a>.</p></details>
+      <details><summary>How do I update UPC?</summary><p>From the portal: Admin · Portal settings · System update installs a new release and can go back to one of the last 5 versions. <a href="docs/index.html#updating">More</a>.</p></details>
+      <details><summary>Will UPC restart my nodes?</summary><p>Never automatically. When an update needs a restart you get a warning on the dashboard and a mail with a link, and you decide.</p></details>
+      <details><summary>Is UPC an official Proxmox product?</summary><p>No. UPC is an independent open source project and is not affiliated with or endorsed by Proxmox Server Solutions GmbH.</p></details>
     </div>
   </section>
 </main>

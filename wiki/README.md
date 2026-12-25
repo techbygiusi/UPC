@@ -13,6 +13,7 @@ Documentation for **UPC · Ultimate Private Cloud for Proxmox VE**.
 - [Updating and backups](updating.md): new versions, backup and restore.
 - [Tiks: node agents](tiks.md): when you need them and how to install them on your Proxmox nodes.
 - [Themes](themes.md): the nine themes, who picks the theme, the theme editor, export and import of theme files.
+- [Templates](templates.md): install CT templates and ISO images on every node, copy them to nodes that miss them, clean up unused files.
 - [Remote desktop gateway](../deploy/guacd-gateway/README.md): RDP for clusters at another site.
 - [Troubleshooting and FAQ](troubleshooting.md)
 
