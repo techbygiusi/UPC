@@ -192,7 +192,7 @@ export const THEMES = [
   "weight": 700,
   "fx": "pulse",
   "v": {
-   "--bw-card": "2px",
+   "--bw-card": "1px",
    "--bw-control": "2px",
    "--nav-size": "14px",
    "--btn-size": "14px",

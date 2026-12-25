@@ -183,7 +183,6 @@ html body .cd-editor-v2 .cd-palette-icon { display: grid; place-items: center; w
 html body .cd-stage-pane { display: flex; flex-direction: column; gap: 10px; }
 html body .cd-stage-pane .cd-editor-meta { margin: 0; }
 html body .cd-stage-pane .cd-editor-frame { border-radius: var(--r-card); }
-html body .cd-editor-hint { margin: 0; }
 html body .cd-inspector-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 html body .cd-inspector-head strong { display: block; color: var(--heading); }
 html body .cd-inspector-head small { display: block; color: var(--text-soft); font-size: 12px; }

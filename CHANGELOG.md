@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 (2026-12-25)
+
+- App Store in "Only for me": the administrator can install apps.
+- IP addresses: no line above the cards while scrolling.
+- Public Access: *Test connection* and *Save* below all cards of the tab.
+- Dashboard editor without the hint text below the grid. Crimson: 1 px card borders.
+
 ## 1.1.0 (2026-12-25)
 
 - Search (Ctrl K): every setting with its place, jump with highlight, favourites as tiles, recently visited, actions with confirmation (`SEARCH_ACTIONS=0`), setup hints.

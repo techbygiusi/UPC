@@ -157,7 +157,8 @@ export default function UserIpam({ resources = [], language = 'en' }) {
       if (!scroller || !bar) return;
       const padTop = parseFloat(window.getComputedStyle(scroller).paddingTop) || 0;
       const barBottom = bar.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top;
-      const top = Math.max(0, Math.round(barBottom - padTop));
+      // 1.5.150: sticky top counts from inside the scroller's own border, without it a 1px gap let the list show through
+      const top = Math.max(0, Math.round(barBottom - padTop - (scroller.clientTop || 0)));
       layout.style.setProperty('--ipam-sticky-top', `${top}px`);
       // 1.5.149: the sticky head draws the top of the card frame, so it needs the card's own padding and border
       const card = layout.querySelector('.ipam-net-main');

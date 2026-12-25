@@ -578,7 +578,6 @@ export default function ClusterHealthDisplaySettings({ clusters = [], clusterSta
                 </DashboardStage>
               </div>
             </div>
-            <p className="hint-text cd-editor-hint">{de ? 'Kacheln links antippen oder ins Raster ziehen. Verschieben per Ziehen, Größe über die Ecke unten rechts oder rechts im Fenster, Entf entfernt.' : 'Tap tiles on the left or drag them into the grid. Drag to move, resize with the bottom right corner or on the right, Delete removes.'}</p>
           </div>
           <aside className="section-card cd-inspector" aria-label={de ? 'Ausgewählte Kachel' : 'Selected tile'}>
             {selected ? (() => {

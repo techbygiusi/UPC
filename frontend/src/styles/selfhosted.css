@@ -1478,6 +1478,12 @@ html body .ipam-net-sticky > * { width: 100%; max-width: none; margin-left: 0; m
     border-style: inherit; border-color: inherit; border-width: inherit; border-bottom: 0 !important;
     border-top-left-radius: inherit; border-top-right-radius: inherit; background: var(--surface); }
   html[data-cards="rule"] body .ipam-net-main > .ipam-net-sticky { background: var(--bg); }
+  /* 1.5.150: outside the rounded top corners of the head the straight side frame of the scrolled card showed as a short
+     line; a flat page coloured fill outside the corner curve (spread only, no depth) covers it */
+  html body .ipam-net-main > .ipam-net-sticky::before { content: ''; position: absolute; z-index: -1; pointer-events: none;
+    top: calc(-1 * var(--ipam-card-bw, 1px)); left: calc(-1 * var(--ipam-card-bw, 1px)); right: calc(-1 * var(--ipam-card-bw, 1px)); bottom: 0;
+    border-top-left-radius: inherit; border-top-right-radius: inherit; clip-path: inset(0); /* theme-fest: schneidet nur auf die eigene Fläche zu, keine Ecke */
+    box-shadow: 0 0 0 64px var(--bg) !important; }
 }
 html body .ipam-net-item { position: relative; display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 20px 12px 20px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 html body .ipam-net-item:hover .ipam-net-cidr { color: var(--neon); }
