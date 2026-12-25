@@ -304,9 +304,13 @@
     const mark = (page) => $$('[data-demo-go]', demoBox).forEach((a) => a.setAttribute('aria-current', String(a.dataset.demoGo === page)));
     const startDemo = (page) => {
       if (!wide()) { location.href = `demo/#${page}`; return; }
-      // a new address each time, so the demo starts on the chosen page
       if (!frame) { frame = el('iframe'); frame.title = 'UPC live demo'; frame.setAttribute('allow', 'clipboard-write'); frameBox.append(frame); demoBox.classList.add('live'); }
-      frame.src = `demo/?embed=1&v=${Date.now().toString(36)}#${page}`; mark(page);
+      // a running demo changes the page itself, so a chosen theme or language stays
+      const m = page.match(/^(admin|user)-?(.*)$/);
+      let inside = null; try { inside = frame.contentWindow.__demoGo; } catch (e) { inside = null; }
+      if (inside && m) inside((m[1] === 'admin' ? 'admin' : 'dashboard') + (m[2] ? `?tab=${m[2]}` : ''));
+      else frame.src = `demo/?embed=1&v=${Date.now().toString(36)}#${page}`;
+      mark(page);
     };
     $$('[data-demo-start]').forEach((b) => b.addEventListener('click', (e) => {
       e.preventDefault(); go('demo');

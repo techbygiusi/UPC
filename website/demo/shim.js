@@ -41,7 +41,10 @@
   /* ---------- sample data ---------- */
   var API = window.__DEMO_API || {};
   var keys = Object.keys(API);
-  var memory = {}; // answers changed during this visit (theme, language), gone after a reload
+  // answers changed during this visit (theme, language): kept for the browser tab, gone when it closes
+  var memory = {};
+  try { memory = JSON.parse(sessionStorage.getItem('upc-demo-memory') || '{}') || {}; } catch (e) { memory = {}; }
+  var keep = function () { try { sessionStorage.setItem('upc-demo-memory', JSON.stringify(memory)); } catch (e) { /* no storage: lasts until a reload */ } };
   var clean = function (u) {
     var a = document.createElement('a'); a.href = u;
     var path = a.pathname.replace(/^.*?(\/api\/)/, '/api/');
@@ -50,7 +53,7 @@
   };
   var json = function (o) { return { s: 200, b: JSON.stringify(o) }; };
   var patchUser = function (change) {
-    try { var v = JSON.parse((memory['/api/auth/verify'] || API['/api/auth/verify']).b); change(v.user); memory['/api/auth/verify'] = json(v); localStorage.setItem('user', JSON.stringify(v.user)); } catch (e) { /* keeps the recorded answer */ }
+    try { var v = JSON.parse((memory['/api/auth/verify'] || API['/api/auth/verify']).b); change(v.user); memory['/api/auth/verify'] = json(v); keep(); localStorage.setItem('user', JSON.stringify(v.user)); } catch (e) { /* keeps the recorded answer */ }
   };
   var lookup = function (method, u, body) {
     var c = clean(u);
@@ -60,7 +63,7 @@
       var data = {}; try { data = JSON.parse(body || '{}') || {}; } catch (e) { data = {}; }
       if (/\/auth\/logout$/.test(c.path)) { setTimeout(function () { location.href = dir + '../'; }, 50); return json({ ok: true }); }
       // looks and language are personal and harmless: they work for this visit
-      if (/\/user\/theme$/.test(c.path)) { var own = { id: data.theme || 'neon', custom: data.custom || null }; patchUser(function (x) { x.ownTheme = own; x.portalTheme = own; x.ownThemeChosen = true; }); memory['/api/auth/theme'] = json({ theme: own }); return json({ ok: true, theme: own, ownTheme: own, portalTheme: own }); }
+      if (/\/user\/theme$/.test(c.path)) { var own = { id: data.theme || 'neon', custom: data.custom || null }; patchUser(function (x) { x.ownTheme = own; x.portalTheme = own; x.ownThemeChosen = true; }); memory['/api/auth/theme'] = json({ theme: own }); keep(); return json({ ok: true, theme: own, ownTheme: own, portalTheme: own }); }
       if (/\/user\/language$/.test(c.path)) { patchUser(function (x) { x.preferredLanguage = data.language || 'en'; }); return json({ ok: true, language: data.language }); }
       // reads that travel as POST (list of templates, update check) have a recorded answer
       if (API[method + ' ' + c.path]) return API[method + ' ' + c.path];
