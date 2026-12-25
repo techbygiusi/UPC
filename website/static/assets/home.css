@@ -1,4 +1,4 @@
-/* UPC start page: boot sequence, terminal, rack, decrypting headings, rocket. Loaded after site.css, only on the start page. */
+/* UPC start page: boot sequence, search, rack, decrypting headings, rocket. Loaded after site.css, only on the start page. */
 .home { --max: 1520px; }
 html[data-fx="off"] *, html[data-fx="off"] *::before, html[data-fx="off"] *::after { animation: none !important; transition: none !important; }
 html[data-fx="off"] .reveal { opacity: 1; transform: none; }
@@ -47,43 +47,44 @@ html.pre-boot .boot[hidden] { display: block; }
 .hero h1 em { text-shadow: none; }
 .hero .lead { margin: 26px 0 30px; }
 
-/* 2. terminal */
-.tty { display: flex; flex-direction: column; height: clamp(440px, 64vh, 680px); min-width: 0; background: var(--bg); border: 1px solid var(--line-strong); font: 400 14px/1.7 var(--mono); position: relative; }
-.tty::before, .tty::after { content: ""; position: absolute; width: 18px; height: 18px; border: 2px solid var(--neon); pointer-events: none; }
-.tty::before { top: -6px; left: -6px; border-right: 0; border-bottom: 0; }
-.tty::after { bottom: -6px; right: -6px; border-left: 0; border-top: 0; }
-.tty-bar { display: flex; justify-content: space-between; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--line); color: var(--soft); font-size: 13px; }
-.tty-bar span:last-child { display: flex; align-items: center; gap: 9px; }
+/* 2. search: the Ctrl K search of the portal, with sample data and the actions of this page */
+.find { display: flex; flex-direction: column; height: clamp(460px, 64vh, 680px); min-width: 0; background: var(--bg); border: 1px solid var(--line-strong); position: relative; }
+.find::before, .find::after { content: ""; position: absolute; width: 18px; height: 18px; border: 2px solid var(--neon); pointer-events: none; }
+.find::before { top: -6px; left: -6px; border-right: 0; border-bottom: 0; }
+.find::after { bottom: -6px; right: -6px; border-left: 0; border-top: 0; }
+.find-bar { display: flex; justify-content: space-between; gap: 12px; padding: 10px 18px; color: var(--soft); font: 400 13px var(--mono); }
+.find-bar span:last-child { display: flex; align-items: center; gap: 9px; }
 .led { display: inline-block; flex: none; width: 8px; height: 8px; background: var(--neon); box-shadow: 0 0 8px rgba(197,255,58,.7); }
-.tty-out { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 18px 6px; overflow-wrap: anywhere; }
-.tty-out:focus-visible { outline-offset: -3px; }
-.tty-out p { margin: 0; white-space: pre-wrap; min-height: 1.7em; }
-.tty-out .in { color: var(--heading); } .tty-out .in b, .tty-in label { color: var(--neon); font-weight: 500; }
-.tty-out .ok { color: var(--neon); } .tty-out .bad { color: #ff6bb5; } .tty-out .dim { color: var(--soft); } .tty-out .hi { color: var(--heading); }
-.tty-row { display: grid; grid-template-columns: 15ch minmax(0, 1fr); gap: 0 12px; }
-.tty-row b { font-weight: 500; color: var(--heading); }
-.tty-row button { all: unset; cursor: pointer; color: var(--neon); }
-.tty-row button:hover { text-decoration: underline; text-underline-offset: 3px; }
-.tty-row button:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
-.meter { display: inline-grid; grid-template-columns: repeat(20, 6px); gap: 2px; margin: 0 4px; }
-.meter i { height: 10px; background: var(--line-strong); }
-.meter .on { background: var(--neon); }
-.tty-out pre { margin: 6px 0 10px; padding: 0; white-space: pre-wrap; color: var(--heading); font: inherit; }
-.tty-out .copy { margin: 0 0 10px; }
-.tty-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px 14px; margin: 8px 0 10px; }
-.tty-apps span { display: flex; align-items: center; gap: 10px; color: var(--heading); }
-.tty-apps i { flex: none; width: 34px; height: 34px; display: grid; place-items: center; font: 700 13px var(--display); color: var(--neon); border: 1px solid var(--neon-line); }
-.tty-in { display: flex; align-items: center; gap: 10px; margin: 0; padding: 4px 18px 14px; cursor: text; }
-.tty-in label { white-space: nowrap; }
-.tty-in input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; background: var(--surface); border: 1px solid var(--line-strong); color: var(--heading); font: inherit; caret-color: var(--neon); border-radius: 0; }
-.tty-in input::placeholder { color: var(--soft); opacity: 1; }
-.tty-in input:focus { outline: 0; border-color: var(--neon); }
-.tty-keys { display: flex; flex-wrap: wrap; border-top: 1px solid var(--line); }
-.tty-keys button { flex: 1 0 auto; min-height: 44px; padding: 0 14px; background: none; border: 0; color: var(--text); font: 500 13px var(--mono); cursor: pointer; }
-.tty-keys button + button { border-left: 1px solid var(--line); }
-.tty-keys button:hover { color: var(--neon); }
-.tty-keys button:focus-visible { outline-offset: -3px; }
-
+.find-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px 22px 16px; }
+.find-q { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px; background: var(--surface); border: 1px solid var(--neon); cursor: text; }
+.find-q svg { flex: none; color: var(--neon); }
+.find-q input { flex: 1; min-width: 0; height: 100%; padding: 0; background: none; border: 0; border-radius: 0; color: var(--heading); font: 400 18px var(--sans); caret-color: var(--neon); -webkit-appearance: none; appearance: none; }
+.find-q input::-webkit-search-cancel-button { display: none; }
+.find-q input::placeholder { color: var(--soft); opacity: 1; }
+.find-q input:focus { outline: 0; }
+.find kbd { font: 500 12px var(--mono); color: var(--soft); border: 1px solid var(--line-strong); padding: 2px 7px; white-space: nowrap; }
+/* long result lists scroll with the rocket scrollbar of site.css */
+.find-res { flex: 1; min-height: 0; overflow-y: auto; margin-top: 12px; padding-right: 4px; }
+.find-res:focus-visible { outline-offset: -3px; }
+.find-res h4 { margin: 14px 0 4px; font: 500 12px var(--mono); color: var(--soft); text-transform: uppercase; letter-spacing: .06em; }
+.find-res h4:first-child { margin-top: 4px; }
+.find-it { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 50px; padding: 7px 10px; cursor: pointer; }
+.find-it .ic { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line-strong); font: 700 12px var(--display); color: var(--soft); }
+.find-it b { display: block; font: 500 15px/1.35 var(--sans); color: var(--heading); }
+.find-it small { display: block; font-size: 13px; line-height: 1.4; color: var(--soft); }
+.find-it em { margin-left: auto; padding-left: 12px; font: 400 12px var(--mono); font-style: normal; color: var(--soft); white-space: nowrap; }
+.find-it em.ok { color: var(--neon); } .find-it em.warn { color: var(--warn); }
+.find-it.sel b, .find-it:hover b { color: var(--neon); }
+.find-it.sel .ic, .find-it:hover .ic { border-color: var(--neon); color: var(--neon); }
+.find-it:focus-visible { outline-offset: -2px; }
+.find-favs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+.find-favs button { all: unset; box-sizing: border-box; aspect-ratio: 1; max-height: 76px; display: grid; place-items: center; border: 1px solid var(--neon-line); font: 700 clamp(14px, 1.2vw, 17px) var(--display); color: var(--neon); cursor: pointer; }
+.find-favs button:hover, .find-favs button:focus-visible { border-color: var(--neon); }
+.find-msg { margin: 4px 0 8px; padding: 0 10px; font: 400 14px var(--mono); color: var(--neon); }
+.find-msg a { text-decoration: underline; text-underline-offset: 3px; }
+.find-none { margin: 10px; color: var(--soft); }
+.find-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; padding-top: 12px; font-size: 13px; color: var(--soft); }
+.find-keys span:last-child { margin-left: auto; font-family: var(--mono); }
 /* 3. rack */
 .rack { list-style: none; margin: 0; padding: 14px 0; border: 1px solid var(--line-strong); }
 .unit { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px; height: calc(var(--u) * 54px); color: var(--text); }
@@ -151,20 +152,18 @@ html.pre-boot .boot[hidden] { display: block; }
   .info { grid-template-columns: minmax(0, 1fr); padding: 20px 20px 28px; }
 }
 @media (max-width: 600px) {
-  .tty { height: 500px; font-size: 13px; }
-  .tty-in { padding: 4px 14px 14px; } .tty-in input { font-size: 16px; height: 44px; }
-  .tty-out { padding: 14px 14px 6px; }
-  .tty-row { grid-template-columns: 13ch minmax(0, 1fr); }
-  .meter { grid-template-columns: repeat(10, 4px); gap: 1px; margin: 0; } .meter i:nth-child(even) { display: none; }
-  .tty-apps { grid-template-columns: 1fr 1fr; }
-  .tty-keys button { flex: 1 0 33%; } .tty-keys button:nth-child(4) { border-left: 0; } .tty-keys button:nth-child(n+4) { border-top: 1px solid var(--line); }
+  .find { height: 540px; }
+  .find-body { padding: 6px 14px 14px; }
+  .find-q input { font-size: 16px; }
+  .find-q kbd, .find-it em, .find-keys span:not(:last-child) { display: none; }
+  .find-favs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .find-favs button:nth-child(n+9) { display: none; }
   .unit { grid-template-columns: 24px minmax(0, 1fr) 24px; } .ear { font-size: 0; }
   .face { grid-template-columns: 8px minmax(0, 1fr) auto; gap: 10px; padding: 0 12px; }
   .unit .name { font-size: 15px; }
   .info { margin: 0 24px; padding: 18px 4px 26px; } .info p { font-size: 16px; }
 }
 @media (max-width: 600px) {
-  .tty-keys button { white-space: nowrap; padding: 0 6px; }
   .bar { grid-template-columns: repeat(10, 9px); } .bar span:nth-child(-n+8) { display: none; }
   .ports { grid-template-columns: repeat(7, 13px); } .ports span:nth-child(n+15) { display: none; }
   .mono span:nth-child(n+3) { display: none; }
@@ -173,9 +172,9 @@ html.pre-boot .boot[hidden] { display: block; }
 }
 @media (max-width: 600px) { .bays span:nth-child(n+5), .wave span:nth-child(n+12) { display: none; } }
 /* without scripts the plain list of functions is shown instead of the rack */
-html:not(.js) .tty, html:not(.js) .rackwrap, html:not(.js) .rack-note { display: none; }
+html:not(.js) .find, html:not(.js) .rackwrap, html:not(.js) .rack-note { display: none; }
 
-/* make it yours: text and terminal left, nine theme tiles right */
+/* make it yours: text and search hint left, nine theme tiles right */
 .make { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
 .make-text > p { margin: 0 0 24px; }
 .make-term { margin-bottom: 28px; }

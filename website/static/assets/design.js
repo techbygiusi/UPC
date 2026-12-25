@@ -10,7 +10,7 @@
 
   const root = $('[data-themer]');
   if (!root || !THEMES.length) return;
-  // the start page switch `effects off` and reduced motion keep the pictures still
+  // the start page action Effects off and reduced motion keep the pictures still
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || (() => { try { return localStorage.getItem('upc-effects') === 'off'; } catch (_) { return false; } })();
   if (still()) document.documentElement.dataset.fx = 'off';
   const bar = $('[data-bar]', root); const img = $('[data-img]', root); const frame = $('[data-frame]', root);

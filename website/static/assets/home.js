@@ -1,10 +1,10 @@
-// UPC start page: boot sequence, terminal, rack, decrypting headings, rocket. No dependencies.
+// UPC start page: boot sequence, search, rack, decrypting headings, rocket. No dependencies.
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  // effects can be switched off with `effects off`; reduced motion in the system always wins
+  // effects can be switched off with the search action Effects off; reduced motion in the system always wins
   const store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* private mode */ } } };
   let fxOn = !reduced.matches && store.get('upc-effects') !== 'off';
   const fx = () => fxOn;
@@ -23,7 +23,7 @@
     ['ok', 'Loaded neon theme'], ['ok', 'Mounted /opt/upc'], ['ok', 'Started backend'], ['ok', 'Reached Proxmox API on port 8006'],
     ['ok', 'pve-01 online'], ['ok', 'pve-02 online'], ['ok', 'pve-03 online'], ['ok', 'Quorum: cluster online'],
     ['ok', 'Tiks connected'], ['ok', 'Backup server found'], ['ok', 'App Store ready'], ['ok', 'Orion is listening'],
-    ['ok', 'Started terminal for guest'], ['', ''], ['i', 'Welcome.']
+    ['ok', 'Search is ready'], ['', ''], ['i', 'Welcome.']
   ];
   let bootTimers = []; let booting = false; let queuedHeads = [];
   const endBoot = (quick) => {
@@ -52,120 +52,131 @@
   };
   boot.addEventListener('click', () => endBoot(true));
 
-  /* ---------- 2. terminal ---------- */
-  const out = $('.tty-out'); const form = $('.tty-in'); const input = $('input', form); const label = $('label', form);
-  let user = 'guest'; const history = []; let hpos = 0; let started = Date.now();
-  const prompt = () => `${user}@upc:~$`;
-  const add = (n) => { out.append(n); out.scrollTop = out.scrollHeight; return n; };
-  const say = (text, cls = '') => add(el('p', cls, text));
-  const row = (name, text, run) => {
-    const r = el('div', 'tty-row'); let k;
-    if (run) { k = el('button', '', name); k.type = 'button'; k.addEventListener('click', (e) => press(e, run)); } else k = el('b', '', name);
-    r.append(k, el('span', '', text)); return add(r);
-  };
-  // segment bar with 20 parts, drawn instead of typed so every system shows it alike
-  const meter = (on) => { const m = el('span', 'meter'); m.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 20; i++) m.append(el('i', i < on ? 'on' : '')); return m; };
+  /* ---------- 2. search: works like Ctrl K in UPC, with sample data and the actions of this page ---------- */
+  const pane = $('.find'); const input = $('#find'); const res = $('#find-res');
   const go = (id) => { const t = document.getElementById(id); if (t) t.scrollIntoView({ behavior: fx() ? 'smooth' : 'auto' }); };
-  const link = (text, href) => { const p = el('p'); const a = el('a', '', text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; p.append(a); add(p); };
-  const APPS = [['VA', 'Vaultwarden'], ['UK', 'Uptime Kuma'], ['GI', 'Gitea'], ['IM', 'Immich'], ['PN', 'Paperless-ngx'], ['NE', 'Nextcloud'], ['N8', 'n8n'], ['OW', 'Open WebUI'], ['BS', 'BookStack'], ['NA', 'Navidrome']]; // all of them are in the official app repository
-  const CMDS = {
-    help: { d: 'Show all commands', f: () => { Object.entries(CMDS).forEach(([k, c]) => { if (c.d) row(k, c.d, k); }); say('There are a few more. Try things.', 'dim'); } },
-    install: { d: 'Get UPC running', f: () => {
-      const text = $('#cmd').innerText.split('\n').filter((l) => !l.trim().startsWith('#')).join('\n').trim().replace(/\n{2,}/g, '\n');
-      say('Run this on a Linux host next to your Proxmox:', 'dim'); add(el('pre', '', text));
-      const b = el('button', 'copy', 'Copy'); b.type = 'button';
-      b.addEventListener('click', async () => { try { await window.upcCopy(text); b.textContent = 'Copied'; b.classList.add('done'); } catch (_) { b.textContent = 'Select and copy it by hand'; } setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done'); }, 1600); });
-      add(b); say('Then open http://<host>:3000', 'ok');
-    } },
-    apps: { d: 'Some apps from the App Store', f: () => { const g = el('div', 'tty-apps'); APPS.forEach(([m, n]) => { const s = el('span'); s.append(el('i', '', m), n); g.append(s); }); add(g); say('Each one gets its own container.', 'dim'); row('repo', 'All apps of the official repository', 'repo'); } },
-    repo: { d: 'The official app repository', f: (a) => {
-      if (a[0] === 'steps') { go('repository'); return; }
-      link(REPO, REPO); say('In UPC: Admin, App Store, App Store Servers. Paste the address, click Add server.');
-      say('Then enable the apps you want.', 'dim'); row('show', 'All steps on this page', 'repo steps');
-    } },
-    mode: { d: 'Switch: mode me, mode friends', f: (a) => {
-      const w = a.join(' ');
-      if (/^(me|only|personal)/.test(w)) { user = 'me'; say('Mode: Only for me', 'ok'); say('Your own cockpit. No users, no sharing, no firewall rules in your way.'); }
-      else if (/^(friends?|share)/.test(w)) { user = 'friends'; say('Mode: Share with friends', 'ok'); say('Users, groups and self-service. Their servers are isolated from your LAN and from each other.'); }
-      else { row('mode me', 'Only for me', 'mode me'); row('mode friends', 'Share with friends', 'mode friends'); return; }
-      label.textContent = prompt(); glitch(label);
-    } },
-    status: { d: 'State of a sample cluster', f: () => { say('Sample data', 'dim'); [['pve-01', 4], ['pve-02', 5], ['pve-03', 2]].forEach(([n, c]) => row(n, 'online  cpu ').lastChild.append(meter(c), ` ${c * 5} %`)); row('quorum', 'OK'); row('tiks', '3 of 3 connected'); } },
-    theme: { d: 'Recolour this terminal: theme set crimson', f: (a) => {
-      const T = window.UPC_THEMES || [];
-      const name = a[0] === 'set' ? a.slice(1).join('-') : a.join('-');
-      const t = T.find((x) => x.id === name || x.name.toLowerCase().replace(/\s+/g, '-') === name);
-      if (!name || !t) {
-        if (name) say(`theme: ${name}: no such theme`, 'bad');
-        T.forEach((x) => row(x.id, x.mood, `theme set ${x.id}`));
-        say('Or build your own in the editor.', 'dim'); row('design', 'Open the Design page', 'design'); return;
-      }
-      paintTty(t); say(`Theme ${t.name}. Effect: ${t.fxName}.`, 'ok'); say(t.mood);
-      const p = el('p'); const l = el('a', '', `See the whole portal in ${t.name}`); l.href = `design.html#${t.id}`; p.append(l); add(p);
-      if (t.id !== 'neon') row('theme set neon', 'Back to Neon', 'theme set neon');
-    } },
-    design: { f: () => { say('Opening the Design page.', 'ok'); location.href = 'design.html'; } },
-    rack: { d: 'Look at the hardware', f: () => { say('Opening the rack.', 'ok'); go('features'); } },
-    screens: { d: 'See the portal', f: () => { say('Opening the screenshots.', 'ok'); go('screens'); } },
-    docs: { d: 'Read the wiki', f: () => link('Open the documentation', DOCS) },
-    github: { d: 'Read the source', f: () => { link('Open UPC on GitHub', GH); say('AGPL-3.0. Every line is public.', 'dim'); } },
-    rocket: { d: 'Start the rocket', f: () => { if (!fx()) { say('Effects are off. The rocket stays on the pad.', 'dim'); return; } say('3 2 1 lift-off', 'ok'); launch(); } },
-    effects: { d: 'effects off, effects on', f: (a) => {
-      if (reduced.matches) { say('Your system asks for less motion, so effects stay off.', 'dim'); return; }
-      if (a[0] === 'on' || a[0] === 'off') { setFx(a[0] === 'on'); store.set('upc-effects', a[0]); }
-      say(`Effects are ${fx() ? 'on' : 'off'}.`, 'ok');
-    } },
-    reboot: { d: 'Boot this page again', f: () => { if (!fx()) { say('Effects are off, so there is no boot sequence.', 'dim'); return; } say('Only this page. UPC never restarts your nodes by itself.', 'dim'); setTimeout(startBoot, 900); } },
-    clear: { d: 'Empty the screen', f: () => out.replaceChildren() },
-    // not listed in help
-    whoami: { f: () => say(user === 'guest' ? 'guest. Install UPC and you are the admin.' : user) },
-    version: { f: () => say(`UPC ${VERSION}`) },
-    uptime: { f: () => say(`${Math.round((Date.now() - started) / 1000)} seconds on this page`) },
-    ls: { f: () => say('apps  backups  console  nodes  racks  servers  .secret', 'hi') },
-    cat: { f: (a) => (a[0] === '.secret' ? say('↑ ↑ ↓ ↓ ← → ← → B A', 'ok') : say(`cat: ${a[0] || ''}: try .secret`, 'bad')) },
-    orion: { f: () => { say('orion: Hi. I only do what you switch on for me.', 'ok'); } },
-    tiks: { f: () => say('tik  tik  tik    3 nodes, all connected (sample data)', 'ok') },
-    sudo: { f: () => { say('guest is not in the sudoers file. This incident will be reported to Orion.', 'bad'); glitch($('.tty')); } },
-    rm: { f: () => { say('Nice try.', 'bad'); glitch($('.hero h1')); glitch($('.tty')); } },
-    hack: { f: () => { $$('.hero h1, .tty, .top').forEach(glitch); say('Access granted. It was open source all along.', 'ok'); } },
-    exit: { f: () => say('There is no way out. Try install.', 'dim') }
+  // portal results open the matching screenshot in the gallery
+  const shot = (name) => () => { const b = $(`[data-shot="${name}"]`); if (b) b.click(); go('screens'); return 'Opening the screenshot.'; };
+  const open = (href, text) => () => { if (/^https?:/.test(href)) window.open(href, '_blank', 'noopener'); else location.href = href; return text; };
+  const APPS = [['VA', 'Vaultwarden'], ['UK', 'Uptime Kuma'], ['GI', 'Gitea'], ['IM', 'Immich'], ['PN', 'Paperless-ngx'], ['NE', 'Nextcloud'], ['N8', 'n8n'], ['OW', 'Open WebUI'], ['BS', 'BookStack'], ['NA', 'Navidrome']]; // all of them are in the official app repository, the rack tiles use them
+  const ITEMS = [
+    // sample data of a small cluster, as the portal would find it
+    { g: 'Servers', n: 'vault', p: 'Servers › pve3', ic: 'VA', m: 'running', mc: 'ok', k: 'vaultwarden password', run: shot('server-detail') },
+    { g: 'Servers', n: 'immich', p: 'Servers › pve1', ic: 'IM', m: 'running', mc: 'ok', k: 'photos', run: shot('server-detail') },
+    { g: 'Servers', n: 'minecraft', p: 'Servers › pve3', ic: 'MC', m: 'stopped', k: 'game', run: shot('server-detail') },
+    { g: 'Apps', n: 'Vaultwarden', p: 'App Store › Installed', ic: 'VA', k: 'vault password', run: shot('appstore') },
+    { g: 'Apps', n: 'Nextcloud', p: 'App Store', ic: 'NE', k: 'files cloud', run: shot('appstore') },
+    { g: 'Pages', n: 'Backup Center', p: 'Admin › Backup Center', ic: 'BC', m: '421 backups', k: 'backup pbs restore', run: shot('backups') },
+    { g: 'Pages', n: 'Updates', p: 'Admin › Patch management', ic: 'UP', m: '12 pending', mc: 'warn', k: 'update patch cve cvss', run: shot('updates') },
+    { g: 'Pages', n: 'Files', p: 'Servers › vault › Files', ic: 'FI', k: 'files upload download edit vault', run: shot('files') },
+    { g: 'Pages', n: 'Terminal', p: 'Servers › vault › Terminal', ic: 'TE', k: 'console shell ssh vault', run: shot('terminal') },
+    { g: 'Pages', n: 'Custom Dashboard', p: 'Dashboard › Custom', ic: 'CD', k: 'dashboard wall status', run: shot('custom-dashboard') },
+    { g: 'Nodes', n: 'pve1', p: 'Cluster › Nodes', ic: 'P1', m: 'restart needed', mc: 'warn', k: 'update reboot node', run: shot('dashboard') },
+    { g: 'Settings', n: 'Backup Server', p: 'Admin › Portal settings › Backup Server', ic: 'PB', k: 'backup pbs datastore', run: shot('backups') },
+    { g: 'Settings', n: 'Update check time', p: 'Admin › Patch management › Schedule', ic: 'UP', k: 'update schedule', run: shot('updates') },
+    { g: 'Settings', n: 'Pocket ID', p: 'User settings › Pocket ID', ic: 'ID', k: 'pocket sso login oidc passkey', run: open(DOCS, 'Opening the docs.') },
+    { g: 'Settings', n: 'Public address', p: 'Admin › Public Access › Pangolin', ic: 'PA', k: 'pangolin domain public', run: shot('public-access') },
+    { g: 'Actions', n: 'Restart vault', p: 'Servers › vault › Actions', ic: '↻', k: 'vault reboot', run: () => 'In UPC this asks once, then restarts vault.' },
+    { g: 'Actions', n: 'Back up vault now', p: 'Servers › vault › Backups', ic: 'BK', k: 'vault backup snapshot', run: () => 'In UPC this starts a backup of vault.' },
+    // this website
+    { g: 'This website', n: 'Install UPC', p: 'Start page › Install', ic: 'IN', k: 'install setup docker get', run: () => { go('install'); return 'Opening the install steps.'; } },
+    { g: 'This website', n: 'Screenshots', p: 'Start page › Screens', ic: 'SC', k: 'screens screenshots portal', run: () => { go('screens'); return 'Opening the screenshots.'; } },
+    { g: 'This website', n: 'Rack', p: 'Start page › Features', ic: 'RK', k: 'rack features hardware', run: () => { go('features'); return 'Opening the rack.'; } },
+    { g: 'This website', n: 'Only for me or Share with friends', p: 'Start page › Modes', ic: 'MO', k: 'mode modes friends share me', run: () => { go('modes'); return 'Opening the two modes.'; } },
+    { g: 'This website', n: 'Design your UPC', p: 'Design', ic: 'DE', k: 'design theme editor colour', run: open('design.html', 'Opening the Design page.') },
+    { g: 'This website', n: 'Official app repository', p: 'Start page › Apps', ic: 'AR', k: 'repo repository apps catalog', run: () => { go('repository'); return 'Opening the app repository.'; } },
+    { g: 'This website', n: 'Documentation', p: 'Docs', ic: 'DO', k: 'docs wiki help', run: open(DOCS, 'Opening the docs.') },
+    { g: 'This website', n: 'Source code', p: 'GitHub', ic: 'GH', k: 'github source code agpl', run: open(GH, 'Opening GitHub.') },
+    { g: 'Actions', n: 'Rocket', p: 'This page', ic: 'RO', k: 'rocket launch fly', run: () => { if (!fx()) return 'Effects are off. The rocket stays on the pad.'; launch(); return '3 2 1 lift-off'; } },
+    { g: 'Actions', n: 'Effects off', p: 'This page', ic: 'FX', k: 'effects glitch motion off', run: () => { setFx(false); store.set('upc-effects', 'off'); stopDemo(); return 'Effects are off.'; } },
+    { g: 'Actions', n: 'Effects on', p: 'This page', ic: 'FX', k: 'effects glitch motion on', run: () => { if (reduced.matches) return 'Your system asks for less motion, so effects stay off.'; setFx(true); store.set('upc-effects', 'on'); return 'Effects are on.'; } },
+    { g: 'Actions', n: 'Boot this page again', p: 'This page', ic: 'BO', k: 'reboot boot restart page', run: () => { if (!fx()) return 'Effects are off, so there is no boot sequence.'; setTimeout(startBoot, 700); return 'Only this page. UPC never restarts your nodes by itself.'; } }
+  ];
+  // one action per UPC theme: the search takes its colours, the rest of the page stays Neon
+  (window.UPC_THEMES || []).forEach((t) => ITEMS.push({ g: 'Actions', n: `Theme ${t.name}`, p: 'User settings › Appearance', ic: 'TH', k: `theme colour color ${t.id} ${t.mood}`, run: () => { paintFind(t); return `Theme ${t.name}. ${t.mood}`; } }));
+  const FAVS = ['vault', 'Vaultwarden', 'Backup Center', 'Updates', 'Files', 'pve1', 'Public address', 'Custom Dashboard', 'Install UPC', 'Rack', 'Documentation', 'Rocket'];
+  const RECENT = ['Backup Center', 'vault', 'Updates'];
+  const byName = (n) => ITEMS.find((x) => x.n === n);
+  const FIND_VARS = ['--bg', '--surface', '--line', '--line-strong', '--heading', '--text', '--soft', '--neon', '--neon-line'];
+  function paintFind(t) {
+    const c = t.c;
+    if (t.id === 'neon') FIND_VARS.forEach((v) => pane.style.removeProperty(v));
+    else Object.entries({ '--bg': c.bg, '--surface': c.surface, '--line': c.line, '--line-strong': c.line, '--heading': c.heading, '--text': c.text, '--soft': c.soft, '--neon': c.accent, '--neon-line': c.accent }).forEach(([k, v]) => pane.style.setProperty(k, v));
+    glitch(pane);
+  }
+  let hits = []; let sel = 0; let msg = null;
+  const itemEl = (x, i) => {
+    const b = el('button', 'find-it' + (i === sel && input.value.trim() ? ' sel' : '')); b.type = 'button';
+    const tx = el('span'); tx.append(el('b', '', x.n), el('small', '', x.p));
+    b.append(el('span', 'ic', x.ic), tx);
+    if (x.m) b.append(el('em', x.mc || '', x.m));
+    b.addEventListener('click', () => { sel = i; run(x); });
+    return b;
   };
-  // `theme set <name>`: the terminal takes the colours of a UPC theme, the rest of the page stays Neon
-  const TTY_VARS = ['--bg', '--surface', '--line', '--line-strong', '--heading', '--text', '--soft', '--neon', '--neon-line'];
-  function paintTty(t) {
-    const tty = $('.tty'); const c = t.c;
-    if (t.id === 'neon') TTY_VARS.forEach((v) => tty.style.removeProperty(v));
-    else Object.entries({ '--bg': c.bg, '--surface': c.surface, '--line': c.line, '--line-strong': c.line, '--heading': c.heading, '--text': c.text, '--soft': c.soft, '--neon': c.accent, '--neon-line': c.accent }).forEach(([k, v]) => tty.style.setProperty(k, v));
-    glitch(tty);
+  function draw() {
+    const q = input.value.trim().toLowerCase();
+    const parts = [];
+    if (msg) parts.push(msg);
+    if (!q) {
+      hits = [];
+      parts.push(el('h4', '', 'Favourites'));
+      const f = el('div', 'find-favs');
+      FAVS.map(byName).forEach((x) => { const b = el('button', '', x.ic); b.type = 'button'; b.title = x.n; b.setAttribute('aria-label', x.n); b.addEventListener('click', () => run(x)); f.append(b); });
+      parts.push(f, el('h4', '', 'Recent'));
+      RECENT.map(byName).forEach((x) => parts.push(itemEl(x, -1)));
+    } else {
+      const words = q.split(/\s+/);
+      hits = ITEMS.filter((x) => words.every((w) => `${x.n} ${x.p} ${x.k}`.toLowerCase().includes(w)));
+      // grouped like the portal, the first group of a hit decides the order
+      const groups = [...new Set(hits.map((x) => x.g))];
+      hits = groups.flatMap((g) => hits.filter((x) => x.g === g));
+      sel = Math.max(0, Math.min(sel, hits.length - 1));
+      if (!hits.length) parts.push(el('p', 'find-none', 'Nothing found. Try vault, backup, update, theme or rocket.'));
+      let g = '';
+      hits.forEach((x, i) => { if (x.g !== g) { g = x.g; parts.push(el('h4', '', g)); } parts.push(itemEl(x, i)); });
+    }
+    res.replaceChildren(...parts);
+    const s = $('.find-it.sel', res);
+    if (s) { const top = s.offsetTop - res.offsetTop; if (top < res.scrollTop || top + s.offsetHeight > res.scrollTop + res.clientHeight) res.scrollTop = top - 40; }
   }
-  const near = (w) => Object.keys(CMDS).find((k) => k.startsWith(w.slice(0, 2)));
-  function exec(line) {
-    const text = line.trim(); const p = el('p', 'in'); p.append(el('b', '', prompt()), ' ' + text); add(p);
-    if (!text) return;
-    history.push(text); hpos = history.length;
-    const [c, ...args] = text.toLowerCase().split(/\s+/);
-    if (Object.hasOwn(CMDS, c)) CMDS[c].f(args);
-    else { say(`${c}: command not found`, 'bad'); const n = near(c); if (n) row(n, 'Did you mean this?', n); else row('help', 'Show all commands', 'help'); }
-    // long answers start at their first line
-    if (p.isConnected && out.scrollHeight - p.offsetTop + out.offsetTop > out.clientHeight) out.scrollTop = p.offsetTop - 12;
+  function run(x) {
+    if (!x) return;
+    const text = x.run();
+    msg = text ? el('p', 'find-msg', text) : null;
+    draw(); res.scrollTop = 0;
   }
-  // buttons: a double click or a bouncing mouse button sends two clicks, the command runs once
-  let pressed = ''; let pressedAt = -1e9;
-  function press(e, cmd) {
-    const now = performance.now(); const twice = e.detail > 1 || (cmd === pressed && now - pressedAt < 600);
-    pressed = cmd; pressedAt = now;
-    if (!twice) exec(cmd);
-  }
-  form.addEventListener('submit', (e) => { e.preventDefault(); const v = input.value; input.value = ''; exec(v); });
+  input.addEventListener('input', () => { sel = 0; msg = null; draw(); });
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); hpos = Math.max(0, Math.min(history.length, hpos + (e.key === 'ArrowUp' ? -1 : 1))); input.value = history[hpos] || ''; }
-    if (e.key === 'Tab' && !e.shiftKey && input.value && !input.value.includes(' ')) { const hit = Object.keys(CMDS).filter((k) => k.startsWith(input.value.toLowerCase())); if (hit.length === 1 && hit[0] !== input.value) { e.preventDefault(); input.value = hit[0]; } }
-    if (e.key.toLowerCase() === 'l' && e.ctrlKey) { e.preventDefault(); out.replaceChildren(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, Math.min(hits.length - 1, sel + (e.key === 'ArrowDown' ? 1 : -1))); draw(); }
+    if (e.key === 'Enter') { e.preventDefault(); run(hits[sel]); }
+    if (e.key === 'Escape') { input.value = ''; msg = null; draw(); }
   });
-  $$('[data-run]').forEach((b) => b.addEventListener('click', (e) => press(e, b.dataset.run)));
-  label.textContent = prompt();
-  say(`UPC ${VERSION} · Ultimate Private Cloud`, 'hi'); say('You are connected as guest. Just start typing.', 'dim'); say('');
-  row('help', 'Show all commands', 'help'); row('install', 'Get UPC running', 'install'); row('rack', 'Look at the hardware', 'rack'); say('');
+  // short demo: types a few searches until the visitor touches the search; off with effects off
+  let demo = 0; let inView = true;
+  const stopDemo = () => { demo++; };
+  ['pointerdown', 'focusin', 'keydown'].forEach((t) => pane.addEventListener(t, (e) => { if (e.isTrusted) stopDemo(); }, true));
+  new IntersectionObserver((es) => es.forEach((e) => { inView = e.isIntersecting; })).observe(pane);
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function playDemo() {
+    const me = ++demo; const live = () => me === demo && fx();
+    const PLAN = [['vault', 2], ['backup', 1], ['update', 1], ['pocket', 0], ['theme', 2], ['rocket', 0]];
+    await pause(1200);
+    for (let n = 0; live(); n++) {
+      while (live() && (booting || !inView || document.hidden)) await pause(500);
+      const [w, down] = PLAN[n % PLAN.length];
+      for (const ch of w) { if (!live()) return; input.value += ch; sel = 0; msg = null; draw(); await pause(110); }
+      for (let d = 0; d < down; d++) { await pause(800); if (!live()) return; sel++; draw(); }
+      await pause(2600); if (!live()) return;
+      input.value = ''; sel = 0; draw();
+      await pause(1400);
+    }
+  }
+  // typed from another place on the page: the search runs it like a visitor would
+  function runQuery(q) {
+    stopDemo(); input.value = q; sel = 0; msg = null; draw(); run(hits[0]);
+  }
+  draw();
+  if (fx()) playDemo();
 
   /* ---------- 3. rack ---------- */
   const T = () => `${(1.3 + Math.random() * 3).toFixed(2)}s`;
@@ -262,12 +273,14 @@
   /* ---------- keys: skip boot, Konami code, start typing anywhere ---------- */
   const CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']; let keys = [];
   document.addEventListener('keydown', (e) => {
+    // Ctrl K as in UPC
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !booting) { e.preventDefault(); stopDemo(); go('top'); input.focus({ preventScroll: true }); input.select(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (booting) { e.preventDefault(); endBoot(true); return; }
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     keys = [...keys, k].slice(-CODE.length);
     if (keys.join() === CODE.join()) { e.preventDefault(); input.value = ''; keys = []; launch(); return; }
-    if (/^[a-z]$/.test(k) && !e.target.closest('input, textarea, button, a, summary, [contenteditable]') && form.getBoundingClientRect().bottom > 80 && form.getBoundingClientRect().top < innerHeight) input.focus({ preventScroll: true });
+    if (/^[a-z]$/.test(k) && !e.target.closest('input, textarea, button, a, summary, [contenteditable]') && pane.getBoundingClientRect().bottom > 80 && pane.getBoundingClientRect().top < innerHeight) { stopDemo(); if (!input.matches(':focus')) { input.value = ''; draw(); } input.focus({ preventScroll: true }); }
   });
 
   /* ---------- effects on or off, first visit ---------- */
@@ -275,12 +288,12 @@
   setFx(fxOn);
   reduced.addEventListener('change', () => setFx(!reduced.matches && store.get('upc-effects') !== 'off'));
   if (root.classList.contains('pre-boot')) { store.set('upc-boot-seen', '1'); startBoot(); }
-  /* ---------- make it yours: one tile per theme, the button runs the command in the terminal above ---------- */
+  /* ---------- make it yours: one tile per theme, the button runs the theme in the search above ---------- */
   const make = $('[data-make]');
   if (make) (window.UPC_THEMES || []).forEach((t) => {
     const li = el('li'); const a = el('a'); a.href = `design.html#${t.id}`;
     const im = el('img'); im.src = `design/${t.id}-thumb.webp`; im.alt = `UPC in the theme ${t.name}`; im.width = 640; im.height = 360; im.loading = 'lazy';
     a.append(im, el('span', '', t.name)); li.append(a); make.append(li);
   });
-  $$('[data-run-top]').forEach((b) => b.addEventListener('click', () => { go('top'); exec(b.dataset.runTop); }));
+  $$('[data-run-top]').forEach((b) => b.addEventListener('click', () => { go('top'); runQuery(b.dataset.runTop); }));
 })();
