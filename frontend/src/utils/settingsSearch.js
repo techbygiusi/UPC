@@ -1,5 +1,5 @@
 import { SlidersIcon, AlertIcon } from '../components/Icons';
-import { translatePortalText } from '../i18n';
+import { translatePortalText, withAssistantName } from '../i18n';
 
 // 1.5.55: the search also finds single settings under Settings. Each entry opens the Settings
 // page and scrolls to its section. Only sections that are really on the page are offered
@@ -121,7 +121,7 @@ export const PAGE_SETTINGS = {
     S('updates', null, ['Mail to the administrators', 'Mail an die Administratoren'], 'updates mail schwachstellen admins'),
     S('portalsettings', null, ['Theme', 'Theme'], 'theme farben colours colors portal alle benutzer standard default', { section: 'settings-portal-theme' }),
     S('portalsettings', null, ['System update', 'System-Update'], 'update aktualisieren version system release zurück', { section: 'settings-system-update' }),
-    S('portalsettings', null, ['Two-factor authentication for administrators', 'Zwei-Faktor-Anmeldung für Administratoren'], '2fa mfa pflicht admins', { alt: [['Two-factor authentication', 'Zwei-Faktor-Anmeldung']] }),
+    S('portalsettings', null, ['Two-factor authentication for administrators', 'Zwei-Faktor-Anmeldung für Administratoren'], '2fa mfa pflicht admins require vorschreiben', { alt: [['Require two-factor authentication', 'Zwei-Faktor-Anmeldung vorschreiben']] }),
     S('portalsettings', null, ['Two-factor authentication for all users', 'Zwei-Faktor-Anmeldung für alle Benutzer'], '2fa mfa pflicht benutzer users', { only: 'shared' }),
     S('portalsettings', null, ['E-mail on sign-in from a new device', 'E-Mail bei Anmeldung von neuem Gerät'], 'neues gerät new device mail anmeldung login'),
     S('portalsettings', null, ['Cluster unavailable', 'Cluster nicht erreichbar'], 'cluster ausfall offline mail benachrichtigung'),
@@ -180,7 +180,8 @@ const norm = (value) => String(value || '').replace(/\s+/g, ' ').trim().toLowerC
 const both = (pair) => (Array.isArray(pair) ? pair : [pair, pair]);
 const textsOf = (pair) => {
   const [en, de] = both(pair);
-  return [...new Set([en, de, translatePortalText(en, 'de')].map(norm).filter(Boolean))];
+  // 1.5.156: the page shows the own name of the assistant instead of "Orion"
+  return [...new Set([en, de, translatePortalText(en, 'de'), withAssistantName(en), withAssistantName(de)].map(norm).filter(Boolean))];
 };
 
 // 1.5.149: every result shows where it is ("Admin › Self-Service › Storage & limits"). Parts are the English
@@ -210,6 +211,9 @@ export function placePath(target, de) {
 const JUMP_KEY = 'upc-setting-jump';
 const visible = (element) => !!(element && element.isConnected && element.getClientRects().length);
 
+// 1.5.156: also used by the setup tour (OnboardingTour.jsx) to find the tab of a step
+export function findSettingTab(pair) { return findTab(pair); }
+
 function findTab(pair) {
   const wanted = textsOf(pair);
   return [...document.querySelectorAll('[role="tab"]')].find((tab) => {
@@ -233,6 +237,24 @@ function findField(spec) {
     || candidates.find((element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && wanted.has(norm(node.nodeValue))));
   if (!hit) return null;
   return hit.closest(HOLDER_SELECTOR) || hit;
+}
+
+// 1.5.156: a frame with a side menu (a window with its own side menu) shows one section at a time. Before the field
+// is looked for, the frame is asked to show the hidden section that holds it (event portal-setting-reveal).
+function wantedTexts(spec) {
+  const pairs = [spec.label, ...(spec.alt || [])].filter((pair) => both(pair)[0]);
+  return [...new Set(pairs.flatMap(textsOf))];
+}
+/** The hidden chapter (element with data-chapter-key and hidden) inside root that holds the wanted setting. */
+export function findHiddenSetting(root, detail) {
+  if (!root || !detail) return null;
+  const wanted = new Set(detail.texts || []);
+  const hidden = [...root.querySelectorAll('[data-chapter-key][hidden]')];
+  return hidden.find((section) => {
+    if (detail.section && (section.querySelector(`#${CSS.escape(`${detail.section}-title`)}`) || section.id === detail.section)) return true;
+    return wanted.size && [...section.querySelectorAll(LABEL_SELECTOR)].some((element) => wanted.has(norm(element.textContent))
+      || [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && wanted.has(norm(node.nodeValue))));
+  }) || null;
 }
 
 function lightUp(element) {
@@ -288,6 +310,11 @@ export function jumpToSetting(spec, tries = 50) {
     const tab = spec.tabWanted ? findTab(spec.tabWanted) : null;
     if (tab) lightUp(tab);
     else if (tries > 0) window.setTimeout(() => jumpToSetting(spec, tries - 1), 120);
+    return;
+  }
+  if (!spec.revealed) {
+    window.dispatchEvent(new CustomEvent('portal-setting-reveal', { detail: { texts: wantedTexts(spec), section: spec.section || '' } }));
+    window.setTimeout(() => jumpToSetting({ ...spec, revealed: true }, tries), 60);
     return;
   }
   const byId = spec.section ? document.getElementById(`${spec.section}-title`) || document.getElementById(spec.section) : null;

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { portalConfirm } from '../services/confirm';
-import { adminApi, getErrorMessage } from '../services/api';
+import { adminApi, authApi, getErrorMessage } from '../services/api';
+import { setAssistantName } from '../i18n';
 import { InlineNotice, SectionCard, SwitchCard, SwitchCards } from './UiBits';
 import { LinkIcon, LockIcon, TerminalIcon, ServerIcon } from './Icons';
 import PortalSelect from './PortalSelect';
@@ -173,6 +174,8 @@ export default function HermesAgentSettings({ language = 'en' }) {
       setForm((current) => ({ ...current, ...(response.data?.settings || {}), apiKey: '' }));
       setNotice(de ? 'Orion-Einstellungen gespeichert.' : 'Orion settings saved.');
       window.dispatchEvent(new CustomEvent('hermes-config-changed'));
+      // 1.5.156: the new name shows at once on every page (the server decides, ASSISTANT_NAME=0 keeps Orion)
+      authApi.verify().then((res) => { if (res.data?.user) setAssistantName(res.data.user.assistantName); }).catch(() => {});
     } catch (err) {
       setError(getErrorMessage(err, de ? 'Orion-Einstellungen konnten nicht gespeichert werden.' : 'Orion settings could not be saved.'));
     } finally { setBusy(''); }
@@ -248,7 +251,7 @@ export default function HermesAgentSettings({ language = 'en' }) {
               </PortalSelect>
               <small>{preset[de ? 'de' : 'en']}</small>
             </label>
-            <label><span>{de ? 'Name' : 'Name'}</span><input value={form.name || ''} onChange={(event) => update('name', event.target.value)} placeholder="Orion" /></label>
+            <label><span>{de ? 'Name' : 'Name'}</span><input value={form.name || ''} onChange={(event) => update('name', event.target.value)} placeholder="Orion" data-no-i18n /></label>
             <label><span>{de ? 'Modell' : 'Model'}</span><input value={form.model || ''} onChange={(event) => update('model', event.target.value)} placeholder={preset.model} /></label>
             <label className="span-full"><span>API URL</span><input value={form.apiUrl || ''} onChange={(event) => update('apiUrl', event.target.value)} placeholder={preset.apiUrl} /></label>
             <label className="span-full"><span>API Key</span><input type="password" value={form.apiKey || ''} onChange={(event) => update('apiKey', event.target.value)} placeholder={form.apiKeyConfigured ? (de ? 'Gespeichert, leer lassen zum Beibehalten' : 'Stored, leave blank to keep it') : preset.key} /></label>
@@ -260,7 +263,7 @@ export default function HermesAgentSettings({ language = 'en' }) {
         )}
       </SectionCard>
 
-      <SectionCard title={de ? 'Agent-Anweisung' : 'Agent command'} subtitle={de ? 'Dieser Text wird dem Agent bei jeder Portal-Unterhaltung als zusätzlicher Kontext mitgegeben.' : 'This text is added as context whenever the portal starts an Orion conversation.'}>
+      <SectionCard title={de ? 'Agent-Anweisung' : 'Agent command'} subtitle={de ? 'Dieser Text wird dem Agent bei jeder Portal-Unterhaltung als zusätzlicher Kontext mitgegeben.' : 'This text is added as context whenever the portal starts a conversation with Orion.'}>
         <label className="hermes-command-field"><span>{de ? 'Portal-Anweisung' : 'Portal instruction'}</span><textarea rows="9" value={form.command || ''} onChange={(event) => update('command', event.target.value)} /></label>
       </SectionCard>
 

@@ -3331,3 +3331,36 @@ html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop-acti
   html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop-actions { flex: 1 1 100%; }
   html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop-actions > .btn-secondary { flex: 1 1 0; }
 }
+
+/* 1.5.156: Kopfleiste am Handy. Die Leiste begann 12 px unter dem oberen Rand (Polster von .portal-main-area), darüber
+   stand ein Streifen Seite („das problem ist eher dass darüber freier platz ist“). Jetzt reicht sie bis ganz nach oben, auch unter
+   die Statusleiste (safe-area). Dazu haben Menüknopf, Suche, News und Konto dieselbe Fläche (--chrome-bg) und denselben Rahmen;
+   vorher Kartenfläche ohne Rahmen, Menüfläche mit Rahmen und Feldfarbe. */
+@media (max-width: 760px) {
+  html body:not(#upc-t1):not(#upc-t2):not(#upc-t3) .portal-main-area > .portal-topbar {
+    margin-top: -12px !important;
+    padding-top: max(12px, env(safe-area-inset-top)) !important;
+  }
+  html body:not(#upc-t1):not(#upc-t2) .portal-topbar :is(.portal-topbar-mobile-brand, .portal-topbar-actions) .icon-button,
+  html body:not(#upc-t1):not(#upc-t2) .portal-topbar .global-search-trigger,
+  html body:not(#upc-t1):not(#upc-t2) .portal-topbar .hn-button,
+  html body:not(#upc-t1):not(#upc-t2) .portal-topbar .account-menu-trigger {
+    background: var(--chrome-bg) !important;
+    border: var(--bw-control, 1px) solid var(--line) !important;
+  }
+  html body:not(#upc-t1):not(#upc-t2) .portal-topbar :is(.portal-topbar-mobile-brand, .portal-topbar-actions) .icon-button:hover,
+  html body:not(#upc-t1):not(#upc-t2) .portal-topbar .global-search-trigger:hover,
+  html body:not(#upc-t1):not(#upc-t2) .portal-topbar .hn-button:hover,
+  html body:not(#upc-t1):not(#upc-t2) .portal-topbar .account-menu-trigger:hover { border-color: var(--line-strong) !important; }
+}
+/* 1.5.156: ohne Namen (bis 1180 px) füllt das Profilbild den Kontoknopf ganz aus („Bild soll Kreis komplett ausfüllen“).
+   Vorher lag es mit 4 px Abstand als kleinerer Kreis im Knopf. Knopf fest 48 x 48 px wie bisher (sonst wächst er mit dem Bild), das Bild übernimmt seine Form, der Rahmen bleibt. */
+@media (max-width: 1180px) {
+  html body:not(#upc-r1):not(#hb-r1):not(#hb-r2):not(#upc-r3):not(#upc-r4) .portal-topbar-actions .account-menu-trigger { width: 48px !important; height: 48px !important; min-height: 0 !important; padding: 0 !important; overflow: hidden; }
+  html body:not(#upc-r1):not(#hb-r1):not(#hb-r2):not(#upc-r3):not(#upc-r4) .portal-topbar-actions .account-menu-trigger > .avatar {
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: inherit !important;
+  }
+  html body:not(#upc-r1):not(#hb-r1):not(#hb-r2):not(#upc-r3):not(#upc-r4) .portal-topbar-actions .account-menu-trigger > .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+}

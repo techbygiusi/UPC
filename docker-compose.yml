@@ -59,6 +59,8 @@ services:
       IPAM: ${IPAM:-1}
       # 1.5.122 IPAM_AUTO_ADD=0: servers of the cluster are no longer added to "IP addresses" automatically (only new ones with the switch on and by hand).
       IPAM_AUTO_ADD: ${IPAM_AUTO_ADD:-1}
+      # 1.5.156 IPAM_AUTO_REMOVE=0: entries of machines that were never created (failed or cancelled) or were deleted stay in "IP addresses" (shown as Failed / Machine removed) instead of leaving the list by themselves.
+      IPAM_AUTO_REMOVE: ${IPAM_AUTO_REMOVE:-1}
       # 1.5.140 IP_NETWORKS=0: subnet, gateway, bridge and VLAN are no longer read from Proxmox; "IP addresses" shows one list without networks as before.
       IP_NETWORKS: ${IP_NETWORKS:-1}
       # 1.5.146 LXC_CUSTOM_NETWORK=0: "Create new container" no longer offers node, CT ID, network (static IP, VLAN, DNS) and container options in "Only for me"; containers get the next address from the portal pool as before.
@@ -118,6 +120,8 @@ services:
       PATCH_APT_REPAIR: ${PATCH_APT_REPAIR:-1}
       # 1.5.149 SEARCH_ACTIONS=0: no actions in the search (Ctrl K) for anybody and no switch for it in the settings.
       SEARCH_ACTIONS: ${SEARCH_ACTIONS:-1}
+      # 1.5.156 ONBOARDING=0: no setup tour after sign-in for anybody (UPC).
+      ONBOARDING: ${ONBOARDING:-1}
       # 1.5.149 DASHBOARD_AVAILABILITY=0: the monitoring no longer records the hourly availability of clusters, nodes and Pangolin (tile "Availability 24 h" stays empty).
       DASHBOARD_AVAILABILITY: ${DASHBOARD_AVAILABILITY:-1}
       # 1.5.114 PBS_UPDATES=0: no section "Backup Servers" on the Updates page (pending updates of the connected Proxmox Backup Servers).
@@ -155,6 +159,8 @@ services:
       PERSONAL_AUTO_IMPORT: ${PERSONAL_AUTO_IMPORT:-1}
       # 1.5.54: ORION_MAX_STEPS: tool calls per answer when Orion uses a model API directly (1 to 40).
       ORION_MAX_STEPS: ${ORION_MAX_STEPS:-12}
+      # 1.5.156 ASSISTANT_NAME=0: the pages always say "Orion", even when Admin › Orion › Name holds an own name (the chat still uses the own name).
+      ASSISTANT_NAME: ${ASSISTANT_NAME:-1}
       # FILE_MANAGER_SFTP=0: no SFTP fallback for VMs without QEMU guest agent.
       FILE_MANAGER_SFTP: ${FILE_MANAGER_SFTP:-1}
       # OIDC_PROVIDER_ICON=0: show the key symbol instead of the icon loaded from the Pocket ID instance.

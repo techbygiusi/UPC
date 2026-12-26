@@ -10,7 +10,6 @@ const TEXT = {
   en: {
     title: 'Addresses',
     hint: 'The star sets which address the Open button takes.',
-    address: 'Address', target: 'Target', source: 'Source', actions: 'Actions',
     pangolin: 'Public Access', own: 'Own', ownTarget: 'own address',
     starOn: 'Used by Open', starOff: 'Use for Open',
     copy: 'Copy address', copied: 'Address copied.',
@@ -26,7 +25,6 @@ const TEXT = {
   de: {
     title: 'Adressen',
     hint: 'Der Stern legt fest, welche Adresse der Knopf „Öffnen“ nimmt.',
-    address: 'Adresse', target: 'Ziel', source: 'Herkunft', actions: 'Aktionen',
     pangolin: 'Öffentlicher Zugriff', own: 'Eigene', ownTarget: 'eigene Adresse',
     starOn: 'Nimmt „Öffnen“', starOff: 'Für „Öffnen“ wählen',
     copy: 'Adresse kopieren', copied: 'Adresse kopiert.',
@@ -139,8 +137,7 @@ export default function ResourceAddresses({ resource, language = 'en', canManage
   const rows = addresses.map((item) => {
     const isAsking = asking === item.key;
     return (
-      <React.Fragment key={item.key}>
-      <div className={`svd-addr-row ${item.starred ? 'is-starred' : ''}`}>
+      <div key={item.key} role="listitem" className={`svd-addr-row ${item.starred ? 'is-starred' : ''}`}>
         <span className="svd-addr-star-cell">
           {canManage ? (
             <button type="button" className="svd-addr-star" aria-pressed={item.starred} aria-label={item.starred ? text.starOn : text.starOff} title={item.starred ? text.starOn : text.starOff} onClick={() => star(item)} disabled={busy && !item.starred}>
@@ -165,15 +162,14 @@ export default function ResourceAddresses({ resource, language = 'en', canManage
             <button type="button" className="svd-addr-btn" onClick={() => onOpenPublicAccess(resource.id)} aria-label={text.editInPublicAccess} title={text.editInPublicAccess}><OpenExternalIcon size={15} /></button>
           ) : null}
         </span>
+        {isAsking ? (
+          <div className="svd-addr-confirm">
+            <span>{text.removeAsk}</span>
+            <button type="button" className="btn-secondary btn-small" onClick={() => setAsking(null)} disabled={busy}>{text.cancel}</button>
+            <button type="button" className="btn-danger btn-small" onClick={() => remove(item)} disabled={busy}>{text.remove}</button>
+          </div>
+        ) : null}
       </div>
-      {isAsking ? (
-        <div className="svd-addr-confirm">
-          <span>{text.removeAsk}</span>
-          <button type="button" className="btn-secondary btn-small" onClick={() => setAsking(null)} disabled={busy}>{text.cancel}</button>
-          <button type="button" className="btn-danger btn-small" onClick={() => remove(item)} disabled={busy}>{text.remove}</button>
-        </div>
-      ) : null}
-      </React.Fragment>
     );
   });
 
@@ -183,11 +179,8 @@ export default function ResourceAddresses({ resource, language = 'en', canManage
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
       {addresses.length ? (
         <div className="svd-addr-wrap">
-          <div className="svd-addr-table">
-            <div className="svd-addr-row svd-addr-head">
-              <span aria-hidden="true" />
-              <span>{text.address}</span><span>{text.target}</span><span>{text.source}</span><span className="svd-addr-actions-head">{text.actions}</span>
-            </div>
+          {/* 1.5.156: no header row, every address is a list item of its own; the button stays below, outside the items */}
+          <div className="svd-addr-table" role="list" aria-label={text.title}>
             {rows}
           </div>
         </div>

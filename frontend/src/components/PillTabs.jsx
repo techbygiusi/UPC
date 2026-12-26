@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useChapterTabs } from './chapterFrame.js';
 
 // 1.5.149: one tab bar for every page with tabs. Pills (styles: .svc-tabs in selfhosted.css).
 // On a PC at most `max` tabs stand in the bar, the rest go into "More ▾" so the bar never wraps;
@@ -7,7 +8,14 @@ import { createPortal } from 'react-dom';
 // 1.5.153: the menu opens in document.body with a fixed position (like PortalSelect). Inside a card
 // with overflow hidden (App Store › Edit app) the menu was cut off and "More" seemed to do nothing.
 // tabs: [{ key, label, count?, danger? }]
-export default function PillTabs({ tabs = [], active, onChange, label = 'Tabs', className = '', max = 5, language = 'en' }) {
+// 1.5.156: inside a chapter frame (a window with its own side menu) the tabs go into the side menu of the window.
+export default function PillTabs(props) {
+  const taken = useChapterTabs({ tabs: props.tabs || [], active: props.active, onChange: props.onChange, label: props.label });
+  if (taken) return null;
+  return <PillTabsBar {...props} />;
+}
+
+function PillTabsBar({ tabs = [], active, onChange, label = 'Tabs', className = '', max = 5, language = 'en' }) {
   const de = language === 'de';
   const [open, setOpen] = useState(false);
   const [menuStyle, setMenuStyle] = useState(null);

@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { portalConfirm } from '../services/confirm';
-import { userApi, getErrorMessage } from '../services/api';
+import { userApi, getErrorMessage, translateMessage } from '../services/api';
 import { BackupIcon } from './Icons';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import PortalSelect from './PortalSelect';
+import { useChapterPicker } from './chapterFrame.js';
 import TimePicker from './TimePicker';
 import PageSkeleton from './PageSkeleton';
 import TrashButton from './TrashButton';
@@ -33,6 +34,7 @@ export default function UserBackups({ language = 'en' }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [warning, setWarning] = useState('');
   const [schedule, setSchedule] = useState({ scheduleType: 'daily', time: '03:00', weekday: 1, monthday: 1 });
 
   const selected = useMemo(() => resources.find((item) => String(item.id) === String(resourceId)) || null, [resources, resourceId]);
@@ -73,7 +75,7 @@ export default function UserBackups({ language = 'en' }) {
 
   useEffect(() => { loadOptions(); }, []);
 
-  const choose = async (id) => { setResourceId(id); setError(''); setNotice(''); setState(null); await loadState(id); };
+  const choose = async (id) => { setResourceId(id); setError(''); setNotice(''); setWarning(''); setState(null); await loadState(id); };
 
   const waitForTask = async (response) => {
     const upid = response?.data?.upid || response?.upid || '';
@@ -86,6 +88,12 @@ export default function UserBackups({ language = 'en' }) {
         const task = taskResponse.data?.status || {};
         transientErrors = 0;
         if (task.status === 'stopped') {
+          // 1.5.156: "WARNINGS: n" – the task did its work and only logged warnings
+          if (/^WARNINGS?(:\s*\d+)?$/i.test(String(task.exitstatus || '').trim())) {
+            const lines = Array.isArray(taskResponse.data?.log) ? taskResponse.data.log : [];
+            const reasons = [...new Set(lines.map((line) => String(line?.t || '').match(/(?:^|\s)WARN(?:ING)?:\s*(.+)$/)).filter(Boolean).map((match) => match[1].trim()))];
+            return { warnings: reasons.length ? reasons : [String(task.exitstatus)] };
+          }
           if (task.exitstatus && task.exitstatus !== 'OK') {
             const lines = Array.isArray(taskResponse.data?.log) ? taskResponse.data.log : [];
             const lastError = [...lines].reverse().find((line) => /TASK ERROR|ERROR:/i.test(String(line?.t || '')));
@@ -107,12 +115,14 @@ export default function UserBackups({ language = 'en' }) {
 
   const act = async (key, fn, success) => {
     if (!resourceId || busy) return;
-    setBusy(key); setError(''); setNotice('');
+    setBusy(key); setError(''); setNotice(''); setWarning('');
     try {
       const response = await fn();
-      await waitForTask(response);
+      const finished = await waitForTask(response);
       await loadState(resourceId);
-      setNotice(success);
+      if (finished?.warnings?.length) {
+        setWarning(`${de ? 'Fertig mit Warnungen von Proxmox' : 'Finished with warnings from Proxmox'}: ${finished.warnings.map((text) => translateMessage(text)).join(' ')}`);
+      } else setNotice(success);
     } catch (err) { setError(getErrorMessage(err, 'Backup operation failed.')); }
     finally { setBusy(''); }
   };
@@ -139,6 +149,8 @@ export default function UserBackups({ language = 'en' }) {
   };
 
   // Same skeleton as the page-level loader, so the page does not show a second, different loading state.
+  // 1.5.156: inside a window with its own side menu the server list stands in the side menu
+  const picked = useChapterPicker({ label: de ? 'Server und Apps' : 'Servers and apps', items: resources.map((item) => ({ id: item.id, label: item.name, hint: item.appStoreApp ? 'App' : (item.clusterName || ''), status: String(item.status || '').toLowerCase() === 'running' ? 'on' : 'off' })), value: resourceId, onChange: (id) => { if (id) choose(id); } });
   if (loading) return <PageSkeleton variant="backups" />;
   if (!resources.length) return <SectionCard><EmptyState title={de ? 'Keine Backups verfügbar' : 'No backups available'} text={de ? 'Für deine Server und Apps ist aktuell kein Cluster mit aktivierten Backups verfügbar.' : 'None of your servers or apps currently belongs to a cluster with backups enabled and configured.'} /></SectionCard>;
 
@@ -154,10 +166,11 @@ export default function UserBackups({ language = 'en' }) {
     <div className="user-backups-page">
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
+      {warning ? <InlineNotice tone="warning" persistent>{warning}</InlineNotice> : null}
 
-      <SectionCard title={de ? 'Server oder App auswählen' : 'Choose server or app'} subtitle={de ? 'Backups und Snapshots gelten immer für den ausgewählten Server bzw. die ausgewählte App.' : 'Backups and snapshots always apply to the selected server or app.'}>
+      {picked ? null : <SectionCard title={de ? 'Server oder App auswählen' : 'Choose server or app'} subtitle={de ? 'Backups und Snapshots gelten immer für den ausgewählten Server bzw. die ausgewählte App.' : 'Backups and snapshots always apply to the selected server or app.'}>
         <label className="form-group user-backup-service-select"><span>{de ? 'Server oder App' : 'Server or app'}</span><PortalSelect value={resourceId} onChange={(e) => choose(e.target.value)}>{resources.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.appStoreApp ? 'App' : item.clusterName}</option>)}</PortalSelect></label>
-      </SectionCard>
+      </SectionCard>}
 
       {state ? <>
         <div className={`backup-limit-grid ${showSnapshots ? 'is-three' : 'is-two'}`}>

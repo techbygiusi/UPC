@@ -103,10 +103,12 @@ function RdpGatewayTutorial({ clusterName }) {
 
 // 1.5.147: personal = "Only for me" in UPC (1.5.148: own menu item Self-Service again): card "Containers", VMID range and IP pool optional, no firewall isolation
 export default function SelfServiceSettings({ clusters = [], personal = false }) {
-  // 1.5.148: in UPC the chapters are tabs (like the Pangolin page); other editions keep one long page
+  // 1.5.148: the chapters are tabs (like the Pangolin page); 1.5.156: in every edition
   const { user } = useAuth();
   const [, setSearchParams] = useSearchParams(); // 1.5.149: hint without self-service clusters leads to Clusters
-  const tabsOn = (user?.edition?.id || 'upc') === 'upc';
+  const tabsOn = true;
+  // 1.5.156: without UPC firewall rules ("Only for me", PERSONAL_FIREWALL off) Sys.Audit is not needed
+  const firewallRules = !personal || user?.personalFirewall === true;
   const [tab, setTab] = useState('network');
   const tabs = [
     { key: 'network', label: 'Network & IDs' },
@@ -246,8 +248,8 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
 
         {!enabledClusters.length ? <EmptyState title="No self-service clusters" text="Enable self-service in the cluster settings first. Only enabled clusters appear here." action={<button type="button" className="btn-primary" onClick={() => setSearchParams({ tab: 'clusters' })}>Open clusters</button>} /> : null}
         {clusterId && caps && !caps.canProvision ? <InlineNotice tone="danger">The API token for {selectedCluster?.name || 'this cluster'} is missing the provisioning permissions required for self-service.</InlineNotice> : null}
-        {clusterId && caps?.canProvision && !caps?.canManageFirewall ? <InlineNotice tone="danger">VM.Config.Network is missing. The required network isolation cannot be created safely.</InlineNotice> : null}
-        {clusterId && caps?.canProvision && caps?.canManageFirewall && !caps?.canVerifyFirewall ? <InlineNotice tone="danger">Sys.Audit is missing. The datacenter firewall status cannot be verified safely.</InlineNotice> : null}
+        {clusterId && caps?.canProvision && !caps?.canManageFirewall ? <InlineNotice tone="danger">{firewallRules ? 'VM.Config.Network is missing. The required network isolation cannot be created safely.' : 'VM.Config.Network is missing. Proxmox needs it to give new containers their network card.'}</InlineNotice> : null}
+        {clusterId && firewallRules && caps?.canProvision && caps?.canManageFirewall && !caps?.canVerifyFirewall ? <InlineNotice tone="danger">Sys.Audit is missing. The datacenter firewall status cannot be verified safely.</InlineNotice> : null}
         {clusterId && loading ? <div className="page-state-clean">Loading cluster configuration…</div> : null}
       </SectionCard>
 

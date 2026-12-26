@@ -981,6 +981,36 @@ function preserveWhitespace(source, translated) {
 // 1.3.117: translations are cached – the same strings are re-checked on every render.
 const translationCache = { de: new Map(), en: new Map() };
 
+// 1.5.156: the assistant shows the name the admin gave it (Admin › Orion › Name) wherever the
+// portal says "Orion": menus, page titles, hints, the chat, help and messages. The swap runs with the
+// page translation, so components keep their texts and nothing else has to know the name.
+// Text in code blocks, terminals and text areas (SKIP_TRANSLATION) and typed values stay as they are.
+// ASSISTANT_NAME=0 in docker-compose.yml turns the swap off (the server then sends no name).
+const ASSISTANT_DEFAULT = 'Orion';
+let assistantName = ASSISTANT_DEFAULT;
+const ASSISTANT_WORD = /\bOrion\b/g;
+
+export function getAssistantName() { return assistantName; }
+
+export function withAssistantName(value) {
+  if (value === null || value === undefined) return value;
+  const text = String(value);
+  if (assistantName === ASSISTANT_DEFAULT || !text.includes(ASSISTANT_DEFAULT)) return text;
+  return text.replace(ASSISTANT_WORD, assistantName);
+}
+
+/** Sets the name (from /auth/me or after saving the settings) and lets the page show it at once. */
+export function setAssistantName(value) {
+  const next = String(value || '').replace(/\s+/g, ' ').trim().slice(0, 80) || ASSISTANT_DEFAULT;
+  if (next === assistantName) return;
+  assistantName = next;
+  translationCache.de.clear();
+  translationCache.en.clear();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('portal-language-change', { detail: { language: readStoredLanguage(), reason: 'assistant-name' } }));
+  }
+}
+
 export function translatePortalText(value, language) {
   if (value === null || value === undefined) return value;
   const source = String(value);
@@ -994,6 +1024,10 @@ export function translatePortalText(value, language) {
 }
 
 function translatePortalTextUncached(source, language) {
+  return withAssistantName(translatePortalTextOnly(source, language));
+}
+
+function translatePortalTextOnly(source, language) {
   const trimmed = source.trim().replace(/\s+/g, ' ');
   if (!trimmed || !/[A-Za-zÄÖÜäöüß]/.test(trimmed)) return source;
   const map = language === 'de' ? EN_DE_PHRASES : DE_EN_PHRASES;

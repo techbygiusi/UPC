@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.7 (2026-12-26)
+
+- Setup tour after sign-in for administrators, shows what is set up, open or optional; *Don't show again* ends it, `Ctrl K` "tour" starts it again.
+- Backup runs with warnings are shown as warnings (guests and reason), not as failed.
+- IP addresses: entries of failed, cancelled or deleted machines leave the list by themselves.
+- Own name for Orion on every page and in the search.
+- App details as settings rows; Access & SSH addresses as single items; Game Console leaves the game program on close.
+- Templates icon, clearer two-factor switch in "Only for me", phone header flush with the top.
+
 ## 1.1.6 (2026-12-25)
 
 - Templates › Clean up: real progress per node (*x of y deleted*), window stays inside the screen with a fixed footer, offered templates are never deleted.

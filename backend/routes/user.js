@@ -756,6 +756,28 @@ router.put('/preferences/features', async (req, res, next) => {
   }
 });
 
+// 1.5.156: setup tour after sign-in (UPC). GET reads the state of every step, PUT stores "Don't show again".
+router.get('/onboarding', async (req, res, next) => {
+  try {
+    res.json(await require('../services/onboardingService').state(req.user.id, req.user.role));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/onboarding', async (req, res, next) => {
+  try {
+    const onboarding = require('../services/onboardingService');
+    if (!onboarding.available()) throw new AppError('The setup tour is switched off on this server (ONBOARDING=0)', HTTP_STATUS.BAD_REQUEST);
+    const hidden = req.body?.hidden === true;
+    const result = await onboarding.setHidden(req.user.id, hidden);
+    await logAudit(req, 'profile.onboarding', `user:${req.user.id}`, hidden ? 'hidden' : 'shown');
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
 // 1.5.149: actions in the portal search (Ctrl K), per account; SEARCH_ACTIONS=0 switches them off for everybody.
 router.put('/preferences/search-actions', async (req, res, next) => {
   try {
@@ -3758,7 +3780,8 @@ router.get('/provisioning/options', async (req, res, next) => {
         unavailableReason = 'Proxmox API capabilities could not be verified';
       }
 
-      if (!unavailableReason && (!caps.canProvision || !caps.canManageFirewall || !caps.canVerifyFirewall)) {
+      // 1.5.156: Sys.Audit only matters while UPC sets firewall rules (not in "Only for me")
+      if (!unavailableReason && (!caps.canProvision || !caps.canManageFirewall || (!caps.canVerifyFirewall && !portalFirewallOffNow))) {
         unavailableReason = 'The Proxmox API token is missing required self-service permissions';
       }
       if (!unavailableReason && !vmidOptional && (cluster.vmid_min === null || cluster.vmid_max === null)) {
@@ -3766,7 +3789,8 @@ router.get('/provisioning/options', async (req, res, next) => {
       }
 
       let firewallEnabled = false;
-      if (!unavailableReason) {
+      if (!unavailableReason && portalFirewallOffNow) firewallEnabled = true; // 1.5.156: no datacenter firewall query without UPC rules
+      else if (!unavailableReason) {
         try {
           firewallEnabled = await getCachedFirewallEnabled(cluster.id, cluster.url, apiToken);
           // 1.5.146: like the job itself, "Only for me" (no UPC firewall rules) works without the datacenter firewall

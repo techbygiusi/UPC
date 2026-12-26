@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { dashboardTilesApi, getErrorMessage } from '../../services/api';
+import { dashboardTilesApi, getErrorMessage, translateMessage } from '../../services/api';
 import { SectionCard } from '../UiBits';
 import SegmentBar from '../SegmentBar';
 import { auditActionLabel } from '../../utils/auditActions';
@@ -164,11 +164,24 @@ function NetChart({ points, de }) {
 
 // ---------- tile bodies ----------
 function BackupsBody({ data, de }) {
-  const runs = data.ok + data.failed;
+  // 1.5.156: runs with warnings saved their guests; they count as done and show their reason
+  const warned = data.warned || 0;
+  const runs = data.ok + warned + data.failed;
   return (
     <>
-      <Big value={runs || data.running ? `${data.ok}/${runs}` : '0'} text={de ? 'Sicherungsläufe in 24 h ok' : 'backup runs ok in 24 h'} />
+      <Big value={runs || data.running ? `${data.ok + warned}/${runs}` : '0'} text={de ? 'Sicherungsläufe in 24 h ok' : 'backup runs ok in 24 h'} />
       {data.running ? <p className="dt-line-text"><Dot tone="warning" pulse />{de ? `${data.running} Lauf läuft gerade` : `${data.running} run in progress`}</p> : null}
+      {(data.warnings || []).map((item) => {
+        const count = item.count || 1;
+        const label = de ? `${count} ${count === 1 ? 'Warnung' : 'Warnungen'}` : `${count} warning${count === 1 ? '' : 's'}`;
+        const reason = (item.reasons || [])[0];
+        return (
+          <React.Fragment key={`w-${item.node}-${item.start}`}>
+            <p className="dt-line-text"><Dot tone="warning" />{`${item.node} · ${formatWhen(item.start, de)} · ${label}`}</p>
+            {reason ? <p className="dt-soft dt-reason" title={translateMessage(reason.text)}>{translateMessage(reason.text)}</p> : null}
+          </React.Fragment>
+        );
+      })}
       {data.failures.map((item) => (
         <p className="dt-line-text" key={`${item.node}-${item.start}`}><Dot tone="danger" />{`${item.node} · ${formatWhen(item.start, de)} · ${item.status}`}</p>
       ))}

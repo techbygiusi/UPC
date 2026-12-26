@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { withAssistantName } from '../i18n';
 import {
   SearchIcon, CloseIcon, StarIcon, AlertIcon, BoltIcon, SlidersIcon, ServerIcon, AppStoreIcon, DashboardIcon,
   BackupIcon, RackIcon, PatchIcon, LogsIcon, SettingsIcon, GlobeIcon, NetworkIcon, TerminalIcon, FolderIcon,
@@ -13,10 +14,11 @@ function normalize(value) {
 function scoreItem(item, query) {
   const q = normalize(query);
   if (!q) return 1;
-  const label = normalize(item.label);
-  const description = normalize(item.description);
+  // 1.5.156: results show the own name of the assistant instead of "Orion"; both are found
+  const label = normalize(withAssistantName(item.label));
+  const description = normalize(withAssistantName(item.description));
   const category = normalize(item.category);
-  const keywords = normalize(item.keywords);
+  const keywords = normalize(`${item.keywords || ''} ${withAssistantName(item.keywords || '')} ${label === normalize(item.label) ? '' : normalize(item.label)}`);
   if (label === q) return 100;
   if (label.startsWith(q)) return 80;
   if (label.includes(q)) return 65;

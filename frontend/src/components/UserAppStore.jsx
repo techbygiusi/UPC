@@ -8,6 +8,7 @@ import PageSkeleton from './PageSkeleton';
 import PortalSelect from './PortalSelect';
 import MarkdownView from './MarkdownView';
 import { ActionMenu, EmptyState, InlineNotice, SectionCard } from './UiBits';
+import { ChapterRail } from './chapterFrame.js';
 import { canUsePublicAccess } from './UserPublicAccess';
 import { AppStoreIcon, BookIcon, FolderIcon, GamepadIcon, GlobeIcon, LinkIcon, OpenExternalIcon, LogsIcon, PlayIcon, RefreshIcon, SearchIcon, ServerIcon, SettingsIcon, StopIcon, TerminalIcon, TrashIcon } from './Icons';
 import { userApi, getErrorMessage, translateMessage } from '../services/api';
@@ -693,12 +694,15 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} />
             </label>
             {categories.length ? (
+              // 1.5.156: inside a window with its own side menu the categories stand in the side menu
+              <ChapterRail nested={false} head={false} label={language === 'de' ? 'Kategorie' : 'Category'} tabs={[{ key: '', label: t.all, iconKey: 'all' }, ...categories.map((item) => ({ key: item, label: APP_GROUP_LABELS[language === 'de' ? 'de' : 'en'][item] }))]} active={category} onChange={setCategory}>
               <ChipFilter
                 label={language === 'de' ? 'Kategorie' : 'Category'}
                 value={category}
                 onChange={setCategory}
                 options={[{ value: '', label: t.all }, ...categories.map((item) => ({ value: item, label: APP_GROUP_LABELS[language === 'de' ? 'de' : 'en'][item] }))]}
               />
+              </ChapterRail>
             ) : null}
           </div>
         ) : null}

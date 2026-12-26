@@ -583,7 +583,22 @@ async function stopHermesRun(runId) {
   await axios.post(`${normalizeApiUrl(config.apiUrl)}/runs/${encodeURIComponent(runId)}/stop`, {}, { headers: hermesHeaders(config), timeout: 15000 }).catch(() => {});
 }
 
+/* 1.5.156: the own name of the assistant for the pages (they show it wherever "Orion" stands).
+   Reads only the stored setting (no secrets, nothing is created). ASSISTANT_NAME=0 keeps "Orion" everywhere. */
+async function getAssistantName() {
+  if (String(process.env.ASSISTANT_NAME ?? '1').trim() === '0') return DEFAULT_NAME;
+  try {
+    const row = await get('SELECT value FROM settings WHERE key = ?', [SETTING_KEY]);
+    const stored = String((row?.value ? JSON.parse(row.value) : {}).name || '').replace(/\s+/g, ' ').trim();
+    if (!stored || ['Orion', 'Hermes Agent', 'Hermes', 'Hermes agent'].includes(stored)) return DEFAULT_NAME;
+    return stored.slice(0, 80);
+  } catch (_) {
+    return DEFAULT_NAME;
+  }
+}
+
 module.exports = {
+  getAssistantName,
   PROVIDERS,
   USER_PERMISSIONS,
   DEFAULT_COMMAND,

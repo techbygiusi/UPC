@@ -329,6 +329,10 @@ function normalizeNavStyle(value) {
   return ['list', 'collapsible'].includes(value) ? value : 'list'; // 1.5.48: 'tabs' removed, shown as list
 }
 
+function onboardingAvailable() {
+  try { return require('../services/onboardingService').available(); } catch (_) { return false; }
+}
+
 function searchActionsAvailable() {
   return String(process.env.SEARCH_ACTIONS ?? '1').trim() !== '0';
 }
@@ -347,6 +351,9 @@ function userFeatures(user = {}) {
     // 1.5.149: actions in the search; SEARCH_ACTIONS=0 switches them off for everybody
     searchActionsAvailable: searchActionsAvailable(),
     searchActions: searchActionsAvailable() && Number(user.search_actions ?? 1) !== 0,
+    // 1.5.156: setup tour after sign-in (UPC); ONBOARDING=0 switches it off, onboarding_hidden = "Don't show again"
+    onboardingAvailable: onboardingAvailable(),
+    onboarding: onboardingAvailable() && Number(user.onboarding_hidden ?? 0) !== 1,
     // 1.5.151: updates of the own servers in the user view ("Share with friends"); PATCH_USER=0 hides them
     userPatches: String(process.env.PATCH_MANAGEMENT ?? '1').trim() !== '0' && String(process.env.PATCH_USER ?? '1').trim() !== '0'
   };
@@ -408,7 +415,7 @@ async function completeLogin(req, res, user, { mfaUsed = false } = {}) {
   sendLoginAlertIfNew(user, req);
   // 1.5.17: account menu shows "open administration" right after the sign-in
   const adminModeAvailable = needsSetup ? false : (await adminMode.availability({ id: user.id, mfaSession: mfaUsed }).catch(() => ({ available: false }))).available;
-  return res.json({ user: { ...publicUser(user), portalMode: await getPortalMode(), portalTheme: await require('../services/themeService').getPortalTheme(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1', themesLegacyCss: String(process.env.UPC_THEMES_LEGACY_CSS || '').trim().toLowerCase() === 'true', mfaSetupRequired: needsSetup, adminMode: false, adminModeAvailable } });
+  return res.json({ user: { ...publicUser(user), assistantName: await require('../services/hermesService').getAssistantName(), portalMode: await getPortalMode(), portalTheme: await require('../services/themeService').getPortalTheme(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1', themesLegacyCss: String(process.env.UPC_THEMES_LEGACY_CSS || '').trim().toLowerCase() === 'true', mfaSetupRequired: needsSetup, adminMode: false, adminModeAvailable } });
 }
 
 router.post('/login', async (req, res, next) => {
@@ -485,7 +492,7 @@ router.get('/verify', authMiddleware, async (req, res, next) => {
   try {
     const setupState = await getSetupState();
     if (req.user.role === ROLES.ADMIN) rememberPortalUrl(req);
-    const storedUser = await get('SELECT id, email, name, role, preferred_language, preferred_theme, custom_theme, custom_themes, theme_own, nav_style, motion_style, ipam_enabled, racks_enabled, search_actions, avatar_mime, avatar_data, avatar_updated_at FROM users WHERE id = ?', [req.user.id]);
+    const storedUser = await get('SELECT id, email, name, role, preferred_language, preferred_theme, custom_theme, custom_themes, theme_own, nav_style, motion_style, ipam_enabled, racks_enabled, search_actions, onboarding_hidden, avatar_mime, avatar_data, avatar_updated_at FROM users WHERE id = ?', [req.user.id]);
     res.json({
       valid: true,
       user: storedUser ? {
@@ -502,6 +509,7 @@ router.get('/verify', authMiddleware, async (req, res, next) => {
         ownThemeAllowed: require('../services/themeService').mayChooseOwn(storedUser), // 1.5.152
         features: userFeatures(storedUser),
         edition: require('../editions').publicEdition(), // 1.5.140
+        assistantName: await require('../services/hermesService').getAssistantName(), // 1.5.156: own name of Orion for the pages
         portalMode: await getPortalMode(), portalTheme: await require('../services/themeService').getPortalTheme(), personalFirewall: String(process.env.PERSONAL_FIREWALL || '0').trim() === '1', themesLegacyCss: String(process.env.UPC_THEMES_LEGACY_CSS || '').trim().toLowerCase() === 'true',
         avatarUrl: buildAvatarUrl(storedUser),
         avatarUpdatedAt: storedUser.avatar_updated_at || null,

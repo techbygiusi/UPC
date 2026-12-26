@@ -200,7 +200,7 @@ export default function PortalShell({
             {items.map((item) => {
               const Icon = item.icon;
               return (
-                <button key={item.key} type="button" className={`portal-nav-item ${activeKey === item.key ? 'active' : ''}`} onClick={() => goTo(item.key)} aria-current={activeKey === item.key ? 'page' : undefined} tabIndex={hidden ? -1 : undefined} title={railOn && !mobile ? `${item.label}${item.count !== undefined ? ` (${item.count})` : ''}` : undefined} aria-label={railOn && !mobile ? item.label : undefined}>
+                <button key={item.key} type="button" data-nav-key={item.key} className={`portal-nav-item ${activeKey === item.key ? 'active' : ''}`} onClick={() => goTo(item.key)} aria-current={activeKey === item.key ? 'page' : undefined} tabIndex={hidden ? -1 : undefined} title={railOn && !mobile ? `${item.label}${item.count !== undefined ? ` (${item.count})` : ''}` : undefined} aria-label={railOn && !mobile ? item.label : undefined}>
                   {Icon ? <Icon size={18} /> : null}
                   <span>{item.label}</span>
                   {item.count !== undefined ? <span className="nav-count-clean">{item.count}</span> : null}

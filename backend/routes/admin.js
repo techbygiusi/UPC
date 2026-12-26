@@ -2164,7 +2164,9 @@ router.put('/resources/:id/self-service-ip', async (req, res, next) => {
 
     const apiToken = decrypt(resource.api_token);
     const capabilities = await getCapabilities(resource.cluster_url, apiToken);
-    if (!capabilities.canManageFirewall || !capabilities.canVerifyFirewall) {
+    // 1.5.156: Sys.Audit only while UPC sets firewall rules (not in "Only for me")
+    const firewallOffNow = await require('../services/portalFirewallService').firewallOff();
+    if (!capabilities.canManageFirewall || (!capabilities.canVerifyFirewall && !firewallOffNow)) {
       throw new AppError('The Proxmox API token is missing the network/firewall permissions required to change Self-service IP addresses', HTTP_STATUS.FORBIDDEN);
     }
 
@@ -2696,6 +2698,8 @@ router.put('/settings/portal-mode', async (req, res, next) => {
   try {
     const mode = String(req.body?.portalMode || '');
     if (!PORTAL_MODES.includes(mode)) throw new AppError('Unsupported portal mode', HTTP_STATUS.BAD_REQUEST);
+    // 1.5.156: editions with "shared-only" have no "Only for me"
+    if (mode === 'personal' && require('../services/portalModeService').sharedOnly()) throw new AppError('This edition always runs in the mode "Share with friends"', HTTP_STATUS.BAD_REQUEST);
     const previous = await getPortalMode();
     const saved = await setPortalMode(mode);
     await logAudit(req, 'admin.portal_mode', saved);

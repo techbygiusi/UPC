@@ -17,6 +17,9 @@ export function apiAssetUrl(path) {
 }
 
 const MESSAGE_TRANSLATIONS = {
+  // 1.5.156: editions that always share
+  'This edition always runs in the mode "Share with friends"': 'Diese Edition läuft immer im Modus „Mit Freunden teilen“.',
+  'The setup tour is switched off on this server (ONBOARDING=0)': 'Der Einrichtungs-Rundgang ist auf diesem Server abgeschaltet (ONBOARDING=0).',
   // 1.5.152: template management
   'Choose a template from the catalog': 'Wähle ein Template aus dem Katalog.',
   'This template is not in the Proxmox catalog of the nodes': 'Dieses Template steht nicht im Proxmox-Katalog der Nodes.',
@@ -839,6 +842,8 @@ export const userApi = {
   // 1.5.69: optional features and racks
   setFeatures: (data) => apiClient.put('/user/preferences/features', data),
   setSearchActions: (enabled) => apiClient.put('/user/preferences/search-actions', { enabled: !!enabled }), // 1.5.149
+  getOnboarding: () => apiClient.get('/user/onboarding'), // 1.5.156: setup tour
+  setOnboardingHidden: (hidden) => apiClient.put('/user/onboarding', { hidden: !!hidden }),
   getRacks: () => apiClient.get('/user/racks'),
   getRackDevices: () => apiClient.get('/user/racks/devices', { timeout: 30000 }),
   createRack: (data) => apiClient.post('/user/racks', data),

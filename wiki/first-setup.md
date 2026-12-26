@@ -13,6 +13,10 @@ On the first start UPC shows a setup assistant at `/setup`. It runs once; afterw
 4. **Email**: SMTP details for invitations, password reset links and alerts. *Test* signs in at the mail server; *Next* only continues once it works.
 5. **Finish**: check your entries and finish. You are signed in right away.
 
+## Setup tour
+
+After every sign-in an administrator gets a short tour through the menus UPC needs: search, clusters and Tiks, Self-Service (network, storage, remote desktop gateway), Pangolin, sign-in security (Pocket ID or two-factor), Backup Server, App Store, e-mail, Orion and IP addresses with racks; in "Share with friends" also *Create your first user*. Each step shows whether it is already set up, open or optional; *Set up* opens the page and pauses the tour, *Continue tour* picks it up again. The tour comes back after every sign-in until you choose *Don't show again*. Later the search (`Ctrl K`, "tour") starts it again. On phones there is no tour; `ONBOARDING=0` switches it off for everybody.
+
 If the setup was interrupted, open `/setup` again and sign in with the administrator you already created to continue.
 
 ## Create a Proxmox API token
