@@ -15,4 +15,7 @@ With "Only for me" there are two views: the user view with your servers and the 
 3. Turn it off again: you are back in the user view.
 
 > [!TIP]
+> It is quicker with Ctrl Alt A (Mac: Control Option A), the same keys take you back. You can change or turn off the shortcut at the bottom of the settings under Keyboard shortcuts.
+
+> [!TIP]
 > On a phone, tap your profile picture at the top right to open the same menu.

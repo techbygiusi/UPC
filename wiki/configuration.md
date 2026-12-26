@@ -30,6 +30,8 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `ADMIN_MODE` | `1` | `0` removes the admin mode for users. |
 | `ADMIN_MODE_REQUIRE_STRONG` | `1` | `0` allows the admin mode after a password-only sign-in (not recommended). |
 | `ONBOARDING` | `1` | `0`: no setup tour after sign-in for anybody. |
+| `HOST_STATUS` | `1` | `0`: no status tiles (services, CPU and RAM, free storage of the UPC server) at the top of *Portal settings*. |
+| `HOST_STATUS_FRONTEND_URL` | `http://frontend/` | Address the backend checks the web interface on for the *Services* tile. |
 | `PROXMOX_TLS_VERIFY` | `false` | `true` checks the certificate of the Proxmox API. |
 
 ## Features

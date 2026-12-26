@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useFloatingSave } from './FloatingSave';
 import PillTabs from './PillTabs';
 import PortalSelect from './PortalSelect';
 import PangolinIcon from './PangolinIcon';
@@ -109,7 +110,7 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
   });
   const run = async (key, fn, fallback) => {
     setBusy(key); setResult(null);
-    try { const message = await fn(); setResult({ success: true, message }); } catch (err) { setResult({ success: false, message: pangolinErrorText(err, fallback, text) }); } finally { setBusy(''); }
+    try { const message = await fn(); setResult({ success: true, message }); return true; } catch (err) { setResult({ success: false, message: pangolinErrorText(err, fallback, text) }); return false; } finally { setBusy(''); }
   };
   const discover = () => run('discover', async () => {
     const response = await adminApi.discoverPangolin(payload(), clusterId);
@@ -127,7 +128,10 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
     return text.dataLoaded(nextSites.length, nextDomains.length);
   }, text.dataLoadFailed);
   const test = () => run('test', async () => { await adminApi.testPangolin(payload(), clusterId); return text.connectionSuccess; }, text.connectionFailed);
-  const save = (event) => { event?.preventDefault?.(); run('save', async () => { const response = await adminApi.updatePangolinSettings(payload(), clusterId); const saved = response.data?.settings || {}; setClusterStates((states) => ({ ...states, [clusterId]: saved.enabled ? 'on' : 'off' })); setForm((current) => ({ ...current, ...saved, apiKey: '', apiKeyConfigured: saved.apiKeyConfigured ?? current.apiKeyConfigured })); return text.settingsSaved; }, text.settingsSaveFailed); };
+  const save = (event) => { event?.preventDefault?.(); return run('save', async () => { const response = await adminApi.updatePangolinSettings(payload(), clusterId); const saved = response.data?.settings || {}; setClusterStates((states) => ({ ...states, [clusterId]: saved.enabled ? 'on' : 'off' })); setForm((current) => ({ ...current, ...saved, apiKey: '', apiKeyConfigured: saved.apiKeyConfigured ?? current.apiKeyConfigured })); return text.settingsSaved; }, text.settingsSaveFailed); };
+  // 1.5.157: Save floats next to the Orion button once something changed (FloatingSave); the cluster choice leaves the form
+  const { apiKeyConfigured, clusterConfigured, ...editable } = form || {}; // eslint-disable-line no-unused-vars
+  const floating = useFloatingSave({ value: editable, ready: !loading && !!clusterId, onSave: save, onReset: (stored) => setForm((current) => ({ ...current, ...stored })) });
   const remove = (publication) => run(`remove-${publication.id}`, async () => { setConfirm(''); await adminApi.deletePangolinPublication(publication.id); setPublications((items) => items.filter((item) => item.id !== publication.id)); return text.removed; }, text.removeFailed);
 
   const sections = [
@@ -362,9 +366,9 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
 
   if (classic) {
     return (
-      <div className="pangolin-classic">
+      <div ref={floating.ref} className="pangolin-classic">
         {eligible.length > 1 ? (
-          <div className="app-store-categories pg-clusters" role="tablist" aria-label="Cluster">
+          <div className="app-store-categories pg-clusters" role="tablist" aria-label="Cluster" data-leaves-form>
             {eligible.map((item) => {
               const state = clusterStates[String(item.id)];
               return (
@@ -383,13 +387,12 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
         </div>
         <PillTabs className="pg-tabs" label="Pangolin" language={language} tabs={sections.map((item) => ({ key: item.key, label: item.label, count: item.meta }))} active={section} onChange={(key) => { setSection(key); setConfirm(''); }} />
         {result ? <InlineNotice tone={result.success ? 'success' : 'danger'} persistent={!result.success}>{result.message}</InlineNotice> : null}
-        <form className="pg-form" onSubmit={save}>
+        <form className="pg-form" onSubmit={floating.save}>
           {body}
           {/* 1.5.150: Test and Save belong to the whole tab, so they sit below all cards (bottom right), not inside the last card */}
           {section !== 'publications' ? (
             <div className="form-actions pg-actions pg-tab-actions">
               <button type="button" className="btn-secondary" onClick={test} disabled={!!busy || loading}>{busy === 'test' ? text.testing : text.test}</button>
-              <button type="submit" className="btn-primary" disabled={!!busy || loading}>{busy === 'save' ? text.saving : L('Speichern', 'Save')}</button>
             </div>
           ) : null}
         </form>
@@ -398,12 +401,12 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
   }
 
   return (
-    <div className="mac-app">
+    <div ref={floating.ref} className="mac-app">
       <aside className="mac-sidebar">
         <nav className="mac-sidebar-list" aria-label="Pangolin">
           {eligible.length > 1 ? (
             // 1.4.168: every cluster has its own Pangolin settings; the list shows which ones are active
-            <div className="mac-group">
+            <div className="mac-group" data-leaves-form>
               <span className="mac-group-label">Cluster</span>
               {eligible.map((item) => {
                 const state = clusterStates[String(item.id)];
@@ -430,7 +433,7 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
         </nav>
       </aside>
       <main className="mac-main">
-        <form className="mac-form" onSubmit={save}>
+        <form className="mac-form" onSubmit={floating.save}>
           <div className="mac-form-scroll">
             <header className="mac-form-head">
               <span className="mac-form-icon" style={{ background: current.tint }}><current.Icon size={22} /></span>
@@ -446,7 +449,6 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
             <footer className="mac-form-foot">
               <div className="mac-form-foot-msg" />
               <button type="button" className="btn-secondary" onClick={test} disabled={!!busy || loading}>{busy === 'test' ? text.testing : text.test}</button>
-              <button type="submit" className="btn-primary" disabled={!!busy || loading}>{busy === 'save' ? text.saving : L('Speichern', 'Save')}</button>
             </footer>
           ) : null}
         </form>

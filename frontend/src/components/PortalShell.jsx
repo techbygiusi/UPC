@@ -9,6 +9,7 @@ import WebsiteRocket from './WebsiteRocket';
 import { EditionSlot, editionBrand } from '../editions'; // 1.5.141
 import { glitch } from '../utils/motion';
 import { MenuIcon, CloseIcon, LogoutIcon, SettingsIcon, HomeIcon, ChevronDownIcon, SidebarIcon } from './Icons';
+import { shortcutOf, shortcutText, useShortcut } from '../utils/shortcuts'; // 1.5.157
 
 // Sections that do not count as a switchable section.
 const PINNED_SECTIONS = new Set(['Account']);
@@ -55,6 +56,15 @@ export default function PortalShell({
   // toggle is hidden and the full sidebar shows (the stored choice is kept for later).
   const railAllowed = navStyle === 'list';
   const railOn = rail && railAllowed;
+  // 1.5.157: keyboard shortcut (User settings › Keyboard shortcuts): icon rail while the sidebar shows, otherwise the menu drawer
+  // (small screens); with the Collapsible menu style there is no rail, so nothing happens.
+  const sidebarShortcut = shortcutOf(user, 'sidebar');
+  useShortcut(sidebarShortcut, () => {
+    const side = document.querySelector('.portal-sidebar');
+    if (!side || !side.getClientRects().length) setMobileOpen((current) => !current);
+    else if (railAllowed) toggleRail();
+  });
+  const sidebarKeys = sidebarShortcut ? ` (${shortcutText(sidebarShortcut)})` : '';
   // Collapsed sections (collapsible layout), remembered per browser.
   const [collapsed, setCollapsed] = useState(() => {
     try { return JSON.parse(window.localStorage.getItem('portal-nav-collapsed') || '[]') || []; }
@@ -258,7 +268,7 @@ export default function PortalShell({
           <div className="portal-sidebar-head">
             <BrandLogo compact />
             {railAllowed ? (
-              <button type="button" className="portal-rail-toggle" onClick={toggleRail} title={railOn ? (language === 'de' ? 'Seitenleiste ausklappen' : 'Expand sidebar') : (language === 'de' ? 'Seitenleiste einklappen' : 'Collapse sidebar')} aria-label={railOn ? (language === 'de' ? 'Seitenleiste ausklappen' : 'Expand sidebar') : (language === 'de' ? 'Seitenleiste einklappen' : 'Collapse sidebar')} aria-pressed={railOn}>
+              <button type="button" className="portal-rail-toggle" onClick={toggleRail} title={(railOn ? (language === 'de' ? 'Seitenleiste ausklappen' : 'Expand sidebar') : (language === 'de' ? 'Seitenleiste einklappen' : 'Collapse sidebar')) + sidebarKeys} aria-label={railOn ? (language === 'de' ? 'Seitenleiste ausklappen' : 'Expand sidebar') : (language === 'de' ? 'Seitenleiste einklappen' : 'Collapse sidebar')} aria-pressed={railOn}>
               <SidebarIcon size={18} />
             </button>
             ) : null}

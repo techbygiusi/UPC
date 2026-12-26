@@ -177,4 +177,4 @@ function startRollback(version, user) {
   writeRequest('rollback', version, user);
 }
 
-module.exports = { overview, startUpdate, startRollback, enabled, compare };
+module.exports = { overview, startUpdate, startRollback, enabled, compare, updaterStatus }; // 1.5.157: updaterStatus for the host status tiles

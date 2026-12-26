@@ -17,6 +17,8 @@ export function apiAssetUrl(path) {
 }
 
 const MESSAGE_TRANSLATIONS = {
+  // 1.5.157: keyboard shortcuts (User settings)
+  'This key combination cannot be used': 'Diese Tastenkombination geht nicht',
   // 1.5.156: editions that always share
   'This edition always runs in the mode "Share with friends"': 'Diese Edition läuft immer im Modus „Mit Freunden teilen“.',
   'The setup tour is switched off on this server (ONBOARDING=0)': 'Der Einrichtungs-Rundgang ist auf diesem Server abgeschaltet (ONBOARDING=0).',
@@ -556,6 +558,7 @@ export const authApi = {
 export const adminApi = {
   setResourceIcon: (id, icon) => apiClient.put(`/admin/resources/${encodeURIComponent(id)}/icon`, { icon }), // 1.5.120
   // 1.5.113: system update (GitHub releases, update and rollback through the updater)
+  getHostStatus: () => apiClient.get('/admin/host-status'), // 1.5.157
   getSystemUpdate: (refresh = false) => apiClient.get('/admin/system-update', { params: refresh ? { refresh: 1 } : {} }),
   startSystemUpdate: (version) => apiClient.post('/admin/system-update/update', { version }),
   startSystemRollback: (version) => apiClient.post('/admin/system-update/rollback', { version }),
@@ -842,6 +845,7 @@ export const userApi = {
   // 1.5.69: optional features and racks
   setFeatures: (data) => apiClient.put('/user/preferences/features', data),
   setSearchActions: (enabled) => apiClient.put('/user/preferences/search-actions', { enabled: !!enabled }), // 1.5.149
+  setShortcuts: (shortcuts) => apiClient.put('/user/preferences/shortcuts', { shortcuts }), // 1.5.157: {id: combo}, null = default, '' = off
   getOnboarding: () => apiClient.get('/user/onboarding'), // 1.5.156: setup tour
   setOnboardingHidden: (hidden) => apiClient.put('/user/onboarding', { hidden: !!hidden }),
   getRacks: () => apiClient.get('/user/racks'),

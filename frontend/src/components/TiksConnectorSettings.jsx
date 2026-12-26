@@ -3,6 +3,7 @@ import { portalConfirm } from '../services/confirm';
 import { SectionCard } from './UiBits';
 import PortalSelect from './PortalSelect';
 import { adminApi, getErrorMessage } from '../services/api';
+import { useFloatingSave } from './FloatingSave';
 
 // 1.4.130: shared with the Clusters desktop app (Agents tab).
 export function tiksNodeSteps({ clusterId, node, token, latestHelperSha256 = '', latestConnectorSha256 = '', fallbackUrl = '' }) {
@@ -260,9 +261,12 @@ function TiksFallbackField({ fallback, setFallback }) {
       const url = response.data?.url || '';
       setFallback((current) => ({ ...current, saved: url, draft: url }));
       setMessage({ tone: 'ok', text: url ? 'Saved. The Tiks get the address with their next contact (Tik 1.7.1 or newer).' : 'Removed. The Tiks forget the address with their next contact.' });
-    } catch (err) { setMessage({ tone: 'error', text: getErrorMessage(err, 'The address could not be saved.') }); }
+      return true;
+    } catch (err) { setMessage({ tone: 'error', text: getErrorMessage(err, 'The address could not be saved.') }); return false; }
     finally { setBusy(false); }
   };
+  // 1.5.157: Save floats next to the Orion button once the address changed (FloatingSave)
+  useFloatingSave({ value: fallback.draft, ready: fallback.loaded && fallback.enabled, onSave: () => save(fallback.draft), onReset: (draft) => setFallback((current) => ({ ...current, draft })) });
   if (!fallback.loaded) return null;
   return <div className="tiks-fallback span-full">
     <div className="tiks-fallback-text">
@@ -276,7 +280,6 @@ function TiksFallbackField({ fallback, setFallback }) {
     <div className="tiks-fallback-actions">
       {suggestion && !fallback.draft ? <button type="button" className="btn-secondary" disabled={busy || !fallback.enabled} onClick={() => setFallback((current) => ({ ...current, draft: suggestion }))}>Use {suggestion}</button> : null}
       {fallback.saved ? <button type="button" className="btn-secondary" disabled={busy || !fallback.enabled} onClick={() => save('')}>Remove</button> : null}
-      <button type="button" className="btn-primary" disabled={busy || !fallback.enabled || fallback.draft.trim() === fallback.saved} onClick={() => save(fallback.draft)}>{busy ? 'Saving…' : 'Save'}</button>
     </div>
     {message ? <p role="status" className={`tiks-fallback-message ${message.tone === 'error' ? 'is-error' : ''}`}>{message.text}</p> : null}
   </div>;
@@ -304,9 +307,12 @@ function TiksPortalUrlField() {
       const url = response.data?.url || '';
       setState((current) => ({ ...current, saved: url, draft: url }));
       setMessage({ tone: 'ok', text: url ? 'Saved. Tiks 1.8.0 or newer check the address with their next contact and switch to it once it answers.' : 'Removed. The Tiks keep the address they use now.' });
-    } catch (err) { setMessage({ tone: 'error', text: getErrorMessage(err, 'The address could not be saved.') }); }
+      return true;
+    } catch (err) { setMessage({ tone: 'error', text: getErrorMessage(err, 'The address could not be saved.') }); return false; }
     finally { setBusy(false); }
   };
+  // 1.5.157: Save floats next to the Orion button once the address changed (FloatingSave)
+  useFloatingSave({ value: state.draft, ready: state.loaded && state.enabled, onSave: () => save(state.draft), onReset: (draft) => setState((current) => ({ ...current, draft })) });
   if (!state.loaded) return null;
   return <div className="tiks-fallback span-full">
     <div className="tiks-fallback-text">
@@ -320,7 +326,6 @@ function TiksPortalUrlField() {
     <div className="tiks-fallback-actions">
       {suggestion && !state.draft ? <button type="button" className="btn-secondary" disabled={busy || !state.enabled} onClick={() => setState((current) => ({ ...current, draft: suggestion }))}>Use {suggestion}</button> : null}
       {state.saved ? <button type="button" className="btn-secondary" disabled={busy || !state.enabled} onClick={() => save('')}>Remove</button> : null}
-      <button type="button" className="btn-primary" disabled={busy || !state.enabled || state.draft.trim() === state.saved} onClick={() => save(state.draft)}>{busy ? 'Saving…' : 'Save'}</button>
     </div>
     {message ? <p role="status" className={`tiks-fallback-message ${message.tone === 'error' ? 'is-error' : ''}`}>{message.text}</p> : null}
   </div>;

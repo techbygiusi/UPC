@@ -5,6 +5,8 @@ import { setAssistantName } from '../i18n';
 import { InlineNotice, SectionCard, SwitchCard, SwitchCards } from './UiBits';
 import { LinkIcon, LockIcon, TerminalIcon, ServerIcon } from './Icons';
 import PortalSelect from './PortalSelect';
+import { setCopySource } from '../services/copyCommands';
+import { useFloatingSave } from './FloatingSave';
 
 // 1.5.15: regular users that can own Hermes test installations.
 export function useTestUserOptions() {
@@ -159,6 +161,7 @@ export default function HermesAgentSettings({ language = 'en' }) {
   const save = async (event) => {
     event?.preventDefault?.();
     setBusy('save'); setError(''); setNotice('');
+    let saved = false;
     try {
       const response = await adminApi.updateHermesSettings({
         enabled: form.enabled,
@@ -174,12 +177,20 @@ export default function HermesAgentSettings({ language = 'en' }) {
       setForm((current) => ({ ...current, ...(response.data?.settings || {}), apiKey: '' }));
       setNotice(de ? 'Orion-Einstellungen gespeichert.' : 'Orion settings saved.');
       window.dispatchEvent(new CustomEvent('hermes-config-changed'));
+      saved = true;
       // 1.5.156: the new name shows at once on every page (the server decides, ASSISTANT_NAME=0 keeps Orion)
       authApi.verify().then((res) => { if (res.data?.user) setAssistantName(res.data.user.assistantName); }).catch(() => {});
     } catch (err) {
       setError(getErrorMessage(err, de ? 'Orion-Einstellungen konnten nicht gespeichert werden.' : 'Orion settings could not be saved.'));
     } finally { setBusy(''); }
+    return saved;
   };
+  // 1.5.157: Save floats next to the Orion button once something changed (FloatingSave); token and command come from the server and do not count
+  const editable = useMemo(() => {
+    const { portalToken, portalApiUrl, connectionCommand, apiKeyConfigured, personal: _personal, ...rest } = form; // eslint-disable-line no-unused-vars
+    return rest;
+  }, [form]);
+  const floating = useFloatingSave({ value: editable, ready: !loading, onSave: save, onReset: (stored) => setForm((current) => ({ ...current, ...stored })) });
 
   const test = async () => {
     setBusy('test'); setError(''); setNotice('');
@@ -229,7 +240,7 @@ export default function HermesAgentSettings({ language = 'en' }) {
   const enabledCount = useMemo(() => Object.values(form.permissions || {}).filter(Boolean).length, [form.permissions]);
 
   return (
-    <div className="hermes-settings-page settings-layout-clean">
+    <div ref={floating.ref} className="hermes-settings-page settings-layout-clean">
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
 
@@ -244,7 +255,7 @@ export default function HermesAgentSettings({ language = 'en' }) {
         )}
       >
         {loading ? <div className="page-state-clean compact-state">{de ? 'Orion-Einstellungen werden geladen…' : 'Loading Orion settings…'}</div> : (
-          <form className="clean-form-grid two-up hermes-connection-grid" onSubmit={save}>
+          <form className="clean-form-grid two-up hermes-connection-grid" onSubmit={floating.save}>
             <label className="span-full"><span>{de ? 'Verbindung' : 'Connection'}</span>
               <PortalSelect value={provider} onChange={(event) => chooseProvider(event.target.value)} aria-label={de ? 'Verbindung' : 'Connection'}>
                 {Object.entries(ORION_PROVIDERS).map(([key, item]) => <option key={key} value={key}>{key === 'api' ? (de ? 'Direkte API' : 'Direct API') : item.label}</option>)}
@@ -257,7 +268,6 @@ export default function HermesAgentSettings({ language = 'en' }) {
             <label className="span-full"><span>API Key</span><input type="password" value={form.apiKey || ''} onChange={(event) => update('apiKey', event.target.value)} placeholder={form.apiKeyConfigured ? (de ? 'Gespeichert, leer lassen zum Beibehalten' : 'Stored, leave blank to keep it') : preset.key} /></label>
             <div className="form-actions span-full">
               <button type="button" className="btn-secondary" onClick={test} disabled={!!busy}>{busy === 'test' ? (de ? 'Teste…' : 'Testing…') : (de ? 'Verbindung testen' : 'Test connection')}</button>
-              <button type="submit" className="btn-primary" disabled={!!busy}>{busy === 'save' ? (de ? 'Speichert…' : 'Saving…') : (de ? 'Speichern' : 'Save')}</button>
             </div>
           </form>
         )}
@@ -314,18 +324,24 @@ export default function HermesAgentSettings({ language = 'en' }) {
 
       {provider === 'api' ? null : <SectionCard
         title={de ? 'Verbindungs-Command' : 'Connection command'}
-        subtitle={de ? 'Diesen fertigen Text einmal an deinen Agent (Hermes oder OpenClaw) senden. Er enthält die Portal-Verbindung und die Anweisung, sie dauerhaft zu speichern.' : 'Send this prepared text to your agent (Hermes or OpenClaw) once. It contains the portal connection and tells the agent to store it for future sessions.'}
+        subtitle={de ? 'Diesen fertigen Text einmal an deinen Agent (Hermes oder OpenClaw) senden. Er enthält die Portal-Verbindung ohne Token und die Anweisung, sie dauerhaft zu speichern.' : 'Send this prepared text to your agent (Hermes or OpenClaw) once. It contains the portal connection without the token and tells the agent to store it for future sessions.'}
       >
         <div className="hermes-endpoint-row"><LinkIcon size={17} /><div><span>Portal Agent API</span><strong>{form.portalApiUrl || '—'}</strong></div></div>
         {/* 1.5.153: the command cannot be edited, so no copy button: a click into the field copies */}
         <div className={`hermes-command-wrap${form.connectionCommand ? ' upc-copy' : ''}`} data-copy-text={form.connectionCommand || undefined}>
           <textarea className="hermes-connection-command" readOnly rows="12" aria-label={de ? 'Verbindungsbefehl für den Agent' : 'Connection command for the agent'} value={form.connectionCommand || ''} />
         </div>
+        {/* 1.5.157: the token is no longer in the command; it stands in its own box, a click copies it */}
+        <div className="hermes-token-box">
+          <span className="hermes-token-label">{de ? 'Portal-Token' : 'Portal token'}</span>
+          <code className={`hermes-token-value${form.portalToken ? ' upc-copy' : ''}`} data-no-i18n="true" ref={(node) => setCopySource(node, form.portalToken ? () => form.portalToken : null)}>{form.portalToken ? `${'•'.repeat(24)}${form.portalToken.slice(-4)}` : '—'}</code>
+        </div>
         <div className="hermes-token-actions">
-          <span>{de ? 'Der Portal-Token ist im Command enthalten und wird verschlüsselt im Portal gespeichert.' : 'The Portal token is included in the command and stored encrypted by the portal.'}</span>
+          <span>{de ? 'Den Token im Agent als Secret anlegen. Der Command enthält ihn nicht; der Agent prüft zuerst, ob schon ein Token gespeichert ist. Im Portal liegt er verschlüsselt.' : 'Store this token in the agent as a secret. The command does not contain it; the agent first checks whether a token is already stored. The portal keeps it encrypted.'}</span>
           <button type="button" className="btn-secondary" onClick={rotate} disabled={!!busy}>{busy === 'token' ? (de ? 'Erneuert…' : 'Regenerating…') : (de ? 'Portal-Token erneuern' : 'Regenerate Portal token')}</button>
         </div>
       </SectionCard>}
+
     </div>
   );
 }

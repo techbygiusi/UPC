@@ -15,7 +15,7 @@ export function homePathFor(user) {
 }
 
 // 1.5.57: the switch sits in the account menu (top right), not in the top bar.
-export default function AdminModeSwitch({ user, language = 'en', onChange }) {
+export default function AdminModeSwitch({ user, language = 'en', onChange, keys = [] }) {
   const navigate = useNavigate();
   const location = useLocation();
   if (!isPersonalAdmin(user)) return null;
@@ -24,6 +24,7 @@ export default function AdminModeSwitch({ user, language = 'en', onChange }) {
   return (
     <label className={`admin-mode-switch account-menu-switch ${on ? 'is-on' : ''}`} role="menuitem">
       <span>{label}</span>
+      {keys.length ? <span className="account-menu-keys" aria-hidden="true"><kbd>{keys.join(' ')}</kbd></span> : null}
       <button
         type="button"
         role="switch"

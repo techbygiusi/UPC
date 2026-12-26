@@ -168,6 +168,8 @@ function migrateUserAvatarColumns(database, callback) {
     if (!existing.has('racks_enabled')) statements.push('ALTER TABLE users ADD COLUMN racks_enabled INTEGER NOT NULL DEFAULT 0');
     // 1.5.149: actions in the portal search (Ctrl K), on until the account turns them off
     if (!existing.has('search_actions')) statements.push('ALTER TABLE users ADD COLUMN search_actions INTEGER NOT NULL DEFAULT 1');
+    // 1.5.157: own keyboard shortcuts of the account (JSON {id: combo}; missing id = default, '' = off)
+    if (!existing.has('shortcuts')) statements.push('ALTER TABLE users ADD COLUMN shortcuts TEXT');
     // 1.5.156: setup tour after sign-in; 1 once the account picked "Don't show again"
     if (!existing.has('onboarding_hidden')) statements.push('ALTER TABLE users ADD COLUMN onboarding_hidden INTEGER NOT NULL DEFAULT 0');
     // 1.5.140: columns of databases that come from an editions installation (own themes, theme effects, theme of the

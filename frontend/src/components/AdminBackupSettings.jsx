@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { adminApi, getErrorMessage } from '../services/api';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import PortalSelect from './PortalSelect';
+import { useFloatingSave, shakeFloatingSave } from './FloatingSave';
 
 const defaultForm = {
   backupStorage: '',
@@ -93,8 +94,8 @@ export default function AdminBackupSettings({ personal = false }) {
   };
 
   const save = async (event) => {
-    event.preventDefault();
-    if (!selectedId) return;
+    event?.preventDefault?.();
+    if (!selectedId) return false;
     setSaving(true);
     setError('');
     setNotice('');
@@ -103,12 +104,16 @@ export default function AdminBackupSettings({ personal = false }) {
       const saved = response.data?.settings || form;
       setClusters((current) => current.map((item) => String(item.clusterId) === String(selectedId) ? { ...item, ...saved } : item));
       setNotice('Backup settings saved.');
+      return true;
     } catch (err) {
       setError(getErrorMessage(err, 'Backup settings could not be saved.'));
+      return false;
     } finally {
       setSaving(false);
     }
   };
+  // 1.5.157: Save floats next to the Orion button once something changed (FloatingSave); another cluster only after saving or discarding
+  const floating = useFloatingSave({ value: form, ready: !loading && !!selectedId, key: String(selectedId), onSave: save, onReset: setForm });
 
   if (loading) return <SectionCard><div className="page-state-clean">Loading backup settings…</div></SectionCard>;
   if (!clusters.length) {
@@ -116,21 +121,21 @@ export default function AdminBackupSettings({ personal = false }) {
   }
 
   return (
-    <div className="backup-admin-page">
+    <div ref={floating.ref} className="backup-admin-page">
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
 
       <SectionCard title="Cluster backup policy" subtitle={personal ? 'Limits for backups and snapshots. Only clusters with Backups enabled are available here.' : 'Configure the limits users must stay within. Only clusters with Backups enabled are available here.'}>
         <label className="backup-cluster-select form-group">
           <span>Cluster</span>
-          <PortalSelect value={selectedId} onChange={(event) => chooseCluster(event.target.value)}>
+          <PortalSelect value={selectedId} onChange={(event) => { if (floating.dirty) { shakeFloatingSave(); return; } chooseCluster(event.target.value); }}>
             {clusters.map((cluster) => <option key={cluster.clusterId} value={cluster.clusterId}>{cluster.clusterName}</option>)}
           </PortalSelect>
         </label>
       </SectionCard>
 
       <SectionCard title={selected?.clusterName || 'Backup settings'}>
-        <form className="backup-admin-form" onSubmit={save}>
+        <form className="backup-admin-form" onSubmit={floating.save}>
           <div className="backup-admin-grid">
             <label className="form-group span-full">
               <span>Backup storage</span>
@@ -156,7 +161,6 @@ export default function AdminBackupSettings({ personal = false }) {
           </div>
 
           <div className="backup-policy-note">Retention and count limits are enforced automatically. Portal-created snapshots and unprotected backup archives are cleaned up when they exceed the configured age or maximum count. External snapshots and protected backups are preserved. Native snapshots are only available when the service disks use snapshot-capable Proxmox storage.</div>
-          <div className="form-actions"><button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save backup policy'}</button></div>
         </form>
       </SectionCard>
     </div>

@@ -4,6 +4,7 @@ import { BellIcon } from './Icons';
 import { SettingsSection, SettingsMessage } from './SettingsLayout';
 import EmailSetupHint from './EmailSetupHint'; // 1.5.149
 import { useAuth } from '../context/AuthContext';
+import { useLiveSave } from './liveSave';
 
 const NOTIFICATION_TRANSLATIONS = {
   en: {
@@ -78,9 +79,8 @@ export default function NotificationSettingsPanel({ language = 'en', title }) {
   const personal = user?.portalMode === 'personal';
   const [prefs, setPrefs] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState(false);
+  const live = useLiveSave();
   const [testSending, setTestSending] = useState(false);
   const [testSent, setTestSent] = useState(false);
 
@@ -105,23 +105,14 @@ export default function NotificationSettingsPanel({ language = 'en', title }) {
     };
   }, [labels.loadError]);
 
+  // 1.5.157: every switch saves right away (no Save button); on an error the switch goes back
   const setPref = (key, value) => {
-    setSaved(false);
+    const previous = prefs;
+    const next = { ...prefs, [key]: value };
     setTestSent(false);
-    setPrefs(previous => ({ ...previous, [key]: value }));
-  };
-
-  const handleSave = async () => {
-    try {
-      setSaving(true);
-      setError('');
-      await userApi.updateNotificationPreferences(prefs);
-      setSaved(true);
-    } catch (err) {
-      setError(getErrorMessage(err, labels.saveError));
-    } finally {
-      setSaving(false);
-    }
+    setError('');
+    setPrefs(next);
+    live.run(() => userApi.updateNotificationPreferences(next), (err) => { setPrefs(previous); setError(getErrorMessage(err, labels.saveError)); });
   };
 
   const handleTestMail = async () => {
@@ -146,11 +137,8 @@ export default function NotificationSettingsPanel({ language = 'en', title }) {
       description={labels.intro}
       footer={(
         <>
-          <button type="button" className="btn-secondary" onClick={handleTestMail} disabled={testSending || saving || loading}>
+          <button type="button" className="btn-secondary" onClick={handleTestMail} disabled={testSending || live.saving || loading}>
             {testSending ? labels.testSending : labels.testMail}
-          </button>
-          <button type="button" className="btn-primary" onClick={handleSave} disabled={saving || testSending || loading || !prefs}>
-            {saving ? labels.saving : labels.save}
           </button>
         </>
       )}
@@ -165,14 +153,14 @@ export default function NotificationSettingsPanel({ language = 'en', title }) {
             description={labels.resourceDownText}
             checked={prefs.notifyResourceDown}
             onChange={(value) => setPref('notifyResourceDown', value)}
-            disabled={saving || testSending}
+            disabled={testSending}
           />
           <SettingsToggleRow
             label={labels.resourceRecovered}
             description={labels.resourceRecoveredText}
             checked={prefs.notifyResourceRecovered}
             onChange={(value) => setPref('notifyResourceRecovered', value)}
-            disabled={saving || testSending}
+            disabled={testSending}
           />
           {!personal && (
             <SettingsToggleRow
@@ -180,13 +168,13 @@ export default function NotificationSettingsPanel({ language = 'en', title }) {
               description={labels.maintenanceText}
               checked={prefs.notifyMaintenance}
               onChange={(value) => setPref('notifyMaintenance', value)}
-              disabled={saving || testSending}
+              disabled={testSending}
             />
           )}
         </div>
       )}
       <SettingsMessage tone="danger">{error}</SettingsMessage>
-      <SettingsMessage tone="success">{saved ? labels.saved : ''}</SettingsMessage>
+      <SettingsMessage tone="success">{live.saved ? labels.saved : ''}</SettingsMessage>
       <SettingsMessage tone="success">{testSent ? labels.testSent : ''}</SettingsMessage>
     </SettingsSection>
   );

@@ -11,6 +11,7 @@ import { AppIcon, appCategoryLabel } from './AppStoreShared';
 import { useAuth } from '../context/AuthContext';
 import { useSearchParams } from 'react-router-dom';
 import TrashButton from './TrashButton';
+import { useFloatingSave } from './FloatingSave';
 const VARIABLE_TYPES = ['text', 'email', 'password', 'secret', 'number', 'select'];
 const BUILTINS = ['HOSTNAME', 'CONTAINER_IP', 'APP_DIR', 'APP_SLUG', 'PUBLIC_URL', 'PUBLIC_HOST', 'TZ', 'MEMORY_MB', 'JAVA_MEMORY', 'JAVA_MEMORY_MB', 'URL_<PORT>', 'HOST_<PORT>', 'PUBLIC_PORT_<PORT>'];
 
@@ -160,7 +161,7 @@ export function exportableApp(app) {
 
 /* --------------------------------------------------------------- SETTINGS */
 
-function SettingsCard({ L, settings, clusters, baseImage, onSave, onPrepare, busy }) {
+function SettingsCard({ L, settings, clusters, baseImage, onSave, onPrepare, busy, ready = true }) {
   const personal = useAuth().user?.portalMode === 'personal'; // 1.5.53
   const [draft, setDraft] = useState(settings);
   useEffect(() => { setDraft(settings); }, [settings]);
@@ -168,7 +169,8 @@ function SettingsCard({ L, settings, clusters, baseImage, onSave, onPrepare, bus
     ...current,
     clusterIds: value ? [...new Set([...(current.clusterIds || []), id])] : (current.clusterIds || []).filter((item) => item !== id)
   }));
-  const dirty = JSON.stringify(draft) !== JSON.stringify(settings);
+  // 1.5.157: Save floats next to the Orion button once something changed (FloatingSave)
+  useFloatingSave({ value: draft, ready, onSave: () => onSave(draft), onReset: setDraft });
   // 1.5.149: selected clusters that keep the App Store hidden for users (no IP pool or VMID range)
   const [, setSearchParams] = useSearchParams();
   const missing = (cluster) => (cluster.selfService && cluster.poolConfigured === false ? 'pool' : cluster.selfService && cluster.vmidConfigured === false ? 'vmid' : '');
@@ -257,8 +259,6 @@ function SettingsCard({ L, settings, clusters, baseImage, onSave, onPrepare, bus
             />
           ))}
         </div>
-        {/* 1.5.62: Save at the bottom right like everywhere else (covers App Store settings and clusters) */}
-        <div className="form-actions"><button type="button" className="btn-primary" onClick={() => onSave(draft)} disabled={busy || !dirty}>{L('Save', 'Speichern')}</button></div>
     </SectionCard>
 
     <SectionCard
@@ -932,8 +932,10 @@ export default function AppStoreAdmin({ users = [], groups = [], language = 'en'
     try {
       await action();
       if (success) setNotice(success);
+      return true;
     } catch (err) {
       setError(getErrorMessage(err, L('The action failed.', 'Die Aktion ist fehlgeschlagen.')));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -1097,7 +1099,7 @@ export default function AppStoreAdmin({ users = [], groups = [], language = 'en'
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
 
-      <SettingsCard L={L} settings={settings} clusters={clusters} baseImage={baseImage} onSave={saveSettings} onPrepare={prepare} busy={busy || loading} />
+      <SettingsCard L={L} settings={settings} clusters={clusters} baseImage={baseImage} onSave={saveSettings} onPrepare={prepare} busy={busy || loading} ready={!loading} />
 
       <SectionCard
         title={sources.length ? L('Own apps', 'Eigene Apps') : L('Applications', 'Applikationen')}

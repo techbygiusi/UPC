@@ -4,6 +4,7 @@ import { LockIcon } from './Icons';
 import { SettingsSection, SettingsMessage } from './SettingsLayout';
 import { SettingsToggleRow } from './NotificationSettingsPanel';
 import { useAuth } from '../context/AuthContext';
+import { useLiveSave } from './liveSave';
 
 // 1.4.0: portal-wide login security (administrators).
 export default function SecurityPolicyPanel({ language = 'en' }) {
@@ -12,29 +13,26 @@ export default function SecurityPolicyPanel({ language = 'en' }) {
   const { user } = useAuth();
   const personal = user?.portalMode === 'personal';
   const [policy, setPolicy] = useState(null);
-  const [saved, setSaved] = useState(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const live = useLiveSave();
 
   useEffect(() => {
     adminApi.getSecurityPolicy()
-      .then((response) => { setPolicy(response.data?.policy); setSaved(response.data?.policy); })
+      .then((response) => { setPolicy(response.data?.policy); })
       .catch((err) => setError(getErrorMessage(err, de ? 'Die Einstellungen konnten nicht geladen werden.' : 'The settings could not be loaded.')));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const save = async () => {
-    setBusy(true); setError(''); setNotice('');
-    try {
-      const response = await adminApi.updateSecurityPolicy(policy);
-      setPolicy(response.data?.policy); setSaved(response.data?.policy);
-      setNotice(de ? 'Sicherheitseinstellungen gespeichert.' : 'Security settings saved.');
-    } catch (err) { setError(getErrorMessage(err, de ? 'Speichern fehlgeschlagen.' : 'Saving failed.')); }
-    finally { setBusy(false); }
+  // 1.5.157: every switch saves right away (no Save button); on an error the switch goes back
+  const set = (key, value) => {
+    const previous = policy;
+    const next = { ...policy, [key]: value };
+    setPolicy(next); setError('');
+    live.run(async () => {
+      const response = await adminApi.updateSecurityPolicy(next);
+      if (response.data?.policy) setPolicy(response.data.policy);
+    }, (err) => { setPolicy(previous); setError(getErrorMessage(err, de ? 'Speichern fehlgeschlagen.' : 'Saving failed.')); });
   };
-  const set = (key, value) => setPolicy((current) => ({ ...current, [key]: value }));
-  const dirty = JSON.stringify(policy) !== JSON.stringify(saved);
 
   return (
     <SettingsSection
@@ -42,7 +40,6 @@ export default function SecurityPolicyPanel({ language = 'en' }) {
       icon={LockIcon}
       title={de ? 'Anmeldesicherheit' : 'Sign-in security'}
       description={personal ? (de ? 'Legt fest, wie dein Konto bei der Anmeldung geschützt wird. Die Zwei-Faktor-Anmeldung selbst richtest du in den Benutzereinstellungen ein.' : 'Decides how your account is protected at sign-in. You set up two-factor authentication itself in User settings.') : de ? 'Gilt für alle Konten im Portal. Wer die Zwei-Faktor-Anmeldung noch nicht eingerichtet hat, muss sie beim nächsten Login einrichten.' : 'Applies to all accounts. Accounts without two-factor authentication must set it up at their next sign-in.'}
-      footer={policy ? <button type="button" className="btn-primary" onClick={save} disabled={busy || !dirty}>{busy ? '…' : (de ? 'Speichern' : 'Save')}</button> : null}
     >
       {policy ? (
         <div className="settings-v8-rows">
@@ -53,7 +50,7 @@ export default function SecurityPolicyPanel({ language = 'en' }) {
         </div>
       ) : null}
       <SettingsMessage tone="danger">{error}</SettingsMessage>
-      <SettingsMessage tone="success">{notice}</SettingsMessage>
+      <SettingsMessage tone="success">{live.saved ? (de ? 'Gespeichert.' : 'Saved.') : ''}</SettingsMessage>
     </SettingsSection>
   );
 }

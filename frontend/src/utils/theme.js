@@ -15,8 +15,16 @@ import { buildThemeCss, effectOf, normalizeCustom, themeAttrs, themeById } from 
 import { buildThemeCss as buildLegacyCss } from '../themes/themeCssLegacy';
 import { API_BASE_URL } from '../services/api';
 import { inkScopeCss, watchStylesheets } from './themeInk';
+import { isAdminContext } from '../services/portalContext';
 
-const STORAGE_KEY = 'portal-theme-v1';
+// 1.5.157: the admin mode tab keeps its own cache (the administrator always uses the default theme), so a theme
+// chosen in a user tab no longer shows in the admin mode tab and a reload of the admin mode tab no longer
+// puts the default theme into the user tabs. theme-boot.js picks the same key.
+const USER_STORAGE_KEY = 'portal-theme-v1';
+const ADMIN_STORAGE_KEY = 'portal-theme-admin-v1';
+function storageKey() {
+  return isAdminContext() ? ADMIN_STORAGE_KEY : USER_STORAGE_KEY;
+}
 const ATTRS = ['deco', 'shape', 'cards', 'bars', 'bg', 'labels', 'logos'];
 let legacyCss = false;
 let lastApplied = null;
@@ -99,7 +107,7 @@ export function applyTheme(theme, { remember = true } = {}) {
   paint(state);
   legacyRules(legacyCss);
   if (remember) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) { /* storage full or unavailable */ }
+    try { localStorage.setItem(storageKey(), JSON.stringify(state)); } catch (_) { /* storage full or unavailable */ }
   }
 }
 
@@ -132,10 +140,11 @@ if (typeof window !== 'undefined') {
   watchStylesheets(() => { if (lastApplied) applyTheme(lastApplied.theme, { remember: lastApplied.remember }); });
 }
 
-// a theme chosen in another tab (for example the console in its own window) applies here at once
+// a theme chosen in another tab (for example the console in its own window) applies here at once;
+// 1.5.157: only from a tab of the same kind (user tabs among themselves, admin mode tabs among themselves)
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    if (event.key !== STORAGE_KEY || !event.newValue || /^\/setup/.test(window.location.pathname)) return;
+    if (event.key !== storageKey() || !event.newValue || /^\/setup/.test(window.location.pathname)) return;
     try {
       const state = JSON.parse(event.newValue);
       if (state && typeof state.css === 'string' && state.attrs) paint(state);

@@ -3,6 +3,7 @@ import { userApi, getErrorMessage } from '../services/api';
 import { LinkIcon } from './Icons';
 import { SettingsSection, SettingsMessage } from './SettingsLayout';
 import { SettingsToggleRow } from './NotificationSettingsPanel';
+import { useLiveSave } from './liveSave';
 
 /**
  * 1.4.146: the user decides whether his own servers (containers and VMs) may reach each other.
@@ -16,7 +17,7 @@ const TEXT = {
     apps: 'Connect own apps', appsHint: 'Your apps from the App Store can reach each other.',
     mixed: 'Connect servers and apps', mixedHint: 'Your servers and your apps can reach each other (e.g. an app using a database on your own VM).',
     note: 'Changes take effect within about a minute.',
-    save: 'Save', saving: 'Saving…', saved: 'Saved. The firewall rules are being updated.',
+    saved: 'Saved. The firewall rules are being updated.',
     loading: 'Loading…', loadError: 'The setting could not be loaded.', saveError: 'The setting could not be saved.'
   },
   de: {
@@ -26,7 +27,7 @@ const TEXT = {
     apps: 'Eigene Apps verbinden', appsHint: 'Deine Apps aus dem App Store können sich gegenseitig erreichen.',
     mixed: 'Server und Apps verbinden', mixedHint: 'Deine Server und deine Apps können sich gegenseitig erreichen (z. B. eine App, die eine Datenbank auf deiner eigenen VM nutzt).',
     note: 'Änderungen greifen nach etwa einer Minute.',
-    save: 'Speichern', saving: 'Speichert…', saved: 'Gespeichert. Die Firewall-Regeln werden angepasst.',
+    saved: 'Gespeichert. Die Firewall-Regeln werden angepasst.',
     loading: 'Lädt…', loadError: 'Die Einstellung konnte nicht geladen werden.', saveError: 'Die Einstellung konnte nicht gespeichert werden.'
   }
 };
@@ -36,34 +37,27 @@ const pick = (data) => ({ ownNetwork: !!data?.ownNetwork, apps: !!data?.apps, mi
 export default function NetworkSettingsPanel({ language = 'en' }) {
   const text = TEXT[language] || TEXT.en;
   const [value, setValue] = useState(null);
-  const [initial, setInitial] = useState(null);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState(false);
+  const live = useLiveSave();
 
   useEffect(() => {
     let active = true;
     userApi.getOwnNetwork()
-      .then((response) => { if (active) { const data = pick(response.data); setValue(data); setInitial(data); } })
+      .then((response) => { if (active) setValue(pick(response.data)); })
       .catch((err) => { if (active) setError(getErrorMessage(err, text.loadError)); });
     return () => { active = false; };
   }, [text.loadError]);
 
-  const save = async () => {
-    setSaving(true); setError(''); setSaved(false);
-    try {
-      const response = await userApi.updateOwnNetwork(value);
-      const data = pick(response.data);
-      setValue(data); setInitial(data); setSaved(true);
-    } catch (err) {
-      setError(getErrorMessage(err, text.saveError));
-    } finally {
-      setSaving(false);
-    }
+  // 1.5.157: every switch saves right away (no Save button); on an error the switch goes back
+  const set = (key) => (checked) => {
+    const previous = value;
+    const next = { ...value, [key]: checked };
+    setValue(next); setError('');
+    live.run(async () => {
+      const response = await userApi.updateOwnNetwork(next);
+      setValue(pick(response.data));
+    }, (err) => { setValue(previous); setError(getErrorMessage(err, text.saveError)); });
   };
-
-  const dirty = !!value && !!initial && JSON.stringify(value) !== JSON.stringify(initial);
-  const set = (key) => (next) => { setSaved(false); setValue((data) => ({ ...data, [key]: next })); };
 
   return (
     <SettingsSection
@@ -71,20 +65,19 @@ export default function NetworkSettingsPanel({ language = 'en' }) {
       icon={LinkIcon}
       title={text.title}
       description={text.intro}
-      footerNote={dirty ? text.note : ''}
-      footer={<button type="button" className="btn-primary" onClick={save} disabled={saving || !dirty}>{saving ? text.saving : text.save}</button>}
+      footerNote={live.saved ? text.note : ''}
     >
       {!value ? (error ? null : (
         <div className="loading inline-loading settings-v8-loading"><span className="spinner" /><span>{text.loading}</span></div>
       )) : (
         <div className="settings-v8-rows">
-          <SettingsToggleRow label={text.servers} description={text.serversHint} checked={value.ownNetwork} onChange={set('ownNetwork')} disabled={saving} />
-          <SettingsToggleRow label={text.apps} description={text.appsHint} checked={value.apps} onChange={set('apps')} disabled={saving} />
-          <SettingsToggleRow label={text.mixed} description={text.mixedHint} checked={value.mixed} onChange={set('mixed')} disabled={saving} />
+          <SettingsToggleRow label={text.servers} description={text.serversHint} checked={value.ownNetwork} onChange={set('ownNetwork')} />
+          <SettingsToggleRow label={text.apps} description={text.appsHint} checked={value.apps} onChange={set('apps')} />
+          <SettingsToggleRow label={text.mixed} description={text.mixedHint} checked={value.mixed} onChange={set('mixed')} />
         </div>
       )}
       {error ? <SettingsMessage tone="danger">{error}</SettingsMessage> : null}
-      {saved ? <SettingsMessage tone="success">{text.saved}</SettingsMessage> : null}
+      {live.saved ? <SettingsMessage tone="success">{text.saved}</SettingsMessage> : null}
     </SettingsSection>
   );
 }

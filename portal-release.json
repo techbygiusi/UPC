@@ -1,5 +1,5 @@
 {
-  "version": "1.1.7",
+  "version": "1.1.8",
   "line": 2,
-  "description": "UPC 1.1.7: setup tour after sign-in, backup runs with warnings shown as warnings, stale IP entries removed, own assistant name everywhere, app overview as settings rows, address list as single items"
+  "description": "UPC 1.1.8: status tiles in Portal settings, floating save and live switches on settings pages, keyboard shortcuts for admin mode and sidebar, Orion command without token, theme kept per tab, first click in menus works"
 }

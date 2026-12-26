@@ -5,6 +5,7 @@ import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import PortalSelect from './PortalSelect';
 import { useAuth } from '../context/AuthContext';
 import { useSearchParams } from 'react-router-dom'; // 1.5.149
+import { useFloatingSave, shakeFloatingSave } from './FloatingSave';
 
 const emptyForm = {
   vmidMin: '',
@@ -145,6 +146,7 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [loadedFor, setLoadedFor] = useState(''); // 1.5.157: cluster whose settings are in the form
   const [gatewayTest, setGatewayTest] = useState(null); // { busy, result, fingerprint, error }
   const testGateway = async () => {
     setGatewayTest({ busy: true });
@@ -201,6 +203,7 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
         rdpGatewayFingerprint: p.rdpGatewayFingerprint || ''
       });
       setGatewayTest(null);
+      setLoadedFor(String(clusterId));
       setCaps(capsRes.data?.capabilities || null);
       setStorages(storageRes.data?.storages || []);
     }).catch((err) => {
@@ -216,22 +219,27 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
   const setField = (field, value) => setForm((current) => ({ ...current, [field]: value }));
 
   const save = async (event) => {
-    event.preventDefault();
+    event?.preventDefault?.();
     setSaving(true);
     setError('');
     setNotice('');
     try {
       await adminApi.updateClusterProvisioning(clusterId, { ...form, rdpGatewayTls: true });
       setNotice(personal ? 'Container settings saved.' : 'Self-service configuration saved.');
+      return true;
     } catch (err) {
       setError(getErrorMessage(err, 'Self-service configuration could not be saved.'));
+      return false;
     } finally {
       setSaving(false);
     }
   };
+  // 1.5.157: Save floats next to the Orion button once something changed (FloatingSave); another cluster only after saving or discarding
+  const floating = useFloatingSave({ value: form, ready: !!clusterId && !loading && loadedFor === String(clusterId), onSave: save, onReset: setForm });
+  const chooseCluster = (next) => { if (floating.dirty) { shakeFloatingSave(); return; } setClusterId(next); };
 
   return (
-    <div className="settings-layout-clean">
+    <div ref={floating.ref} className="settings-layout-clean">
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
 
@@ -239,7 +247,7 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
         <div className="clean-form-grid compact">
           <label>
             <span>Cluster</span>
-            <PortalSelect value={clusterId} onChange={(event) => setClusterId(event.target.value)}>
+            <PortalSelect value={clusterId} onChange={(event) => chooseCluster(event.target.value)}>
               <option value="">Select cluster</option>
               {enabledClusters.map((cluster) => <option key={cluster.id} value={cluster.id}>{cluster.name}</option>)}
             </PortalSelect>
@@ -258,7 +266,7 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
       ) : null}
 
       {clusterId && !loading && (show('network') || show('storage') || show('rdp')) ? (
-        <form className="self-service-page-form" onSubmit={save}>
+        <form className="self-service-page-form" onSubmit={floating.save}>
           {personal || !show('network') ? null : <InlineNotice tone="info">Which templates users may deploy is managed on the Templates page (Infrastructure → Templates). Enabled templates there are offered in Self-service.</InlineNotice>}
           {show('network') ? <SectionCard title={tabsOn ? "" : "Network & IDs"} subtitle={personal ? 'Optional. Without a VMID range UPC takes the next free ID (or the CT ID you enter). Without an IP pool you enter a static IP or use DHCP when creating a container. Apps need the IP pool.' : 'VMID range and IP pool used for new containers.'}>
             <div className="clean-form-grid compact two-up self-service-form">
@@ -270,7 +278,6 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
               <label><span>Gateway</span><input value={form.gateway} onChange={(event) => setField('gateway', event.target.value)} /></label>
               <label><span>Bridge</span><input value={form.bridge} onChange={(event) => setField('bridge', event.target.value)} /></label>
             </div>
-            {tabsOn ? <div className="svc-panel-actions"><button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : (personal ? 'Save container settings' : 'Save self-service settings')}</button></div> : null}
           </SectionCard> : null}
 
           {show('storage') ? <SectionCard title={tabsOn ? "" : "Storage & limits"} subtitle="Where containers are created and the maximum resources a user can choose.">
@@ -287,7 +294,6 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
               <label><span>Maximum memory (MB)</span><input type="number" min="256" step="256" value={form.maxMemoryMb} onChange={(event) => setField('maxMemoryMb', event.target.value)} /></label>
               <label><span>Maximum disk (GB)</span><input type="number" min="4" max="128" value={form.maxDiskGb} onChange={(event) => setField('maxDiskGb', event.target.value)} /></label>
             </div>
-            {tabsOn ? <div className="svc-panel-actions"><button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : (personal ? 'Save container settings' : 'Save self-service settings')}</button></div> : null}
           </SectionCard> : null}
 
           {/* 1.4.38: guacd at the cluster's site when the portal cannot reach the VM network. */}
@@ -312,8 +318,6 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
               {gatewayTest?.result === 'cert' && gatewayTest.fingerprint ? <button type="button" className="btn-secondary" onClick={() => { setField('rdpGatewayFingerprint', gatewayTest.fingerprint); setGatewayTest(null); }}>Use this fingerprint</button> : null}
               <button type="button" className="btn-secondary" onClick={() => setGatewayGuide(!(gatewayGuide ?? !String(form.rdpGatewayHost || '').trim()))}>{(gatewayGuide ?? !String(form.rdpGatewayHost || '').trim()) ? 'Hide setup guide' : 'Setup guide'}</button>
               <button type="button" className="btn-secondary" onClick={testGateway} disabled={!form.rdpGatewayHost.trim() || gatewayTest?.busy}>{gatewayTest?.busy ? 'Testing…' : 'Test connection'}</button>
-              {/* 1.5.44: Save sits in the last card, bottom right. */}
-              <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Saving…' : (personal ? 'Save container settings' : 'Save self-service settings')}</button>
             </div>
           </SectionCard> : null}
 
