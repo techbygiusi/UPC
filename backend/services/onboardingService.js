@@ -25,11 +25,9 @@ async function setting(key) {
 /** Node names of a cluster from Proxmox; on any error only the nodes with a registered Tik count. */
 async function clusterNodes(cluster) {
   try {
-    const proxmox = require('./proxmoxService');
-    const client = proxmox.createProxmoxClient(String(cluster.url || '').replace(/\/+$/, ''), decrypt(cluster.api_token), 4000);
-    const response = await client.get('/api2/json/nodes');
-    if (response.status >= 300) return [];
-    return (response.data?.data || []).map((entry) => String(entry.node || '')).filter(Boolean);
+    // same node query as monitoring and patch management (cluster URL from Admin › Clusters)
+    const nodes = await require('./proxmoxService').getClusterNodes(cluster.url, decrypt(cluster.api_token));
+    return nodes.map((entry) => entry.node).filter(Boolean);
   } catch (_) {
     return [];
   }
