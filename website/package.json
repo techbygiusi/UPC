@@ -5,7 +5,8 @@
   "description": "Website and documentation of UPC, built from the wiki folder",
   "scripts": {
     "guide": "node scripts/gen-guide.mjs",
-    "build": "node scripts/gen-guide.mjs && node scripts/build.mjs",
+    "build": "node scripts/gen-guide.mjs && node scripts/build.mjs && node scripts/build-demo.mjs",
+    "demo": "node scripts/build-demo.mjs",
     "serve": "npx --yes serve dist"
   },
   "devDependencies": {

@@ -85,6 +85,25 @@ html.pre-boot .boot[hidden] { display: block; }
 .find-none { margin: 10px; color: var(--soft); }
 .find-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; padding-top: 12px; font-size: 13px; color: var(--soft); }
 .find-keys span:last-child { margin-left: auto; font-family: var(--mono); }
+/* live demo: a poster until the visitor starts it, then the portal itself in the frame */
+.demo-frame { aspect-ratio: 16 / 9; max-height: calc(100vh - 150px); width: 100%; }
+.demo-frame img, .demo-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.demo-frame img { object-fit: cover; object-position: top left; opacity: .16; }
+.demo-frame iframe { background: var(--bg); }
+.demo-start { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; padding: 24px; text-align: center; }
+.demo-start p { margin: 0; max-width: 30em; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.55; color: var(--heading); }
+.demo.live .demo-start, .demo.live .demo-frame img { display: none; }
+.demo-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin-top: 18px; }
+.demo-jump { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.demo-jump a, .demo-full { font: 600 13px var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--text); padding: 8px 0; display: inline-block; }
+.demo-jump a:hover, .demo-jump a[aria-current="true"], .demo-full:hover { color: var(--neon); text-decoration: none; }
+.demo-full { color: var(--neon); white-space: nowrap; }
+.demo-full::after { content: " \2197"; }
+@media (max-width: 760px) {
+  /* on a phone the portal needs the whole screen: the frame stays a poster and the button opens the demo */
+  .demo-frame { aspect-ratio: 4 / 3; }
+  .demo-jump { gap: 0 18px; }
+}
 /* 3. rack */
 .rack { list-style: none; margin: 0; padding: 14px 0; border: 1px solid var(--line-strong); }
 .unit { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px; height: calc(var(--u) * 54px); color: var(--text); }
