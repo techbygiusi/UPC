@@ -21,7 +21,8 @@ const { Client: SshClient } = require('ssh2');
 const net = require('net');
 const { get, all, run } = require('../config/database');
 const { decrypt } = require('./cryptoService');
-const { vmAgentOsInfo, vmAgentExec, powerAction, getContainerIps, getTaskStatus, listResourceBackups, deleteResourceBackup } = require('./proxmoxService');
+const { vmAgentOsInfo, vmAgentExec, powerAction, getContainerIps, getTaskStatus, getTaskLog, listResourceBackups, deleteResourceBackup } = require('./proxmoxService');
+const taskWarnings = require('./taskWarnings');
 const { resourceAccessForRow, hasResourcePermission } = require('./resourceShareService');
 const nodeAgent = require('./tiksConnectorService');
 const { fixUtf8, aptRepair } = require('./guestText');
@@ -438,8 +439,10 @@ async function waitForProxmox(resolved, node, upid, timeoutMs) {
     let status = null;
     try { status = await getTaskStatus(resolved.row.cluster_url, resolved.apiToken, node, upid); } catch (_) { status = null; }
     if (status?.status === 'stopped') {
+      // 1.5.156: "WARNINGS: n" means the backup was written; the caller notes the reasons
+      if (taskWarnings.isWarningStatus(status.exitstatus)) return { warnings: taskWarnings.warningCount(status.exitstatus) };
       if (status.exitstatus && status.exitstatus !== 'OK') throw httpError(`Proxmox reports: ${status.exitstatus}`);
-      return;
+      return { warnings: 0 };
     }
     await sleep(5000);
   }
@@ -503,7 +506,14 @@ async function runBackupTask(task) {
   // runBackup keeps the limit of the cluster: at the maximum it removes the oldest backup first.
   const started = await service.runBackup(task.resource_id, task.user_id);
   lines.push('Proxmox backup started, waiting until it is finished…');
-  await waitForProxmox(resolved, started.node || resolved.live.node, started.upid, BACKUP_TIMEOUT_MS);
+  const backupNode = started.node || resolved.live.node;
+  const finished = await waitForProxmox(resolved, backupNode, started.upid, BACKUP_TIMEOUT_MS);
+  if (finished?.warnings) {
+    const log = await getTaskLog(resolved.row.cluster_url, resolved.apiToken, backupNode, started.upid, 0, 2000).catch(() => []);
+    const reasons = taskWarnings.parseWarnings(log);
+    lines.push(`Proxmox finished the backup with ${finished.warnings} warning${finished.warnings === 1 ? '' : 's'}.`);
+    reasons.forEach((item) => lines.push(`Warning: ${item.text}`));
+  }
   const after = await listResourceBackups(resolved.row.cluster_url, resolved.apiToken, resolved.live.node, resolved.settings.backupStorage, resolved.live.vmid);
   const fresh = after.filter((item) => Number(item.ctime) >= startUnix - 120 && !known.has(String(item.volid)))
     .sort((a, b) => Number(b.ctime) - Number(a.ctime))[0];

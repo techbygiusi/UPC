@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { adminApi, getErrorMessage } from '../services/api';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
+import { ChapterRail } from './chapterFrame.js';
 import AppInstallationsLog from './AppInstallationsLog';
-import { SearchIcon } from './Icons';
+import { SearchIcon, LogsIcon, AppStoreIcon } from './Icons';
 import { auditActionLabel } from '../utils/auditActions';
 
 function actionTone(action) {
@@ -77,11 +78,14 @@ export default function AuditLog({ language = 'en' }) {
           <button type="submit" className="btn-primary">Search</button>
           {(draft || search) ? <button type="button" className="btn-secondary" onClick={() => { setDraft(''); setSearch(''); setPage(1); }}>Clear</button> : null}
         </form>
+        {/* 1.5.156: inside a window with its own side menu the two views stand in the side menu */}
+        <ChapterRail nested={false} head={false} label="Log type" tabs={[{ key: 'audit', label: 'Audit entries', icon: LogsIcon }, { key: 'installs', label: 'App installations', icon: AppStoreIcon }]} active={view} onChange={(key) => setView(key)}>
         <div className="app-store-categories audit-view-switch" role="tablist" aria-label="Log type">
           {[['audit', 'Audit entries'], ['installs', 'App installations']].map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={view === key} className={`app-store-chip ${view === key ? 'active' : ''}`} onClick={() => setView(key)}>{label}</button>
           ))}
         </div>
+        </ChapterRail>
         {/* 1.5.153: on phones Refresh stands in the row of the two view chips, at the right */}
         {refreshButton(' svc-mobile-only audit-refresh-mobile')}
         </div>

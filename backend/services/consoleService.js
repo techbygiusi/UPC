@@ -259,9 +259,66 @@ function bridgeToProxmox(clientWs, session) {
     }
   });
 
+  // 1.5.156: the tail of the terminal output, to see when the shell prompt is back
+  let outputTail = '';
   upstream.on('message', (data) => {
+    if (session.gameConsoleSent && !session.raw) {
+      const chunk = Buffer.isBuffer(data) ? data.toString('utf8') : String(data || '');
+      outputTail = (outputTail + chunk).slice(-400);
+    }
     if (clientWs.readyState === WebSocket.OPEN) clientWs.send(data);
   });
+
+  // 1.5.156: the LXC console keeps running after the browser closes it. When a Game Console
+  // ends, leave the game program and clear the screen, so the next (normal) console opens at a
+  // clean shell prompt instead of inside the game console.
+  //  0. already at the shell prompt: nothing to leave
+  //  1. Ctrl+P Ctrl+Q: Docker's detach keys (docker compose attach, docker exec)
+  //  2. no prompt yet: Ctrl+C (rcon-cli and similar tools end with it). Never for "attach",
+  //     there Ctrl+C would stop the game server.
+  //  3. prompt back: clear the input line and run "clear"
+  const promptBack = () => /[#$]\s*$/.test(outputTail.replace(/\x1b\][^\x07]*(?:\x07|\x1b\\)/g, '').replace(/\x1b\[[0-?]*[ -\/]*[@-~]/g, '').replace(/\r/g, ''));
+  const waitForPrompt = (ms) => new Promise((resolve) => {
+    const started = Date.now();
+    const check = () => {
+      if (promptBack()) return resolve(true);
+      if (Date.now() - started >= ms || upstream.readyState !== WebSocket.OPEN) return resolve(false);
+      setTimeout(check, 100);
+    };
+    setTimeout(check, 150);
+  });
+  const typeKeys = (keys) => { if (upstream.readyState === WebSocket.OPEN) upstream.send(frameConsoleInput(keys)); };
+  let leaving = false;
+  const leaveGameConsole = async () => {
+    if (leaving) return;
+    leaving = true;
+    try {
+      // already back at the shell (the game console was left by hand): only clear
+      let atPrompt = promptBack();
+      if (!atPrompt) {
+        outputTail = '';
+        typeKeys('\x10\x11');
+        atPrompt = await waitForPrompt(1500);
+      }
+      if (!atPrompt && !/\battach\b/.test(String(session.gameConsoleCommand || ''))) {
+        outputTail = '';
+        typeKeys('\x03');
+        atPrompt = await waitForPrompt(2000);
+      }
+      if (atPrompt) {
+        typeKeys('\x15clear\r');
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+    } catch (_) { /* best effort */ }
+    try { upstream.close(); } catch (_) { /* noop */ }
+  };
+  const onClientGone = () => {
+    if (session.gameConsoleSent && !session.raw && upstream.readyState === WebSocket.OPEN) {
+      leaveGameConsole();
+      return;
+    }
+    closeBoth();
+  };
 
   upstream.on('close', closeBoth);
   upstream.on('error', () => {
@@ -271,8 +328,8 @@ function bridgeToProxmox(clientWs, session) {
     closeBoth();
   });
 
-  clientWs.on('close', closeBoth);
-  clientWs.on('error', closeBoth);
+  clientWs.on('close', onClientGone);
+  clientWs.on('error', onClientGone);
 }
 
 function bridgeToSsh(clientWs, session) {

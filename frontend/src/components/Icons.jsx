@@ -325,6 +325,15 @@ export const ServerIcon = (props) => (
 
 export default Icon;
 
+// Templates (LXC templates, ISO images): stacked layers, so it differs from the server icon
+export const TemplateIcon = (props) => (
+  <Icon {...props}>
+    <path d="M12 3.5l8.5 4.25L12 12 3.5 7.75z" />
+    <path d="M3.5 12L12 16.25 20.5 12" />
+    <path d="M3.5 16.25L12 20.5l8.5-4.25" />
+  </Icon>
+);
+
 export const MailIcon = (props) => (
   <Icon {...props}><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M4 7l8 6 8-6" /></Icon>
 );

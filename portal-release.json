@@ -1,5 +1,5 @@
 {
-  "version": "1.1.6",
+  "version": "1.1.7",
   "line": 2,
-  "description": "UPC 1.1.6: template cleanup with real progress and a fixed footer, rename in the template list, quieter More menu in tab bars"
+  "description": "UPC 1.1.7: setup tour after sign-in, backup runs with warnings shown as warnings, stale IP entries removed, own assistant name everywhere, app overview as settings rows, address list as single items"
 }

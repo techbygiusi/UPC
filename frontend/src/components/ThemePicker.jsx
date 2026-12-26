@@ -4,6 +4,7 @@ import React from 'react';
 import { THEMES, EFFECTS, themeById, themeLabel } from '../themes/themeCss';
 import { noiseImage, paperImage } from '../themes/themeData';
 import { useAuth } from '../context/AuthContext';
+import { editionBrand } from '../editions';
 
 const TEXT = {
   de: { custom: 'Eigenes', customTile: 'Eigenes Theme', active: 'Aktiv', edit: 'Bearbeiten', isNew: 'Neu' },
@@ -47,7 +48,7 @@ export function ThemeMini({ theme }) {
         <b style={{ background: accent, '--r': `${br}px` }} /><b style={{ background: c.line }} /><b style={{ background: c.line }} /><b style={{ background: c.line }} />
       </span>
       <span className="upc-tt-main">
-        <span className="upc-tt-title" style={{ color: c.heading, fontFamily: `"${font}"` }}>UPC<em style={{ color: custom ? accent : (t.dot || (t.pal ? c.accent : accent)) }}>.</em></span>
+        <span className="upc-tt-title" style={{ color: c.heading, fontFamily: `"${font}"` }}>{editionBrand()?.tileName || 'UPC'}<em style={{ color: custom ? accent : (t.dot || (t.pal ? c.accent : accent)) }}>.</em></span>
         <span className="upc-tt-cards">{card(bar(3, barColor, c.line, radius))}{card(bar(6, custom ? accent : (t.pal ? '#aed8f7' : barColor), c.line, radius))}</span>
         <span className="upc-tt-foot">
           <span className="upc-tt-dots"><i style={{ background: ok }} /><i style={{ background: warn }} /><i style={{ background: danger }} /></span>

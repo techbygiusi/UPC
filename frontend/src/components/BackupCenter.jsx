@@ -342,14 +342,33 @@ function JobsView({ state, de, language, busy, act, clusterId }) {
         {state.tasks.length ? (
           <div className="bc-tasks">
             {state.tasks.slice(0, 15).map((task) => {
-              const ok = task.status === 'OK'; const runningTask = task.status === 'running';
+              // 1.5.156: "WARNINGS: n" is no failure: the backups were written, the reason comes from the log
+              const outcome = taskOutcomeOf(task);
+              const count = task.warningCount || 1;
+              const badge = {
+                running: ['info', de ? 'Läuft' : 'Running'],
+                ok: ['success', 'OK'],
+                warning: ['warning', de ? `${count} ${count === 1 ? 'Warnung' : 'Warnungen'}` : `${count} warning${count === 1 ? '' : 's'}`],
+                failed: ['danger', de ? 'Fehler' : 'Failed']
+              }[outcome];
+              const reasons = outcome === 'warning' ? (task.warnings || []) : [];
               return (
-                <div key={task.upid} className="bc-task">
+                <div key={task.upid} className={`bc-task${outcome === 'warning' ? ' is-warning' : ''}`}>
                   <button type="button" className="bc-task-main" onClick={() => openLog(task)} aria-expanded={log?.upid === task.upid}>
-                    <span className={`patch-badge ${runningTask ? 'tone-info' : ok ? 'tone-success' : 'tone-danger'}`}>{runningTask ? (de ? 'Läuft' : 'Running') : ok ? 'OK' : (de ? 'Fehler' : 'Failed')}</span>
+                    <span className={`status-badge ${badge[0]}`}>{badge[1]}</span>
                     <strong>{taskName(task)}{task.vmid ? ` · ${names.get(task.vmid) || task.vmid}` : ''}</strong>
                     <span>{task.node} · {formatDate(task.start, de)}{task.end ? ` · ${Math.max(1, task.end - task.start)} s` : ''}</span>
                   </button>
+                  {reasons.length ? (
+                    <ul className="bc-task-reasons">
+                      {reasons.map((item) => (
+                        <li key={item.text}>
+                          {item.vmids?.length ? <strong>{item.vmids.map((vmid) => names.get(vmid) || vmid).join(', ')}</strong> : null}
+                          <span>{translateMessage(item.text)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                   {log?.upid === task.upid ? <LogOutput className="bc-log" copyText={log.lines.join('\n')}>{log.lines.join('\n') || '—'}</LogOutput> : null}
                 </div>
               );
@@ -359,6 +378,14 @@ function JobsView({ state, de, language, busy, act, clusterId }) {
       </SectionCard>
     </>
   );
+}
+
+// 1.5.156: outcome of a run; the backend sends it, older answers only carry the status text
+function taskOutcomeOf(task) {
+  if (task.outcome) return task.outcome;
+  if (task.status === 'running') return 'running';
+  if (task.status === 'OK') return 'ok';
+  return /^WARNINGS?(:\s*\d+)?$/i.test(String(task.status || '').trim()) ? 'warning' : 'failed';
 }
 
 /* ---------------------------------------------------------------- backups */
@@ -874,9 +901,11 @@ export default function BackupCenter({ language = 'en', showSettings = false, on
     state.backups.forEach((item) => { if (!lastBy.has(item.vmid)) lastBy.set(item.vmid, item.time); });
     const stale = state.guests.filter((guest) => !lastBy.has(guest.vmid) || now - lastBy.get(guest.vmid) > 7 * DAY);
     const next = state.jobs.filter((job) => job.enabled && job.nextRun).sort((a, b) => a.nextRun - b.nextRun)[0] || null;
-    const failedTasks = state.tasks.filter((task) => task.type === 'vzdump' && task.status !== 'OK' && task.status !== 'running' && now - task.start < 7 * DAY).length;
+    const recentRuns = state.tasks.filter((task) => task.type === 'vzdump' && now - task.start < 7 * DAY);
+    const failedTasks = recentRuns.filter((task) => taskOutcomeOf(task) === 'failed').length;
+    const warnedTasks = recentRuns.filter((task) => taskOutcomeOf(task) === 'warning').length;
     const failedVerify = state.backups.filter((item) => item.verification === 'failed').length;
-    return { latest, stale, next, failedTasks, failedVerify, size: state.backups.reduce((sum, item) => sum + item.size, 0), names: new Map(state.guests.map((guest) => [guest.vmid, guest.name])) };
+    return { latest, stale, next, failedTasks, warnedTasks, failedVerify, size: state.backups.reduce((sum, item) => sum + item.size, 0), names: new Map(state.guests.map((guest) => [guest.vmid, guest.name])) };
   }, [state]);
 
   if (clusters === null || (clusterId && !state)) return <PageSkeleton variant="backups" />;
@@ -893,7 +922,7 @@ export default function BackupCenter({ language = 'en', showSettings = false, on
           <div><span>{de ? 'Letztes Backup' : 'Last backup'}</span><strong>{summary.latest ? formatAgo(summary.latest.time, de) : (de ? 'keins' : 'none')}</strong><small>{summary.latest ? (summary.names.get(summary.latest.vmid) || summary.latest.vmid) : '—'}</small></div>
           <div><span>{de ? 'Nächster Lauf' : 'Next run'}</span><strong>{summary.next ? formatIn(summary.next.nextRun, de) : '—'}</strong><small>{summary.next ? (summary.next.comment || scheduleText(summary.next.schedule, de)) : (de ? 'kein aktiver Job' : 'no active job')}</small></div>
           <div className={summary.stale.length ? 'is-alert' : ''}><span>{de ? 'Ohne aktuelles Backup' : 'Without recent backup'}</span><strong>{summary.stale.length}</strong><small>{summary.stale.length ? summary.stale.slice(0, 3).map((guest) => guest.name).join(', ') + (summary.stale.length > 3 ? ' …' : '') : (de ? 'alle in den letzten 7 Tagen' : 'all within the last 7 days')}</small></div>
-          <div className={summary.failedTasks || summary.failedVerify ? 'is-alert' : ''}><span>{de ? 'Fehler' : 'Problems'}</span><strong>{summary.failedTasks + summary.failedVerify}</strong><small>{de ? `${summary.failedTasks} Läufe, ${summary.failedVerify} Prüfungen` : `${summary.failedTasks} runs, ${summary.failedVerify} verifications`}</small></div>
+          <div className={summary.failedTasks || summary.failedVerify ? 'is-alert' : summary.warnedTasks ? 'is-warn' : ''}><span>{de ? 'Fehler' : 'Problems'}</span><strong>{summary.failedTasks + summary.failedVerify}</strong><small>{de ? `${summary.failedTasks} Läufe, ${summary.failedVerify} Prüfungen${summary.warnedTasks ? `, ${summary.warnedTasks} mit Warnungen` : ''}` : `${summary.failedTasks} runs, ${summary.failedVerify} verifications${summary.warnedTasks ? `, ${summary.warnedTasks} with warnings` : ''}`}</small></div>
         </div>
       ) : null}
 

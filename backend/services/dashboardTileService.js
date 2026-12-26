@@ -4,6 +4,7 @@
 const { get, all, run } = require('../config/database');
 const { decrypt } = require('./cryptoService');
 const proxmox = require('./proxmoxService');
+const taskWarnings = require('./taskWarnings');
 
 const TILE_TIMEOUT_MS = 12000;
 const CACHE_MS = 15000;
@@ -98,7 +99,7 @@ async function availability(clusterId) {
 // ---------- backups: runs of the last 24 hours, next run, backup storages ----------
 async function backups(clusterId) {
   const since = Date.now() / 1000 - 86400;
-  const out = { ok: 0, failed: 0, running: 0, failures: [], nextRun: null, jobs: 0, storages: [], errors: [] };
+  const out = { ok: 0, warned: 0, failed: 0, running: 0, failures: [], warnings: [], nextRun: null, jobs: 0, storages: [], errors: [] };
   for (const cluster of await clustersOf(clusterId)) {
     try {
       // eslint-disable-next-line no-await-in-loop
@@ -111,6 +112,12 @@ async function backups(clusterId) {
       (tasks || []).filter((task) => task.type === 'vzdump' && num(task.starttime) >= since).forEach((task) => {
         if (!task.endtime) { out.running += 1; return; }
         if (String(task.status || '') === 'OK') { out.ok += 1; return; }
+        // 1.5.156: finished with warnings ("WARNINGS: 3"): the backups exist, it is no failure
+        if (taskWarnings.isWarningStatus(task.status)) {
+          out.warned += 1;
+          out.warnings.push({ cluster, node: task.node, upid: task.upid, start: num(task.starttime), count: taskWarnings.warningCount(task.status), vmid: task.id ? String(task.id) : '', reasons: [] });
+          return;
+        }
         out.failed += 1;
         out.failures.push({ cluster: cluster.name, node: task.node, start: num(task.starttime), status: String(task.status || 'error').slice(0, 120), vmid: task.id ? String(task.id) : '' });
       });
@@ -136,6 +143,15 @@ async function backups(clusterId) {
     }
   }
   out.failures = out.failures.sort((a, b) => b.start - a.start).slice(0, 4);
+  out.warnings = out.warnings.sort((a, b) => b.start - a.start).slice(0, 3);
+  await Promise.all(out.warnings.map(async (item) => {
+    if (/^[A-Za-z0-9._-]{1,63}$/.test(String(item.node)) && item.upid) {
+      const log = await pveGet(item.cluster, `/nodes/${encodeURIComponent(item.node)}/tasks/${encodeURIComponent(item.upid)}/log?limit=2000`).catch(() => []);
+      item.reasons = taskWarnings.parseWarnings(log, 2);
+    }
+    item.cluster = item.cluster.name;
+    delete item.upid;
+  }));
   out.storages = out.storages.sort((a, b) => (b.used / (b.total || 1)) - (a.used / (a.total || 1))).slice(0, 3);
   return out;
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { readStoredLanguage } from './LanguageSwitch';
+import { NoChapterFrame } from './chapterFrame.js';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -86,5 +87,7 @@ export default function Modal({ title, children, onClose, className = '', disabl
 
   // Render dialogs at document level so fixed positioning cannot be trapped by
   // card-level backdrop filters, transforms or stacking contexts.
-  return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
+  // 1.5.156: tabs inside a popup stay in the popup (no chapter frame)
+  const framed = <NoChapterFrame>{modal}</NoChapterFrame>;
+  return typeof document !== 'undefined' ? createPortal(framed, document.body) : framed;
 }

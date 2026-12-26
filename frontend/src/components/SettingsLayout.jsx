@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useId, useRef } from 'react';
+import { ChapterNestContext, useChapterSection } from './chapterFrame.js';
 
 /*
  * Shared layout for the account settings pages (user and administrator).
@@ -23,8 +24,13 @@ export function SettingsSection({
 }) {
   const headingId = id ? `${id}-title` : undefined;
   const PanelTag = onSubmit ? 'form' : 'div';
+  const sectionRef = useRef(null);
+  const autoKey = useId();
+  // 1.5.156: inside a chapter frame (a window with its own side menu) each section is a chapter of the side menu.
+  const { chapter, hidden } = useChapterSection(id || autoKey, { title, description, icon: IconComponent }, sectionRef);
   return (
-    <section className={`settings-v8-section ${className}`.trim()} aria-labelledby={headingId}>
+    <ChapterNestContext.Provider value>
+    <section ref={sectionRef} data-chapter-key={id || autoKey} hidden={hidden || undefined} className={`settings-v8-section ${chapter ? 'is-chapter' : ''} ${className}`.trim()} aria-labelledby={headingId}>
       <header className="settings-v8-aside">
         {IconComponent ? <span className="settings-v8-icon"><IconComponent size={18} /></span> : null}
         <div>
@@ -42,6 +48,7 @@ export function SettingsSection({
         ) : null}
       </PanelTag>
     </section>
+    </ChapterNestContext.Provider>
   );
 }
 

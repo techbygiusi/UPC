@@ -232,13 +232,23 @@ export default function Setup() {
   const t = T;
 
   const adminExists = Boolean(setupStatus?.adminConfigured);
+  // 1.5.156: an edition with "shared-only" always runs as "Share with friends": no usage step
+  const [sharedOnly, setSharedOnly] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetch('/api/edition', { credentials: 'same-origin' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => { if (active && Array.isArray(data?.features) && data.features.includes('shared-only')) setSharedOnly(true); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
   const steps = useMemo(() => {
-    const list = ['usage', 'admin'];
+    const list = sharedOnly ? ['admin'] : ['usage', 'admin'];
     if (!setupStatus?.proxmoxConfigured) list.push('proxmox');
     if (!setupStatus?.smtpConfigured) list.push('smtp');
     list.push('done');
     return list;
-  }, [setupStatus?.proxmoxConfigured, setupStatus?.smtpConfigured]);
+  }, [setupStatus?.proxmoxConfigured, setupStatus?.smtpConfigured, sharedOnly]);
 
   const [index, setIndex] = useState(0);
   const [reached, setReached] = useState(0);
@@ -246,6 +256,7 @@ export default function Setup() {
   const [cluster, setCluster] = useState(initialCluster);
   const [smtp, setSmtp] = useState(initialSmtp);
   const [mode, setMode] = useState('');
+  useEffect(() => { if (sharedOnly) setMode('shared'); }, [sharedOnly]);
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

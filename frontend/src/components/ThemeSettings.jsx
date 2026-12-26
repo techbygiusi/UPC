@@ -195,7 +195,7 @@ export function ThemeRows({ language = 'en' }) {
       {personal || perUser ? (
         <ThemeChooser language={language} theme={shown} save={save} allowSame={perUser && !chosen} description={perUser ? text.ownText : text.themeText} />
       ) : (
-        <SettingsRow title={`${text.theme}: ${themeName(theme, language)}`} description={user?.role === 'admin' ? text.byAdminSelf : text.byAdmin}>
+        <SettingsRow className={user?.role === 'admin' ? 'upc-theme-admin-row' : ''} title={`${text.theme}: ${themeName(theme, language)}`} description={user?.role === 'admin' ? text.byAdminSelf : text.byAdmin}>
           <span className="upc-theme-chip"><ThemeMini theme={theme?.id === 'custom' && theme.custom ? theme.custom : (theme?.id || 'neon')} /></span>
         </SettingsRow>
       )}

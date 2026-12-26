@@ -19,6 +19,7 @@ const ConsolePage = lazy(() => import('./pages/ConsolePage'));
 const AppFilesPage = lazy(() => import('./pages/AppFilesPage'));
 const ServerFilesPage = lazy(() => import('./pages/ServerFilesPage'));
 const ClusterHealthDisplay = lazy(() => import('./pages/ClusterHealthDisplay'));
+const OnboardingTour = lazy(() => import('./components/OnboardingTour')); // 1.5.156
 import { useDocumentTheme } from './components/ThemeButton';
 import { installMotionWiring } from './utils/motion';
 import { usePortalLanguageRuntime } from './i18n';
@@ -210,6 +211,8 @@ export default function App() {
       {/* 1.4.199: confirmation dialogs of the classic pages (services/confirm.js) */}
       <ConfirmHost />
       <ConnectionBanner />
+      {/* 1.5.156: setup tour after sign-in (UPC); above the routes so it can move between the views */}
+      <Suspense fallback={null}><OnboardingTour /></Suspense>
       <Suspense fallback={<FullscreenLoader />}>
       <Routes>
         <Route

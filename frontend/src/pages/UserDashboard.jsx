@@ -59,6 +59,7 @@ import Modal from '../components/Modal';
 import { CopyIcon } from '../components/Icons';
 import { editionNavItems, renderEditionTab, isEditionTab, useEditionRefresh, EditionShell, withEditionOverview } from '../editions'; // 1.5.140, 1.5.141: refresh
 import { openPortalTab } from '../services/portalContext';
+import { useChapterTabs, useChapterPicker } from '../components/chapterFrame.js';
 
 const USER_DASHBOARD_TABS = new Set([
   'help', // 1.4.154: user documentation (not in the menu)
@@ -554,6 +555,8 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
     ...(liveResource.canDelete ? [{ id: 'danger', label: text.tabDanger, danger: true }] : [])
   ];
   const current = tabs.some((item) => item.id === detailTab) ? detailTab : tabs[0].id;
+  // 1.5.156: inside a window with its own side menu the chapters stand in the side menu under the chosen server
+  const framed = useChapterTabs({ nested: true, tabs: tabs.map((item) => ({ key: item.id, label: item.label, danger: !!item.danger })), active: current, onChange: setDetailTab, label: text.tabsLabel });
 
   // 1.5.88: new detail page ("svd"): hero band, vertical section rail with facts, readouts with segment bars.
   const de = language === 'de';
@@ -662,8 +665,8 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
       {powerError ? <InlineNotice tone="danger" persistent>{powerError}</InlineNotice> : null}
       {powerNotice ? <InlineNotice tone="success">{powerNotice}</InlineNotice> : null}
 
-      <div className="svd-body">
-        <aside className="svd-rail">
+      <div className={`svd-body ${framed ? 'is-framed' : ''}`.trim()}>
+        {framed ? null : <aside className="svd-rail">
           <nav className="svd-nav" role="tablist" aria-orientation="vertical" aria-label={text.tabsLabel}>
             {tabs.map((item, index) => (
               <button key={item.id} type="button" role="tab" aria-selected={current === item.id} className={`${current === item.id ? 'active' : ''} ${item.danger ? 'is-danger' : ''}`} onClick={() => setDetailTab(item.id)}>
@@ -675,42 +678,58 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
           <dl className="svd-facts">
             {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
           </dl>
-        </aside>
+        </aside>}
 
         <div className="svd-main">
           {current === 'app' && isApp ? (
             <section className="svd-app">
-              <div className="svd-app-url">
-                <span className="svd-label">{de ? 'Adresse' : 'Address'}</span>
-                {appUrl ? <a href={appUrl} target="_blank" rel="noreferrer">{appUrl.replace(/^https?:\/\//, '')}<OpenExternalIcon size={18} /></a> : <strong>{de ? 'Noch keine öffentliche Adresse' : 'No public address yet'}</strong>}
-                {(appDeployment?.urls || []).filter((item) => item.url && item.url !== appUrl).map((item) => <a key={item.url} className="svd-app-url-more" href={item.url} target="_blank" rel="noreferrer">{item.url}</a>)}
-              </div>
               {appError ? <InlineNotice tone="danger" persistent>{appError}</InlineNotice> : null}
-              <div className="svd-app-grid">
-                <div className="svd-app-cell">
-                  <span className="svd-label">Status</span>
-                  <strong className={`svd-state ${appDeployment?.readiness === 'ready' || !appDeployment ? 'on' : 'off'}`}><i aria-hidden="true" />{appDeployment ? (appDeployment.readiness === 'ready' ? (de ? 'Bereit' : 'Ready') : (appDeployment.readinessMessage || appDeployment.readiness || appDeployment.status)) : '…'}</strong>
-                  <p>{liveResource.appStoreApp} {de ? 'läuft im Container' : 'runs in container'} {liveResource.name}{liveResource.containerId ? ` (#${liveResource.containerId})` : ''}.</p>
+              {/* 1.5.156: one list of rows (label, value with hint, control on the right in one width) instead of the big address and the grid */}
+              <div className="svd-app-rows">
+                <div className="svd-app-row">
+                  <span className="svd-label">{de ? 'Adresse' : 'Address'}</span>
+                  <div className="svd-app-row-value">
+                    {appUrl ? <a className="svd-app-link" href={appUrl} target="_blank" rel="noreferrer">{appUrl.replace(/^https?:\/\//, '')}<OpenExternalIcon size={14} /></a> : <strong>{de ? 'Noch keine öffentliche Adresse' : 'No public address yet'}</strong>}
+                    {(appDeployment?.urls || []).filter((item) => item.url && item.url !== appUrl).map((item) => <a key={item.url} className="svd-app-link is-more" href={item.url} target="_blank" rel="noreferrer">{item.url.replace(/^https?:\/\//, '')}<OpenExternalIcon size={13} /></a>)}
+                    <p>{appUrl ? (de ? 'Ein Klick öffnet die App in einem neuen Tab.' : 'A click opens the app in a new tab.') : (de ? 'Eine Adresse bekommt die App über Public Access.' : 'The app gets an address through Public Access.')}</p>
+                  </div>
+                  <div className="svd-app-row-control" />
                 </div>
-                <div className="svd-app-cell">
+                <div className="svd-app-row">
+                  <span className="svd-label">Status</span>
+                  <div className="svd-app-row-value">
+                    <strong className={`svd-app-status ${appDeployment?.readiness === 'ready' || !appDeployment ? 'on' : 'off'}`}><i aria-hidden="true" />{appDeployment ? (appDeployment.readiness === 'ready' ? (de ? 'Bereit' : 'Ready') : (appDeployment.readinessMessage || appDeployment.readiness || appDeployment.status)) : '…'}</strong>
+                    <p>{liveResource.appStoreApp} {de ? 'läuft im Container' : 'runs in container'} {liveResource.name}{liveResource.containerId ? ` (#${liveResource.containerId})` : ''}.</p>
+                  </div>
+                  <div className="svd-app-row-control" />
+                </div>
+                <div className="svd-app-row">
                   <span className="svd-label">Updates</span>
-                  <strong className={`svd-update ${updateTone}`}><i aria-hidden="true" />{updateLine || '—'}</strong>
-                  <div className="svd-app-actions">
+                  <div className="svd-app-row-value">
+                    <strong className={`svd-update ${updateTone}`}><i aria-hidden="true" />{updateLine || '—'}</strong>
+                  </div>
+                  <div className="svd-app-row-control">
                     <button type="button" className="btn-secondary" disabled={!appDeployment?.updatable || !!appBusy} onClick={() => runAppAction('check')}>{appBusy === 'check' ? '…' : (de ? 'Jetzt prüfen' : 'Check now')}</button>
                   </div>
                 </div>
-                <div className="svd-app-cell">
+                <div className="svd-app-row">
                   <span className="svd-label">{de ? 'Automatische Updates' : 'Automatic updates'}</span>
-                  <div className="svd-switch-row">
+                  <div className="svd-app-row-value">
+                    <strong>{appDeployment?.autoUpdate ? (de ? 'An' : 'On') : (de ? 'Aus' : 'Off')}</strong>
                     <p>{de ? 'Prüft täglich zwischen 3 und 6 Uhr und aktualisiert automatisch.' : 'Checks daily between 3 and 6 am and updates automatically.'}</p>
+                  </div>
+                  <div className="svd-app-row-control">
                     <button type="button" role="switch" aria-checked={!!appDeployment?.autoUpdate} aria-label={de ? 'Automatische Updates' : 'Automatic updates'} disabled={!appDeployment || !!appBusy}
                       className={`toggle-clean ${appDeployment?.autoUpdate ? 'active' : ''}`} onClick={() => runAppAction('auto')}><span /></button>
                   </div>
                 </div>
-                <div className="svd-app-cell">
+                <div className="svd-app-row">
                   <span className="svd-label">{de ? 'Installiert' : 'Installed'}</span>
-                  <strong>{appDeployment?.finishedAt ? new Date(String(appDeployment.finishedAt).replace(' ', 'T') + 'Z').toLocaleDateString(de ? 'de-DE' : 'en-GB', { dateStyle: 'medium' }) : '—'}</strong>
-                  {liveResource.canDelete ? <p>{de ? 'Die App löschst du unter ' : 'Delete the app under '}<button type="button" className="svd-inline-link" onClick={() => setDetailTab('danger')}>{text.tabDanger}</button>.</p> : null}
+                  <div className="svd-app-row-value">
+                    <strong>{appDeployment?.finishedAt ? new Date(String(appDeployment.finishedAt).replace(' ', 'T') + 'Z').toLocaleDateString(de ? 'de-DE' : 'en-GB', { dateStyle: 'medium' }) : '—'}</strong>
+                    {liveResource.canDelete ? <p>{de ? 'Die App löschst du unter ' : 'Delete the app under '}<button type="button" className="svd-inline-link" onClick={() => setDetailTab('danger')}>{text.tabDanger}</button>.</p> : null}
+                  </div>
+                  <div className="svd-app-row-control" />
                 </div>
               </div>
               {/* 1.5.149: logs of the app; 1.5.153: the settings moved to their own menu entry */}
@@ -1058,6 +1077,15 @@ function UserServices({ onAddServer = null, resources, metrics, selectedId, deta
   }, [byOrigin, filter, activeNode]);
   const selected = resources.find((item) => String(item.id) === String(selectedId)) || null;
 
+  // 1.5.156: inside a window with its own side menu the servers stand in the side menu ("All servers" = the list)
+  const pickerItems = selected && !servers.some((item) => item.id === selected.id) ? [...servers, selected] : servers;
+  useChapterPicker({
+    label: hideApps && selected && isAppResource(selected) && detailOpen ? 'Apps' : (language === 'de' ? 'Server' : 'Servers'),
+    allLabel: language === 'de' ? 'Alle Server' : 'All servers',
+    items: pickerItems.map((item) => ({ id: item.id, label: item.name, status: String(item.status || '').toLowerCase() === 'running' ? 'on' : 'off' })),
+    value: detailOpen && selected ? selected.id : '',
+    onChange: (id) => { if (id) onDetails(id); else onCloseDetails(); }
+  });
   if (detailOpen && selected) {
     return <ServiceDetailView resource={selected} history={metrics?.[String(selected.id)]?.points || []} language={language} backLabel={hideApps && isAppResource(selected) ? 'Apps' : ''} onOpenPublicAccess={onOpenPublicAccess} onClone={onClone} onOpenFiles={onOpenFiles} initialTab={detailSection} onBack={onCloseDetails} onConsole={onConsole} onResourceUpdate={onResourceUpdate} onDeleted={onResourceDeleted} onTransferred={onResourceTransferred} />;
   }
@@ -1562,6 +1590,7 @@ export default function UserDashboard() {
     const helpItem = { id: 'menu-help', label: language === 'de' ? 'Hilfe & Dokumentation' : 'Help & documentation', description: language === 'de' ? 'Hilfe › Anleitungen zu allen Seiten' : 'Help › guides for every page', category: 'Apps', icon: BookIcon, keywords: 'hilfe help doku dokumentation documentation anleitung guide faq', onSelect: () => selectTab('help') };
     const de = language === 'de';
     const settingItems = settingsSearchItems({ where: 'user', de, openSettings: () => selectTab('settings') }); // 1.5.55
+    if ((user?.edition?.id || 'upc') === 'upc' && user?.features?.onboardingAvailable !== false) settingItems.push({ id: 'onboarding-tour', label: de ? 'Einrichtungs-Rundgang' : 'Setup tour', description: de ? 'Startet den Rundgang durch die Menüs' : 'Starts the tour through the menus', category: 'Help', icon: BookIcon, keywords: 'rundgang tour onboarding einrichtung setup start hilfe help', onSelect: () => window.dispatchEvent(new CustomEvent('upc-onboarding-start')) }); // 1.5.156
     // 1.5.149: single settings of this view with their path, for administrators also those of the administration
     const isAdmin = user?.role === 'admin' && !user?.adminMode;
     const pageSettings = pageSettingsSearchItems({ where: 'user', de, personal: personalMode, pages: navItemsRef.current || [], open: (key) => selectTab(key) });

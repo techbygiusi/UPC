@@ -15,7 +15,8 @@
  *     Shell?: component({ where, user, shell, fallback })                          replaces the whole page (1.5.141: shell = data of the dashboard)
  *     tabAliases?: { oldKey: 'newKey' }                                         1.5.141: old links
  *     slots?: { topbar, sidebarFooter, accountMenu, appStoreFoot }: component({ user, language, where })  1.5.141: places
- *     brand?: { title, favicon, Logo, Login, Mark, hideRocket, manifest, appName }  1.5.141: name and logo
+ *     brand?: { title, favicon, Logo, Login, Mark, hideRocket, manifest, appName, tileName }  1.5.141: name and logo (1.5.156: tileName on the theme tiles)
+ *     helpArticles?({ user, where }) -> [article]   1.5.156: own help chapters (same key = replaces the core chapter; img blocks may carry url)
  *     overview?({ scope, user, language, de, onOpenTab }) -> { modules: [...], layout: { type: { x, y, w, h } } }  1.5.143: own overview modules and standard layout
  *   }
  * Every key is optional. Keys of edition pages start with the edition id ("hosting-billing"),
@@ -71,6 +72,19 @@ export function renderEditionTab(ctx) {
 }
 
 // 1.5.141: old page names of the edition (e.g. links in older mails) lead to its own pages
+// 1.5.156: help chapters of the active edition (replace a core chapter with the same key, others follow the first chapter)
+export function withEditionHelp(articles, ctx) {
+  const edition = activeEdition(ctx?.user);
+  if (!edition || typeof edition.helpArticles !== 'function') return articles;
+  let own = [];
+  try { own = (edition.helpArticles(ctx) || []).filter((item) => item && item.key && item.de && item.en); } catch (err) { console.error('Edition help failed', err); return articles; }
+  if (!own.length) return articles;
+  const byKey = new Map(own.map((item) => [item.key, item]));
+  const merged = articles.map((item) => (byKey.has(item.key) ? byKey.get(item.key) : item));
+  const added = own.filter((item) => !articles.some((core) => core.key === item.key));
+  return added.length ? [merged[0], ...added, ...merged.slice(1)] : merged;
+}
+
 export function editionTabAlias(user, key) {
   const edition = activeEdition(user);
   const alias = edition?.tabAliases?.[key];

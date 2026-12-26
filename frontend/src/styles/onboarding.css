@@ -1,0 +1,81 @@
+/* 1.5.156: setup tour after sign-in (OnboardingTour.jsx). Only theme tokens; popup glass like every popup. */
+.upc-tour { position: fixed; inset: 0; z-index: 2000; pointer-events: none; }
+.upc-tour-veil { position: absolute; inset: 0; pointer-events: auto; }
+.upc-tour-veil-fill { fill: color-mix(in srgb, var(--bg) 62%, transparent); }
+.upc-tour-hole { rx: var(--r-card); ry: var(--r-card); }
+.upc-tour-ring { position: absolute; border: 2px solid var(--neon); border-radius: var(--r-card); pointer-events: none; transition: left .2s, top .2s, width .2s, height .2s; }
+.upc-tour-pop {
+  --upc-tour-z: 1;
+  position: absolute;
+  width: 520px;
+  max-width: calc((100vw - 32px) / var(--upc-tour-z));
+  max-height: calc((100vh - 32px) / var(--upc-tour-z));
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: var(--bw-card, 1px) solid var(--line-strong);
+  border-radius: var(--r-card);
+  color: var(--text);
+  transform: scale(var(--upc-tour-z));
+  transform-origin: 0 0;
+  transition: left .2s, top .2s;
+}
+.upc-tour-pop.is-center { width: 640px; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--upc-tour-z)); transform-origin: 50% 50%; transition: none; }
+.upc-tour-body { display: flex; flex-direction: column; gap: 14px; padding: 20px 20px 0; overflow-y: auto; min-height: 0; }
+/* scrolls when the screen is low, without a visible scrollbar */
+.upc-tour-body { scrollbar-width: none; -ms-overflow-style: none; }
+.upc-tour-body::-webkit-scrollbar { display: none; }
+.upc-tour-foot { display: flex; flex-direction: column; gap: 12px; padding: 14px 20px 20px; }
+.upc-tour-eyebrow { font: 600 12px var(--font-mono); color: var(--neon); text-transform: var(--label-transform); letter-spacing: .04em; }
+.upc-tour-pop h2 { margin: 0; font: 700 21px/1.2 var(--font-display); color: var(--heading); text-transform: var(--label-transform); }
+.upc-tour-pop p { margin: 0; color: var(--text); line-height: 1.5; }
+.upc-tour-pop .upc-tour-path { font: 500 12.5px/1.5 var(--font-mono); color: var(--text-soft); }
+.upc-tour-path b { color: var(--heading); font-weight: 500; }
+.upc-tour-list { display: flex; flex-direction: column; }
+.upc-tour-list-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: inherit; font: inherit; text-align: left; }
+.upc-tour-list-row:first-child { border-top: 0; }
+.upc-tour-list-row.is-link { cursor: pointer; }
+.upc-tour-list-row.is-link:is(:hover, :focus-visible) strong { color: var(--neon); }
+.upc-tour-list-row strong { color: var(--heading); font-weight: 600; }
+.upc-tour-list-icon { display: grid; place-items: center; color: var(--text-soft); }
+.upc-tour-list-icon i { width: 12px; height: 12px; border: 1.5px solid var(--line-strong); border-radius: 50%; }
+.upc-tour-list-icon.is-ok { color: var(--ok); }
+.upc-tour-badge { white-space: nowrap; }
+.upc-tour-state { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--text-soft); font-size: 13px; }
+.upc-tour-points { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.upc-tour-points li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; }
+.upc-tour-points svg { margin-top: 3px; color: var(--neon); }
+.upc-tour-demo { display: flex; flex-direction: column; padding: 6px 12px; border: var(--bw-control, 1px) solid var(--line-strong); border-radius: var(--r-control); background: var(--bg); }
+.upc-tour-demo-q { display: flex; align-items: center; gap: 8px; padding: 6px 0 8px; color: var(--heading); font: 13px var(--font-mono); }
+.upc-tour-demo-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.upc-tour-demo-row b { display: block; color: var(--heading); }
+.upc-tour-demo-row.is-active b { color: var(--neon); }
+.upc-tour-demo-row small { display: block; color: var(--text-soft); font: 11.5px var(--font-mono); }
+.upc-tour-demo-row > small { white-space: nowrap; }
+.upc-tour-keys { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--text-soft); font-size: 12.5px; }
+.upc-tour-keys kbd { margin-right: 5px; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: var(--r-control); color: var(--heading); font: 600 11px var(--font-mono); }
+.upc-tour-progress { display: flex; align-items: center; gap: 12px; color: var(--text-soft); font: 500 12px var(--font-mono); }
+.upc-tour-seg { flex: 1; display: flex; gap: 3px; }
+.upc-tour-seg i { flex: 1; height: 6px; background: color-mix(in srgb, var(--text) 16%, transparent); border-radius: var(--r-control); }
+.upc-tour-seg i.is-done { background: var(--ok); }
+.upc-tour-seg i.is-current { background: var(--neon); }
+.upc-tour-actions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: nowrap; gap: 8px; }
+.upc-tour-actions > * { white-space: nowrap; flex-shrink: 0; }
+html body .upc-tour-progress .upc-tour-quiet { flex-shrink: 0; white-space: nowrap; min-height: 0; padding: 4px 0 4px 4px !important; border-color: transparent !important; background: transparent !important; color: var(--text-soft) !important; }
+html body .upc-tour-progress .upc-tour-quiet:is(:hover, :focus-visible) { color: var(--heading) !important; border-color: transparent !important; }
+.upc-tour-resume {
+  /* bottom centre: the corners belong to the Orion and feedback buttons */
+  position: fixed; left: 50%; bottom: 24px; z-index: 1990; transform: translateX(-50%); transform-origin: 50% 100%;
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border: var(--bw-control, 1px) solid var(--neon); border-radius: var(--r-control);
+  color: var(--heading); font: 600 13px var(--font-mono); cursor: pointer;
+}
+@media (min-width: 2400px) { .upc-tour-resume { transform: translateX(-50%) scale(1.2); } }
+@media (min-width: 3200px) { .upc-tour-resume { transform: translateX(-50%) scale(1.45); } }
+@media (max-width: 760px) { .upc-tour, .upc-tour-resume { display: none; } }
+@media (prefers-reduced-motion: reduce) { .upc-tour-ring, .upc-tour-pop { transition: none; } }

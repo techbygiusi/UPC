@@ -5,6 +5,7 @@ const { get, all } = require('../config/database');
 const { decrypt } = require('./cryptoService');
 const proxmox = require('./proxmoxService');
 const pbs = require('./pbsService');
+const taskWarnings = require('./taskWarnings');
 
 const httpError = (message, status = 400) => Object.assign(new Error(message), { status, statusCode: status });
 const enc = encodeURIComponent;
@@ -146,9 +147,21 @@ async function backupsOn(client, storage) {
 
 async function recentTasks(client) {
   const list = await pve(client, 'get', '/cluster/tasks').catch(() => []);
-  return (list || []).filter((task) => ['vzdump', 'qmrestore', 'vzrestore', 'qmrollback', 'vzrollback'].includes(task.type))
+  const tasks = (list || []).filter((task) => ['vzdump', 'qmrestore', 'vzrestore', 'qmrollback', 'vzrollback'].includes(task.type))
     .sort((a, b) => Number(b.starttime || 0) - Number(a.starttime || 0)).slice(0, 40)
-    .map((task) => ({ upid: task.upid, node: task.node, type: task.type, vmid: task.id ? Number(task.id) || null : null, start: Number(task.starttime || 0), end: Number(task.endtime || 0), status: task.status || (task.endtime ? 'OK' : 'running') }));
+    .map((task) => {
+      const status = task.status || (task.endtime ? 'OK' : 'running');
+      return {
+        upid: task.upid, node: task.node, type: task.type, vmid: task.id ? Number(task.id) || null : null, start: Number(task.starttime || 0), end: Number(task.endtime || 0), status,
+        outcome: taskWarnings.taskOutcome(status, Boolean(task.endtime)), warningCount: taskWarnings.warningCount(status), warnings: []
+      };
+    });
+  // 1.5.156: a run with warnings saved its guests; the reasons come from the log (only the shown runs)
+  await Promise.all(tasks.slice(0, 15).filter((task) => task.outcome === 'warning' && /^[A-Za-z0-9._-]{1,63}$/.test(String(task.node))).map(async (task) => {
+    const log = await pve(client, 'get', `/nodes/${enc(task.node)}/tasks/${enc(task.upid)}/log?limit=2000`).catch(() => []);
+    task.warnings = taskWarnings.parseWarnings(log);
+  }));
+  return tasks;
 }
 
 // which stored PBS connection belongs to a cluster storage of type pbs (same host and port)
@@ -387,7 +400,7 @@ async function taskLog(clusterId, node, upid) {
     pve(client, 'get', `/nodes/${enc(node)}/tasks/${enc(upid)}/status`).catch(() => null),
     pve(client, 'get', `/nodes/${enc(node)}/tasks/${enc(upid)}/log?limit=500`).catch(() => [])
   ]);
-  return { status: status?.status || 'unknown', exitstatus: status?.exitstatus || null, lines: (log || []).map((line) => line.t) };
+  return { status: status?.status || 'unknown', exitstatus: status?.exitstatus || null, outcome: status?.status === 'stopped' ? taskWarnings.taskOutcome(status.exitstatus) : 'running', lines: (log || []).map((line) => line.t) };
 }
 
 module.exports = {

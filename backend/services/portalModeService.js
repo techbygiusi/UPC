@@ -11,15 +11,22 @@ function normalizePortalMode(value) {
   return MODES.includes(value) ? value : 'shared';
 }
 
+// 1.5.156: an edition with the feature "shared-only" always runs as "Share with friends";
+// a stored "personal" is ignored there (nothing is deleted, plain UPC keeps both modes).
+function sharedOnly() {
+  try { return require('../editions').publicEdition().features.includes('shared-only'); } catch (_) { return false; }
+}
+
 async function getPortalMode() {
+  if (sharedOnly()) return 'shared';
   const row = await get('SELECT value FROM settings WHERE key = ?', ['portal_mode']).catch(() => null);
   return normalizePortalMode(row?.value);
 }
 
 async function setPortalMode(mode) {
-  const next = normalizePortalMode(mode);
+  const next = sharedOnly() ? 'shared' : normalizePortalMode(mode);
   await run('INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)', ['portal_mode', next]);
   return next;
 }
 
-module.exports = { MODES, normalizePortalMode, getPortalMode, setPortalMode };
+module.exports = { MODES, normalizePortalMode, getPortalMode, setPortalMode, sharedOnly };

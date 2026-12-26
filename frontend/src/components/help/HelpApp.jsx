@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SearchIcon, ChevronRightIcon, ChevronDownIcon } from '../Icons';
 import { HELP_ARTICLES, HELP_GROUPS, ARTICLE_ALIASES } from './helpContent';
 import '../../styles/helpNeon.css';
+import { withEditionHelp } from '../../editions';
 
 /**
  * 1.4.154: user documentation (Help page, reachable through the search and Settings).
@@ -46,7 +47,7 @@ function Block({ block, lang, theme }) {
     );
   }
   if (block.type === 'img') {
-    const src = imageUrl(lang, block.src, theme);
+    const src = block.url || imageUrl(lang, block.src, theme); // 1.5.156: url = screenshot of an edition
     return (
       <figure className="upc-help-figure">
         <a href={src} target="_blank" rel="noreferrer" title={block.caption}><img src={src} alt={block.caption || ''} loading="lazy" /></a>
@@ -70,7 +71,7 @@ export default function HelpApp({ language = 'en', user = null, where = 'user', 
   const lang = language === 'de' ? 'de' : 'en';
   const de = lang === 'de';
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const ARTICLES = useMemo(() => visibleArticles(user, where), [user?.role, user?.portalMode, where]);
+  const ARTICLES = useMemo(() => withEditionHelp(visibleArticles(user, where), { user, where }), [user?.role, user?.portalMode, user?.edition?.id, where]); // 1.5.156: chapters of an edition
   const resolveKey = (key) => {
     if (!key) return '';
     if (ARTICLES.some((item) => item.key === key)) return key;

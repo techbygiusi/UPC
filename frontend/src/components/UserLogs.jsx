@@ -4,6 +4,7 @@ import { userApi, getErrorMessage } from '../services/api';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import Modal from './Modal';
 import PortalSelect from './PortalSelect';
+import { useChapterPicker } from './chapterFrame.js';
 import { SearchIcon } from './Icons';
 import LogOutput from './LogOutput';
 import { readStoredLanguage } from './LanguageSwitch';
@@ -117,9 +118,11 @@ export default function UserLogs({ resources = [], language = 'en' }) {
   }, [resourceId]);
   useEffect(() => { if (kind === 'install' && !installJob) setKind('tasks'); }, [kind, installJob]);
   const [page, setPage] = useState(1);
+  // 1.5.156: inside a window with its own side menu the server list stands in the side menu
+  const picked = useChapterPicker({ label: de ? 'Server und Apps' : 'Servers and apps', items: resources.map((item) => ({ id: item.id, label: item.name, hint: item.appStoreApp ? 'App' : (item.clusterName || ''), status: String(item.status || '').toLowerCase() === 'running' ? 'on' : 'off' })), value: resourceId, onChange: (id) => { if (id) { setResourceId(String(id)); setPage(1); } } });
 
   useEffect(() => {
-    if (!resources.length) {
+  if (!resources.length) {
       setResourceId('');
       return;
     }
@@ -202,9 +205,9 @@ export default function UserLogs({ resources = [], language = 'en' }) {
             <option value="console">{de ? `Konsolensitzungen (${consoleCount})` : `Console sessions (${consoleCount})`}</option>
             {installJob ? <option value="install">Installation</option> : null}
           </PortalSelect>
-          <PortalSelect id="user-log-service" className="user-logs-service-select" value={resourceId} onChange={(event) => { setResourceId(event.target.value); setPage(1); }}>
+          {picked ? null : <PortalSelect id="user-log-service" className="user-logs-service-select" value={resourceId} onChange={(event) => { setResourceId(event.target.value); setPage(1); }}>
             {resources.map((resource) => <option key={resource.id} value={resource.id}>{resource.name} · {resource.appStoreApp ? 'App' : (resource.clusterName || 'Cluster')}</option>)}
-          </PortalSelect>
+          </PortalSelect>}
         </div>
       </SectionCard>
 

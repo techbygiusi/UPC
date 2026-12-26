@@ -5,6 +5,7 @@ import { setDocumentTheme } from '../components/ThemeButton';
 import { userStorageKey, isAdminContext, clearAdminContext } from '../services/portalContext';
 import { applyMotion, normalizeMotion } from '../utils/motion';
 import { applyPublicTheme, applyTheme, effectiveTheme } from '../utils/theme';
+import { setAssistantName } from '../i18n';
 
 const AuthContext = createContext();
 
@@ -15,6 +16,9 @@ export function AuthProvider({ children }) {
   const [error, setError] = useState(null);
   const [setupRequired, setSetupRequired] = useState(false);
   const [setupStatus, setSetupStatus] = useState(null);
+
+  // 1.5.156: the own name of the assistant (Admin › Orion › Name) replaces "Orion" on every page
+  useEffect(() => { setAssistantName(user?.assistantName); }, [user?.assistantName]);
 
   const refreshSetupStatus = async () => {
     const setupRes = await authApi.setupRequired();
@@ -291,6 +295,7 @@ export function AuthProvider({ children }) {
     } finally {
       localStorage.removeItem('token');
       localStorage.removeItem(userStorageKey());
+      try { sessionStorage.removeItem('upc-onboarding-session'); } catch (_) { /* 1.5.156: setup tour shows again after the next sign-in */ }
       setToken(null);
       setUser(null);
       setError(null);

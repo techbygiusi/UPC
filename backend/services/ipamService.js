@@ -103,13 +103,15 @@ function text(value, max) {
 }
 
 const bare = (ip) => String(ip || '').split('/')[0];
+// 1.5.156: null = row not found, undefined = the lookup failed (then nothing is removed)
+const look = (sql, params) => get(sql, params).then((row) => row || null, () => undefined);
 
 async function resourceInfo(resourceId, live = new Map()) {
   if (!resourceId) return null;
-  const row = await get(`SELECT r.id, r.name, r.container_id, COALESCE(NULLIF(r.manual_ip, ''), pm.ip) AS ip
+  const row = await look(`SELECT r.id, r.name, r.container_id, COALESCE(NULLIF(r.manual_ip, ''), pm.ip) AS ip
     FROM resources r
     LEFT JOIN provisioned_machines pm ON pm.cluster_id = r.cluster_id AND CAST(pm.vmid AS TEXT) = CAST(r.container_id AS TEXT)
-    WHERE r.id = ?`, [resourceId]).catch(() => null);
+    WHERE r.id = ?`, [resourceId]);
   // the IP Proxmox reports right now wins over stored ones
   if (row && live.get(String(row.id))) row.ip = live.get(String(row.id));
   return row;
@@ -118,8 +120,9 @@ async function resourceInfo(resourceId, live = new Map()) {
 /** Name, IP and state of the machine an entry is linked to. */
 async function resolveLink(entry, live = new Map()) {
   if (entry.deployment_id) {
-    const dep = await get('SELECT id, hostname, app_name, status, resource_id, job_id FROM app_store_deployments WHERE id = ? AND user_id = ?', [entry.deployment_id, entry.user_id]).catch(() => null);
-    if (!dep) return { kind: 'app', state: 'missing' };
+    const dep = await look('SELECT id, hostname, app_name, status, resource_id, job_id FROM app_store_deployments WHERE id = ? AND user_id = ?', [entry.deployment_id, entry.user_id]);
+    if (dep === undefined) return { kind: 'app', state: 'pending' };
+    if (!dep) return { kind: 'app', state: 'missing', gone: true };
     const job = dep.job_id ? await get('SELECT ip FROM provisioning_jobs WHERE id = ?', [dep.job_id]).catch(() => null) : null;
     const res = await resourceInfo(dep.resource_id, live);
     return {
@@ -128,24 +131,30 @@ async function resolveLink(entry, live = new Map()) {
       name: res?.name || dep.hostname,
       detail: dep.app_name,
       ip: res?.ip || job?.ip || '',
-      state: dep.status === 'failed' ? 'failed' : dep.status === 'ready' ? (res ? 'ready' : 'missing') : 'pending'
+      // 1.5.156: a cancelled or removed installation is no longer "being created"
+      state: ['failed', 'cancelled', 'removed'].includes(dep.status) ? 'failed' : dep.status === 'ready' ? (res ? 'ready' : 'missing') : 'pending',
+      // a failed installation can be retried while its container exists, so only one without container is gone
+      gone: ['cancelled', 'removed'].includes(dep.status) || (res === null && ['failed', 'ready'].includes(dep.status))
     };
   }
   if (entry.job_id) {
-    const job = await get('SELECT id, hostname, ip, status, resource_id FROM provisioning_jobs WHERE id = ? AND user_id = ?', [entry.job_id, entry.user_id]).catch(() => null);
-    if (!job) return { kind: 'machine', state: 'missing' };
+    const job = await look('SELECT id, hostname, ip, status, resource_id FROM provisioning_jobs WHERE id = ? AND user_id = ?', [entry.job_id, entry.user_id]);
+    if (job === undefined) return { kind: 'machine', state: 'pending' };
+    if (!job) return { kind: 'machine', state: 'missing', gone: true };
     const res = await resourceInfo(job.resource_id, live);
     return {
       kind: 'machine',
       resourceId: res ? res.id : null,
       name: res?.name || job.hostname,
       ip: res?.ip || job.ip || '',
-      state: job.status === 'failed' ? 'failed' : job.status === 'success' ? (res ? 'ready' : 'missing') : 'pending'
+      state: job.status === 'failed' ? 'failed' : job.status === 'success' ? (res ? 'ready' : 'missing') : 'pending',
+      gone: job.status === 'failed' || (job.status === 'success' && res === null)
     };
   }
   if (entry.resource_id) {
     const res = await resourceInfo(entry.resource_id, live);
-    if (!res) return { kind: 'machine', state: 'missing' };
+    if (res === undefined) return { kind: 'machine', state: 'ready' };
+    if (!res) return { kind: 'machine', state: 'missing', gone: true };
     return { kind: 'machine', resourceId: res.id, name: res.name || `VMID ${res.container_id}`, ip: res.ip || '', state: 'ready' };
   }
   return null;
@@ -235,8 +244,11 @@ async function present(entry, live) {
 /** live: Map of resource id → IP that Proxmox reports now (from the route); net: Map of resource id → network. */
 async function list(userId, { live, net: netMap } = {}) {
   await ensureTable();
-  const rows = await all('SELECT * FROM ipam_entries WHERE user_id = ? ORDER BY created_at DESC, id DESC', [userId]);
-  const entries = await Promise.all(rows.map((row) => present(row, live)));
+  const all0 = await all('SELECT * FROM ipam_entries WHERE user_id = ? ORDER BY created_at DESC, id DESC', [userId]);
+  const presented = await Promise.all(all0.map((row) => present(row, live)));
+  const keep = await dropOrphans(all0, presented);
+  const rows = all0.filter((row, index) => keep[index]);
+  const entries = presented.filter((item, index) => keep[index]);
   for (let i = 0; i < rows.length; i += 1) {
     const current = entries[i].link?.ip;
     if (current && current !== rows[i].last_ip) {
@@ -248,6 +260,41 @@ async function list(userId, { live, net: netMap } = {}) {
   const used = new Set(entries.filter((item) => item.ip && !item.remembered).map((item) => bare(item.ip)));
   const current = entries.map((item) => (item.remembered && used.has(bare(item.ip)) ? { ...item, ip: '', remembered: false } : item));
   return netMap ? detectNetworks(current, netMap) : current;
+}
+
+/**
+ * 1.5.156: an entry whose machine never came or is gone again (creation failed or cancelled, App Store
+ * installation cancelled or removed, server deleted) leaves the list by itself, so its IP is free again.
+ * Automatic entries are deleted. A hand written entry that was linked to such a machine keeps the IP the user
+ * typed and only loses the link; without an own IP it is deleted too. Nothing is removed while a lookup fails.
+ * IPAM_AUTO_REMOVE=0 switches it off (the entries stay with "Failed" or "Machine removed" as before).
+ * Returns one boolean per row: true = keep.
+ */
+const autoRemoveEnabled = () => String(process.env.IPAM_AUTO_REMOVE ?? '1').trim() !== '0';
+async function dropOrphans(rows, entries) {
+  if (!autoRemoveEnabled()) return rows.map(() => true);
+  const keep = [];
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i];
+    const link = entries[i].link;
+    if (!link || !link.gone) { keep.push(true); continue; }
+    try {
+      if (row.source === 'auto' || !String(row.ip || '').trim()) {
+        // eslint-disable-next-line no-await-in-loop
+        await run('DELETE FROM ipam_entries WHERE id = ? AND user_id = ?', [row.id, row.user_id]);
+        keep.push(false);
+      } else {
+        // eslint-disable-next-line no-await-in-loop
+        await run('UPDATE ipam_entries SET resource_id = NULL, job_id = NULL, deployment_id = NULL, last_ip = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?', [row.id, row.user_id]);
+        entries[i] = { ...entries[i], link: null, label: row.label || entries[i].label, remembered: false, ip: row.ip };
+        keep.push(true);
+      }
+    } catch (error) {
+      console.warn('[ipam] removing an orphaned entry:', error.message);
+      keep.push(true);
+    }
+  }
+  return keep;
 }
 
 async function conflict(userId, ip, exceptId = null, live) {
@@ -367,4 +414,4 @@ async function syncResources(userId, resources = [], live = new Map()) {
   return added;
 }
 
-module.exports = { enabled, networksEnabled, detectNetworks, list, create, update, remove, cleanIp, syncResources, autoAddEnabled };
+module.exports = { enabled, networksEnabled, detectNetworks, list, create, update, remove, cleanIp, syncResources, autoAddEnabled, autoRemoveEnabled };

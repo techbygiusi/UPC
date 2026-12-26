@@ -1,4 +1,5 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ChapterNestContext, useChapterSection } from './chapterFrame.js';
 import { createPortal } from 'react-dom';
 import { MoreIcon, ArrowLeftIcon, ChevronRightIcon } from './Icons';
 
@@ -15,8 +16,13 @@ export function StatCard({ label, value, hint, tone = 'neutral' }) {
 export function SectionCard({ title, subtitle, action, lead = null, before = null, children, className = '' }) {
   const hasHeader = !!(title || subtitle || action || lead);
   const hasContent = children !== null && children !== undefined && children !== false;
+  // 1.5.156: inside a chapter frame (a window with its own side menu) cards with a title can be chapters of the side menu
+  const cardRef = useRef(null);
+  const cardKey = useId();
+  const { chapter, hidden } = useChapterSection(cardKey, { title, description: subtitle }, cardRef, 'card');
   return (
-    <section className={`section-card ${hasHeader ? 'has-header' : ''} ${className}`.replace(/\s+/g, ' ').trim()}>
+    <ChapterNestContext.Provider value>
+    <section ref={cardRef} data-chapter-key={cardKey} hidden={hidden || undefined} className={`section-card ${hasHeader ? 'has-header' : ''} ${chapter ? 'is-chapter' : ''} ${className}`.replace(/\s+/g, ' ').trim()}>
       {hasHeader ? (
         <header className="section-card-header">
           <div>
@@ -33,6 +39,7 @@ export function SectionCard({ title, subtitle, action, lead = null, before = nul
       {before}
       {hasHeader ? (hasContent ? <div className="section-card-content">{children}</div> : null) : children}
     </section>
+    </ChapterNestContext.Provider>
   );
 }
 

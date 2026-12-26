@@ -27,7 +27,7 @@ import {
   RocketIcon,
   SearchIcon
 } from '../components/Icons';
-import { BookIcon, OpenExternalIcon, PatchIcon } from '../components/Icons';
+import { BookIcon, OpenExternalIcon, PatchIcon, TemplateIcon } from '../components/Icons';
 import PatchManagement from '../components/PatchManagement';
 import BackupCenter from '../components/BackupCenter'; // 1.5.102
 import PbsServers from '../components/PbsServers';
@@ -65,6 +65,7 @@ import ResourceIconPicker from '../components/ResourceIconPicker'; // 1.5.120
 import { editionNavItems, renderEditionTab, editionTabAlias, useEditionRefresh, EditionShell } from '../editions'; // 1.5.140, 1.5.141: aliases, refresh
 import AppLinkWarnings from '../components/AppLinkWarnings'; // 1.5.130
 import TrashButton from '../components/TrashButton';
+import { ChapterPicker, ChapterRail } from '../components/chapterFrame.js';
 
 function formatPercent(value) {
   const number = Number(value || 0);
@@ -932,6 +933,18 @@ export default function AdminDashboard() {
     openClusterEditor(entry);
     jumpToSetting({ label: ['Tik updates', 'Aktualisierungen der Tiks'] });
   };
+  // 1.5.156: the setup tour opens the first cluster with its Tiks
+  useEffect(() => {
+    const openTiks = () => {
+      const entry = clusters[0];
+      if (!entry) return;
+      if (editor?.type === 'cluster' && Number(editor.data?.id) === Number(entry.id)) return;
+      openClusterEditor(entry);
+    };
+    window.addEventListener('upc-onboarding-open-tiks', openTiks);
+    return () => window.removeEventListener('upc-onboarding-open-tiks', openTiks);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clusters, editor]);
   const openGroupEditor = (entry = null) => setEditor({ type: 'group', mode: entry ? 'edit' : 'create', data: entry ? { ...entry, memberIds: (entry.members || []).map((member) => member.id) } : { name: '', memberIds: [] } });
   const openResourceEditor = (entry = null) => setEditor({
     type: 'resource',
@@ -1123,7 +1136,7 @@ export default function AdminDashboard() {
     { key: 'users', label: 'Users', icon: UserIcon, section: 'Workspace', count: users.length },
     { key: 'groups', label: 'Groups', icon: DashboardIcon, section: 'Workspace', count: groups.length },
     { key: 'clusters', label: 'Clusters', icon: GlobeIcon, section: 'Infrastructure', count: clusters.length },
-    { key: 'templates', label: 'Templates', icon: ServerIcon, section: 'Infrastructure' },
+    { key: 'templates', label: 'Templates', icon: TemplateIcon, section: 'Infrastructure' },
     { key: 'selfservice', label: 'Self-Service', icon: RocketIcon, section: 'Infrastructure' },
     ...(clusters.some((cluster) => Number(cluster.allow_backups ?? cluster.allowBackups ?? 0) === 1) ? [{ key: 'backups', label: 'Backups', icon: BackupIcon, section: 'Infrastructure' }] : []),
     { key: 'updates', label: 'Node updates', icon: PatchIcon, section: 'Infrastructure' }, // 1.5.96; 1.5.124: named after what it does here, only the nodes are patched in "Share with friends"
@@ -1189,8 +1202,9 @@ export default function AdminDashboard() {
       keywords: entry.name || '',
       onSelect: () => { selectTab('groups'); openGroupEditor(entry); }
     }));
-    const settingItems = settingsSearchItems({ where: 'admin', de: language === 'de', openSettings: () => selectTab('settings'), openPortalSettings: () => selectTab('portalsettings') }); // 1.5.55
+    const settingItems = settingsSearchItems({ where: 'admin', de: language === 'de', openSettings: () => selectTab('settings'), openPortalSettings: () => selectTab('portalsettings'), skip: (Array.isArray(user?.edition?.features) && user.edition.features.includes('shared-only')) ? ['settings-usage'] : [] }); // 1.5.55, 1.5.156: no usage choice in "shared-only" editions
     // 1.5.58: the help is reachable from the administration too
+    if ((user?.edition?.id || 'upc') === 'upc' && user?.features?.onboardingAvailable !== false) settingItems.push({ id: 'onboarding-tour', label: language === 'de' ? 'Einrichtungs-Rundgang' : 'Setup tour', description: language === 'de' ? 'Startet den Rundgang durch die Einrichtung' : 'Starts the tour through the setup', category: 'Help', icon: BookIcon, keywords: 'rundgang tour onboarding einrichtung setup start hilfe help', onSelect: () => window.dispatchEvent(new CustomEvent('upc-onboarding-start')) }); // 1.5.156
     settingItems.push({ id: 'admin-help', label: language === 'de' ? 'Hilfe & Dokumentation' : 'Help & documentation', description: language === 'de' ? 'Hilfe › Anleitungen zu allen Seiten' : 'Help › guides for every page', category: 'Help', icon: BookIcon, keywords: 'hilfe help doku dokumentation documentation anleitung guide orion tiks setup', onSelect: () => selectTab('help') });
     // 1.5.149: single settings of every admin page with their path, actions that open a form, missing setup
     const de = language === 'de';
@@ -1262,6 +1276,8 @@ export default function AdminDashboard() {
           ) : null}
         </header>
         <div className="svd-body">
+          {/* 1.5.156: inside a window with its own side menu the sections stand in the side menu */}
+          <ChapterRail tabs={tabs.map((item) => ({ key: item.id, label: item.label, danger: !!item.danger }))} active={current} onChange={setDetailTab} label="Sections">
           <aside className="svd-rail">
             <nav className="svd-nav" role="tablist" aria-orientation="vertical" aria-label="Sections">
               {tabs.map((item, index) => (
@@ -1275,6 +1291,7 @@ export default function AdminDashboard() {
               {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
             </dl>
           </aside>
+          </ChapterRail>
           <div className="svd-main">
             {current === 'overview' ? (
               <>
@@ -1691,6 +1708,19 @@ export default function AdminDashboard() {
     );
   };
 
+  // 1.5.156: inside a window with its own side menu the entries of a list page stand in the side menu ("All …" = the list)
+  const deUi = language === 'de';
+  const entryPicker = (type, label, allLabel, rows, open, nameOf = (entry) => entry.name || entry.email || `#${entry.id}`, statusOf = null) => (
+    <ChapterPicker
+      label={label}
+      allLabel={allLabel}
+      items={rows.map((entry) => ({ id: entry.id, label: nameOf(entry), status: statusOf ? statusOf(entry) : '' }))}
+      value={editor?.type === type && editor.mode !== 'create' ? editor.data?.id ?? '' : ''}
+      onChange={(id) => { const entry = rows.find((item) => String(item.id) === String(id)); if (entry) open(entry); else setEditor(null); }}
+    />
+  );
+  const runState = (entry) => (String(entry.status || '').toLowerCase() === 'running' ? 'on' : 'off');
+
   const renderTabContent = (requestedTab) => {
   const tab = personalMode && PERSONAL_HIDDEN.includes(requestedTab) ? 'overview' : requestedTab;
   let content = null;
@@ -1791,6 +1821,16 @@ export default function AdminDashboard() {
   } else {
     content = renderEditionTab({ where: 'admin', tab, user, language, selectTab }); // 1.5.140
   }
+  if (!loading && content) {
+    const pickers = {
+      users: () => entryPicker('user', deUi ? 'Benutzer' : 'Users', deUi ? 'Alle Benutzer' : 'All users', users, openUserEditor),
+      groups: () => entryPicker('group', deUi ? 'Gruppen' : 'Groups', deUi ? 'Alle Gruppen' : 'All groups', groups, openGroupEditor),
+      clusters: () => entryPicker('cluster', 'Cluster', deUi ? 'Alle Cluster' : 'All clusters', clusters, openClusterEditor),
+      services: () => entryPicker('resource', deUi ? 'Server' : 'Servers', deUi ? 'Alle Server' : 'All servers', resources.filter((entry) => !isAppResource(entry)), openResourceEditor, undefined, runState),
+      apps: () => entryPicker('resource', 'Apps', deUi ? 'Alle Apps' : 'All apps', resources.filter(isAppResource), openResourceEditor, undefined, runState)
+    };
+    if (pickers[tab]) content = <>{pickers[tab]()}{content}</>;
+  }
   return content;
   };
   const content = renderTabContent(activeTab);
@@ -1802,7 +1842,8 @@ export default function AdminDashboard() {
   const editionShell = {
     language, navItems, renderPage: renderTabContent, activeKey: activeTab, selectTab, resources, loading, searchItems,
     installed: [], onLogout: logout,
-    openDetails: (id) => { const resource = resources.find((item) => String(item.id) === String(id)); if (resource) { selectTab(isAppResource(resource) ? 'apps' : 'services'); } },
+    // 1.5.156: a server in a widget opens its details, not only the list
+    openDetails: (id) => { const resource = resources.find((item) => String(item.id) === String(id)); if (resource) { selectTab(isAppResource(resource) ? 'apps' : 'services'); openResourceEditor(resource); } },
     openConsole: (id) => openPortalTab(`/console/${id}`),
     admin: { users, groups, clusters, clusterStats, overview: overviewData, openCluster: () => selectTab('clusters') }
   };

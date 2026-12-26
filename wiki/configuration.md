@@ -29,6 +29,7 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `ENCRYPTION_KEY` | generated | Key for stored credentials (`backend/data/.encryption-key`). **Back it up**, without it stored secrets cannot be read. |
 | `ADMIN_MODE` | `1` | `0` removes the admin mode for users. |
 | `ADMIN_MODE_REQUIRE_STRONG` | `1` | `0` allows the admin mode after a password-only sign-in (not recommended). |
+| `ONBOARDING` | `1` | `0`: no setup tour after sign-in for anybody. |
 | `PROXMOX_TLS_VERIFY` | `false` | `true` checks the certificate of the Proxmox API. |
 
 ## Features
@@ -64,6 +65,7 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `IPAM` | `1` | `0` removes the IP addresses page. |
 | `IP_NETWORKS` | `1` | `0`: *IP addresses* shows one list without networks; UPC no longer reads subnet, gateway, bridge and VLAN from Proxmox. |
 | `IPAM_AUTO_ADD` | `1` | `0`: opening *IP addresses* no longer adds the servers of the cluster automatically. Removed entries are never added again. |
+| `IPAM_AUTO_REMOVE` | `1` | `0`: entries of machines whose creation failed or was cancelled, or which were deleted, stay in *IP addresses* (as *Failed* / *Machine removed*) instead of leaving the list by themselves. |
 | `LXC_CUSTOM_NETWORK` | `1` | `0`: "Create new container" no longer offers node, CT ID, network (static IP, DHCP, VLAN, DNS) and container options in "Only for me"; containers get the next address from the portal pool. |
 | `VM_GUEST_IPS` | `1` | `0`: UPC does not ask the QEMU guest agent for the IP addresses of VMs. Cloud-init and the entry under *IP addresses* still count. |
 | `RACKS` | `1` | `0` removes the Racks page. |
@@ -77,6 +79,7 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `PERSONAL_AUTO_IMPORT` | `1` | `0`: with "Only for me" new Proxmox guests are not added automatically. |
 | `HIDE_TIK_FEATURES` | `1` | `0` always shows features that need a Tik, even without one online. |
 | `ORION_MAX_STEPS` | `12` | Tool calls per answer when Orion uses a model API directly (1 to 40). |
+| `ASSISTANT_NAME` | `1` | `0`: the pages always say "Orion", even when *Admin › Orion › Name* holds an own name (the chat keeps using the own name). |
 | `OIDC_PROVIDER_ICON` | `1` | `0` shows a key symbol instead of the icon of the Pocket ID instance. |
 | `UPC_APP_LINK_GUARD` | `true` | `false` stops checking app installations against the real Proxmox guests (no warnings, relink as before). See [Troubleshooting](troubleshooting.md#an-app-shows-a-server-that-is-not-an-app). |
 | `UPC_THEME_DEFAULT_ONLY` | `false` | `true`: with "Share with friends" one theme applies to everyone; users cannot pick their own. |

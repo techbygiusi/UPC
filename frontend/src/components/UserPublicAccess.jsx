@@ -4,6 +4,7 @@ import { CopyIcon, GlobeIcon, LinkIcon, TrashIcon } from './Icons';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import { getErrorMessage, userApi } from '../services/api';
 import PortalSelect from './PortalSelect';
+import { useChapterPicker } from './chapterFrame.js';
 
 // Copied endpoints never carry the protocol prefix
 // (e.g. "minecraft.apps.example.com:20003" instead of "tcp://…").
@@ -182,7 +183,7 @@ export default function UserPublicAccess({ resources = [], language = 'en', onRe
   const selectedResource = eligibleResources.find((resource) => String(resource.id) === String(resourceId)) || eligibleResources[0] || null;
 
   useEffect(() => {
-    if (!eligibleResources.length) {
+  if (!eligibleResources.length) {
       setResourceId('');
       return;
     }
@@ -347,6 +348,8 @@ export default function UserPublicAccess({ resources = [], language = 'en', onRe
     }
   };
 
+  // 1.5.156: inside a window with its own side menu the server list stands in the side menu
+  const picked = useChapterPicker({ label: language === 'de' ? 'Server und Apps' : 'Servers and apps', items: eligibleResources.map((item) => ({ id: item.id, label: item.name, hint: item.appStoreApp ? text.appTag : '', status: String(item.status || '').toLowerCase() === 'running' ? 'on' : 'off' })), value: selectedResource ? String(selectedResource.id) : '', onChange: (id) => { if (id) setResourceId(String(id)); } });
   if (!eligibleResources.length) {
     return <SectionCard><EmptyState title={text.noResources} text={text.noResourcesText} /></SectionCard>;
   }
@@ -370,11 +373,11 @@ export default function UserPublicAccess({ resources = [], language = 'en', onRe
 
       <SectionCard title={text.chooseTitle} subtitle={text.chooseText} className="pa-section">
         <div className="pa-service">
-          <PortalSelect aria-label={text.service} value={selectedResource ? String(selectedResource.id) : ''} onChange={(event) => setResourceId(event.target.value)}>
+          {picked ? null : <PortalSelect aria-label={text.service} value={selectedResource ? String(selectedResource.id) : ''} onChange={(event) => setResourceId(event.target.value)}>
             {eligibleResources.map((resource) => (
               <option key={resource.id} value={resource.id}>{resource.appStoreApp ? `${resource.name} · ${text.appTag}` : resource.name}</option>
             ))}
-          </PortalSelect>
+          </PortalSelect>}
           <dl className="svc-facts pa-facts">
             <div><dt>{text.cluster}</dt><dd>{selectedResource?.clusterName || '—'}</dd></div>
             <div><dt>{text.baseDomain}</dt><dd>{baseDomain || '—'}</dd></div>

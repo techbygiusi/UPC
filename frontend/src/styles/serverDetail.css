@@ -114,24 +114,26 @@ html body .svd-spec dd { margin: 0; color: var(--heading); font-size: 14px; text
 
 /* App section */
 html body .svd-app { display: flex; flex-direction: column; gap: 26px; }
-html body .svd-app-url { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 22px; border-bottom: 1px solid var(--line); }
-html body .svd-app-url > a:first-of-type, html body .svd-app-url > strong {
-  display: inline-flex; align-items: center; gap: 14px; width: fit-content; max-width: 100%;
-  font-family: var(--font-display); font-size: clamp(22px, 2.6vw, 34px); letter-spacing: calc(0.02em * var(--label-spacing)); color: var(--neon); text-decoration: none; overflow-wrap: anywhere;
-}
-html body .svd-app-url-more { font-family: var(--font-mono); font-size: 13px; color: var(--text); }
-html body .svd-app-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-html body .svd-app-cell { display: flex; flex-direction: column; gap: 10px; padding: 20px 24px 22px 0; border-bottom: 1px solid var(--line); min-width: 0; }
-html body .svd-app-cell:nth-child(2n) { padding-left: 24px; border-left: 1px solid var(--line); }
-html body .svd-app-cell > strong { color: var(--heading); font-size: 16px; }
-html body .svd-app-cell p { margin: 0; color: var(--text-soft); font-size: 13px; line-height: 1.5; }
+/* 1.5.156: app overview as one list of rows: label | value with hint | control (same width in every row) */
+html body .svd-app { --svd-row-control-w: 160px; }
+html body .svd-app-rows { display: flex; flex-direction: column; }
+html body .svd-app-row { display: grid; grid-template-columns: 200px minmax(0, 1fr) var(--svd-row-control-w); gap: 24px; align-items: center; padding: 16px 0; min-width: 0; }
+html body .svd-app-row + .svd-app-row { border-top: 1px solid var(--line); }
+html body .svd-app-row-value { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+html body .svd-app-row-value > strong { color: var(--heading); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+html body .svd-app-row-value p { margin: 0; color: var(--text-soft); font-size: 13px; line-height: 1.5; }
+html body .svd-app-row-control { display: flex; justify-content: flex-end; align-items: center; }
+html body .svd-app-row-control > .btn-secondary { width: 100%; height: 40px; justify-content: center; }
+html body .svd-app-link { display: inline-flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; color: var(--neon); font-size: 15px; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+html body .svd-app-link:hover { text-decoration: underline; }
+html body .svd-app-link.is-more { font-family: var(--font-mono); font-size: 13px; font-weight: 400; }
+html body .svd-app-status { display: inline-flex; align-items: center; gap: 10px; }
+html body .svd-app-status i { width: 8px; height: 8px; background: var(--ok); }
+html body .svd-app-status.off i { background: var(--danger); }
 html body .svd-update { display: inline-flex; align-items: center; gap: 10px; }
 html body .svd-update i { width: 8px; height: 8px; background: var(--neon); }
 html body .svd-update.warn i { background: var(--warn); }
 html body .svd-update.danger i { background: var(--danger); }
-html body .svd-app-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: auto; }
-html body .svd-app-actions button { height: 40px; }
-html body .svd-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 
 html body .svd-danger .svd-section-head h3 { color: var(--danger-text); }
 
@@ -157,8 +159,11 @@ html body .svd-danger .svd-section-head h3 { color: var(--danger-text); }
   html body .svd-power { width: 100%; }
   html body .svd-power button { flex: 1 1 0; justify-content: center; padding: 0 8px; }
   html body .svd-tools > :is(a, button) { flex: 1 1 calc(50% - 4px); justify-content: center; padding: 0 10px; font-size: 12px; white-space: nowrap; }
-  html body .svd-spec, html body .svd-app-grid { grid-template-columns: 1fr; }
-  html body .svd-app-cell, html body .svd-app-cell:nth-child(2n) { padding: 18px 0; border-left: 0; }
+  html body .svd-spec { grid-template-columns: 1fr; }
+  html body .svd-app-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; }
+  html body .svd-app-row > .svd-label { grid-column: 1 / -1; }
+  html body .svd-app-row-control:empty { display: none; }
+  html body .svd-app-row-control > .btn-secondary { width: auto; }
   html body .svd-readout strong { font-size: 26px; }
 }
 
@@ -273,11 +278,11 @@ html body .svd-snap-empty > span:last-child { max-width: 460px; font-size: 14px;
    Aktionen rechts. Die Adresse mit Stern ist nur über die Schriftfarbe hervorgehoben (kein Strich). Nur Theme-Variablen. */
 html body .svd-addr { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 html body .svd-addr-wrap { overflow-x: auto; min-width: 0; }
-html body .svd-addr-table { display: grid; grid-template-columns: 44px minmax(220px, 2fr) minmax(110px, 1fr) max-content max-content; column-gap: 18px; min-width: 620px; }
-html body .svd-addr-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 10px 6px; border-top: 1px solid var(--line); color: var(--text); font-size: 14px; min-width: 0; }
+html body .svd-addr-table { display: grid; grid-template-columns: 44px minmax(220px, 2fr) minmax(110px, 1fr) max-content max-content; column-gap: 18px; row-gap: 10px; min-width: 620px; }
+/* 1.5.156: every address is a list item of its own (no header row); the columns still line up through subgrid */
+html body .svd-addr-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; row-gap: 12px; padding: 12px 14px 12px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); color: var(--text); font-size: 14px; min-width: 0; }
+html body .svd-addr-row:hover { border-color: var(--line-strong); }
 html body .svd-addr-row > span { min-width: 0; }
-html body .svd-addr-head { border-top: 0; padding-top: 0; padding-bottom: 10px; font-family: var(--font-mono); font-size: 11px; letter-spacing: calc(.08em * var(--label-spacing)); text-transform: var(--label-transform); color: var(--text-soft); }
-html body .svd-addr-actions-head { text-align: right; }
 html body .svd-addr-star { width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--text-soft); cursor: pointer; border-radius: var(--r-control); }
 html body .svd-addr-star:hover:not(:disabled) { color: var(--neon); }
 html body .svd-addr-star.is-static { cursor: default; }
@@ -290,27 +295,32 @@ html body .svd-addr-main > span { font-size: 13px; color: var(--text-soft); over
 html body .svd-addr-target { font-family: var(--font-mono); font-size: 13px; white-space: nowrap; }
 html body .svd-addr-source { white-space: nowrap; }
 html body .svd-addr-actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
-html body .svd-addr-confirm { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 0 6px 12px; }
+html body .svd-addr-confirm { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 0; }
 html body .svd-addr-confirm > span { font-size: 13px; color: var(--text-soft); margin-right: 4px; }
 html body .svd-addr-btn { width: 40px; height: 40px; min-height: 40px; display: grid; place-items: center; padding: 0; background: transparent; color: var(--heading); border: var(--bw-control, 1px) solid var(--line-strong); border-radius: var(--r-control); cursor: pointer; }
 html body .svd-addr-btn:hover:not(:disabled) { color: var(--neon); border-color: var(--neon-line); }
 html body .svd-addr-btn.is-danger { color: var(--danger-text, var(--danger)); }
 html body .svd-addr-btn.is-danger:hover:not(:disabled) { color: var(--danger-text, var(--danger)); border-color: var(--danger); }
-html body .svd-addr-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 20px; text-align: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+html body .svd-addr-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 20px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
 html body .svd-addr-empty strong { font-family: var(--font-display); font-size: 18px; color: var(--heading); letter-spacing: calc(.06em * var(--label-spacing)); text-transform: var(--label-transform); }
 html body .svd-addr-empty > span { max-width: 480px; font-size: 14px; color: var(--text-soft); }
-html body .svd-addr-form { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+html body .svd-addr-form { display: flex; flex-direction: column; gap: 14px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+/* 1.5.156: the section holds only its list items and the button below them, so it has no frame of its own (no box in a box) */
+html body .section-card-content:not(#nx-none):has(> .svd-addr) { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; clip-path: none !important; }
+html body .section-card-content:not(#nx-none):has(> .svd-addr)::before, html body .section-card-content:not(#nx-none):has(> .svd-addr)::after { display: none !important; }
 html body .svd-addr-foot { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 720px) {
   html body .svd-addr-table { display: block; min-width: 0; }
-  html body .svd-addr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 2px; }
-  html body .svd-addr-row.svd-addr-head { display: none; }
+  html body .svd-addr-table { display: flex; flex-direction: column; gap: 10px; }
+  html body .svd-addr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px; }
   html body .svd-addr-row > .svd-addr-star-cell { order: 1; flex: none; }
   html body .svd-addr-row > .svd-addr-main { order: 2; flex: 1 1 calc(100% - 150px); }
   html body .svd-addr-row > .svd-addr-actions { order: 3; flex: none; }
   html body .svd-addr-row > .svd-addr-target { order: 4; flex: 0 1 auto; padding-left: 52px; color: var(--text-soft); }
   html body .svd-addr-row > span:nth-child(4) { order: 5; flex: none; }
   html body .svd-addr-row > .svd-addr-main a { max-width: 100%; }
+  html body .svd-addr-row > .svd-addr-confirm { order: 6; flex: 1 1 100%; }
+  html body .svd-addr-form { padding: 16px; }
   html body .svd-addr-form .svc-flat-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -319,3 +329,4 @@ html body .svd-app > .svd-section { margin-top: 28px; padding-top: 0; border-top
 html body .svd-inline-link { padding: 0; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--neon); font: inherit; text-decoration: underline; cursor: pointer; min-height: 0; }
 html body .svd-app-settings .app-store-settings-form > .app-store-values-head { display: none; }
 html body .svd-app-logs pre.app-store-logs { max-height: 420px; overflow: auto; }
+html[data-shape="round"] body .svd-app-status i { border-radius: 50%; } /* 1.5.156: status light round like the other status lights in round themes */

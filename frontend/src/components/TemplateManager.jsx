@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { adminApi, getErrorMessage } from '../services/api';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
+import { ChapterRail } from './chapterFrame.js';
 import PortalSelect from './PortalSelect';
 import Modal from './Modal';
 import { AppIcon } from './AppStoreShared';
-import { ServerIcon, SearchIcon, RefreshIcon, EditIcon, UploadIcon } from './Icons';
+import { TemplateIcon, SearchIcon, RefreshIcon, EditIcon, UploadIcon, MonitorIcon } from './Icons';
 import { shrinkLogo } from '../utils/logo';
 import SegmentBar from './SegmentBar';
 import { InstallTemplateModal, CopyTemplateModal, CleanupTemplatesModal, TemplateJobModal, JobStateBadge, jobRunning, jobPercent, jobSummary } from './TemplateTools';
@@ -269,10 +270,13 @@ export default function TemplateManager({ clusters = [] }) {
                 <SearchIcon size={16} />
                 <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search templates…" />
               </label>
+              {/* 1.5.156: inside a window with its own side menu the two kinds stand in the side menu */}
+              <ChapterRail nested={false} head={false} label="Template type" tabs={[{ key: 'ct', label: 'Containers', count: containerCount, icon: TemplateIcon }, { key: 'vm', label: 'ISO images', count: isoCount, icon: MonitorIcon }]} active={kind} onChange={(key) => { setKind(key); setState('all'); }}>
               <div className="app-store-categories" role="tablist" aria-label="Template type">
                 <button type="button" role="tab" aria-selected={kind === 'ct'} className={`app-store-chip ${kind === 'ct' ? 'active' : ''}`} onClick={() => { setKind('ct'); setState('all'); }}>Containers <span className="admin-filter-count">{containerCount}</span></button>
                 <button type="button" role="tab" aria-selected={kind === 'vm'} className={`app-store-chip ${kind === 'vm' ? 'active' : ''}`} onClick={() => { setKind('vm'); setState('all'); }}>ISO images <span className="admin-filter-count">{isoCount}</span></button>
               </div>
+              </ChapterRail>
               <PortalSelect className="toolbar-filter-select" value={state} onChange={(event) => setState(event.target.value)} aria-label="Availability">
                 <option value="all">All states ({stateCounts.all})</option>
                 <option value="enabled">Offered to users ({stateCounts.enabled})</option>
@@ -322,7 +326,7 @@ export default function TemplateManager({ clusters = [] }) {
                   return (
                     <article key={item.id} className={`admin-service-list-item tpl-list-item ${!item.present ? 'is-missing' : ''} ${item.enabled ? '' : 'is-off'}`}>
                       <div className="admin-service-list-identity has-logo">
-                        <span className="admin-service-list-logo tpl-list-logo">{logoOf(item) ? <AppIcon src={logoOf(item)} name={item.displayName} size={36} logo /> : <span className="tpl-logo-empty" aria-hidden="true"><ServerIcon size={18} /></span>}</span>
+                        <span className="admin-service-list-logo tpl-list-logo">{logoOf(item) ? <AppIcon src={logoOf(item)} name={item.displayName} size={36} logo /> : <span className="tpl-logo-empty" aria-hidden="true"><TemplateIcon size={18} /></span>}</span>
                         <div className="admin-service-list-identity-text">
                           {renaming?.id === item.id ? (
                             <form className="tpl-rename" onSubmit={(event) => { event.preventDefault(); saveRename(item); }}>
@@ -399,7 +403,7 @@ export default function TemplateManager({ clusters = [] }) {
         <Modal title="Edit template" onClose={() => setEditing(null)} className="tpl-editor-modal" disableBackdropClose>
           <form className="tpl-editor" onSubmit={saveEditor}>
             <div className="tpl-editor-head">
-              {logoOf(editing) ? <AppIcon src={logoOf(editing)} name={editing.displayName} size={56} logo /> : <span className="tpl-logo-empty is-large" aria-hidden="true"><ServerIcon size={24} /></span>}
+              {logoOf(editing) ? <AppIcon src={logoOf(editing)} name={editing.displayName} size={56} logo /> : <span className="tpl-logo-empty is-large" aria-hidden="true"><TemplateIcon size={24} /></span>}
               <div>
                 <strong>{editing.displayName || editing.name || editing.volid}</strong>
                 <span className="tpl-type">{typeLabel(editing)}{editing.sourceType === 'lxc-template' ? ` · VMID ${editing.sourceVmid}` : ''}</span>
