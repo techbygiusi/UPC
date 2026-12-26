@@ -100,6 +100,10 @@ services:
       # frontend/src/editions/<name> if the package contains them, otherwise the portal runs as UPC.
       # An edition never gets the public UPC releases offered under System update. Way back: PORTAL_EDITION=upc.
       PORTAL_EDITION: ${PORTAL_EDITION:-upc}
+      # 1.5.157 HOST_STATUS=0: no tiles (services, CPU and RAM, free storage of the UPC server) at the top of Portal settings.
+      HOST_STATUS: ${HOST_STATUS:-1}
+      # 1.5.157 HOST_STATUS_FRONTEND_URL: address the backend checks the web interface on (compose service "frontend").
+      HOST_STATUS_FRONTEND_URL: ${HOST_STATUS_FRONTEND_URL:-http://frontend/}
       # 1.5.113 SYSTEM_UPDATES=0: no "System update" section (no check against GitHub, no update or rollback from the portal).
       SYSTEM_UPDATES: ${SYSTEM_UPDATES:-1}
       # 1.5.113 repository whose releases the portal offers (same value as for the updater service).

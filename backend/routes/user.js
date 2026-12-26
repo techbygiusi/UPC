@@ -778,6 +778,22 @@ router.put('/onboarding', async (req, res, next) => {
   }
 });
 
+// 1.5.157: keyboard shortcuts of the account. Body {shortcuts: {id: combo}}; null = default, '' = off.
+// Only known ids (services/shortcuts.js); two shortcuts may not share one combination.
+router.put('/preferences/shortcuts', async (req, res, next) => {
+  try {
+    const shortcuts = require('../services/shortcuts');
+    const row = await get('SELECT shortcuts FROM users WHERE id = ?', [req.user.id]);
+    const stored = shortcuts.merge(row?.shortcuts, req.body?.shortcuts);
+    if (!stored) throw new AppError('This key combination cannot be used', HTTP_STATUS.BAD_REQUEST);
+    await run('UPDATE users SET shortcuts = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [stored, req.user.id]);
+    await logAudit(req, 'profile.shortcuts', `user:${req.user.id}`, Object.keys(req.body?.shortcuts || {}).join(', '));
+    res.json({ features: { shortcuts: shortcuts.resolve(stored) } });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // 1.5.149: actions in the portal search (Ctrl K), per account; SEARCH_ACTIONS=0 switches them off for everybody.
 router.put('/preferences/search-actions', async (req, res, next) => {
   try {

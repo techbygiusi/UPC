@@ -1676,6 +1676,10 @@ export const HELP_ARTICLES = [
         },
         {
           "type": "tip",
+          "text": "Schneller geht es mit Ctrl Alt A (Mac: Control Option A), dieselben Tasten bringen dich zurück. Ändern oder abschalten kannst du das Kürzel ganz unten in den Einstellungen unter Tastenkürzel."
+        },
+        {
+          "type": "tip",
           "text": "Auf dem Handy öffnet ein Tipp auf dein Profilbild oben rechts dasselbe Menü."
         }
       ]
@@ -1700,6 +1704,10 @@ export const HELP_ARTICLES = [
             "Turn \"Admin mode\" on: the administration opens.",
             "Turn it off again: you are back in the user view."
           ]
+        },
+        {
+          "type": "tip",
+          "text": "It is quicker with Ctrl Alt A (Mac: Control Option A), the same keys take you back. You can change or turn off the shortcut at the bottom of the settings under Keyboard shortcuts."
         },
         {
           "type": "tip",

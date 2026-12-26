@@ -5,7 +5,8 @@
    1.5.127: themes. The last applied theme (CSS built by the app, see utils/theme.js) comes
    from localStorage; the setup always shows Neon.
    1.5.130: also the style attributes (data-deco, data-shape, data-cards, data-bars, data-bg),
-   so neither the Neon corners nor its grid flash up while the app loads. */
+   so neither the Neon corners nor its grid flash up while the app loads.
+   1.5.157: the admin mode tab reads its own cache (portal-theme-admin-v1). */
 (function () {
   var root = document.documentElement;
   var neon = { deco: 'neon', shape: 'square', cards: 'box', bars: 'squares', bg: 'grid', labels: 'caps' };
@@ -21,7 +22,10 @@
     root.setAttribute('data-motion', 'glitch');
   }
   try {
-    var saved = JSON.parse(localStorage.getItem('portal-theme-v1') || 'null');
+    // 1.5.157: the admin mode tab (sessionStorage portal-context=admin) has its own cache, see utils/theme.js
+    var adminTab = false;
+    try { adminTab = window.sessionStorage.getItem('portal-context') === 'admin' || /^\/admin-mode/.test(window.location.pathname); } catch (_) { adminTab = false; }
+    var saved = JSON.parse(localStorage.getItem(adminTab ? 'portal-theme-admin-v1' : 'portal-theme-v1') || 'null');
     if (saved && saved.css && !/^\/setup/.test(window.location.pathname)) {
       var style = document.createElement('style');
       style.id = 'upc-theme-css';

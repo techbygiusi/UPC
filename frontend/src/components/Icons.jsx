@@ -122,6 +122,14 @@ export const LockIcon = (props) => (
   </Icon>
 );
 
+// 1.5.157: keyboard (User settings › Keyboard shortcuts)
+export const KeyboardIcon = (props) => (
+  <Icon {...props}>
+    <rect x="3" y="6.5" width="18" height="11" rx="2" />
+    <path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M7 13.5h.01M17 13.5h.01M9.5 13.5h5" />
+  </Icon>
+);
+
 export const GlobeIcon = (props) => (
   <Icon {...props}>
     <circle cx="12" cy="12" r="8.5" />

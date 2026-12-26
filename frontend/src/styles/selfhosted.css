@@ -2698,6 +2698,30 @@ html body .hermes-command-wrap.upc-copyable > textarea { cursor: copy; }
 html body .hermes-command-wrap.upc-copyable:hover > textarea, html body .hermes-command-wrap.upc-copyable.is-copied > textarea { border-color: var(--neon-line, var(--neon)) !important; }
 html body .hermes-command-wrap.upc-copyable::after { top: 8px; right: 18px; transform: none; z-index: 1; padding: 2px 6px; background: var(--field, var(--bg)); border-radius: var(--r-control); }
 html body .section-card-content > .hermes-endpoint-row { border: 0 !important; background: transparent !important; padding-left: 0 !important; padding-right: 0 !important; box-shadow: none !important; }
+/* 1.5.157: floating Save on settings pages (components/FloatingSave.jsx). Left of the Orion button in the same height,
+   without Orion in its place. Shakes when a click would leave the page with unsaved changes. */
+html body .upc-float-save { position: fixed; z-index: 156; right: var(--fs-right, 24px); bottom: var(--fs-bottom, 24px); left: auto; display: flex; justify-content: flex-end; align-items: stretch; gap: 10px; max-width: calc(100vw - var(--fs-right, 24px) - 12px); pointer-events: auto; }
+html body .upc-float-save > button { height: var(--fs-height, 54px) !important; min-height: 0 !important; margin: 0 !important; white-space: nowrap; }
+html body .upc-float-save > .btn-secondary { background: var(--surface) !important; }
+html body .upc-float-save .fs-short { display: none; }
+html body .upc-float-save.is-shaking { animation: upc-float-save-shake .5s ease; }
+@keyframes upc-float-save-shake { 0%, 100% { transform: translateX(0); } 15% { transform: translateX(-9px); } 30% { transform: translateX(8px); } 45% { transform: translateX(-6px); } 60% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+@media (prefers-reduced-motion: reduce) {
+  html body .upc-float-save.is-shaking { animation: none; }
+  html body .upc-float-save.is-shaking > button { border-color: var(--warn) !important; }
+}
+@media (max-width: 640px) {
+  html body .upc-float-save { left: 12px; max-width: none; }
+  html body .upc-float-save .fs-long { display: none; }
+  html body .upc-float-save .fs-short { display: inline; }
+  html body .upc-float-save > button { flex: 1 1 0; min-width: 0; padding-left: 10px !important; padding-right: 10px !important; overflow: hidden; text-overflow: ellipsis; }
+}
+/* 1.5.157: Portal token in its own box under the command, click copies (no button, value masked) */
+html body .hermes-token-box { display: grid; gap: 6px; margin-top: 12px; }
+html body .hermes-token-label { color: var(--portal-text-soft); font-size: .68rem; font-weight: 750; }
+html body .hermes-token-value { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--portal-border); border-radius: var(--r-control); background: var(--field, var(--portal-bg-soft)); color: var(--portal-text); font-family: var(--font-mono); font-size: .78rem; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body code.hermes-token-value.upc-copyable { padding: 10px 150px 10px 12px; }
+html body code.hermes-token-value.upc-copyable::after { top: 50%; bottom: auto; right: 12px; transform: translateY(-50%); }
 /* 1.5.149: Server-Detail › Netzwerk (IP des Containers ändern). Text, Feld und Knopf stehen untereinander
    statt in drei Spalten, das Feld nimmt die volle Breite, „IP ändern“ steht unten rechts. */
 html body .admin-self-service-ip-form { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 14px; align-items: start; }
@@ -3230,6 +3254,17 @@ html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel .account
 html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel .account-menu-item.account-menu-item-danger:is(:hover, :focus-visible) { background: var(--danger-soft) !important; color: var(--danger-text) !important; border-color: var(--danger) !important; }
 html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel .admin-mode-switch { min-height: var(--account-item-height); padding: 0 12px; }
 html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) .account-menu-panel .preference-slider { border: 1px solid var(--line) !important; height: var(--account-item-height); min-height: var(--account-item-height);  }
+/* 1.5.157: keys of the admin mode shortcut in the account menu (right, before the switch); not on touch screens */
+html body .account-menu-panel .account-menu-keys { display: inline-flex; margin-left: auto; padding-left: 10px; }
+html body .account-menu-panel .account-menu-item:has(.account-menu-keys) { white-space: nowrap; }
+html body .account-menu-panel .admin-mode-switch .account-menu-keys { margin-right: 10px; }
+html body .account-menu-panel .account-menu-keys kbd { padding: 1px 6px; white-space: nowrap; border: 1px solid var(--line-strong); border-radius: var(--r-small); font-family: var(--font-mono); font-size: .68rem; font-weight: 400; letter-spacing: 0; text-transform: none; text-align: center; color: var(--text-soft); background: transparent; }
+@media (pointer: coarse), (max-width: 900px) { html body .account-menu-panel .account-menu-keys { display: none; } }
+/* 1.5.157: field that records a key combination (User settings › Keyboard shortcuts), switch beside it */
+html body .upc-shortcut-row .settings-v8-row-control { display: flex; align-items: center; gap: 12px; }
+html body .settings-v8-row-control .upc-shortcut-field:disabled { cursor: default; color: var(--text-soft); }
+html body .settings-v8-row-control .upc-shortcut-field { width: 180px; height: var(--control-height); min-height: var(--control-height); font-family: var(--font-mono); text-align: center; cursor: pointer; caret-color: transparent; }
+html body .settings-v8-row-control .upc-shortcut-field.is-recording { color: var(--neon); border-color: var(--neon-line) !important; }
 
 /* 1.5.153: Popups nach dem Mockup „Popups neu“. Feste Fußleiste: die Knopfreihe am Ende bleibt unten stehen, nur der Inhalt
    darüber scrollt; eine feine Linie über der Leiste erscheint nur, solange noch Inhalt darunter liegt (Scroll-Zeitleiste).
@@ -3363,4 +3398,38 @@ html body:not(#upc-s1):not(#upc-s2):not(#upc-s3) .modal-card .tpl-logo-drop-acti
     border-radius: inherit !important;
   }
   html body:not(#upc-r1):not(#hb-r1):not(#hb-r2):not(#upc-r3):not(#upc-r4) .portal-topbar-actions .account-menu-trigger > .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+}
+
+/* 1.5.157: drei Statuskacheln oben in Portal settings (Dienste, CPU und RAM, freier Speicher), ohne Überschrift,
+   zusammen so breit wie die Abschnitte darunter. Kartenfläche und Rahmen wie die Einstellungskarten, nur Variablen. */
+html body .settings-v8 > .host-status-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; padding: 6px 0 28px; }
+html body .settings-v8 > .host-status-tiles + .settings-v8-section { border-top: 1px solid var(--sv-divider); padding-top: 28px; }
+html body .host-status-tile { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 168px; padding: 20px 22px; background: var(--surface); border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); }
+html body .host-status-tiles.is-loading .host-status-tile { align-items: center; justify-content: center; }
+html body .host-status-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+html body .host-status-icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--r-control); background: var(--portal-primary-soft); color: var(--portal-primary); border: 1px solid color-mix(in srgb, var(--portal-primary) 22%, transparent); }
+html body .host-status-label { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: calc(.12em * var(--label-spacing)); text-transform: var(--label-transform); color: var(--text-soft); }
+html body .host-status-value { font-family: var(--font-display); font-size: 28px; line-height: 1.1; color: var(--heading); font-variant-numeric: tabular-nums; }
+html body .host-status-tile.is-ok .host-status-value { color: var(--ok); }
+html body .host-status-tile.is-down .host-status-value { color: var(--danger-text); }
+html body .host-status-services { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 16px; margin: auto 0 0; padding: 0; list-style: none; }
+html body .host-status-services li { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--text); }
+html body .host-status-services li > i { flex: none; width: 7px; height: 7px; background: var(--status-light); box-shadow: var(--status-light-glow); }
+html body .host-status-services li.is-down > i { background: var(--danger); box-shadow: none; }
+html body .host-status-services li.is-off > i { background: var(--text-soft); box-shadow: none; }
+html body .host-status-services li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .host-status-services li > em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+html body .host-status-services li.is-down > span { color: var(--danger-text); }
+html body .host-status-services li.is-off > span { color: var(--text-soft); }
+html body .host-status-meters { display: flex; flex-direction: column; gap: 16px; margin-top: auto; }
+html body .host-status-tile > .host-status-meter { margin-top: auto; }
+html body .host-status-meter { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+html body .host-status-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; font-size: 13px; color: var(--text-soft); }
+html body .host-status-meter-head > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .host-status-meter-head > strong { flex: none; font-family: var(--font-numbers); font-variant-numeric: tabular-nums; color: var(--heading); }
+html[data-shape="round"] body:not(#upc-r1) .host-status-services li > i { border-radius: 50% !important; }
+html[data-cards="rule"] body:not(#upc-r1) .host-status-tile { background: transparent !important; border: 0 !important; border-top: 2px solid var(--heading) !important; padding-left: 0 !important; padding-right: 0 !important; }
+@media (max-width: 900px) {
+  html body .settings-v8 > .host-status-tiles { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  html body .host-status-tile { min-height: 0; }
 }

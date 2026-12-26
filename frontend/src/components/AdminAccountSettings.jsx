@@ -7,6 +7,7 @@ import SessionsPanel from './SessionsPanel';
 import SecurityPolicyPanel from './SecurityPolicyPanel';
 import NotificationSettingsPanel, { SettingsToggleRow } from './NotificationSettingsPanel';
 import SearchSettingsSection from './SearchSettingsSection'; // 1.5.149
+import KeyboardShortcutsSection from './KeyboardShortcutsSection'; // 1.5.157
 import EmailSetupHint from './EmailSetupHint'; // 1.5.149
 import AppearanceSettingsSection from './AppearanceSettingsSection';
 import PortalModeSection from './PortalModeSection';
@@ -17,7 +18,9 @@ import { ServerIcon } from './Icons';
 import { SettingsPage, SettingsSection, SettingsMessage } from './SettingsLayout';
 import { useAuth } from '../context/AuthContext';
 import SystemUpdateSection from './SystemUpdateSection';
+import HostStatusTiles from './HostStatusTiles'; // 1.5.157
 import { OidcLinkPanel } from './OidcSettingsPanels';
+import { useLiveSave } from './liveSave';
 
 export const ADMIN_MODE_HIDDEN = ['email', 'password', 'mfa', 'security', 'sso'];
 
@@ -33,9 +36,8 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
   const changeNavStyle = (style) => window.dispatchEvent(new CustomEvent('portal-nav-style-change', { detail: { style } }));
   const [infra, setInfra] = useState({ notifyClusterDown: false, notifyNodeDown: false, notifyPangolinDown: false });
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const live = useLiveSave();
 
   useEffect(() => {
     let active = true;
@@ -52,19 +54,15 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const saveInfra = async () => {
-    setSaving(true);
-    setError('');
-    setNotice('');
-    try {
-      const response = await adminApi.updateInfrastructureNotificationPreferences(infra);
-      setInfra(response.data?.preferences || infra);
-      setNotice('Administrator notifications saved.');
-    } catch (err) {
-      setError(getErrorMessage(err, 'Administrator notifications could not be saved.'));
-    } finally {
-      setSaving(false);
-    }
+  // 1.5.157: every switch saves right away (no Save button); on an error the switch goes back
+  const setInfraKey = (key, value) => {
+    const previous = infra;
+    const next = { ...infra, [key]: value };
+    setInfra(next); setError('');
+    live.run(async () => {
+      const response = await adminApi.updateInfrastructureNotificationPreferences(next);
+      if (response.data?.preferences) setInfra(response.data.preferences);
+    }, (err) => { setInfra(previous); setError(getErrorMessage(err, 'Administrator notifications could not be saved.')); });
   };
 
   const de = language === 'de';
@@ -84,13 +82,13 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
     security: <SecurityPolicyPanel language={language} />,
     notifications: <NotificationSettingsPanel language={language} title={de ? 'Dienst-Benachrichtigungen' : 'Service notifications'} />,
     search: <SearchSettingsSection language={language} />, // 1.5.149
+    shortcuts: <KeyboardShortcutsSection language={language} />, // 1.5.157: hides itself in the admin tab
     admin: (
       <SettingsSection
         id="settings-admin-notifications"
         icon={ServerIcon}
         title={de ? 'Administrator-Benachrichtigungen' : 'Administrator notifications'}
         description={de ? 'E-Mails bei Ausfällen der Infrastruktur, die das gesamte Portal betreffen.' : 'E-mails about infrastructure outages that affect the whole portal.'}
-        footer={loading ? null : <button type="button" className="btn-primary" onClick={saveInfra} disabled={saving}>{saving ? 'Saving…' : 'Save notifications'}</button>}
       >
         <EmailSetupHint language={language} />
         {loading ? <div className="loading inline-loading settings-v8-loading"><span className="spinner" /><span>Loading notification preferences…</span></div> : (
@@ -99,27 +97,24 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
               label="Cluster unavailable"
               description="Notify me when an entire configured Proxmox cluster can no longer be reached."
               checked={infra.notifyClusterDown}
-              onChange={(value) => setInfra((current) => ({ ...current, notifyClusterDown: value }))}
-              disabled={saving}
+              onChange={(value) => setInfraKey('notifyClusterDown', value)}
             />
             <SettingsToggleRow
               label="Node unavailable"
               description="Notify me when an individual Proxmox node goes offline."
               checked={infra.notifyNodeDown}
-              onChange={(value) => setInfra((current) => ({ ...current, notifyNodeDown: value }))}
-              disabled={saving}
+              onChange={(value) => setInfraKey('notifyNodeDown', value)}
             />
             <SettingsToggleRow
               label="Pangolin unavailable"
               description="Notify me when public publishing or a cluster-specific Pangolin connection is unavailable."
               checked={infra.notifyPangolinDown}
-              onChange={(value) => setInfra((current) => ({ ...current, notifyPangolinDown: value }))}
-              disabled={saving}
+              onChange={(value) => setInfraKey('notifyPangolinDown', value)}
             />
           </div>
         )}
         <SettingsMessage tone="danger">{error}</SettingsMessage>
-        <SettingsMessage tone="success">{notice}</SettingsMessage>
+        <SettingsMessage tone="success">{live.saved ? 'Administrator notifications saved.' : ''}</SettingsMessage>
       </SettingsSection>
     )
   };
@@ -137,6 +132,7 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
   if (scope === 'portal') {
     return (
       <SettingsPage className="admin-settings-v8">
+        <HostStatusTiles language={language} />
         {parts.usage}
         {parts.portalTheme}
         {parts.sysupdate}
@@ -160,6 +156,7 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
       {parts.notifications}
       {parts.search}
       {parts.admin}
+      {parts.shortcuts}
     </SettingsPage>
   );
 }

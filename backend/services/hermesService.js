@@ -219,9 +219,32 @@ async function regeneratePortalToken() {
   return decrypt(current.portalTokenEncrypted);
 }
 
+// 1.5.157: the command no longer contains the Portal token. The token stands in its own box
+// below the command and is stored in the agent; the command tells the agent to look for a
+// stored token first. The product name follows the edition.
+function connectionProductName() {
+  try { return require('../editions').publicEdition().name || 'UPC'; } catch (_) { return 'UPC'; }
+}
+
 function buildConnectionCommand(config, portalOrigin) {
-  const apiBase = `${String(portalOrigin || '').replace(/\/+$/, '')}/api/hermes`;
-  return `Connect this agent to my UPC as "${config.name || DEFAULT_NAME}" and save this connection permanently for future sessions.\n\nConnection name: UPC\nPortal URL: ${String(portalOrigin || '').replace(/\/+$/, '')}\nPortal Agent API: ${apiBase}\nAuthentication header: Authorization: Bearer ${config.portalToken}\n\nSave these connection details in your persistent memory or as a reusable skill named "hosting-portal". Keep the bearer token private and never print it in normal chat responses. At the beginning of a portal task, request GET ${apiBase}/capabilities and follow only the permissions and endpoints returned there. Do not try to bypass disabled capabilities. Reuse this saved connection in future sessions until I explicitly ask you to remove or replace it.\n\nAfter saving it, test the connection with GET ${apiBase}/capabilities and confirm that UPC connection is ready.`;
+  const origin = String(portalOrigin || '').replace(/\/+$/, '');
+  const apiBase = `${origin}/api/hermes`;
+  const product = connectionProductName();
+  const skill = product.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'upc';
+  return [
+    `Connect this agent to my ${product} as "${config.name || DEFAULT_NAME}" and save this connection permanently for future sessions.`,
+    '',
+    `Connection name: ${product}`,
+    `Portal URL: ${origin}`,
+    `Portal Agent API: ${apiBase}`,
+    'Authentication header: Authorization: Bearer followed by the Portal token',
+    '',
+    `The Portal token is not part of this message. First check whether you already have a Portal token stored for this portal URL, for example in your persistent memory, in a skill named "${skill}" or from an earlier setup, in a secret or in an environment variable. If you have one, use it. If not, ask me for the Portal token; I copy it separately from the portal and you store it as a secret. Keep the token private and never print it in normal chat responses.`,
+    '',
+    `Save these connection details in your persistent memory or as a reusable skill named "${skill}". At the beginning of a portal task, request GET ${apiBase}/capabilities and follow only the permissions and endpoints returned there. Do not try to bypass disabled capabilities. Reuse this saved connection in future sessions until I explicitly ask you to remove or replace it.`,
+    '',
+    `After saving it, test the connection with GET ${apiBase}/capabilities. If the portal answers 401, the stored token is no longer valid: ask me for the current Portal token and replace the stored one. Then confirm that the ${product} connection is ready.`
+  ].join('\n');
 }
 
 // 1.3.146: chat started by a regular portal user (enabled by an administrator).

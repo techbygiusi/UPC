@@ -21,7 +21,9 @@ const ENTRIES = [
   { id: 'settings-ssh-keys', where: ['user'], en: 'SSH keys', de: 'SSH-Schlüssel', keys: 'ssh key schlüssel public' },
   { id: 'settings-notifications', where: ['admin', 'user'], en: 'Service notifications', de: 'Dienst-Benachrichtigungen', keys: 'notifications benachrichtigungen mail alerts warnungen service' },
   { id: 'settings-admin-notifications', where: ['admin'], portal: true, en: 'Administrator notifications', de: 'Administrator-Benachrichtigungen', keys: 'cluster node pangolin unavailable ausfall notifications benachrichtigungen' },
-  { id: 'settings-search', where: ['admin', 'user'], en: 'Search', de: 'Suche', keys: 'search suche ctrl k aktionen actions favoriten favorites' }
+  { id: 'settings-search', where: ['admin', 'user'], en: 'Search', de: 'Suche', keys: 'search suche ctrl k aktionen actions favoriten favorites' },
+  // 1.5.157: keyboard shortcuts (admin mode, sidebar)
+  { id: 'settings-shortcuts', where: ['admin', 'user'], en: 'Keyboard shortcuts', de: 'Tastenkürzel', keys: 'shortcut tastenkürzel kürzel hotkey keys tasten admin mode adminmodus wechseln switch sidebar seitenleiste menü menu einklappen collapse' }
 ];
 
 // 1.5.149: headings of the sections on the settings pages, where they differ from the entry's name

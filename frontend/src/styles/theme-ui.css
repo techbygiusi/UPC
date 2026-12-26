@@ -37,6 +37,8 @@ html body .upc-tt-plus > small { font-size: 12px; color: var(--text-soft); }
 /* the tiles take the corners of the active theme */
 html:root body:not(#upc-a):not(#upc-b) .upc-theme-grid.is-rounded :is(.upc-tt-view, .upc-tt-edit) { border-radius: var(--r-control) !important; }
 html body .upc-theme-chip .upc-tt-view { width: 150px; height: 70px; padding: 5px; }
+/* 1.5.157: the preview next to "Theme: …" takes the corners of the active theme too (Neon: 0) */
+html:root body:not(#upc-a):not(#upc-b) .upc-theme-chip .upc-tt-view { border-radius: var(--r-control) !important; }
 html body .upc-theme-chip .upc-tt-title { font-size: 13px; line-height: 15px; }
 html body .upc-theme-chip .upc-tt-card { padding: 6px 4px; }
 @media (max-width: 1100px) { html body .upc-theme-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

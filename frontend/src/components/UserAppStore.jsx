@@ -369,15 +369,24 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
     } catch (_) { /* keep list data */ }
   }, []);
   // A freshly started installation from the App Store: show its progress here.
+  // 1.5.157: the dashboard keeps the started installation until its window is closed
+  // (onDeploymentOpened runs on close), so a re-mount of this page while the tab
+  // switches still shows the window; it stays open until it is clicked away.
+  const shownOnLoadRef = useRef(null);
   useEffect(() => {
-    if (!openDeploymentOnLoad) return;
+    if (!openDeploymentOnLoad) { shownOnLoadRef.current = null; return; }
+    if (shownOnLoadRef.current === openDeploymentOnLoad.id) return;
+    shownOnLoadRef.current = openDeploymentOnLoad.id;
     // 1.3.143: show the new installation in the list right away (not only
     // after the next refresh) and load the current list in the background.
     setDeployments((current) => (current.some((item) => item.id === openDeploymentOnLoad.id) ? current : [openDeploymentOnLoad, ...current]));
     openProgress(openDeploymentOnLoad);
     loadDeployments();
-    onDeploymentOpened?.();
-  }, [openDeploymentOnLoad, openProgress, onDeploymentOpened, loadDeployments]);
+  }, [openDeploymentOnLoad, openProgress, loadDeployments]);
+  const closeProgress = useCallback(() => {
+    setOpenDeployment(null);
+    if (openDeploymentOnLoad) onDeploymentOpened?.();
+  }, [openDeploymentOnLoad, onDeploymentOpened]);
 
   // The progress popup polls its installation more often than the list:
   // mirror every update into the list behind it.
@@ -535,8 +544,8 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
 
   const progressModal = (
       openDeployment ? (
-        <Modal title={openDeployment.status === 'failed' ? t.failedTitle : openDeployment.status === 'ready' ? t.readyTitle : openDeployment.status === 'cancelled' ? t.cancelledTitle : t.installing} onClose={() => setOpenDeployment(null)} className="create-machine-modal app-store-modal app-install-modal">
-          <DeploymentProgress deployment={openDeployment} language={language} t={t} onRetry={retry} onCancel={cancelInstall} onOpenService={(id) => { setOpenDeployment(null); onOpenService?.(id); }} onClose={() => setOpenDeployment(null)} busy={busy} />
+        <Modal title={openDeployment.status === 'failed' ? t.failedTitle : openDeployment.status === 'ready' ? t.readyTitle : openDeployment.status === 'cancelled' ? t.cancelledTitle : t.installing} onClose={closeProgress} className="create-machine-modal app-store-modal app-install-modal">
+          <DeploymentProgress deployment={openDeployment} language={language} t={t} onRetry={retry} onCancel={cancelInstall} onOpenService={(id) => { closeProgress(); onOpenService?.(id); }} onClose={closeProgress} busy={busy} />
         </Modal>
       ) : null
   );

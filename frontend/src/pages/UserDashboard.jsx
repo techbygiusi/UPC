@@ -39,6 +39,7 @@ import UserIpam from '../components/ipam/UserIpam';
 import UserRacks from '../components/racks/UserRacks';
 import FeatureSettingsSection from '../components/FeatureSettingsSection';
 import SearchSettingsSection from '../components/SearchSettingsSection'; // 1.5.149
+import KeyboardShortcutsSection from '../components/KeyboardShortcutsSection'; // 1.5.157
 import UserAddServerModal from '../components/ipam/UserAddServerModal';
 import UserBackups from '../components/UserBackups';
 import UserPublicAccess, { canUsePublicAccess } from '../components/UserPublicAccess';
@@ -1367,8 +1368,15 @@ export default function UserDashboard() {
       setSearchParams({});
     }
   }, [loading, appStoreEnabled, requestedTab, activeTab, setSearchParams]);
+  const lastUrlStateRef = React.useRef(''); // 1.5.157
   useEffect(() => {
     if (['apps', 'appstore'].includes(requestedTab) && !appStoreEnabled) return;
+    // 1.5.157: follow the address only when it really changed. Before, this also ran when selectTab
+    // changed activeTab: the router updates the address a moment later (transition), the old tab was
+    // still in it and was set again (first click on Dashboard reloaded the settings page once).
+    const urlState = `${requestedTab}|${requestedServiceId}|${appStoreEnabled ? 1 : 0}`;
+    if (lastUrlStateRef.current === urlState) return;
+    lastUrlStateRef.current = urlState;
     if (requestedTab !== activeTab) setActiveTab(requestedTab);
     if (requestedTab === 'services' && requestedServiceId) {
       if (String(selectedId) !== String(requestedServiceId)) setSelectedId(requestedServiceId);
@@ -1376,7 +1384,7 @@ export default function UserDashboard() {
     } else if (requestedTab !== 'services' || !requestedServiceId) {
       if (detailOpen) setDetailOpen(false);
     }
-  }, [requestedTab, requestedServiceId, activeTab, selectedId, detailOpen]);
+  }, [requestedTab, requestedServiceId, appStoreEnabled, activeTab, selectedId, detailOpen]);
   useEffect(() => {
     let stopped = false;
     const refreshVisibleResources = () => {
@@ -1682,6 +1690,7 @@ export default function UserDashboard() {
           {user?.portalMode === 'personal' && !user?.personalFirewall ? null : <NetworkSettingsPanel language={language} />}
           <SshKeysSettingsPanel language={language} />
           <OidcLinkPanel language={language} />
+          <KeyboardShortcutsSection language={language} />
         </SettingsPage>
       );
     }

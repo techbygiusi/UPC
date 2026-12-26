@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.8 (2026-12-26)
+
+- *Portal settings*: three tiles at the top with the services, CPU and RAM and the free storage of the UPC server.
+- Settings pages: *Save* and *Discard changes* appear only after a change, floating next to the Orion button; leaving with unsaved changes shakes them, `Ctrl S` saves. Switches in user and portal settings save at once.
+- Keyboard shortcuts for admin mode (`Ctrl Alt A`) and the sidebar (`Ctrl Alt S`), changeable under *User settings › Keyboard shortcuts*.
+- Orion: the connection command no longer contains the portal token, the token has its own box.
+- Theme stays separate in the user tab and the admin tab; theme preview follows the theme corners.
+- First click on a menu item or tab opens the right page; the install window stays open until you close it.
+
 ## 1.1.7 (2026-12-26)
 
 - Setup tour after sign-in for administrators, shows what is set up, open or optional; *Don't show again* ends it, `Ctrl K` "tour" starts it again.

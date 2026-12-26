@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { adminApi, getErrorMessage } from '../services/api';
 import { InlineNotice, SectionCard } from './UiBits';
 import PortalSelect from './PortalSelect';
+import { useFloatingSave } from './FloatingSave';
 
 export default function AdminEmailSettings() {
   const [form, setForm] = useState({
@@ -47,7 +48,7 @@ export default function AdminEmailSettings() {
   const update = (field, value) => setForm((current) => ({ ...current, [field]: value }));
 
   const save = async (event) => {
-    event.preventDefault();
+    event?.preventDefault?.();
     setBusy('save');
     setError('');
     setNotice('');
@@ -55,12 +56,16 @@ export default function AdminEmailSettings() {
       await adminApi.updateSettings(form);
       setNotice(form.emailProvider === 'cloudflare' ? 'Cloudflare Email settings saved.' : 'SMTP settings saved.');
       await load();
+      return true;
     } catch (err) {
       setError(getErrorMessage(err, 'Email settings could not be saved.'));
+      return false;
     } finally {
       setBusy('');
     }
   };
+  // 1.5.157: Save floats next to the Orion button once something changed (FloatingSave)
+  const floating = useFloatingSave({ value: form, ready: !loading, onSave: save, onReset: setForm });
 
   const test = async () => {
     setBusy('test');
@@ -93,13 +98,13 @@ export default function AdminEmailSettings() {
   const cloudflare = form.emailProvider === 'cloudflare';
 
   return (
-    <div className="settings-layout-clean">
+    <div ref={floating.ref} className="settings-layout-clean">
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
 
       <SectionCard>
         {loading ? <div className="page-state-clean">Loading email settings…</div> : (
-          <form className="clean-form-grid compact two-up" onSubmit={save}>
+          <form className="clean-form-grid compact two-up" onSubmit={floating.save}>
             <label className="span-full">
               <span>Email provider</span>
               <PortalSelect value={form.emailProvider} onChange={(event) => update('emailProvider', event.target.value)}>
@@ -134,7 +139,6 @@ export default function AdminEmailSettings() {
 
             <div className="form-actions span-full">
               <button type="button" className="btn-secondary" onClick={test} disabled={!!busy}>{busy === 'test' ? 'Testing…' : 'Test connection'}</button>
-              <button type="submit" className="btn-primary" disabled={!!busy}>{busy === 'save' ? 'Saving…' : (cloudflare ? 'Save Cloudflare Email' : 'Save SMTP')}</button>
             </div>
           </form>
         )}

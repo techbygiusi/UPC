@@ -3,6 +3,7 @@ import { adminApi, getErrorMessage } from '../services/api';
 import { InlineNotice, SectionCard, SwitchCard, SwitchCards } from './UiBits';
 import { CopyIcon } from './Icons';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { useFloatingSave } from './FloatingSave';
 
 /**
  * 1.4.194: classic admin page for Pocket ID in the same look as Email and Hermes Agent
@@ -40,13 +41,13 @@ export default function PocketIdSettings({ language = 'en' }) {
   const redirectUri = form.portalUrl ? `${String(form.portalUrl).replace(/\/+$/, '')}/api/auth/oidc/callback` : '';
   const run = async (key, fn) => {
     setBusy(key); setError(''); setNotice('');
-    try { setNotice(await fn()); }
-    catch (err) { setError(getErrorMessage(err, L('Die Aktion ist fehlgeschlagen.', 'The action failed.'))); }
+    try { setNotice(await fn()); return true; }
+    catch (err) { setError(getErrorMessage(err, L('Die Aktion ist fehlgeschlagen.', 'The action failed.'))); return false; }
     finally { setBusy(''); }
   };
   const save = (event) => {
-    event.preventDefault();
-    run('save', async () => {
+    event?.preventDefault?.();
+    return run('save', async () => {
       const payload = { enabled: form.enabled, issuer: form.issuer, clientId: form.clientId, label: form.label, portalUrl: form.portalUrl, matchEmail: form.matchEmail, trustUnverified: form.trustUnverified };
       if (form.clientSecret) payload.clientSecret = form.clientSecret;
       const response = await adminApi.saveOidcSettings(payload);
@@ -54,6 +55,9 @@ export default function PocketIdSettings({ language = 'en' }) {
       return L('Pocket ID gespeichert.', 'Pocket ID saved.');
     });
   };
+  // 1.5.157: Save floats next to the Orion button once something changed (FloatingSave)
+  const { hasSecret, ...editable } = form; // eslint-disable-line no-unused-vars
+  const floating = useFloatingSave({ value: editable, ready: !loading, onSave: save, onReset: (stored) => setForm((current) => ({ ...current, ...stored })) });
   const test = () => run('test', async () => {
     const result = (await adminApi.testOidcSettings({ issuer: form.issuer })).data?.result || {};
     return L(`Verbindung erfolgreich: ${result.issuer} (${result.keys} Signaturschlüssel${result.pkce ? ', PKCE' : ''}).`, `Connection works: ${result.issuer} (${result.keys} signing keys${result.pkce ? ', PKCE' : ''}).`);
@@ -68,7 +72,7 @@ export default function PocketIdSettings({ language = 'en' }) {
   );
 
   return (
-    <div className="settings-layout-clean pocket-id-settings">
+    <div ref={floating.ref} className="settings-layout-clean pocket-id-settings">
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
 
@@ -85,7 +89,7 @@ export default function PocketIdSettings({ language = 'en' }) {
         )}
       >
         {loading ? <div className="page-state-clean compact-state">{L('Pocket-ID-Einstellungen werden geladen…', 'Loading Pocket ID settings…')}</div> : (
-          <form className="clean-form-grid two-up" onSubmit={save}>
+          <form className="clean-form-grid two-up" onSubmit={floating.save}>
             <label><span>{L('Pocket-ID-Adresse (Issuer)', 'Pocket ID address (issuer)')}</span><input value={form.issuer} onChange={(event) => update('issuer', event.target.value)} placeholder="https://id.example.com" spellCheck="false" /></label>
             <label><span>{L('Name auf dem Button', 'Button label')}</span><input value={form.label} onChange={(event) => update('label', event.target.value)} placeholder="Pocket ID" maxLength={60} /></label>
             <label><span>Client ID</span><input value={form.clientId} onChange={(event) => update('clientId', event.target.value)} spellCheck="false" autoComplete="off" /></label>
@@ -100,7 +104,6 @@ export default function PocketIdSettings({ language = 'en' }) {
             <div className="span-full hint-text">{L('Die Callback URL in Pocket ID unter OIDC Clients beim Client eintragen und PKCE aktivieren.', 'Enter the callback URL for the client in Pocket ID under OIDC Clients and enable PKCE.')}</div>
             <div className="form-actions span-full">
               <button type="button" className="btn-secondary" onClick={test} disabled={!!busy || !form.issuer}>{busy === 'test' ? L('Teste…', 'Testing…') : L('Verbindung testen', 'Test connection')}</button>
-              <button type="submit" className="btn-primary" disabled={!!busy}>{busy === 'save' ? L('Speichert…', 'Saving…') : L('Pocket ID speichern', 'Save Pocket ID')}</button>
             </div>
           </form>
         )}

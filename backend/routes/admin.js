@@ -1985,6 +1985,10 @@ function realAdminOnly(req) {
   if (require('../editions').publicEdition().features.includes('admin-mode-update')) return;
   throw new AppError('Only the administrator account can update UPC.', HTTP_STATUS.FORBIDDEN);
 }
+// 1.5.157: state of the UPC server (services, CPU/RAM, free storage) for the tiles in Portal settings.
+router.get('/host-status', async (req, res, next) => {
+  try { res.json(await require('../services/hostStatusService').overview()); } catch (err) { next(err); }
+});
 router.get('/system-update', async (req, res, next) => {
   try { res.json(await systemUpdate().overview({ force: req.query.refresh === '1' })); } catch (err) { next(err); }
 });

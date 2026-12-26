@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { withAssistantName } from '../i18n';
+import { recordingShortcut } from '../utils/shortcuts'; // 1.5.157
 import {
   SearchIcon, CloseIcon, StarIcon, AlertIcon, BoltIcon, SlidersIcon, ServerIcon, AppStoreIcon, DashboardIcon,
   BackupIcon, RackIcon, PatchIcon, LogsIcon, SettingsIcon, GlobeIcon, NetworkIcon, TerminalIcon, FolderIcon,
@@ -118,6 +119,7 @@ export default function GlobalSearch({ items = [], placeholder = 'Search…', co
     const onShortcut = (event) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
       if (event.code !== 'KeyK' && String(event.key || '').toLowerCase() !== 'k') return;
+      if (recordingShortcut()) return; // 1.5.157: the field in User settings › Keyboard shortcuts records the keys
       const trigger = triggerRef.current;
       if (!trigger || !trigger.isConnected || !trigger.getClientRects().length) return;
       event.preventDefault();

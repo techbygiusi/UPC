@@ -745,6 +745,8 @@ export default function AdminDashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = editionTabAlias(user, tabFromUrl(searchParams.get('tab'))) || 'overview'; // 1.5.141: old edition links
   const [activeTab, setActiveTab] = useState(requestedTab);
+  const activeTabRef = useRef(activeTab); activeTabRef.current = activeTab; // 1.5.157
+  const lastUrlTabRef = useRef(searchParams.get('tab'));
   useEditionRefresh(); // 1.5.141: an edition can update its menu (counts)
   useEffect(() => {
     // Raised dark-mode panels (same look as the Settings page) on all admin pages except Settings and the Health Display editor.
@@ -865,12 +867,17 @@ export default function AdminDashboard() {
       next.set('tab', TAB_URL_NAMES[urlTab]);
       setSearchParams(next, { replace: true });
     }
-    const requested = editionTabAlias(user, tabFromUrl(urlTab));
-    if (requested && requested !== activeTab) {
+    // 1.5.157: follow the address only when the tab in it really changed. Before, this also ran when
+    // selectTab changed activeTab: the router updates the address a moment later (transition), the old
+    // tab was still in it and was set again (first click on Overview reloaded Portal settings).
+    if (lastUrlTabRef.current === urlTab) return;
+    lastUrlTabRef.current = urlTab;
+    const requested = editionTabAlias(user, tabFromUrl(urlTab)) || 'overview';
+    if (requested !== activeTabRef.current) {
       setActiveTab(requested);
       setEditor(null);
     }
-  }, [searchParams, activeTab, user]);
+  }, [searchParams, user]);
 
   const navItemsRef = useRef([]);
   const selectTab = (key) => {
