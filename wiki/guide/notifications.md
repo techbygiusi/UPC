@@ -8,8 +8,8 @@ _E-mails on outages and which servers reach each other._
 
 ## Notifications
 
-- Service offline: an e-mail when one of your services stops running.
-- Service online again: an e-mail as soon as it runs again.
+- Server offline: an e-mail when one of your servers stops running.
+- Server online again: an e-mail as soon as it runs again.
 - Maintenance announcements: an e-mail when maintenance is planned.
 - "Save" applies the switches, "Send test email" checks that e-mails arrive.
 

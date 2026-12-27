@@ -10,6 +10,7 @@ import { openPortalTab } from '../services/portalContext'; // 1.5.141: console f
 import PageSkeleton from '../components/PageSkeleton';
 import {
   DashboardIcon,
+  StartPageIcon,
   ServerIcon,
   UserIcon,
   SettingsIcon,
@@ -21,6 +22,8 @@ import {
   LinkIcon,
   BotIcon,
   BackupIcon,
+  BackupServerIcon,
+  NodeBackupIcon,
   AppStoreIcon,
   MailIcon,
   ClockIcon,
@@ -30,6 +33,7 @@ import {
 import { BookIcon, OpenExternalIcon, PatchIcon, TemplateIcon } from '../components/Icons';
 import PatchManagement from '../components/PatchManagement';
 import BackupCenter from '../components/BackupCenter'; // 1.5.102
+import NodeBackups from '../components/NodeBackups'; // 1.5.158
 import PbsServers from '../components/PbsServers';
 import HelpApp from '../components/help/HelpApp';
 import PangolinApp from '../components/PangolinApp';
@@ -39,7 +43,10 @@ import OverviewBoard from '../components/OverviewBoard';
 import { ADMIN_TILES, tileModules, tileModuleType, useDashboardTiles } from '../components/dashboard/DashboardTiles'; // 1.5.149
 import PocketIdSettings from '../components/PocketIdSettings';
 
-import { ActionMenu, Breadcrumb, EmptyState, InlineNotice, SectionCard, StatCard, StatusBadge } from '../components/UiBits';
+import { ActionMenu, Breadcrumb, EmptyState, InlineNotice, SectionCard, StatCard, StatusBadge, statusLabel } from '../components/UiBits';
+import useUrlTab from '../hooks/useUrlTab'; // 1.5.158
+import { rowOpen } from '../utils/rowOpen';
+import { useLeaveGuard } from '../components/FloatingSave';
 import { useAuth } from '../context/AuthContext';
 import { adminApi, getErrorMessage } from '../services/api';
 import { readStoredLanguage, storeLanguage } from '../components/LanguageSwitch';
@@ -52,6 +59,7 @@ import MaintenanceManager from '../components/MaintenanceManager';
 import AuditLog from '../components/AuditLog';
 import AdminBackupSettings from '../components/AdminBackupSettings';
 import ClusterHealthDisplaySettings from '../components/ClusterHealthDisplaySettings';
+import HomeBoardEditor from '../components/homeboard/HomeBoardEditor'; // 1.5.158
 import AdminResourceCredentials from '../components/AdminResourceCredentials';
 import HermesAgentSettings from '../components/HermesAgentSettings';
 import TiksConnectorSettings from '../components/TiksConnectorSettings';
@@ -65,7 +73,9 @@ import ResourceIconPicker from '../components/ResourceIconPicker'; // 1.5.120
 import { editionNavItems, renderEditionTab, editionTabAlias, useEditionRefresh, EditionShell } from '../editions'; // 1.5.140, 1.5.141: aliases, refresh
 import AppLinkWarnings from '../components/AppLinkWarnings'; // 1.5.130
 import TrashButton from '../components/TrashButton';
+import { ActiveNowBody, usePresence, userPresence } from '../components/ActiveUsers'; // 1.5.158
 import { ChapterPicker, ChapterRail } from '../components/chapterFrame.js';
+import { AdminExternalServers } from '../components/external/ExternalServers'; // 1.5.158: servers without a cluster
 
 function formatPercent(value) {
   const number = Number(value || 0);
@@ -106,7 +116,7 @@ function formatJoinDate(value) {
 }
 
 /* Users and groups in the same list style as the admin service list. */
-function AdminEntityList({ type, rows, resources = [], groups = [], users = [], onEdit, onDelete, emptyText }) {
+function AdminEntityList({ type, rows, resources = [], groups = [], users = [], onEdit, onDelete, emptyText, presence = null }) {
   const memberId = (member) => String(typeof member === 'object' && member !== null ? (member.id ?? member.user_id ?? member.userId) : member);
   const memberLabel = (member) => {
     if (typeof member === 'object' && member !== null && (member.name || member.email)) return member.name || member.email;
@@ -122,7 +132,7 @@ function AdminEntityList({ type, rows, resources = [], groups = [], users = [], 
           const groupNames = groups.filter((group) => (group.members || []).some((member) => memberId(member) === String(row.id))).map((group) => group.name);
           const isAdmin = String(row.role || '').toLowerCase() === 'admin';
           return (
-            <article className="admin-service-list-item admin-entity-list-item" key={row.id}>
+            <article className="admin-service-list-item admin-entity-list-item is-row-link" key={row.id} onClick={rowOpen(() => onEdit(row))}>
               <div className="admin-service-list-identity">
                 <div className="admin-service-list-title">
                   <strong title={row.name || row.email || ''}>{row.name || row.email || `User ${row.id}`}</strong>
@@ -131,8 +141,23 @@ function AdminEntityList({ type, rows, resources = [], groups = [], users = [], 
                 <span title={row.email || ''}>{row.email || '—'}</span>
               </div>
               <div className="admin-service-list-metrics" aria-label="User overview">
-                <div><span>Services</span><strong>{serviceCount}</strong></div>
+                <div><span>Servers</span><strong>{serviceCount}</strong></div>
                 <div><span>Since</span><strong>{formatJoinDate(row.created_at || row.createdAt)}</strong></div>
+                {(() => {
+                  // 1.5.158: who is using the portal right now ("Share with friends")
+                  const de = readStoredLanguage() === 'de';
+                  const status = userPresence(presence, row.id, de);
+                  if (!status) return null;
+                  const text = [status.label, status.place].filter(Boolean).join(' · ');
+                  return (
+                    <div className="upc-presence-metric"><span>{de ? 'Aktivität' : 'Activity'}</span>
+                      <strong className="upc-presence" title={[text, status.since].filter(Boolean).join(' · ')}>
+                        {status.tone !== 'off' ? <i className={`dt-dot ${status.tone === 'ok' ? 'is-ok' : 'is-off'}`} aria-hidden="true" /> : null}
+                        <span>{text}</span>
+                      </strong>
+                    </div>
+                  );
+                })()}
               </div>
               <div className="admin-service-list-assignment">
                 <div><span>Groups</span><strong title={groupNames.join(', ')}>{groupNames.length ? groupNames.join(', ') : '—'}</strong></div>
@@ -149,7 +174,7 @@ function AdminEntityList({ type, rows, resources = [], groups = [], users = [], 
         const serviceCount = resources.filter((item) => String(item.group_id ?? item.groupId ?? '') === String(row.id)).length || Number(row.resource_count || 0);
         const memberNames = members.map(memberLabel).filter(Boolean);
         return (
-          <article className="admin-service-list-item admin-entity-list-item" key={row.id}>
+          <article className="admin-service-list-item admin-entity-list-item is-row-link" key={row.id} onClick={rowOpen(() => onEdit(row))}>
             <div className="admin-service-list-identity">
               <div className="admin-service-list-title">
                 <strong title={row.name || ''}>{row.name || `Group ${row.id}`}</strong>
@@ -157,7 +182,7 @@ function AdminEntityList({ type, rows, resources = [], groups = [], users = [], 
               <span>{memberCount} {memberCount === 1 ? 'member' : 'members'}</span>
             </div>
             <div className="admin-service-list-metrics" aria-label="Group overview">
-              <div><span>Services</span><strong>{serviceCount}</strong></div>
+              <div><span>Servers</span><strong>{serviceCount}</strong></div>
             </div>
             <div className="admin-service-list-assignment">
               <div><span>Members</span><strong title={memberNames.join(', ')}>{memberNames.length ? memberNames.join(', ') : 'No members'}</strong></div>
@@ -381,7 +406,8 @@ function AdminUsageReadouts({ items }) {
 const isAppResource = (row) => Boolean(row?.appStoreApp);
 
 // 1.3.122: search (and for servers a VM/container filter) above the lists.
-function AdminResourceFilter({ rows, withType = false, placeholder, children }) {
+// 1.5.158: action = button at the end of the row with search and filters (Add server)
+function AdminResourceFilter({ rows, withType = false, placeholder, children, action = null }) {
   const [query, setQuery] = useState('');
   const [type, setType] = useState('all');
   // 1.4.57: filter by cluster (only shown with more than one cluster).
@@ -427,6 +453,7 @@ function AdminResourceFilter({ rows, withType = false, placeholder, children }) 
   };
   return (
     <>
+      {!rows.length && action ? <div className="app-store-toolbar app-store-admin-toolbar admin-resource-toolbar"><div className="toolbar-end">{action}</div></div> : null}
       {rows.length ? (
         <div className="app-store-toolbar app-store-admin-toolbar admin-resource-toolbar">
           <label className="app-store-search">
@@ -448,6 +475,7 @@ function AdminResourceFilter({ rows, withType = false, placeholder, children }) 
               {nodeOptions.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
             </PortalSelect>
           ) : null}
+          {action ? <div className="toolbar-end">{action}</div> : null}
         </div>
       ) : null}
       {rows.length && !filtered.length ? <EmptyState title="No matches" text="Try another search or filter." /> : children(filtered)}
@@ -466,7 +494,7 @@ function AdminServiceList({ rows, onEdit, emptyTitle = 'No servers', emptyText =
         const cluster = row.clusterName || row.cluster_name || '—';
         const cpu = Number(row.maxcpu || 0) > 0 ? Number(row.maxcpu) : '—';
         return (
-          <article className="admin-service-list-item" key={row.id}>
+          <article className="admin-service-list-item is-row-link" key={row.id} onClick={rowOpen(() => onEdit(row))}>
             <div className="admin-service-list-identity has-logo">
               <ServiceLogo resource={row} size={18} box={36} className="admin-service-list-logo" />
               <div className="admin-service-list-identity-text">
@@ -491,7 +519,7 @@ function AdminServiceList({ rows, onEdit, emptyTitle = 'No servers', emptyText =
             </div>
 
             <div className="admin-service-list-action">
-              <button type="button" className="btn-secondary btn-small" onClick={() => onEdit(row)}>{userManaged ? 'View' : 'Edit'}</button>
+              <button type="button" className="btn-secondary btn-small" onClick={() => onEdit(row)}>Details</button>
             </div>
           </article>
         );
@@ -600,12 +628,14 @@ function ClusterLoadBar({ label, value }) {
   );
 }
 
-function AdminOverview({ users, clusters, resources, groups, clusterStats, overviewData, onOpen, onOpenTiks, onOpenUserPage, backupCenter = true, personal = false }) {
+function AdminOverview({ users, clusters, resources, groups, clusterStats, overviewData, onOpen, onOpenTiks, onOpenUserPage, backupCenter = true, personal = false, selfId = null, onOpenUser = null }) {
   // 1.5.149: new tiles; only the ones on the board load their data
   const [activeModules, setActiveModules] = useState([]);
   const tileDefinitions = ADMIN_TILES.filter((item) => personal || !item.personal);
   const activeTiles = tileDefinitions.filter((item) => activeModules.includes(tileModuleType(item.type))).map((item) => item.type);
   const tileState = useDashboardTiles('admin', activeTiles, activeTiles.length > 0);
+  // 1.5.158: "Active now" only loads while it is on the board
+  const presenceState = usePresence(!personal && activeModules.includes('active-now'));
   const onlineClusters = clusterStats.filter((item) => !item.error).length;
   const totalNodes = clusterStats.reduce((sum, item) => sum + Number(item.totals?.nodes || 0), 0);
   const runningServices = resources.filter((item) => String(item.status || '').toLowerCase().includes('run')).length;
@@ -627,7 +657,7 @@ function AdminOverview({ users, clusters, resources, groups, clusterStats, overv
   const unhealthyClusters = Math.max(clusters.length - onlineClusters, 0);
 
   const quickActions = [
-    { key: 'services', label: 'Server', hint: `${resources.filter((entry) => !isAppResource(entry)).length} servers` },
+    { key: 'services', label: 'Servers', hint: `${resources.filter((entry) => !isAppResource(entry)).length} servers` },
     { key: 'apps', label: 'Apps', hint: `${resources.filter(isAppResource).length} installed apps` },
     { key: 'backups', label: 'Backups', hint: `${backupClusters} enabled clusters`, hidden: !backupClusters },
     { key: 'maintenance', hidden: personal, label: 'Maintenance', hint: activeMaintenance.length ? `${activeMaintenance.length} active window${activeMaintenance.length === 1 ? '' : 's'}` : 'Plan maintenance' },
@@ -644,6 +674,12 @@ function AdminOverview({ users, clusters, resources, groups, clusterStats, overv
     // 1.5.153: what needs a decision, instead of the large "7 of 8" card
     { type: 'summary', label: 'Needs attention', de: 'Braucht Aufmerksamkeit', w: 12, h: 1, autoHeight: true, render: () => (
       <AttentionPanel language={readStoredLanguage()} personal={personal} backupCenter={backupCenter} resources={resources} clusterStats={clusterStats} nodeCount={totalNodes} publicationCount={publicationCount} onOpen={onOpen} onOpenUserPage={onOpenUserPage} onOpenTiks={onOpenTiks} />
+    ) },
+    // 1.5.158: who is using the portal right now; joins saved layouts once (autoAdd), "Share with friends" only
+    personal ? null : { type: 'active-now', label: 'Active now', de: 'Gerade aktiv', w: 12, h: 2, autoAdd: true, render: () => (
+      <SectionCard title={readStoredLanguage() === 'de' ? 'Gerade aktiv' : 'Active now'} className="dt-card dt-card-active-now">
+        <ActiveNowBody state={presenceState} de={readStoredLanguage() === 'de'} selfId={selfId} onOpenUser={onOpenUser} onOpenUsers={() => onOpen('users')} />
+      </SectionCard>
     ) },
     stat('stat-server', 'Server count', 'Anzahl Server', () => <StatCard label="Server" value={resources.filter((entry) => !isAppResource(entry)).length} hint="Containers and VMs" />),
     stat('stat-users', 'Users', 'Benutzer', () => <StatCard label="Users" value={users.length} hint="Portal accounts" />, personal),
@@ -670,7 +706,7 @@ function AdminOverview({ users, clusters, resources, groups, clusterStats, overv
               ) : (
                 <div className="admin-cluster-load-grid-v9">
                   <ClusterLoadBar label="CPU" value={cluster.totals?.cpuPercent} />
-                  <ClusterLoadBar label="Memory" value={cluster.totals?.memPercent} />
+                  <ClusterLoadBar label="RAM" value={cluster.totals?.memPercent} />
                   <ClusterLoadBar label="Storage" value={cluster.totals?.storagePercent} />
                 </div>
               )}
@@ -723,7 +759,7 @@ function AdminOverview({ users, clusters, resources, groups, clusterStats, overv
     ...tileModules(tileDefinitions, { tiles: tileState.tiles, de: readStoredLanguage() === 'de', scope: 'admin', open: onOpen, reload: tileState.reload })
   ].filter(Boolean);
   // 1.5.60: default layout: summary, cluster utilization, key figures in one row, then operations and quick access side by side
-  const ADMIN_DEFAULT_ORDER = ['summary', 'clusters', 'stat-server', 'stat-clusters', 'stat-nodes', 'stat-backups', 'stat-public', 'stat-users', 'stat-groups', 'stat-selfservice', 'operations', 'quick'];
+  const ADMIN_DEFAULT_ORDER = ['summary', 'active-now', 'clusters', 'stat-server', 'stat-clusters', 'stat-nodes', 'stat-backups', 'stat-public', 'stat-users', 'stat-groups', 'stat-selfservice', 'operations', 'quick'];
   const orderOf = (type) => (ADMIN_DEFAULT_ORDER.includes(type) ? ADMIN_DEFAULT_ORDER.indexOf(type) : ADMIN_DEFAULT_ORDER.length); // 1.5.149: new tiles after the standard modules
   modules.sort((a, b) => orderOf(a.type) - orderOf(b.type));
 
@@ -736,6 +772,16 @@ function AdminOverview({ users, clusters, resources, groups, clusterStats, overv
 }
 
 // 1.5.149: the Orion page is called "orion" in the address; old links with tab=hermes still open it
+// 1.5.158: what the user can change in an open entry; live values of a server and side actions do not count
+const EDITOR_SKIP = ['inviteNotice', 'mfa_enabled', 'customIcon'];
+function editorSnapshot(editor) {
+  const data = editor?.data || {};
+  if (editor?.type !== 'resource') return JSON.stringify(data, (key, value) => (EDITOR_SKIP.includes(key) ? undefined : value));
+  if (data.isSelfService === true || data.source === 'self-service') return '';
+  const pick = (...keys) => String(keys.map((key) => data[key]).find((value) => value !== undefined && value !== null && value !== '') ?? '');
+  return JSON.stringify([pick('name'), pick('containerId', 'container_id'), pick('clusterId', 'cluster_id'), pick('userId', 'user_id'), pick('groupId', 'group_id'), String(data.publicUrl ?? ''), String(data.adminUrl ?? ''), String(data.manualIp ?? ''), String(data.sshPort ?? '')]);
+}
+
 const TAB_URL_NAMES = { hermes: 'orion' };
 const tabFromUrl = (value) => (value === 'orion' ? 'hermes' : value);
 
@@ -772,9 +818,44 @@ export default function AdminDashboard() {
   const [groups, setGroups] = useState([]);
   const [clusterStats, setClusterStats] = useState([]);
   const [editor, setEditor] = useState(null);
+  const [externalCreate, setExternalCreate] = useState(null); // 1.5.158: "No cluster" chosen in Add server
   // 1.5.95: open section of the admin server details (same layout as the user server details)
-  const [detailTab, setDetailTab] = useState('overview');
-  useEffect(() => { setDetailTab('overview'); }, [editor?.type, editor?.data?.id]);
+  const [detailTab, setDetailTab] = useUrlTab('overview');
+
+  // 1.5.158: the open entry stands in the address (?tab=services&entry=5): reloading keeps it and Back
+  // returns to the list. The address bar is read directly, the router renders a change a moment later.
+  const openEntry = editor?.mode === 'edit' && editor.data?.id !== undefined ? String(editor.data.id) : '';
+  const lastEntryRef = useRef('');
+  useEffect(() => {
+    const before = lastEntryRef.current;
+    if (before === openEntry) return;
+    lastEntryRef.current = openEntry;
+    const params = new URLSearchParams(window.location.search);
+    if ((params.get('entry') || '') !== openEntry) {
+      if (openEntry) params.set('entry', openEntry); else params.delete('entry');
+      params.delete('view');
+      setSearchParams(params);
+    }
+    if (before) setDetailTab('overview');
+  }, [openEntry]); // eslint-disable-line react-hooks/exhaustive-deps
+  const urlEntry = searchParams.get('entry') || '';
+  const lastUrlEntryRef = useRef('');
+  useEffect(() => {
+    if (loading || lastUrlEntryRef.current === urlEntry) return;
+    lastUrlEntryRef.current = urlEntry;
+    if (urlEntry === lastEntryRef.current) return;
+    if (!urlEntry) { if (lastEntryRef.current) setEditor(null); return; }
+    const [rows, open] = { users: [users, openUserEditor], groups: [groups, openGroupEditor], clusters: [clusters, openClusterEditor], services: [resources, openResourceEditor], apps: [resources, openResourceEditor] }[activeTab] || [[], null];
+    const row = rows.find((item) => String(item.id) === urlEntry);
+    if (row && open) open(row);
+  }, [urlEntry, loading, activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 1.5.158: changes in an open entry ask before they are lost (menu, breadcrumb, tabs of the browser)
+  const entryKey = openEntry ? `${editor.type}:${openEntry}` : '';
+  const entryBaseRef = useRef({ key: '', value: '' });
+  const entryValue = entryKey ? editorSnapshot(editor) : '';
+  if (entryBaseRef.current.key !== entryKey) entryBaseRef.current = { key: entryKey, value: entryValue };
+  useLeaveGuard({ dirty: !!entryKey && entryValue !== entryBaseRef.current.value, onDiscard: () => setEditor(null), within: '.svd-nav' });
   const [saving, setSaving] = useState(false);
   // 1.5.77: the file manager settings of a server are saved with the main Save button
   const fileManagerSaveRef = useRef(null);
@@ -1079,6 +1160,7 @@ export default function AdminDashboard() {
           selfServiceIp: updated.primaryIp || ip
         }
       } : current);
+      entryBaseRef.current = { key: '', value: '' }; // 1.5.158: stored, nothing to lose
       setNotice(response.data?.message || `Container IP changed to ${ip}.`);
       if (response.data?.warning) setError(response.data.warning);
       await load();
@@ -1130,33 +1212,38 @@ export default function AdminDashboard() {
 
   // 1.5.49: personal use (Admin · Settings · Usage) hides users, groups and self-service.
   const personalMode = user?.portalMode === 'personal';
+  const usersPresence = usePresence(!personalMode && requestedTab === 'users'); // 1.5.158: column "Activity" in Admin › Users
   // 1.5.50: maintenance windows only matter when friends use the portal.
   // 1.5.148: in "Only for me" UPC keeps Self-Service (container settings: VMID range, IP pool, limits); other editions hide it as before
   const personalUpc = personalMode && (user?.edition?.id || 'upc') === 'upc';
   const PERSONAL_HIDDEN = personalUpc
-    ? ['users', 'groups', 'maintenance', 'updates']
-    : ['users', 'groups', 'selfservice', 'maintenance', 'updates'];  // 1.5.99: in "Only for me" updates live in the user view only
+    ? ['users', 'groups', 'maintenance', 'updates', 'nodebackups']
+    : ['users', 'groups', 'selfservice', 'maintenance', 'updates', 'nodebackups'];  // 1.5.99: in "Only for me" updates live in the user view only
+  // 1.5.158: menu sorted by what belongs together; the three backup pages have a section of their own
+  // (each with its own icon). Node backups (beta): only "Share with friends", in "Only for me" they are a
+  // tab of the backup center in the user view.
   const navItems = [
     { key: 'overview', label: 'Overview', icon: HomeIcon, section: 'Workspace' },
-    { key: 'services', label: 'Server', icon: ServerIcon, section: 'Workspace', count: resources.filter((entry) => !isAppResource(entry)).length },
+    { key: 'services', label: 'Servers', icon: ServerIcon, section: 'Workspace', count: resources.filter((entry) => !isAppResource(entry)).length },
     { key: 'apps', label: 'Apps', icon: AppStoreIcon, section: 'Workspace', count: resources.filter(isAppResource).length },
     { key: 'users', label: 'Users', icon: UserIcon, section: 'Workspace', count: users.length },
     { key: 'groups', label: 'Groups', icon: DashboardIcon, section: 'Workspace', count: groups.length },
     { key: 'clusters', label: 'Clusters', icon: GlobeIcon, section: 'Infrastructure', count: clusters.length },
     { key: 'templates', label: 'Templates', icon: TemplateIcon, section: 'Infrastructure' },
     { key: 'selfservice', label: 'Self-Service', icon: RocketIcon, section: 'Infrastructure' },
-    ...(clusters.some((cluster) => Number(cluster.allow_backups ?? cluster.allowBackups ?? 0) === 1) ? [{ key: 'backups', label: 'Backups', icon: BackupIcon, section: 'Infrastructure' }] : []),
     { key: 'updates', label: 'Node updates', icon: PatchIcon, section: 'Infrastructure' }, // 1.5.96; 1.5.124: named after what it does here, only the nodes are patched in "Share with friends"
-    ...(user?.features?.backupCenter !== false ? [{ key: 'pbs', label: 'Backup Server', icon: BackupIcon, section: 'Infrastructure' }] : []), // 1.5.102
-    { key: 'healthdisplay', label: 'Dashboard', icon: DashboardIcon, section: 'Infrastructure' },
+    ...(clusters.some((cluster) => Number(cluster.allow_backups ?? cluster.allowBackups ?? 0) === 1) ? [{ key: 'backups', label: 'Backups', icon: BackupIcon, section: 'Backup & recovery' }] : []),
+    ...(user?.features?.nodeBackups === true ? [{ key: 'nodebackups', label: 'Node backups', icon: NodeBackupIcon, section: 'Backup & recovery' }] : []),
+    ...(user?.features?.backupCenter !== false ? [{ key: 'pbs', label: 'Backup Server', icon: BackupServerIcon, section: 'Backup & recovery' }] : []), // 1.5.102
     { key: 'appstore', label: 'App Store', icon: AppStoreIcon, section: 'Platform' },
+    { key: 'healthdisplay', label: 'Dashboard', icon: StartPageIcon, section: 'Platform' },
     { key: 'maintenance', label: 'Maintenance', icon: ClockIcon, section: 'Platform' },
     { key: 'audit', label: 'Audit Log', icon: LockIcon, section: 'Platform' },
     { key: 'email', label: 'Email', icon: MailIcon, section: 'Integrations' },
-    { key: 'pangolin', label: 'Pangolin', icon: PangolinIcon, section: 'Integrations' },
-    { key: 'hermes', label: 'Orion', icon: BotIcon, section: 'Integrations' },
     // 1.4.192: Pocket ID / single sign-on is an integration, not part of the own account settings
     { key: 'sso', label: 'Pocket ID', icon: SsoIcon, section: 'Integrations' },
+    { key: 'pangolin', label: 'Pangolin', icon: PangolinIcon, section: 'Integrations' },
+    { key: 'hermes', label: 'Orion', icon: BotIcon, section: 'Integrations' },
     // 1.5.94: settings split into the own account and the whole portal
     { key: 'settings', label: 'User settings', icon: UserSettingsIcon, section: 'Account' },
     { key: 'portalsettings', label: 'Portal settings', icon: SettingsIcon, section: 'Account' }
@@ -1266,7 +1353,7 @@ export default function AdminDashboard() {
               <span className="svd-kicker">{data.appStoreApp ? `App · ${data.appStoreApp}` : typeLabel}{data.containerId || data.container_id ? <b>#{data.containerId || data.container_id}</b> : null}</span>
               <h2>{resourceName}</h2>
               <div className="svd-hero-meta">
-                <span className={`svd-state ${running ? 'on' : 'off'}`}><i aria-hidden="true" />{data.status || '—'}{running && data.uptime ? <em>{formatResourceUptime(data.uptime)}</em> : null}</span>
+                <span className={`svd-state ${running ? 'on' : 'off'}`}><i aria-hidden="true" />{statusLabel(data.status, language === 'de')}{running && data.uptime ? <em>{formatResourceUptime(data.uptime)}</em> : null}</span>
                 {ip ? <span className="svd-meta-item">{ip}</span> : null}
                 {data.operatingSystem ? <span className="svd-meta-item">{data.operatingSystem}</span> : null}
                 {managedBy === 'user' ? <span className="svd-meta-item admin-svd-managed"><LockIcon size={13} />User managed</span> : null}
@@ -1345,10 +1432,10 @@ export default function AdminDashboard() {
         ['Node', editor.data.node || '—'],
         ['Type', editor.data.type || editor.data.resourceType || editor.data.resource_type || '—'],
         ['ID', editor.data.containerId || editor.data.container_id || '—'],
-        ['Status', editor.data.status || '—'],
+        ['Status', statusLabel(editor.data.status, language === 'de')],
         ['Uptime', formatResourceUptime(editor.data.uptime)],
         ['CPU', Number(editor.data.maxcpu || 0) > 0 ? `${Number(editor.data.maxcpu)} cores` : '—'],
-        ['Memory', formatResourceCapacity(editor.data.maxmem)],
+        ['RAM', formatResourceCapacity(editor.data.maxmem)],
         ['Storage', allocatedStorage > 0 ? formatResourceCapacity(allocatedStorage) : '—'],
         ['IP address', editor.data.primaryIp || editor.data.detectedIp || '—'],
         ['Operating system', editor.data.operatingSystem || '—'],
@@ -1582,15 +1669,24 @@ export default function AdminDashboard() {
 
             {type === 'resource' ? <>
               <label><span>Name</span><input value={editor.data.name || ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, name: event.target.value } }))} /></label>
-              <label><span>Service / VM ID</span><input value={editor.data.containerId || editor.data.container_id || ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, containerId: event.target.value } }))} required /></label>
-              <label><span>Cluster</span><PortalSelect value={editor.data.clusterId || editor.data.cluster_id || ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, clusterId: event.target.value } }))} required><option value="">Select cluster</option>{clusters.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</PortalSelect></label>
+              <label><span>VM or container ID</span><input value={editor.data.containerId || editor.data.container_id || ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, containerId: event.target.value } }))} required /></label>
+              <label><span>Cluster</span><PortalSelect value={editor.data.clusterId || editor.data.cluster_id || ''} onChange={(event) => {
+                // 1.5.158: "No cluster" continues in the dialog for servers outside a cluster
+                if (event.target.value === 'external') {
+                  const data = editor.data;
+                  setExternalCreate({ name: data.name || '', host: data.manualIp ?? data.manual_ip ?? '', sshPort: String(data.sshPort ?? data.ssh_port ?? 22), publicUrl: data.publicUrl ?? data.public_url ?? '', adminUrl: data.adminUrl ?? data.admin_url ?? '', userId: data.userId ? String(data.userId) : '', groupId: data.groupId ? String(data.groupId) : '', username: '', password: '' });
+                  setEditor(null);
+                  return;
+                }
+                setEditor((current) => ({ ...current, data: { ...current.data, clusterId: event.target.value } }));
+              }} required><option value="">Select cluster</option>{clusters.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}{editor.mode === 'create' ? <option value="external">{readStoredLanguage() === 'de' ? 'Kein Cluster (Server per SSH)' : 'No cluster (server over SSH)'}</option> : null}</PortalSelect></label>
               {!personalMode ? <>
                 <label><span>User</span><PortalSelect value={editor.data.userId || editor.data.user_id || ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, userId: event.target.value, user_id: '', groupId: '', group_id: '' } }))}><option value="">No direct user</option>{users.filter((entry) => entry.role === 'user').map((entry) => <option key={entry.id} value={entry.id}>{entry.name} · {entry.email}</option>)}</PortalSelect></label>
                 <label><span>Group</span><PortalSelect value={editor.data.groupId || editor.data.group_id || ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, groupId: event.target.value, group_id: '', userId: '', user_id: '' } }))}><option value="">No group</option>{groups.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</PortalSelect></label>
               </> : null}
               <label><span>Website URL</span><input value={editor.data.publicUrl ?? editor.data.public_url ?? editor.data.webUrl ?? editor.data.web_url ?? ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, publicUrl: event.target.value } }))} placeholder="https://service.example.com" /></label>
               <label><span>Admin URL</span><input value={editor.data.adminUrl ?? editor.data.admin_url ?? ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, adminUrl: event.target.value } }))} placeholder="https://admin.example.com" /></label>
-              <label><span>Service IP</span><input value={editor.data.manualIp ?? editor.data.manual_ip ?? ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, manualIp: event.target.value } }))} placeholder="10.10.20.20" /></label>
+              <label><span>Server IP</span><input value={editor.data.manualIp ?? editor.data.manual_ip ?? ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, manualIp: event.target.value } }))} placeholder="10.10.20.20" /></label>
               <label><span>SSH port</span><input inputMode="numeric" value={editor.data.sshPort ?? editor.data.ssh_port ?? 22} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, sshPort: event.target.value.replace(/[^0-9]/g, '').slice(0, 5) } }))} /></label>
               {editor.data.id ? (
                 <div className="span-full admin-fm-classic">
@@ -1613,7 +1709,7 @@ export default function AdminDashboard() {
     );
     if (editor.mode === 'create') {
       return (
-        <Modal title={`Add ${type === 'resource' ? 'service' : type}`} onClose={() => setEditor(null)} className="credential-modal admin-create-modal">
+        <Modal title={`Add ${type === 'resource' ? 'server' : type}`} onClose={() => setEditor(null)} className="credential-modal admin-create-modal">
           {formNode}
         </Modal>
       );
@@ -1631,10 +1727,10 @@ export default function AdminDashboard() {
         ['Node', editor.data.node || '—'],
         ['Type', editor.data.type || editor.data.resourceType || editor.data.resource_type || '—'],
         ['ID', editor.data.containerId || editor.data.container_id || '—'],
-        ['Status', editor.data.status || '—'],
+        ['Status', statusLabel(editor.data.status, language === 'de')],
         ['Uptime', formatResourceUptime(editor.data.uptime)],
         ['CPU', Number(editor.data.maxcpu || 0) > 0 ? `${Number(editor.data.maxcpu)} cores` : '—'],
-        ['Memory', formatResourceCapacity(editor.data.maxmem)],
+        ['RAM', formatResourceCapacity(editor.data.maxmem)],
         ['Storage', allocatedStorage > 0 ? formatResourceCapacity(allocatedStorage) : '—'],
         ['IP address', editor.data.manualIp || editor.data.manual_ip || editor.data.primaryIp || editor.data.detectedIp || '—'],
         ['Operating system', editor.data.operatingSystem || '—'],
@@ -1734,13 +1830,13 @@ export default function AdminDashboard() {
   if (loading && ['overview', 'services', 'apps', 'users', 'groups', 'clusters'].includes(tab)) {
     content = <PageSkeleton variant={tab} />;
   } else if (tab === 'overview') {
-    content = <AdminOverview users={users} clusters={clusters} resources={resources} groups={groups} clusterStats={clusterStats} overviewData={{ ...overviewData, language, onLinkChange: load }} onOpen={selectTab} onOpenTiks={openTiksUpdates} onOpenUserPage={(key) => navigate(`/dashboard?tab=${key}`)} backupCenter={user?.features?.backupCenter !== false} personal={personalMode} />;
+    content = <AdminOverview users={users} clusters={clusters} resources={resources} groups={groups} clusterStats={clusterStats} overviewData={{ ...overviewData, language, onLinkChange: load }} onOpen={selectTab} onOpenTiks={openTiksUpdates} onOpenUserPage={(key) => navigate(`/dashboard?tab=${key}`)} backupCenter={user?.features?.backupCenter !== false} personal={personalMode} selfId={user?.id ?? null} onOpenUser={(id) => { const entry = users.find((item) => String(item.id) === String(id)); selectTab('users'); if (entry) openUserEditor(entry); }} />;
   } else if (tab === 'users') {
     content = editor?.type === 'user' && editor.mode !== 'create' ? renderEditorPage('user', 'Users') : (
       <>
       {editor?.type === 'user' ? renderEditorPage('user', 'Users') : null}
       <SectionCard className="admin-services-list-card" title={`${users.length} ${users.length === 1 ? 'user' : 'users'}`} subtitle="Portal accounts and access" action={<button type="button" className="btn-primary" onClick={() => openUserEditor()}>Add user</button>}>
-        <AdminEntityList type="user" rows={users} resources={resources} groups={groups} onEdit={openUserEditor} onDelete={(entry) => removeEntry('user', entry)} emptyText="Create the first portal user." />
+        <AdminEntityList type="user" rows={users} resources={resources} groups={groups} onEdit={openUserEditor} onDelete={(entry) => removeEntry('user', entry)} emptyText="Create the first portal user." presence={usersPresence.data} />
       </SectionCard>
       </>
     );
@@ -1768,10 +1864,11 @@ export default function AdminDashboard() {
     content = resourceHere && editor.mode !== 'create' ? renderEditorPage('resource', 'Server') : (
       <>
       {resourceHere ? renderEditorPage('resource', 'Server') : null}
-      <SectionCard className="admin-services-list-card" title={`${servers.length} ${servers.length === 1 ? 'server' : 'servers'}`} subtitle="Assigned and self-created containers and virtual machines" action={<button type="button" className="btn-primary" onClick={() => openResourceEditor()}>Add server</button>}>
-        <AdminResourceFilter rows={servers} withType placeholder="Search servers…">
+      <SectionCard className="admin-services-list-card" title={`${servers.length} ${servers.length === 1 ? 'server' : 'servers'}`} subtitle="Assigned and self-created containers and virtual machines">
+        <AdminResourceFilter rows={servers} withType placeholder="Search servers…" action={<button type="button" className="btn-primary" onClick={() => openResourceEditor()}>Add server</button>}>
           {(rows) => <AdminServiceList rows={rows} onEdit={openResourceEditor} {...(personalMode ? { emptyText: 'Add your first server from Proxmox.' } : {})} />}
         </AdminResourceFilter>
+        <AdminExternalServers language={readStoredLanguage() === 'de' ? 'de' : 'en'} users={users} groups={groups} personal={personalMode} createRequest={externalCreate} onCreateHandled={() => setExternalCreate(null)} onOpenConsole={(id) => openPortalTab(`/console/${id}`)} />
       </SectionCard>
       </>
     );
@@ -1800,12 +1897,15 @@ export default function AdminDashboard() {
     content = personalMode
       ? <div className="patch-page"><PbsServers language={language} /></div>
       : <BackupCenter language={language} showSettings />;
+  } else if (tab === 'nodebackups' && user?.features?.nodeBackups === true) {
+    content = <NodeBackups language={language} />;
   } else if (tab === 'backups') {
     content = <AdminBackupSettings personal={personalMode} />;
   } else if (tab === 'maintenance') {
     content = <MaintenanceManager />;
   } else if (tab === 'healthdisplay') {
-    content = <ClusterHealthDisplaySettings clusters={clusters} clusterStats={clusterStats} language={language} />;
+    // 1.5.158: start page; HOME_BOARD=0 keeps the grid dashboard
+    content = user?.features?.homeBoard !== false ? <HomeBoardEditor language={language} /> : <ClusterHealthDisplaySettings clusters={clusters} clusterStats={clusterStats} language={language} />;
   } else if (tab === 'email') {
     content = <AdminEmailSettings />;
   } else if (tab === 'pangolin') {
@@ -1862,6 +1962,7 @@ export default function AdminDashboard() {
         user={user}
         title={activeItem?.label || (activeTab === 'help' ? (language === 'de' ? 'Hilfe' : 'Help') : 'Overview')}
         subtitle={activeSubtitle}
+        detailTitle={editor?.mode === 'edit' ? (editor.data?.name || editor.data?.email || '') : ''}
         navItems={navItems}
         navLoading={!navReady}
         activeKey={activeTab}

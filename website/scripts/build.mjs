@@ -204,7 +204,7 @@ const layout = ({ title, body, page, toc, prev, next }) => {
 <body class="docs">
 <header class="top docs-top">
   <div class="docs-bar">
-    <a class="brand" href="${base}/index.html" aria-label="UPC home"><span class="wordmark">UPC<i>.</i></span><span class="brand-sub">Docs</span></a>
+    <a class="brand" href="${base}/index.html" aria-label="UPC home"><span class="wordmark"><span class="upc-u" aria-hidden="true"></span>PC</span><span class="brand-sub">Docs</span></a>
     <button class="search-btn" type="button" data-search="${rel('docs')}" data-search-mode="${current}" data-search-v="${BUILD}" aria-label="Search the docs"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
     <div class="docs-right">${modeHtml}${github}</div>
     <button class="menu-btn" aria-label="Open the menu" aria-expanded="false" data-menu><span></span><span></span></button>

@@ -130,7 +130,7 @@ export const PANGOLIN_TEXT = {
     settingsSaved: 'Pangolin-Einstellungen wurden gespeichert.',
     settingsSaveFailed: 'Pangolin-Einstellungen konnten nicht gespeichert werden.',
     publicationsTitle: 'Verwaltete Veröffentlichungen',
-    noPublications: 'Noch keine Dienste veröffentlicht.',
+    noPublications: 'Noch keine Server veröffentlicht.',
     user: 'Benutzer',
     target: 'Internes Ziel',
     public: 'Öffentlich',

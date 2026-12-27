@@ -80,7 +80,7 @@ export default function AdminAccountSettings({ language, onLanguageChange, only 
     mfa: <MfaSettingsPanel language={language} />,
     sessions: <SessionsPanel language={language} />,
     security: <SecurityPolicyPanel language={language} />,
-    notifications: <NotificationSettingsPanel language={language} title={de ? 'Dienst-Benachrichtigungen' : 'Service notifications'} />,
+    notifications: <NotificationSettingsPanel language={language} title={de ? 'Server-Benachrichtigungen' : 'Server notifications'} />,
     search: <SearchSettingsSection language={language} />, // 1.5.149
     shortcuts: <KeyboardShortcutsSection language={language} />, // 1.5.157: hides itself in the admin tab
     admin: (

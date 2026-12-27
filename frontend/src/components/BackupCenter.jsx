@@ -1,3 +1,4 @@
+import useUrlTab from '../hooks/useUrlTab'; // 1.5.158
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import PillTabs from './PillTabs';
 import { adminApi, getErrorMessage, translateMessage } from '../services/api';
@@ -12,6 +13,7 @@ import { Segments } from './ClusterOverview';
 import LogOutput from './LogOutput';
 import SegmentBar from './SegmentBar';
 import TrashButton from './TrashButton';
+import NodeBackups from './NodeBackups';
 
 // 1.5.102: backup center. "Only for me": the owner's Backups page. "Share with friends": the administrators'
 // page Backup Server (the users keep their Backups page with backups and snapshots of their own servers).
@@ -308,7 +310,7 @@ function JobsView({ state, de, language, busy, act, clusterId }) {
   const taskName = (task) => ({ vzdump: 'Backup', qmrestore: de ? 'Wiederherstellung' : 'Restore', vzrestore: de ? 'Wiederherstellung' : 'Restore', qmrollback: 'Rollback', vzrollback: 'Rollback' }[task.type] || task.type);
   return (
     <>
-      <SectionCard title={de ? 'Backup-Jobs' : 'Backup jobs'} subtitle={de ? 'Geplante Sicherungen des Clusters. Proxmox führt sie selbst aus, auch wenn das Portal aus ist.' : 'Scheduled backups of the cluster. Proxmox runs them itself, also while the portal is off.'}
+      <SectionCard title={de ? 'Backup-Jobs' : 'Backup jobs'} subtitle={de ? 'Geplante Backups des Clusters. Proxmox führt sie selbst aus, auch wenn das Portal aus ist.' : 'Scheduled backups of the cluster. Proxmox runs them itself, also while the portal is off.'}
         action={editing ? null : <button type="button" className="btn-secondary" onClick={() => setEditing('new')} disabled={!state.storages.length}><PlusIcon size={15} />{de ? 'Neuer Job' : 'New job'}</button>}>
         {editing === 'new' ? <JobEditor state={state} de={de} busy={busy} onCancel={() => setEditing(null)} onSave={save} /> : null}
         {state.jobs.length ? (
@@ -851,12 +853,12 @@ export function GuestSnapshots({ clusterId, vmid, name = '', status = '', langua
   );
 }
 
-export default function BackupCenter({ language = 'en', showSettings = false, onOpenSettings = null }) {
+export default function BackupCenter({ language = 'en', showSettings = false, onOpenSettings = null, nodeBackups = false }) {
   const de = language === 'de';
   const [clusters, setClusters] = useState(null);
   const [clusterId, setClusterId] = useState('');
   const [state, setState] = useState(null);
-  const [view, setView] = useState('backups');
+  const [view, setView] = useUrlTab('backups', ['backups', 'jobs', 'server', ...(nodeBackups ? ['nodes'] : [])]);
   const [refreshKey, setRefreshKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -908,6 +910,11 @@ export default function BackupCenter({ language = 'en', showSettings = false, on
     return { latest, stale, next, failedTasks, warnedTasks, failedVerify, size: state.backups.reduce((sum, item) => sum + item.size, 0), names: new Map(state.guests.map((guest) => [guest.vmid, guest.name])) };
   }, [state]);
 
+  // 1.5.158: node backups (beta) are a tab of the backup center in "Only for me"; the page brings its own
+  // summary and puts these tabs into its toolbar
+  const viewTabs = <PillTabs label={de ? 'Ansicht' : 'View'} language={de ? 'de' : 'en'} active={view} onChange={setView} tabs={[{ key: 'backups', label: 'Backups' }, { key: 'jobs', label: de ? 'Backup-Jobs' : 'Backup jobs' }, ...(nodeBackups ? [{ key: 'nodes', label: de ? 'Node-Backups' : 'Node backups', count: 'Beta' }] : []), { key: 'server', label: 'Backup Server' }]} />;
+  if (nodeBackups && view === 'nodes' && clusters !== null && clusters.length) return <NodeBackups language={language} embedded outerTabs={viewTabs} clusters={clusters} clusterId={clusterId} onCluster={setClusterId} />;
+
   if (clusters === null || (clusterId && !state)) return <PageSkeleton variant="backups" />;
   if (!clusters.length) return <SectionCard><EmptyState title={de ? 'Kein Cluster verbunden' : 'No cluster connected'} text={de ? 'Verbinde zuerst einen Proxmox Cluster.' : 'Connect a Proxmox cluster first.'} /></SectionCard>;
 
@@ -927,7 +934,7 @@ export default function BackupCenter({ language = 'en', showSettings = false, on
       ) : null}
 
       <div className="bc-toolbar">
-        <PillTabs label={de ? 'Ansicht' : 'View'} language={de ? 'de' : 'en'} active={view} onChange={setView} tabs={[{ key: 'backups', label: 'Backups' }, { key: 'jobs', label: de ? 'Backup-Jobs' : 'Backup jobs' }, { key: 'server', label: 'Backup Server' }]} />
+        {viewTabs}
         <div className="bc-toolbar-end">
           {clusters.length > 1 ? (
             <PortalSelect value={clusterId} onChange={(event) => setClusterId(event.target.value)} aria-label="Cluster">

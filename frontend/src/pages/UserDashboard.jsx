@@ -15,7 +15,11 @@ import { KeyIcon, FolderIcon, PatchIcon } from '../components/Icons';
 import PatchManagement from '../components/PatchManagement';
 import BackupCenter, { GuestSnapshots } from '../components/BackupCenter'; // 1.5.102
 import { useClusterHealth, clusterModules } from '../components/ClusterOverview';
-import { ActionMenu, Breadcrumb, DetailPanel, EmptyState, InlineNotice, SectionCard, StatCard, StatusBadge } from '../components/UiBits';
+import { ActionMenu, Breadcrumb, DetailPanel, EmptyState, InlineNotice, SectionCard, StatCard, StatusBadge, statusLabel } from '../components/UiBits';
+import useUrlTab from '../hooks/useUrlTab'; // 1.5.158
+import { rowOpen } from '../utils/rowOpen';
+import { confirmPower } from '../utils/confirmPower';
+import { useLeaveGuard } from '../components/FloatingSave';
 import PortalSelect from '../components/PortalSelect';
 import { useAuth } from '../context/AuthContext';
 import { userApi, adminApi, getErrorMessage } from '../services/api';
@@ -41,6 +45,7 @@ import FeatureSettingsSection from '../components/FeatureSettingsSection';
 import SearchSettingsSection from '../components/SearchSettingsSection'; // 1.5.149
 import KeyboardShortcutsSection from '../components/KeyboardShortcutsSection'; // 1.5.157
 import UserAddServerModal from '../components/ipam/UserAddServerModal';
+import { ExternalServerDetail, externalAsResource, isExternalId, useExternalServers } from '../components/external/ExternalServers'; // 1.5.158
 import UserBackups from '../components/UserBackups';
 import UserPublicAccess, { canUsePublicAccess } from '../components/UserPublicAccess';
 import UserAppStore from '../components/UserAppStore';
@@ -111,6 +116,7 @@ function resourceTypeLabel(resource) {
   if (raw === 'qemu' || raw === 'vm') return readStoredLanguage() === 'de' ? 'Virtuelle Maschine' : 'Virtual machine';
   if (raw === 'lxc' || raw === 'ct') return 'Container';
   if (raw === 'website') return 'Website';
+  if (raw === 'external') return readStoredLanguage() === 'de' ? 'Externer Server' : 'External server'; // 1.5.158
   return raw ? raw.toUpperCase() : 'Server';
 }
 
@@ -254,7 +260,7 @@ function ServiceCard({ resource, history = [], onDetails, onConsole, compact = f
   const memory = percent(resource.mem, resource.maxmem);
 
   return (
-    <article className={`service-tile ${compact ? 'compact' : ''}`}>
+    <article className={`service-tile is-row-link ${compact ? 'compact' : ''}`} onClick={rowOpen(() => onDetails(resource.id))}>
       <div className="service-tile-head">
         <ServiceLogo resource={resource} />
         <div className="service-tile-title">
@@ -270,7 +276,8 @@ function ServiceCard({ resource, history = [], onDetails, onConsole, compact = f
               Shared
             </span>
           ) : null}
-          <StatusBadge status={resource.status} />
+          {resource.external ? <span className="status-badge neutral service-external-badge" title={readStoredLanguage() === 'de' ? 'Gehört zu keinem Cluster' : 'Belongs to no cluster'}>{readStoredLanguage() === 'de' ? 'Extern' : 'External'}</span> : null}
+          {resource.statusLabel ? <span className={`status-badge ${resource.status === 'running' ? 'success' : 'danger'}`}>{resource.statusLabel}</span> : <StatusBadge status={resource.status} />}
         </div>
       </div>
 
@@ -282,7 +289,7 @@ function ServiceCard({ resource, history = [], onDetails, onConsole, compact = f
       {!compact ? (
         <div className="service-metric-charts">
           <MetricSparkline label="CPU" value={cpu} history={history} field="cpuPercent" />
-          <MetricSparkline label="Memory" value={memory} history={history} field="memoryPercent" />
+          <MetricSparkline label="RAM" value={memory} history={history} field="memoryPercent" />
         </div>
       ) : null}
       {/* 1.5.153: phones show two bars in one row instead of the charts; the charts are in the details */}
@@ -346,7 +353,8 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
   const [deleteConfirm, setDeleteConfirm] = useState('');
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState('');
-  const [detailTab, setDetailTab] = useState(() => initialTab || (resource?.appStoreApp ? 'app' : 'overview')); // 1.5.153: initialTab, e.g. „Settings“ from the app menu
+  const [detailTab, setDetailTab] = useUrlTab(''); // 1.5.158: in the address; '' = first tab (App or Overview)
+  const detailTabReady = React.useRef(false);
   // 1.5.88: installation of an App Store app (App section of the detail page)
   const [appDeployment, setAppDeployment] = useState(null);
   const [appBusy, setAppBusy] = useState('');
@@ -371,7 +379,11 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
   const [ipCopied, setIpCopied] = useState(false);
 
   useEffect(() => { setLiveResource(resource); }, [resource]);
-  useEffect(() => { setDetailTab(initialTab || (resource?.appStoreApp ? 'app' : 'overview')); }, [resource?.id, initialTab]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 1.5.153: initialTab, e.g. „Settings“ from the app menu; 1.5.158: without it the tab of the address stays on the first load
+  useEffect(() => {
+    if (detailTabReady.current || initialTab) setDetailTab(initialTab || '');
+    detailTabReady.current = true;
+  }, [resource?.id, initialTab]); // eslint-disable-line react-hooks/exhaustive-deps
   // 1.4.43: VMs report their disk usage through the QEMU Guest Agent.
   const guestDiskId = liveResource?.id;
   const guestDiskEligible = isRunningVm(liveResource);
@@ -429,10 +441,10 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
     ['Node', liveResource.node || '—'],
     ['Type', resourceTypeLabel(liveResource)],
     ['ID', liveResource.containerId || '—'],
-    ['Status', liveResource.status || '—'],
+    ['Status', statusLabel(liveResource.status, language === 'de')],
     ['Uptime', formatUptime(liveResource.uptime)],
     ['CPU', liveResource.maxcpu ? `${liveResource.maxcpu} cores` : '—'],
-    ['Memory', liveResource.maxmem ? formatBytes(liveResource.maxmem) : '—'],
+    ['RAM', liveResource.maxmem ? formatBytes(liveResource.maxmem) : '—'],
     ['Storage', allocatedStorage > 0 ? formatBytes(allocatedStorage) : '—'],
     [language === 'de' ? 'IP-Adresse' : 'IP address', liveResource.manualIp || liveResource.primaryIp || liveResource.ip || '—'],
     ['Operating system', liveResource.operatingSystem || '—'],
@@ -456,6 +468,7 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
 
   const runPowerAction = async (action) => {
     if (!canPower || powerBusy) return;
+    if (!(await confirmPower(action, liveResource.name, language === 'de'))) return; // 1.5.158
 
     const previous = liveResource;
     const expected = action === 'start' ? 'running' : action === 'stop' ? 'stopped' : 'running';
@@ -533,7 +546,7 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
     { key: 'uptime', label: text.statUptime, value: running ? formatUptime(liveResource.uptime) : '—', usage: null }
   ];
   const usageTone = (value) => (value >= 90 ? 'is-high' : value >= 70 ? 'is-mid' : '');
-  const details = values.filter(([label]) => !['CPU', 'Memory', 'Storage', 'Uptime'].includes(label));
+  const details = values.filter(([label]) => !['CPU', 'RAM', 'Storage', 'Uptime'].includes(label));
   if (guestDisk) {
     const usedLabel = language === 'de' ? 'Speicher belegt' : 'Disk used';
     details.push([usedLabel, guestDisk.filesystems.length > 1
@@ -615,7 +628,7 @@ function ServiceDetailView({ resource, history = [], language = 'en', onBack, on
             </span>
             <h2>{liveResource.name}</h2>
             <div className="svd-hero-meta">
-              <span className={`svd-state ${running ? 'on' : 'off'}`}><i aria-hidden="true" />{liveResource.status || '—'}{running && liveResource.uptime ? <em>{formatUptime(liveResource.uptime)}</em> : null}</span>
+              <span className={`svd-state ${running ? 'on' : 'off'}`}><i aria-hidden="true" />{statusLabel(liveResource.status, language === 'de')}{running && liveResource.uptime ? <em>{formatUptime(liveResource.uptime)}</em> : null}</span>
               {serviceIp ? (
                 <button type="button" className="svd-ip" onClick={copyIp} title={text.copyIp}>
                   <span>{ipCopied ? text.copied : serviceIp}</span><CopyIcon size={13} />
@@ -921,7 +934,7 @@ function UserOverview({ resources: allResources, metrics, language, onOpenProvis
     ) },
     // 1.5.149: one server with status, IP and power buttons, then the new tiles
     { type: tileModuleType('server'), label: 'Server tile', de: 'Server-Kachel', w: 4, h: 2, standard: false, render: () => (
-      <ServerTile resources={allResources} de={de} onDetails={onSelectService} onConsole={onConsole} onPower={(id, action) => userApi.powerAction(id, action)} />
+      <ServerTile resources={allResources} de={de} onDetails={onSelectService} onConsole={onConsole} onPower={async (id, action) => { const target = allResources.find((item) => String(item.id) === String(id)); if (await confirmPower(action, target?.name || `#${id}`, de)) await userApi.powerAction(id, action); }} />
     ) },
     ...tileModules(USER_TILES.filter((item) => !item.local), { tiles: tileState.tiles, de, scope: 'user', open: onOpenTab, reload: tileState.reload })
   ].filter(Boolean);
@@ -969,7 +982,7 @@ function ServiceTable({ resources, language, onDetails, onConsole, onOpenPublicA
         <span role="columnheader" className="svc-col-type">{de ? 'Typ' : 'Type'}</span>
         <span role="columnheader" className="svc-col-cluster">Cluster</span>
         <span role="columnheader">CPU</span>
-        <span role="columnheader">{de ? 'Speicher' : 'Memory'}</span>
+        <span role="columnheader">RAM</span>
         <span role="columnheader" className="svc-table-actions-head" />
       </div>
       {resources.map((resource) => {
@@ -988,6 +1001,7 @@ function ServiceTable({ resources, language, onDetails, onConsole, onOpenPublicA
               <strong title={resource.name}>{resource.name}</strong>
               {resource.appStoreApp ? <span className="status-badge neutral service-app-badge" title={`App Store: ${resource.appStoreApp}`}>App</span> : null}
               {resource.isShared ? <span className="status-badge neutral service-share-badge">Shared</span> : null}
+              {resource.external ? <span className="status-badge neutral service-external-badge">{de ? 'Extern' : 'External'}</span> : null}
             </span>
             {/* Phones: one compact line instead of the columns below. */}
             <span className="svc-table-mobile-meta" aria-hidden="true">
@@ -996,7 +1010,7 @@ function ServiceTable({ resources, language, onDetails, onConsole, onOpenPublicA
             <span role="cell" className="svc-col-type" data-label={de ? 'Typ' : 'Type'}>{resourceTypeLabel(resource)} · {resource.containerId || resource.id}</span>
             <span role="cell" className="svc-col-cluster" data-label="Cluster">{resource.clusterName || '—'}{resource.node ? ` · ${resource.node}` : ''}</span>
             <span role="cell" data-label="CPU"><UsageBar value={cpuPercent(resource)} /></span>
-            <span role="cell" data-label={de ? 'Speicher' : 'Memory'}><UsageBar value={percent(resource.mem, resource.maxmem)} /></span>
+            <span role="cell" data-label="RAM"><UsageBar value={percent(resource.mem, resource.maxmem)} /></span>
             {/* 1.3.126: status is shown by the dot on the logo; secondary actions in "⋯". */}
             <span role="cell" className="svc-table-actions" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
               {publicUrl ? <a className="btn-primary btn-small" href={publicUrl} target="_blank" rel="noreferrer">{de ? 'Öffnen' : 'Open'}</a> : null}
@@ -1019,7 +1033,7 @@ function ServiceTable({ resources, language, onDetails, onConsole, onOpenPublicA
   );
 }
 
-function UserServices({ onAddServer = null, resources, metrics, selectedId, detailOpen, language, onDetails, onCloseDetails, onConsole, onOpenProvisioning, onResourceUpdate, onResourceDeleted, onResourceTransferred, view = 'tiles', onViewChange, hideApps = true, onOpenPublicAccess, onOpenFiles = null, onClone = null, detailSection = '' }) {
+function UserServices({ external, onAddServer = null, resources, metrics, selectedId, detailOpen, language, onDetails, onCloseDetails, onConsole, onOpenProvisioning, onResourceUpdate, onResourceDeleted, onResourceTransferred, view = 'tiles', onViewChange, hideApps = true, onOpenPublicAccess, onOpenFiles = null, onClone = null, detailSection = '' }) {
   const personalView = useAuth().user?.portalMode === 'personal';
   const [filter, setFilter] = useState('');
   // 1.4.51: filter by origin – created by the user, assigned by an admin or
@@ -1031,16 +1045,19 @@ function UserServices({ onAddServer = null, resources, metrics, selectedId, deta
     setOriginState(value);
     try { window.localStorage.setItem('portal-server-origin', value); } catch (_) { /* storage unavailable */ }
   };
+  // 1.5.158: servers without a cluster (SSH only) stand in the same list
+  const externalResources = useMemo(() => external.servers.map((server) => externalAsResource(server, language)), [external.servers, language]);
   // Without App Store the apps stay in this list – otherwise they would be unreachable.
-  const servers = useMemo(() => (hideApps ? resources.filter((item) => !isAppResource(item)) : resources), [resources, hideApps]);
-  const originOf = (item) => (item.isShared && !item.isOwner && item.isSelfService ? 'shared' : item.isSelfService ? 'self' : 'admin');
-  const originCounts = useMemo(() => servers.reduce((acc, item) => { acc[originOf(item)] += 1; return acc; }, { self: 0, admin: 0, shared: 0 }), [servers]);
+  const servers = useMemo(() => [...(hideApps ? resources.filter((item) => !isAppResource(item)) : resources), ...externalResources], [resources, hideApps, externalResources]);
+  const originOf = (item) => (item.external ? 'external' : item.isShared && !item.isOwner && item.isSelfService ? 'shared' : item.isSelfService ? 'self' : 'admin');
+  const originCounts = useMemo(() => servers.reduce((acc, item) => { acc[originOf(item)] += 1; return acc; }, { self: 0, admin: 0, shared: 0, external: 0 }), [servers]);
   const originOptions = [
     { key: 'all', label: language === 'de' ? 'Alle' : 'All', count: servers.length },
     { key: 'self', label: language === 'de' ? 'Selbst erstellt' : 'Self created', count: originCounts.self },
     // 1.5.53: "Only for me": there is no other administrator and no sharing.
     { key: 'admin', label: personalView ? (language === 'de' ? 'Aus Proxmox' : 'From Proxmox') : language === 'de' ? 'Vom Admin' : 'Admin assigned', count: originCounts.admin },
-    { key: 'shared', label: language === 'de' ? 'Mit mir geteilt' : 'Shared with me', count: personalView ? 0 : originCounts.shared }
+    { key: 'shared', label: language === 'de' ? 'Mit mir geteilt' : 'Shared with me', count: personalView ? 0 : originCounts.shared },
+    { key: 'external', label: language === 'de' ? 'Extern' : 'External', count: originCounts.external }
   ].filter((option) => option.key === 'all' || option.count > 0);
   const activeOrigin = originOptions.some((option) => option.key === origin) ? origin : 'all';
   // 1.5.143: filter by Proxmox node, shown next to the search as soon as the
@@ -1052,7 +1069,7 @@ function UserServices({ onAddServer = null, resources, metrics, selectedId, deta
     setNodeFilterState(value);
     try { window.localStorage.setItem('portal-server-node', value); } catch (_) { /* storage unavailable */ }
   };
-  const nodeKeyOf = (item) => (item.node ? `${item.clusterName || ''}\u0000${item.node}` : '');
+  const nodeKeyOf = (item) => (item.node && !item.external ? `${item.clusterName || ''}\u0000${item.node}` : ''); // 1.5.158: servers without a cluster have no node
   const byOrigin = useMemo(() => (activeOrigin === 'all' ? servers : servers.filter((item) => originOf(item) === activeOrigin)), [servers, activeOrigin]); // eslint-disable-line react-hooks/exhaustive-deps
   const nodeOptions = useMemo(() => {
     const groups = new Map();
@@ -1076,7 +1093,7 @@ function UserServices({ onAddServer = null, resources, metrics, selectedId, deta
     return byNode.filter((item) => [item.name, item.clusterName, item.node, item.status, item.containerId].some((field) => String(field || '').toLowerCase().includes(term)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [byOrigin, filter, activeNode]);
-  const selected = resources.find((item) => String(item.id) === String(selectedId)) || null;
+  const selected = resources.find((item) => String(item.id) === String(selectedId)) || externalResources.find((item) => String(item.id) === String(selectedId)) || null;
 
   // 1.5.156: inside a window with its own side menu the servers stand in the side menu ("All servers" = the list)
   const pickerItems = selected && !servers.some((item) => item.id === selected.id) ? [...servers, selected] : servers;
@@ -1087,7 +1104,12 @@ function UserServices({ onAddServer = null, resources, metrics, selectedId, deta
     value: detailOpen && selected ? selected.id : '',
     onChange: (id) => { if (id) onDetails(id); else onCloseDetails(); }
   });
-  if (detailOpen && selected) {
+  if (detailOpen && selected?.external) {
+    return <ExternalServerDetail key={selected.id} server={selected.server} language={language} onBack={onCloseDetails} onConsole={onConsole}
+      onChanged={(next) => external.setServers((list) => list.map((item) => (item.id === next.id ? next : item)))}
+      onDeleted={() => { external.reload(); onCloseDetails(); }} />;
+  }
+  if (detailOpen && selected && !isExternalId(selected.id)) {
     return <ServiceDetailView resource={selected} history={metrics?.[String(selected.id)]?.points || []} language={language} backLabel={hideApps && isAppResource(selected) ? 'Apps' : ''} onOpenPublicAccess={onOpenPublicAccess} onClone={onClone} onOpenFiles={onOpenFiles} initialTab={detailSection} onBack={onCloseDetails} onConsole={onConsole} onResourceUpdate={onResourceUpdate} onDeleted={onResourceDeleted} onTransferred={onResourceTransferred} />;
   }
 
@@ -1127,16 +1149,11 @@ function UserServices({ onAddServer = null, resources, metrics, selectedId, deta
           </div>
         ) : null}
         {showNodeFilter ? (
-          <div className="app-store-categories svc-node-filter" role="tablist" aria-label="Node">
-            <button type="button" role="tab" aria-selected={activeNode === 'all'} className={`app-store-chip ${activeNode === 'all' ? 'active' : ''}`} onClick={() => setNodeFilter('all')}>
-              {language === 'de' ? 'Alle Nodes' : 'All nodes'} <span className="admin-filter-count">{byOrigin.length}</span>
-            </button>
-            {nodeOptions.map((option) => (
-              <button key={option.key} type="button" role="tab" aria-selected={activeNode === option.key} className={`app-store-chip ${activeNode === option.key ? 'active' : ''}`} onClick={() => setNodeFilter(option.key)} title={option.cluster ? `${option.node} · ${option.cluster}` : option.node}>
-                {option.label} <span className="admin-filter-count">{option.count}</span>
-              </button>
-            ))}
-          </div>
+          /* 1.5.158: a select like in the administration, so search, filters and buttons stand in one row */
+          <PortalSelect className="toolbar-filter-select svc-node-select" value={activeNode} onChange={(event) => setNodeFilter(event.target.value)} aria-label="Node">
+            <option value="all">{language === 'de' ? 'Alle Nodes' : 'All nodes'}</option>
+            {nodeOptions.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}
+          </PortalSelect>
         ) : null}
         {viewToggle(' svc-mobile-only svc-mobile-toggle')}
         {showOriginFilter || showNodeFilter ? (
@@ -1161,6 +1178,8 @@ function UserServices({ onAddServer = null, resources, metrics, selectedId, deta
         {createButtons}
       </div>
     )}>
+      {/* 1.5.158: above the list, so adding a server never needs scrolling */}
+      <div className="svc-mobile-only svc-mobile-create">{createButtons}</div>
       {view === 'table' && filtered.length ? (
         <ServiceTable resources={filtered} language={language} onDetails={onDetails} onConsole={onConsole} onOpenPublicAccess={onOpenPublicAccess} />
       ) : (
@@ -1171,7 +1190,6 @@ function UserServices({ onAddServer = null, resources, metrics, selectedId, deta
           {!filtered.length ? <EmptyState title={servers.length ? (language === 'de' ? 'Kein Server passt zum Filter' : 'No matching servers') : (language === 'de' ? 'Noch keine Server' : 'No servers yet')} text={servers.length ? (language === 'de' ? 'Anderen Filter versuchen.' : 'Try another filter.') : (language === 'de' ? 'Erstelle einen Container oder installiere eine App.' : 'Create a container or install an app.')} /> : null}
         </div>
       )}
-      <div className="svc-mobile-only svc-mobile-create">{createButtons}</div>
     </SectionCard>
   );
 }
@@ -1201,6 +1219,8 @@ function SettingsSummary({ profile, setProfile, saveProfile, savingProfile, erro
   );
 }
 
+const profileKey = (profile) => JSON.stringify([profile?.name || '', profile?.timezone || '']);
+
 export default function UserDashboard() {
   const { user, logout, applyUserPatch } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1212,8 +1232,15 @@ export default function UserDashboard() {
   const [activeTab, setActiveTab] = useState(requestedTab);
   const navItemsRef = React.useRef([]);
   const [resources, setResources] = useState([]);
+  const external = useExternalServers(true); // 1.5.158: servers without a cluster (Server page and menu count)
   const [metrics, setMetrics] = useState({});
   const [profile, setProfile] = useState({});
+  // 1.5.158: a changed name asks before it is lost (the section keeps its own Save button)
+  const [savedProfile, setSavedProfile] = useState(null);
+  useLeaveGuard({
+    dirty: activeTab === 'settings' && savedProfile !== null && profileKey(profile) !== savedProfile,
+    onDiscard: () => { const [name, timezone] = JSON.parse(savedProfile); setProfile((current) => ({ ...current, name, timezone })); }
+  });
   const [loading, setLoading] = useState(true);
   const [navReady, setNavReady] = useState(false);
   const [error, setError] = useState('');
@@ -1312,7 +1339,9 @@ export default function UserDashboard() {
         if (!guestDiskMemo.has(String(item.id))) loadGuestDisk(item.id).catch(() => {});
       });
       // 1.5.23: the API answers with `user`; the name field in Settings stayed empty.
-      setProfile(profileRes.data?.profile || profileRes.data?.user || {});
+      const loadedProfile = profileRes.data?.profile || profileRes.data?.user || {};
+      setProfile(loadedProfile);
+      setSavedProfile(profileKey(loadedProfile));
       const storedView = profileRes.data?.user?.servicesView;
       if (storedView === 'table' || storedView === 'tiles') {
         setServicesView(storedView);
@@ -1496,6 +1525,7 @@ export default function UserDashboard() {
       const nextProfile = { ...profile, ...(response.data?.profile || response.data?.user || {}) };
       setProfile(nextProfile);
       applyUserPatch({ name: nextProfile.name || profile.name });
+      setSavedProfile(profileKey(nextProfile)); // 1.5.158
       setNotice('Profile updated.');
     } catch (err) {
       setError(getErrorMessage(err, 'The profile could not be saved.'));
@@ -1522,7 +1552,7 @@ export default function UserDashboard() {
   const fromCache = loading && !!cachedNavFlags;
   const navItems = [
     { key: 'dashboard', label: 'Dashboard', icon: HomeIcon },
-    { key: 'services', label: 'Server', icon: ServerIcon, count: appStoreEnabled ? resources.filter((item) => !isAppResource(item)).length : resources.length },
+    { key: 'services', label: 'Servers', icon: ServerIcon, count: (appStoreEnabled ? resources.filter((item) => !isAppResource(item)).length : resources.length) + external.servers.length }, // 1.5.158: with servers without a cluster
     ...(flags.appStore ? [
       { key: 'apps', label: 'Apps', icon: AppStoreIcon, count: resources.filter(isAppResource).length || undefined, pending: fromCache },
       ...(flags.catalog ? [{ key: 'appstore', label: 'App Store', icon: StoreIcon, pending: fromCache }] : [])
@@ -1595,6 +1625,16 @@ export default function UserDashboard() {
       keywords: `${resource.name} ${resource.clusterName || ''} ${resource.node || ''} ${resource.containerId || ''}`,
       onSelect: () => openServiceDetails(resource.id)
     }));
+    // 1.5.158: servers without a cluster
+    external.servers.forEach((server) => serviceItems.push({
+      id: `service-ext-${server.id}`,
+      label: server.name,
+      description: `${searchPath(['Server', language === 'de' ? 'Kein Cluster' : 'No cluster'], language === 'de')} · ${server.host}`,
+      category: 'Server',
+      icon: ServerIcon,
+      keywords: `${server.name} ${server.host} ${server.info?.hostname || ''} ${server.info?.os || ''} ssh extern external`,
+      onSelect: () => openServiceDetails(`ext-${server.id}`)
+    }));
     const helpItem = { id: 'menu-help', label: language === 'de' ? 'Hilfe & Dokumentation' : 'Help & documentation', description: language === 'de' ? 'Hilfe › Anleitungen zu allen Seiten' : 'Help › guides for every page', category: 'Apps', icon: BookIcon, keywords: 'hilfe help doku dokumentation documentation anleitung guide faq', onSelect: () => selectTab('help') };
     const de = language === 'de';
     const settingItems = settingsSearchItems({ where: 'user', de, openSettings: () => selectTab('settings') }); // 1.5.55
@@ -1614,7 +1654,7 @@ export default function UserDashboard() {
     ];
     return [helpItem, ...serviceItems, ...settingItems, ...pageSettings, ...adminSettings, ...actionItems, ...setupHints];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resources, language, setupHints, navReady, personalMode, user, backupCenterEnabled, appStoreEnabled]);
+  }, [resources, external.servers, language, setupHints, navReady, personalMode, user, backupCenterEnabled, appStoreEnabled]);
 
   const selectedResource = resources.find((item) => String(item.id) === String(selectedId));
   const appDetailOpen = appStoreEnabled && activeTab === 'services' && detailOpen && isAppResource(selectedResource);
@@ -1645,7 +1685,7 @@ export default function UserDashboard() {
         onOpenTab={selectTab}
       />;
     } else if (tab === 'services') {
-      return <UserServices onAddServer={user?.portalMode === 'personal' && user?.role === 'admin' ? () => setAddServerOpen(true) : null} onOpenFiles={openServerFiles} resources={resources} metrics={metrics} selectedId={selectedId} detailOpen={detailOpen} language={language} onDetails={openServiceDetails} onCloseDetails={closeServiceDetails} onConsole={openConsole} onOpenProvisioning={() => setCreateOpen(true)} onResourceUpdate={updateResource} onResourceDeleted={handleResourceDeleted} onResourceTransferred={handleResourceTransferred} view={servicesView} onViewChange={changeServicesView} hideApps={appStoreEnabled} onOpenPublicAccess={openPublicAccess} onClone={setCloneSource} detailSection={detailSection} />;
+      return <UserServices external={external} onAddServer={user?.portalMode === 'personal' && user?.role === 'admin' ? () => setAddServerOpen(true) : null} onOpenFiles={openServerFiles} resources={resources} metrics={metrics} selectedId={selectedId} detailOpen={detailOpen} language={language} onDetails={openServiceDetails} onCloseDetails={closeServiceDetails} onConsole={openConsole} onOpenProvisioning={() => setCreateOpen(true)} onResourceUpdate={updateResource} onResourceDeleted={handleResourceDeleted} onResourceTransferred={handleResourceTransferred} view={servicesView} onViewChange={changeServicesView} hideApps={appStoreEnabled} onOpenPublicAccess={openPublicAccess} onClone={setCloneSource} detailSection={detailSection} />;
     } else if (tab === 'public-access') {
       if (!loading && !loadedFlags.publicAccess) return renderTab('dashboard'); // 1.5.87: no cluster allows publishing
       return <UserPublicAccess resources={resources} language={language} onResourceUpdate={updateResource} initialResourceId={publicAccessTarget} onOpenDetails={openServiceDetails} />;
@@ -1662,7 +1702,7 @@ export default function UserDashboard() {
     } else if (tab === 'racks' && racksEnabled) {
       return <UserRacks language={language} />;
     } else if (tab === 'backups') {
-      if (backupCenterEnabled) return <BackupCenter language={language} onOpenSettings={() => navigate('/admin?tab=pbs')} />;
+      if (backupCenterEnabled) return <BackupCenter language={language} onOpenSettings={() => navigate('/admin?tab=pbs')} nodeBackups={user?.features?.nodeBackups === true} />;
       return <UserBackups language={language} />;
     } else if (tab === 'apps' && appStoreEnabled) {
       return <UserAppStore key="apps-mine" view="mine" language={language} resources={resources} onOpenService={openServiceDetails} onOpenPublicAccess={openPublicAccess} onChanged={refreshResources} onOpenStore={appStoreCatalog ? () => selectTab('appstore') : null} customAppsEnabled={customAppsEnabled} openDeploymentOnLoad={startedInstall} onDeploymentOpened={clearStartedInstall} />;
@@ -1717,6 +1757,7 @@ export default function UserDashboard() {
       <PortalShell
         user={user}
         title={activeTitle}
+        detailTitle={activeTab === 'services' && detailOpen ? (resources.find((item) => String(item.id) === String(selectedId))?.name || external.servers.find((item) => `ext-${item.id}` === String(selectedId))?.name || '') : ''}
         navItems={navItems}
         navLoading={!navReady}
         activeKey={appDetailOpen ? 'apps' : activeTab}

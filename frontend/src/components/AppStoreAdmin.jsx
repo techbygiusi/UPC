@@ -1,4 +1,5 @@
 import { shrinkLogo } from '../utils/logo';
+import AppStorePictures from './AppStorePictures'; // 1.5.158
 import { portalConfirm } from '../services/confirm';
 import { jumpToSetting } from '../utils/settingsSearch'; // 1.5.149
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -171,6 +172,7 @@ function SettingsCard({ L, settings, clusters, baseImage, onSave, onPrepare, bus
   }));
   // 1.5.157: Save floats next to the Orion button once something changed (FloatingSave)
   useFloatingSave({ value: draft, ready, onSave: () => onSave(draft), onReset: setDraft });
+  const dirty = JSON.stringify(draft) !== JSON.stringify(settings); // 1.5.158: missing since the floating save (1.5.157), the page crashed
   // 1.5.149: selected clusters that keep the App Store hidden for users (no IP pool or VMID range)
   const [, setSearchParams] = useSearchParams();
   const missing = (cluster) => (cluster.selfService && cluster.poolConfigured === false ? 'pool' : cluster.selfService && cluster.vmidConfigured === false ? 'vmid' : '');
@@ -213,7 +215,7 @@ function SettingsCard({ L, settings, clusters, baseImage, onSave, onPrepare, bus
             title={L('Base image', 'Basisimage')}
             hint={L(
               'Downloaded automatically from the Proxmox appliance index onto each node\'s template storage. Independent of the Templates page.',
-              'Wird automatisch aus dem Proxmox-Appliance-Index in den Template-Storage jeder Node geladen. Unabhängig von der Templates-Seite.'
+              'Wird automatisch aus dem Proxmox-Appliance-Index in den Vorlagen-Storage jeder Node geladen. Unabhängig von der Seite Vorlagen.'
             )}
           >
             <PortalSelect value={draft.debianVersion} onChange={(event) => setDraft((current) => ({ ...current, debianVersion: event.target.value }))} aria-label={L('Base image', 'Basisimage')}>
@@ -471,6 +473,8 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
   const set = (field, value) => setApp((current) => ({ ...current, [field]: value }));
   const isNew = !initial?.id;
   const [tab, setTab] = useState('general');
+  const [pictureCount, setPictureCount] = useState(0);
+  const [featureBusy, setFeatureBusy] = useState(false); // 1.5.158
   const count = (list) => (Array.isArray(list) && list.length ? list.length : 0);
   const tabs = [
     { id: 'general', label: L('General', 'Allgemein') },
@@ -479,7 +483,8 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
     { id: 'ports', label: L('Ports & access', 'Ports & Zugriff'), count: count(app.ports) },
     { id: 'credentials', label: L('Credentials & values', 'Zugangsdaten & Werte'), count: count(app.credentials) + count(app.outputs) },
     { id: 'availability', label: L('Resources & visibility', 'Ressourcen & Sichtbarkeit') },
-    { id: 'after', label: L('After installation', 'Nach der Installation'), count: count(app.postInstallCommands) }
+    { id: 'after', label: L('After installation', 'Nach der Installation'), count: count(app.postInstallCommands) },
+    { id: 'pictures', label: L('Pictures', 'Bilder'), count: pictureCount || 0 } // 1.5.158
   ];
   // Open the tab that contains the field a server-side validation error names.
   const tabForError = (message) => {
@@ -588,6 +593,13 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
       </SectionCard>
       ) : null}
 
+      {tab === 'pictures' ? (
+      <SectionCard title={L('Pictures', 'Bilder')} subtitle={L('Shown in the App Store on the tile, in the highlight and on the detail page.', 'Erscheinen im App Store auf der Kachel, oben in der Empfehlung und auf der Detailseite.')}>
+        {isNew ? <p className="hint-text">{L('Save the app once, then you can add pictures.', 'Speichere die App einmal, dann kannst du Bilder hinzufügen.')}</p>
+          : <AppStorePictures appId={initial.id} fromSource={!!initial?.sourceId} L={L} onCount={setPictureCount} />}
+      </SectionCard>
+      ) : null}
+
       {tab === 'recipe' ? (
       <SectionCard
         title={L('Recipe', 'Rezept')}
@@ -667,6 +679,18 @@ export function AppEditor({ initial, groups, L, onCancel, onSaved, mac = false }
             description={L('Shows a green approval badge on the app tile after you tested the installation.', 'Zeigt nach deinem Test der Installation ein grünes Freigabe-Abzeichen auf der App-Kachel.')}
           >
             <Toggle checked={!!app.verified} onChange={(value) => set('verified', value)} label="verified" />
+          </SettingRow>
+          {/* 1.5.158: highlight of the App Store, saved right away (no new revision, so no update prompt) */}
+          <SettingRow
+            title={L('Show in the highlight', 'Im Schaufenster zeigen')}
+            description={isNew ? L('Save the app once first.', 'Speichere die App zuerst einmal.') : L('Shows the app in the highlight at the top of the App Store (up to 5 apps, by order). Without a chosen app the portal picks apps with pictures itself. Saved right away.', 'Zeigt die App oben im Schaufenster des App Store (bis zu 5 Apps, nach Reihenfolge). Ist keine App gewählt, wählt das Portal selbst Apps mit Bildern. Wird sofort gespeichert.')}
+          >
+            <Toggle checked={!!app.featured} disabled={isNew || featureBusy} label="featured" onChange={async (value) => {
+              setFeatureBusy(true);
+              try { await adminApi.setAppStoreAppFeatured(initial.id, value); set('featured', value); }
+              catch (err) { setError(getErrorMessage(err, L('The setting could not be saved.', 'Die Einstellung konnte nicht gespeichert werden.'))); }
+              finally { setFeatureBusy(false); }
+            }} />
           </SettingRow>
           <SettingRow
             title={L('File manager', 'Dateiverwaltung')}
@@ -1102,7 +1126,7 @@ export default function AppStoreAdmin({ users = [], groups = [], language = 'en'
       <SettingsCard L={L} settings={settings} clusters={clusters} baseImage={baseImage} onSave={saveSettings} onPrepare={prepare} busy={busy || loading} ready={!loading} />
 
       <SectionCard
-        title={sources.length ? L('Own apps', 'Eigene Apps') : L('Applications', 'Applikationen')}
+        title={sources.length ? L('Own apps', 'Eigene Apps') : L('Apps', 'Apps')}
         subtitle={(() => { const own = apps.filter((item) => !item.sourceId); return L(`${own.length} ${own.length === 1 ? 'app' : 'apps'} · ${own.filter((item) => item.enabled).length} enabled`, `${own.length} ${own.length === 1 ? 'App' : 'Apps'} · ${own.filter((item) => item.enabled).length} aktiv`); })()}
         action={(
           <div className="app-store-header-actions">

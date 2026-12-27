@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import TerminalView from '../components/TerminalView';
 import VncView from '../components/VncView';
-import { userApi, getErrorMessage } from '../services/api';
+import { userApi, getErrorMessage, externalId } from '../services/api';
 import '../styles/globals.css';
 import { readStoredLanguage } from '../components/LanguageSwitch';
 import { translatePortalText } from '../i18n';
@@ -61,6 +61,27 @@ function CopyChip({ value, mono = false, language }) {
   return <button type="button" className={`console-v2-chip ${mono ? 'mono' : ''} ${state ? 'is-' + state : ''}`} onClick={copy} title={de ? 'Klicken zum Kopieren' : 'Click to copy'} aria-label={(de ? 'Kopieren: ' : 'Copy: ') + value}>
     <span aria-live="polite">{label}</span>
   </button>;
+}
+
+// 1.5.158: the console page works with the fields of a cluster server; a server without a cluster
+// is shown as a running machine with an SSH console (it can be neither started nor stopped here).
+function externalConsoleResource(server, resourceId) {
+  if (!server) return null;
+  const de = readStoredLanguage() === 'de';
+  return {
+    id: resourceId,
+    external: true,
+    name: server.name,
+    status: 'running',
+    type: 'external',
+    consoleMode: 'ssh',
+    manualIp: server.host,
+    sshPort: server.sshPort,
+    clusterName: de ? 'Kein Cluster' : 'No cluster',
+    node: server.info?.hostname || '',
+    operatingSystem: server.info?.os || '',
+    capabilities: { canConsole: !!server.login?.username, canPower: false }
+  };
 }
 
 export default function ConsolePage() {
@@ -177,12 +198,14 @@ export default function ConsolePage() {
     try {
       if (initial) setLoading(true);
       if (initial) setError('');
-      const res = await userApi.getResourceDetails(resourceId);
-      const next = res.data.resource || null;
+      // 1.5.158: a server without a cluster ("ext-<id>") only has the SSH console
+      const ext = externalId(resourceId);
+      const res = ext ? await userApi.getExternalServer(ext) : await userApi.getResourceDetails(resourceId);
+      const next = ext ? externalConsoleResource(res.data.server, resourceId) : (res.data.resource || null);
       setResource(next);
       return next;
     } catch (err) {
-      if (initial) setError(getErrorMessage(err, 'Dienst konnte nicht geladen werden.'));
+      if (initial) setError(getErrorMessage(err, 'Server konnte nicht geladen werden.'));
       return null;
     } finally {
       if (initial) setLoading(false);
@@ -584,7 +607,7 @@ export default function ConsolePage() {
               <GlobeIcon size={16} />
             </button>
           ) : null}
-          {resource && canUseConsole ? (
+          {resource && canUseConsole && !resource.external ? (
             <ConsoleCaptureControls
               resourceId={resource.id}
               resourceName={resource.name}

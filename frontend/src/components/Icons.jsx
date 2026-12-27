@@ -101,6 +101,16 @@ export const DashboardIcon = (props) => (
   </Icon>
 );
 
+// 1.5.158: start page (Dashboard)
+export const StartPageIcon = (props) => (
+  <Icon {...props}>
+    <rect x="3.5" y="4" width="17" height="16" rx="1.6" />
+    <path d="M7 8h6" />
+    <rect x="7" y="11.5" width="4" height="5" rx=".8" />
+    <rect x="13.5" y="11.5" width="4" height="5" rx=".8" />
+  </Icon>
+);
+
 export const BookIcon = (props) => (
   <Icon {...props}>
     <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z" />
@@ -320,6 +330,25 @@ export const BackupIcon = (props) => (
     <circle cx="12" cy="12" r="2.15" />
     <path d="M7.1 7.8a6.7 6.7 0 0 1 3.2-2" />
     <path d="M16.9 16.2a6.7 6.7 0 0 1-3.2 2" />
+  </Icon>
+);
+
+// 1.5.158: each of the three backup menu items has its own sign (disc: backups of VMs and containers,
+// drive: backups of the nodes themselves, cylinder: the Backup Server)
+export const NodeBackupIcon = (props) => (
+  <Icon {...props}>
+    <path d="M5.2 5h13.6l2.7 8v5a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1v-5z" />
+    <path d="M2.5 13h19" />
+    <path d="M6.5 16.1h.01" />
+    <path d="M10 16.1h.01" />
+  </Icon>
+);
+
+export const BackupServerIcon = (props) => (
+  <Icon {...props}>
+    <ellipse cx="12" cy="6" rx="7.5" ry="3" />
+    <path d="M4.5 6v12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6" />
+    <path d="M4.5 12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3" />
   </Icon>
 );
 

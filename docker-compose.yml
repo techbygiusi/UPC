@@ -90,6 +90,8 @@ services:
       PATCH_USER: ${PATCH_USER:-1}
       # 1.5.102 BACKUP_CENTER=0: the old backups page and admin tab come back (no Backup Server, no backup jobs, no restore from the portal).
       BACKUP_CENTER: ${BACKUP_CENTER:-1}
+      # 1.5.158 NODE_BACKUPS=0: no node backups (beta): no menu item or tab, no API, no nightly run. Backups already on the Backup Server and the stored settings stay.
+      NODE_BACKUPS: ${NODE_BACKUPS:-1}
       # 1.5.102 PBS_TLS_VERIFY=1: the Proxmox Backup Server needs a trusted certificate (otherwise the pinned fingerprint or no check, like the cluster connections).
       PBS_TLS_VERIFY: ${PBS_TLS_VERIFY:-0}
       # 1.5.105 APP_STORE_SOURCES=0: no App Store Servers (no sync, section hidden). Apps already loaded stay in the catalog.
@@ -104,6 +106,11 @@ services:
       HOST_STATUS: ${HOST_STATUS:-1}
       # 1.5.157 HOST_STATUS_FRONTEND_URL: address the backend checks the web interface on (compose service "frontend").
       HOST_STATUS_FRONTEND_URL: ${HOST_STATUS_FRONTEND_URL:-http://frontend/}
+      # 1.5.158 PRESENCE=0: administrators no longer see who is using the portal right now (Admin › Overview "Active now", Admin › Users, Orion "Read user activity"). Only "Share with friends"; nothing is stored, the tabs only report to the memory of the backend.
+      PRESENCE: ${PRESENCE:-1}
+      # 1.5.158 APP_STORE_SHOWCASE=0: App Store as the plain grid of earlier versions (no showcase, no detail page). APP_STORE_PICTURES=0: no pictures of the apps in the catalog (stored pictures stay).
+      APP_STORE_SHOWCASE: ${APP_STORE_SHOWCASE:-1}
+      APP_STORE_PICTURES: ${APP_STORE_PICTURES:-1}
       # 1.5.113 SYSTEM_UPDATES=0: no "System update" section (no check against GitHub, no update or rollback from the portal).
       SYSTEM_UPDATES: ${SYSTEM_UPDATES:-1}
       # 1.5.113 repository whose releases the portal offers (same value as for the updater service).
@@ -126,6 +133,10 @@ services:
       SEARCH_ACTIONS: ${SEARCH_ACTIONS:-1}
       # 1.5.156 ONBOARDING=0: no setup tour after sign-in for anybody (UPC).
       ONBOARDING: ${ONBOARDING:-1}
+      # 1.5.158 HOME_BOARD=0: the menu item Dashboard is the grid dashboard from before 1.5.158 again (no start page, its settings stay stored).
+      HOME_BOARD: ${HOME_BOARD:-1}
+      # 1.5.158 EXTERNAL_SERVERS=0: no servers without a cluster (SSH only); stored ones stay in the database.
+      EXTERNAL_SERVERS: ${EXTERNAL_SERVERS:-1}
       # 1.5.149 DASHBOARD_AVAILABILITY=0: the monitoring no longer records the hourly availability of clusters, nodes and Pangolin (tile "Availability 24 h" stays empty).
       DASHBOARD_AVAILABILITY: ${DASHBOARD_AVAILABILITY:-1}
       # 1.5.114 PBS_UPDATES=0: no section "Backup Servers" on the Updates page (pending updates of the connected Proxmox Backup Servers).

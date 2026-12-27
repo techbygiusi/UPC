@@ -28,19 +28,19 @@ export const PERMISSION_GROUPS = [
     de: ['Portal', 'Grundlegender Lesezugriff auf Portal und angebundene Infrastruktur.'],
     permissions: [
       { key: 'overviewRead', icon: ServerIcon, en: ['Portal overview', 'Read portal totals and general status information.'], de: ['Portal-Übersicht', 'Portal-Summen und allgemeine Statusinformationen lesen.'] },
-      { key: 'servicesRead', icon: ServerIcon, en: ['Read services', 'Read services, owners, addresses, links and sharing state.'], de: ['Services lesen', 'Services, Besitzer, Adressen, Links und Freigabestatus lesen.'] },
+      { key: 'servicesRead', icon: ServerIcon, en: ['Read services', 'Read services, owners, addresses, links and sharing state.'], de: ['Server lesen', 'Server, Besitzer, Adressen, Links und Freigabestatus lesen.'] },
       { key: 'clustersRead', icon: ServerIcon, en: ['Read clusters', 'Read connected clusters, locations, Self-service limits and feature status.'], de: ['Cluster lesen', 'Cluster, Standorte, Self-Service-Limits und Funktionsstatus lesen.'] }
     ]
   },
   {
     key: 'services',
     en: ['Service management', 'Separate permissions for diagnostics and changes to services.'],
-    de: ['Service-Verwaltung', 'Getrennte Berechtigungen für Diagnose und Änderungen an Services.'],
+    de: ['Server-Verwaltung', 'Getrennte Berechtigungen für Diagnose und Änderungen an Servern.'],
     permissions: [
       { key: 'serviceLogsRead', icon: ServerIcon, en: ['Read service task logs', 'Read recent Proxmox tasks and their logs for a service.'], de: ['Service-Task-Logs lesen', 'Aktuelle Proxmox-Tasks und deren Logs für einen Service lesen.'] },
-      { key: 'servicePower', icon: ServerIcon, en: ['Power actions', 'Start, stop or restart services when requested.'], de: ['Power-Aktionen', 'Services auf Anforderung starten, stoppen oder neustarten.'] },
+      { key: 'servicePower', icon: ServerIcon, en: ['Power actions', 'Start, stop or restart services when requested.'], de: ['Power-Aktionen', 'Server auf Anforderung starten, stoppen oder neustarten.'] },
       { key: 'serviceResize', icon: ServerIcon, en: ['Expand Self-service resources', 'Increase CPU, RAM or storage within the cluster Self-service limits.'], de: ['Self-Service-Ressourcen erweitern', 'CPU, RAM oder Speicher innerhalb der Self-Service-Limits erhöhen.'] },
-      { key: 'serviceAutostart', icon: ServerIcon, en: ['Change automatic start', 'Read and change Proxmox start-at-node-boot for Self-service services.'], de: ['Autostart ändern', 'Proxmox-Autostart beim Node-Boot für Self-Service-Services lesen und ändern.'] }
+      { key: 'serviceAutostart', icon: ServerIcon, en: ['Change automatic start', 'Read and change Proxmox start-at-node-boot for Self-service services.'], de: ['Autostart ändern', 'Proxmox-Autostart beim Node-Boot für Self-Service-Server lesen und ändern.'] }
     ]
   },
   {
@@ -58,7 +58,7 @@ export const PERMISSION_GROUPS = [
     en: ['Backups & restore', 'Keep listing, creation/deletion and destructive restore actions separate.'],
     de: ['Backups & Wiederherstellung', 'Lesen, Erstellen/Löschen und destruktive Wiederherstellung getrennt freigeben.'],
     permissions: [
-      { key: 'backupsRead', icon: ServerIcon, en: ['Read backups', 'List service snapshots, backups and backup policy details.'], de: ['Backups lesen', 'Snapshots, Backups und Backup-Richtlinien eines Services lesen.'] },
+      { key: 'backupsRead', icon: ServerIcon, en: ['Read backups', 'List service snapshots, backups and backup policy details.'], de: ['Backups lesen', 'Snapshots, Backups und Backup-Richtlinien eines Servers lesen.'] },
       { key: 'backupsManage', icon: ServerIcon, en: ['Manage backups', 'Create and delete portal-managed snapshots and backups.'], de: ['Backups verwalten', 'Portal-Snapshots und Backups erstellen und löschen.'] },
       { key: 'backupsRestore', icon: LockIcon, critical: true, en: ['Restore backups', 'Restore a snapshot or backup. This can replace current service data.'], de: ['Backups wiederherstellen', 'Snapshot oder Backup wiederherstellen. Dabei können aktuelle Service-Daten ersetzt werden.'] }
     ]
@@ -78,9 +78,10 @@ export const PERMISSION_GROUPS = [
     de: ['Security & Diagnose', 'Audit-, Zugangsdaten- und Befehlszugriff bleiben ausdrücklich getrennt.'],
     permissions: [
       { key: 'logsRead', icon: ServerIcon, en: ['Read audit logs', 'Read recent portal audit log entries.'], de: ['Audit-Logs lesen', 'Aktuelle Einträge des Portal-Audit-Logs lesen.'] },
+      { key: 'activityRead', icon: ServerIcon, en: ['Read user activity', 'See who is signed in right now, which page they have open, since when and their last action.'], de: ['Benutzeraktivität lesen', 'Sehen, wer gerade angemeldet ist, welche Seite offen ist, seit wann und die letzte Aktion.'] },
       { key: 'credentialsMetadataRead', icon: LockIcon, en: ['Read credential metadata', 'Read labels, usernames and targets without secret values.'], de: ['Zugangsdaten-Metadaten lesen', 'Labels, Benutzernamen und Ziele ohne Secret-Werte lesen.'] },
       { key: 'credentialsRead', icon: LockIcon, critical: true, en: ['Read secret values', 'Reveal administrator-managed credential secrets. Self-service user credentials remain private.'], de: ['Secret-Werte lesen', 'Secrets aus adminverwalteten Zugangsdaten anzeigen. Self-Service-Benutzerdaten bleiben privat.'] },
-      { key: 'sshAccess', icon: TerminalIcon, critical: true, en: ['Run SSH commands', 'Run commands on services with administrator-accessible SSH credentials.'], de: ['SSH-Befehle ausführen', 'Befehle auf Services mit für den Administrator verfügbaren SSH-Zugangsdaten ausführen.'] }
+      { key: 'sshAccess', icon: TerminalIcon, critical: true, en: ['Run SSH commands', 'Run commands on services with administrator-accessible SSH credentials.'], de: ['SSH-Befehle ausführen', 'Befehle auf Servern mit für den Administrator verfügbaren SSH-Zugangsdaten ausführen.'] }
     ]
   },
   {
@@ -88,8 +89,8 @@ export const PERMISSION_GROUPS = [
     en: ['App Store', 'Read or manage the App Store catalog and test apps. Test installations only run for the test user; installations of other users stay untouched unless “Repair installations of users” is on.'],
     de: ['App Store', 'App-Store-Katalog lesen oder verwalten und Apps testen. Testinstallationen laufen nur beim Testbenutzer, Installationen anderer Benutzer bleiben unverändert, außer „Installationen von Benutzern reparieren“ ist an.'],
     permissions: [
-      { key: 'appsRead', icon: ServerIcon, en: ['Read applications', 'Read all catalog entries including recipes, variables, ports, App Store settings and installation status.'], de: ['Applikationen lesen', 'Alle Katalogeinträge inkl. Rezepte, Variablen, Ports, App-Store-Einstellungen und Installationsstatus lesen.'] },
-      { key: 'appsManage', icon: LockIcon, en: ['Manage applications', 'Create, edit, enable/disable and delete App Store applications. Global App Store settings stay admin-only.'], de: ['Applikationen verwalten', 'App-Store-Applikationen erstellen, bearbeiten, aktivieren/deaktivieren und löschen. Globale App-Store-Einstellungen bleiben dem Admin vorbehalten.'] },
+      { key: 'appsRead', icon: ServerIcon, en: ['Read applications', 'Read all catalog entries including recipes, variables, ports, App Store settings and installation status.'], de: ['Apps lesen', 'Alle Katalogeinträge inkl. Rezepte, Variablen, Ports, App-Store-Einstellungen und Installationsstatus lesen.'] },
+      { key: 'appsManage', icon: LockIcon, en: ['Manage applications', 'Create, edit, enable/disable and delete App Store applications. Global App Store settings stay admin-only.'], de: ['Apps verwalten', 'App-Store-Applikationen erstellen, bearbeiten, aktivieren/deaktivieren und löschen. Globale App-Store-Einstellungen bleiben dem Admin vorbehalten.'] },
       { key: 'appsFileManager', icon: ServerIcon, en: ['File manager settings', 'Enable or disable the user file manager of an app and set its folder.'], de: ['Dateiverwaltung einstellen', 'Dateiverwaltung einer App aktivieren oder deaktivieren und ihren Ordner festlegen.'] },
       { key: 'appsVerify', icon: LockIcon, en: ['Mark as tested', 'Mark apps as tested & approved or remove the badge.'], de: ['Als getestet markieren', 'Apps als getestet & freigegeben markieren oder das Abzeichen entfernen.'] },
       { key: 'appsLogsRead', icon: TerminalIcon, en: ['Read installation logs', 'Read installation steps with technical details and the container logs (docker compose ps and logs) of every app installation.'], de: ['Installationslogs lesen', 'Installationsschritte mit technischen Details und Container Logs (docker compose ps und logs) jeder App Installation lesen.'] },
@@ -104,15 +105,15 @@ export const PERMISSION_GROUPS = [
 export const ORION_PROVIDERS = {
   hermes: { label: 'Hermes Agent', apiUrl: 'http://127.0.0.1:8642/v1', model: 'hermes-agent', key: 'API_SERVER_KEY',
     en: 'Your Hermes API server. Hermes runs the tools itself; send it the connection command once.',
-    de: 'Dein Hermes API Server. Hermes führt die Werkzeuge selbst aus; schick ihm einmal den Verbindungs-Command.' },
+    de: 'Dein Hermes API Server. Hermes führt die Werkzeuge selbst aus; schick ihm einmal den Verbindungsbefehl.' },
   openclaw: { label: 'OpenClaw', apiUrl: 'http://127.0.0.1:18789/v1', model: 'openclaw/default', key: 'Gateway token',
     en: 'Your OpenClaw gateway. Switch on gateway.http.endpoints.chatCompletions.enabled in OpenClaw, then send it the connection command once.',
-    de: 'Dein OpenClaw Gateway. In OpenClaw gateway.http.endpoints.chatCompletions.enabled einschalten, danach einmal den Verbindungs-Command schicken.' },
+    de: 'Dein OpenClaw Gateway. In OpenClaw gateway.http.endpoints.chatCompletions.enabled einschalten, danach einmal den Verbindungsbefehl schicken.' },
   api: { label: 'Direct API', apiUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', key: 'sk-…',
     en: 'Any OpenAI compatible model API (OpenAI, OpenRouter, Ollama, LM Studio). UPC runs Orion itself; the portal token never leaves UPC. The model must support tool calls.',
     de: 'Jede OpenAI-kompatible Modell-API (OpenAI, OpenRouter, Ollama, LM Studio). UPC führt Orion selbst aus; der Portal-Token verlässt UPC nie. Das Modell muss Tool-Aufrufe können.' }
 };
-const USER_PERMISSIONS = ['sharingRead', 'sharingManage', 'ownershipTransfer', 'appsRepairProduction'];
+const USER_PERMISSIONS = ['sharingRead', 'sharingManage', 'ownershipTransfer', 'appsRepairProduction', 'activityRead']; // 1.5.158: activityRead
 
 export const HERMES_EMPTY = {
   enabled: false,
@@ -323,7 +324,7 @@ export default function HermesAgentSettings({ language = 'en' }) {
       </SectionCard>
 
       {provider === 'api' ? null : <SectionCard
-        title={de ? 'Verbindungs-Command' : 'Connection command'}
+        title={de ? 'Verbindungsbefehl' : 'Connection command'}
         subtitle={de ? 'Diesen fertigen Text einmal an deinen Agent (Hermes oder OpenClaw) senden. Er enthält die Portal-Verbindung ohne Token und die Anweisung, sie dauerhaft zu speichern.' : 'Send this prepared text to your agent (Hermes or OpenClaw) once. It contains the portal connection without the token and tells the agent to store it for future sessions.'}
       >
         <div className="hermes-endpoint-row"><LinkIcon size={17} /><div><span>Portal Agent API</span><strong>{form.portalApiUrl || '—'}</strong></div></div>

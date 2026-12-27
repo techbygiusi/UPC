@@ -76,7 +76,7 @@ An `exitCode` of `0` confirms the node can execute inside that guest. Otherwise,
 
 ## Updates
 
-Tiks have their own version, independent of UPC (current: agent **1.8.4**, helper **1.8.4**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
+Tiks have their own version, independent of UPC (current: agent **1.9.0**, helper **1.9.0**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
 
 When a new UPC version brings a new Tik, click **Update** for one node or **Update all**. The node downloads the two scripts from your portal, checks their SHA-256 against the values UPC sends, replaces them and restarts the service. Running commands finish first. Nothing else on the node changes.
 
@@ -135,6 +135,21 @@ sed -i 's#^PORTAL_URL=.*#PORTAL_URL=https://upc.example.com#' /etc/portal-tiks-c
 systemctl restart portal-tiks-connector
 ```
 
+## Node backups (beta)
+
+UPC can back up the system disk of the nodes themselves to a Proxmox Backup Server and bring single files back (admin area; in "Only for me" the tab **Node backups** in **Backups**).
+
+- The Tik (1.9.0 or newer) knows the fixed action `node_backup`. UPC sends no shell text, only a small JSON request with one of the operations `probe`, `keygen`, `backup`, `list`, `read`, `restore`, `test`. The Tik checks every field (repository, namespace below `upc-nodes`, fingerprint, token, paths without `..`) and builds the command line of `proxmox-backup-client` itself.
+- **What a backup holds:** `/` of the node including `/etc/pve` and `/boot/efi`, plus a small second archive with a profile of the node (versions, disks, partitions, LVM, ZFS, network, boot entries). Never included: VM and container data (storages of type directory are left out, with "Include ISOs and templates" only `images`, `dump` and `private`), Ceph OSD data and the monitor database, caches, temporary files, swap files. `ceph.conf` and the keyrings are included.
+- **Secrets:** the token of the nodes and, for encrypted backups, the key arrive with each job and only live in the process environment and in a file with mode 0600 below `/run` that is removed when the job ends. Nothing is stored on the node. The token has the role `DatastoreBackup` on the namespace `upc-nodes`: it can write backups but neither delete nor prune.
+- **Restore:** always into `/root/upc-restore/<time>_<id>/` first, nothing is overwritten there. "Original place" is only possible below `/etc`, `/root`, `/home`, `/usr/local`, `/opt`, `/srv` and `/var/spool/cron`, never for `/etc/pve` and `/etc/ceph`, for at most 500 files; an existing file stays next to it as `<name>.upc-bak`. No service is restarted, the node is never rebooted.
+- **Load:** the backup runs with `nice` and `ionice` (idle), one operation per node at a time, the nodes of a cluster one after the other.
+- **Switches on the node** (`/etc/portal-tiks-connector.env`, then `systemctl restart portal-tiks-connector`): `TIKS_ALLOW_NODE_BACKUP=0` refuses the whole action, `TIKS_ALLOW_NODE_RESTORE=0` only refuses writing files back (backups, listing and the restore test keep working).
+- **Needs** `proxmox-backup-client` on the node (part of Proxmox VE). Change detection `metadata` is used from client 3.3.
+- **How the nodes get the update:** online nodes use **Update all** (admin area, **Clusters**, **Tiks**). Nodes with an older Tik keep working as before; UPC shows "Update Tik" for them and offers no backup.
+- **Switch off:** `NODE_BACKUPS=0` in UPC, or leave the Tik on an older version, or set the switches above on a node.
+- **Note:** a Tik that reaches UPC over plain http (fallback address in the local network) receives token and key unencrypted on that path, like its own connector token. Use the https address where the network between UPC and the nodes is not trusted.
+
 ## What a Tik can do on the node
 
 Tiks only run fixed actions; UPC never sends free shell commands to the Proxmox host.
@@ -142,6 +157,7 @@ Tiks only run fixed actions; UPC never sends free shell commands to the Proxmox 
 - **Commands inside containers** of users (App Store installations, tasks, scripts, SSH keys) through `pct exec`, only for running containers with the tag `client-lxc`. Containers tagged `portal-managed` only when the node allows it with `TIKS_ALLOW_MANAGED=1`.
 - **File manager:** fixed file actions (list, read, write, rename, upload, download) inside the container. Every path is checked to stay inside the allowed folder. Transfers run through the node, the container needs no internet access. `FILE_MANAGER_AGENT_FS=0` in UPC switches this off.
 - **Container updates** (page Updates, section Containers (LXC)): `lxcpatch <vmid> check|install` runs one of two fixed scripts inside a running container (apt or dnf); nothing from the request is executed. Restarting the container is a normal Proxmox restart from UPC. `TIKS_ALLOW_LXC_PATCH=0` in `/etc/portal-tiks-connector.env` makes the node refuse it; `LXC_PATCH=0` in UPC hides containers on the Updates page.
+- **Node backups** (beta): `node_backup` backs up the system disk of the node to a Proxmox Backup Server, lists such a backup and restores files (see above).
 - **Template copies** (Admin › Templates): `node_template_send` reads a CT template or ISO image of the node's own storage, only below `template/cache/` or `template/iso/`, and sends it over HTTPS to a one-time transfer address of UPC. UPC checks size and SHA-256 and uploads the file to the target nodes with the Proxmox API (permission `Datastore.AllocateTemplate`). Only the node that holds the file needs Tik 1.8.4; files from the Proxmox catalog or a known download URL are downloaded again on each target node without a Tik.
 - **Node updates** (page Updates): `apt-get update` and `apt-get -y dist-upgrade` in their own systemd unit, keeping changed config files. The Tik never restarts the node; UPC restarts a node only after you click **Restart**, one node per cluster at a time. `TIKS_ALLOW_NODE_PATCH=0` in `/etc/portal-tiks-connector.env` makes the node refuse updates (then `systemctl restart portal-tiks-connector`).
 

@@ -1,3 +1,4 @@
+import useUrlTab from '../hooks/useUrlTab'; // 1.5.158
 import React, { useEffect, useMemo, useState } from 'react';
 import PillTabs from './PillTabs';
 import { adminApi, getErrorMessage } from '../services/api';
@@ -110,7 +111,7 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
   const tabsOn = true;
   // 1.5.156: without UPC firewall rules ("Only for me", PERSONAL_FIREWALL off) Sys.Audit is not needed
   const firewallRules = !personal || user?.personalFirewall === true;
-  const [tab, setTab] = useState('network');
+  const [tab, setTab] = useUrlTab('network', ['network', 'storage', 'rdp', ...(personal ? [] : ['firewall'])]);
   const tabs = [
     { key: 'network', label: 'Network & IDs' },
     { key: 'storage', label: 'Storage & limits' },

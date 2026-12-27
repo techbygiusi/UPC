@@ -100,6 +100,24 @@ async function call(server, method, path, data, params) {
   return response.data?.data;
 }
 
+// 1.5.158: one file (or a folder as zip) of a file-level backup as a stream, for the node backups.
+// Takes the id of a stored Backup Server and reads its address from the database itself.
+async function fileDownload(serverId, store, params) {
+  const server = await serverById(serverId);
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params || {})) if (value !== undefined && value !== null) query.append(key, String(value));
+  return axios.request({
+    method: 'get',
+    baseURL: `${server.url}/api2/json`,
+    url: `/admin/datastore/${encodeURIComponent(validStore(store))}/pxar-file-download?${query.toString()}`,
+    headers: { Authorization: `PBSAPIToken=${server.token_id}:${server.secretPlain}` },
+    httpsAgent: agentFor(server.fingerprint),
+    responseType: 'stream',
+    timeout: 0,
+    validateStatus: () => true
+  });
+}
+
 function present(row) {
   return { id: row.id, name: row.name, url: row.url, tokenId: row.token_id, fingerprint: row.fingerprint || '', hasSecret: !!row.secret, createdAt: row.created_at };
 }
@@ -305,5 +323,6 @@ async function updatesAll() {
 module.exports = {
   updatesAll,
   ensureSchema, listServers, serverById, testServer, saveServer, deleteServer, readFingerprint, overview,
-  deleteSnapshot, setProtected, setNotes, startGc, startVerify, prune, normFingerprint, httpError
+  deleteSnapshot, setProtected, setNotes, startGc, startVerify, prune, normFingerprint, httpError,
+  call, clientFor, validStore, fileDownload // 1.5.158: used by the node backups (namespaces, catalog, file download)
 };

@@ -19,7 +19,7 @@ const ENTRIES = [
   { id: 'settings-security-policy', where: ['admin'], portal: true, en: 'Sign-in security', de: 'Anmeldesicherheit', keys: 'security sicherheit sign-in anmeldung login alert neues gerät new device 2fa pflicht' },
   { id: 'settings-sso', where: ['admin', 'user'], en: 'Pocket ID sign-in', de: 'Anmeldung mit Pocket ID', keys: 'pocket id sso oidc passkey link verknüpfen' },
   { id: 'settings-ssh-keys', where: ['user'], en: 'SSH keys', de: 'SSH-Schlüssel', keys: 'ssh key schlüssel public' },
-  { id: 'settings-notifications', where: ['admin', 'user'], en: 'Service notifications', de: 'Dienst-Benachrichtigungen', keys: 'notifications benachrichtigungen mail alerts warnungen service' },
+  { id: 'settings-notifications', where: ['admin', 'user'], en: 'Server notifications', de: 'Server-Benachrichtigungen', keys: 'notifications benachrichtigungen mail alerts warnungen service' },
   { id: 'settings-admin-notifications', where: ['admin'], portal: true, en: 'Administrator notifications', de: 'Administrator-Benachrichtigungen', keys: 'cluster node pangolin unavailable ausfall notifications benachrichtigungen' },
   { id: 'settings-search', where: ['admin', 'user'], en: 'Search', de: 'Suche', keys: 'search suche ctrl k aktionen actions favoriten favorites' },
   // 1.5.157: keyboard shortcuts (admin mode, sidebar)
@@ -27,7 +27,7 @@ const ENTRIES = [
 ];
 
 // 1.5.149: headings of the sections on the settings pages, where they differ from the entry's name
-const SECTION_HEADS = { 'settings-appearance': 'Appearance & language', 'account-sessions': ['Signed-in devices', 'Angemeldete Geräte'], 'settings-sso': 'Pocket ID', 'settings-notifications': { admin: 'Service notifications', user: ['Notifications', 'Benachrichtigungen'] } };
+const SECTION_HEADS = { 'settings-appearance': 'Appearance & language', 'account-sessions': ['Signed-in devices', 'Angemeldete Geräte'], 'settings-sso': 'Pocket ID', 'settings-notifications': { admin: 'Server notifications', user: ['Notifications', 'Benachrichtigungen'] } };
 
 // 1.5.149: single settings. page = menu key, tab = [en, de] of the tab on the page (none: no tabs),
 // label = [en, de] as the page shows it (alt: other texts of the same field, e.g. in "Only for me").
@@ -42,9 +42,9 @@ const TAB = {
   pgRoute: ['Routing and domain', 'Routing und Domain'],
   pgDomains: ['More domains', 'Weitere Domains'],
   pgProto: ['Protocols', 'Protokolle'],
-  dashLayout: ['Layout', 'Layout'],
-  dashDisplay: ['Display', 'Anzeige'],
-  dashShare: ['Sharing', 'Teilen']
+  dashBuild: ['Layout', 'Aufbau'],
+  dashWho: ['Who sees what', 'Wer sieht was'],
+  dashPreview: ['Preview', 'Vorschau']
 };
 export const PAGE_SETTINGS = {
   admin: [
@@ -79,13 +79,10 @@ export const PAGE_SETTINGS = {
     S('pangolin', TAB.pgProto, ['HTTP / HTTPS', 'HTTP / HTTPS'], 'http https tls protokoll protocol web'),
     S('pangolin', TAB.pgProto, ['TCP', 'TCP'], 'tcp port protokoll protocol'),
     S('pangolin', TAB.pgProto, ['UDP', 'UDP'], 'udp port protokoll protocol'),
-    S('healthdisplay', TAB.dashDisplay, ['Title', 'Titel'], 'dashboard titel title kiosk'),
-    S('healthdisplay', TAB.dashDisplay, ['Language', 'Sprache'], 'dashboard sprache language kacheln'),
-    S('healthdisplay', TAB.dashDisplay, ['Refresh', 'Aktualisierung'], 'dashboard refresh aktualisierung intervall'),
-    S('healthdisplay', TAB.dashDisplay, ['Resolution', 'Auflösung'], 'dashboard auflösung resolution bildschirm screen 1920 4k'),
-    S('healthdisplay', TAB.dashDisplay, ['Grid', 'Raster'], 'dashboard raster grid spalten zeilen'),
-    S('healthdisplay', TAB.dashShare, ['Share publicly', 'Öffentlich teilen'], 'dashboard teilen share link kiosk public öffentlich'),
-    S('healthdisplay', TAB.dashLayout, ['Layout', 'Layout'], 'dashboard layout kacheln tiles', { tabOnly: true }),
+    S('healthdisplay', TAB.dashBuild, ['Public link', 'Öffentlicher Link'], 'dashboard startseite home teilen share link public öffentlich kiosk'),
+    S('healthdisplay', TAB.dashBuild, ['Add new apps automatically', 'Neue Apps automatisch aufnehmen'], 'dashboard startseite home apps gruppen groups automatisch automatic'),
+    S('healthdisplay', TAB.dashWho, ['Who sees what', 'Wer sieht was'], 'dashboard startseite home freigabe sichtbar visible friends freunde', { only: 'shared', tabOnly: true }),
+    S('healthdisplay', TAB.dashPreview, ['Preview', 'Vorschau'], 'dashboard startseite home vorschau preview', { tabOnly: true }),
     S('sso', null, ['Offer sign-in with Pocket ID', 'Anmeldung mit Pocket ID anbieten'], 'pocket id sso oidc button anmeldung login'),
     S('sso', null, ['Link by e-mail address', 'Über E-Mail-Adresse verknüpfen'], 'pocket id verknüpfen link email'),
     S('sso', null, ['Accept unverified e-mail addresses', 'Auch unbestätigte E-Mail-Adressen'], 'pocket id unverified unbestätigt email'),
@@ -101,7 +98,7 @@ export const PAGE_SETTINGS = {
     S('hermes', null, ['Portal instruction', 'Portal-Anweisung'], 'orion anweisung instruction prompt kontext'),
     S('hermes', null, ['Permissions', 'Berechtigungen'], 'orion berechtigungen permissions rechte'),
     S('hermes', null, ['Test user', 'Testbenutzer'], 'orion test user testbenutzer'),
-    S('hermes', null, ['Connection command', 'Verbindungs-Command'], 'orion verbindung command token agent hermes openclaw'),
+    S('hermes', null, ['Connection command', 'Verbindungsbefehl'], 'orion verbindung command token agent hermes openclaw'),
     S('email', null, ['Email provider', 'E-Mail-Anbieter'], 'email mail anbieter provider smtp cloudflare'),
     S('email', null, ['SMTP host', 'SMTP-Host'], 'smtp host server mail'),
     S('email', null, ['SMTP port', 'SMTP-Port'], 'smtp port mail'),
@@ -112,8 +109,8 @@ export const PAGE_SETTINGS = {
     S('email', null, ['Sender email', 'Absender-E-Mail'], 'absender sender email adresse address'),
     S('email', null, ['Test delivery', 'Testversand'], 'test mail email senden send'),
     S('backups', null, ['Backup storage', 'Backup-Speicher'], 'backup speicher storage'),
-    S('backups', null, ['Maximum backups per service', 'Maximale Backups pro Dienst'], 'backup maximum max anzahl dienst service'),
-    S('backups', null, ['Maximum snapshots per service', 'Maximale Snapshots pro Dienst'], 'snapshot maximum max anzahl dienst service'),
+    S('backups', null, ['Maximum backups per service', 'Maximale Backups pro Server'], 'backup maximum max anzahl dienst service'),
+    S('backups', null, ['Maximum snapshots per service', 'Maximale Snapshots pro Server'], 'snapshot maximum max anzahl dienst service'),
     S('backups', null, ['Backup retention', 'Aufbewahrung der Backups'], 'backup aufbewahrung retention tage days'),
     S('backups', null, ['Snapshot retention', 'Aufbewahrung der Snapshots'], 'snapshot aufbewahrung retention tage days'),
     S('backups', null, ['Allowed backup schedules', 'Erlaubte Backup-Zeitpläne'], 'backup zeitplan schedule'),
@@ -133,8 +130,8 @@ export const PAGE_SETTINGS = {
     S('settings', null, ['Admin menu', 'Admin-Menü'], 'menü menu liste list einklappbar collapsible'),
     S('settings', null, ['Effect', 'Effekt'], 'effekt glitch animation bewegung motion'),
     S('settings', null, ['Theme', 'Theme'], 'theme farben colours dark hell dunkel eigenes custom standard default', { section: 'settings-appearance' }),
-    S('settings', null, ['Service offline', 'Dienst offline'], 'benachrichtigung notification mail offline'),
-    S('settings', null, ['Service online again', 'Dienst wieder online'], 'benachrichtigung notification mail online'),
+    S('settings', null, ['Server offline', 'Server offline'], 'benachrichtigung notification mail offline'),
+    S('settings', null, ['Server online again', 'Server wieder online'], 'benachrichtigung notification mail online'),
     S('settings', null, ['Actions in the search', 'Aktionen in der Suche'], 'suche search aktionen actions neu starten snapshot ctrl k')
   ],
   user: [
@@ -146,8 +143,8 @@ export const PAGE_SETTINGS = {
     S('settings', null, ['Theme', 'Theme'], 'theme farben colours dark hell dunkel eigenes custom standard default', { section: 'settings-appearance' }),
     S('settings', null, ['IP addresses', 'IP-Adressen'], 'ip adressen ipam funktion feature einschalten', { only: 'personal', section: 'settings-features' }),
     S('settings', null, ['Racks', 'Racks'], 'racks funktion feature einschalten', { only: 'personal', section: 'settings-features' }),
-    S('settings', null, ['Service offline', 'Dienst offline'], 'benachrichtigung notification mail offline'),
-    S('settings', null, ['Service online again', 'Dienst wieder online'], 'benachrichtigung notification mail online'),
+    S('settings', null, ['Server offline', 'Server offline'], 'benachrichtigung notification mail offline'),
+    S('settings', null, ['Server online again', 'Server wieder online'], 'benachrichtigung notification mail online'),
     S('settings', null, ['Maintenance announcements', 'Wartungsankündigungen'], 'wartung maintenance mail benachrichtigung', { only: 'shared' }),
     S('settings', null, ['Actions in the search', 'Aktionen in der Suche'], 'suche search aktionen actions neu starten snapshot ctrl k')
   ]
@@ -164,11 +161,11 @@ const CARDS = {
     hermes: { 'Enable Orion': CO, Model: CO, 'API URL': CO, 'API Key': CO, 'Portal instruction': AC, 'Test user': 'Permissions' },
     backups: { '*': 'Cluster backup policy' },
     portalsettings: { 'Two-factor authentication for administrators': 'Sign-in security', 'Two-factor authentication for all users': 'Sign-in security', 'E-mail on sign-in from a new device': 'Sign-in security', 'Cluster unavailable': 'Administrator notifications', 'Node unavailable': 'Administrator notifications', 'Pangolin unavailable': 'Administrator notifications' },
-    settings: { Language: 'Appearance & language', 'Admin menu': 'Appearance & language', Effect: 'Appearance & language', Theme: 'Appearance & language', 'Service offline': 'Service notifications', 'Service online again': 'Service notifications', 'Actions in the search': ['Search', 'Suche'] }
+    settings: { Language: 'Appearance & language', 'Admin menu': 'Appearance & language', Effect: 'Appearance & language', Theme: 'Appearance & language', 'Server offline': 'Server notifications', 'Server online again': 'Server notifications', 'Actions in the search': ['Search', 'Suche'] }
   },
   user: {
     updates: { '*': ['Vulnerabilities', 'Schwachstellen'] },
-    settings: { Language: 'Appearance & language', Effect: 'Appearance & language', Theme: 'Appearance & language', 'IP addresses': ['Features', 'Funktionen'], Racks: ['Features', 'Funktionen'], 'Service offline': ['Notifications', 'Benachrichtigungen'], 'Service online again': ['Notifications', 'Benachrichtigungen'], 'Maintenance announcements': ['Notifications', 'Benachrichtigungen'], 'Actions in the search': ['Search', 'Suche'] }
+    settings: { Language: 'Appearance & language', Effect: 'Appearance & language', Theme: 'Appearance & language', 'IP addresses': ['Features', 'Funktionen'], Racks: ['Features', 'Funktionen'], 'Server offline': ['Notifications', 'Benachrichtigungen'], 'Server online again': ['Notifications', 'Benachrichtigungen'], 'Maintenance announcements': ['Notifications', 'Benachrichtigungen'], 'Actions in the search': ['Search', 'Suche'] }
   }
 };
 const cardOf = (where, entry) => {
@@ -199,7 +196,7 @@ export function searchPath(parts, de) {
 }
 // names of the menu pages, for paths of results that lead to another view
 const PAGE_NAMES = {
-  admin: { selfservice: 'Self-Service', appstore: 'App Store', pangolin: 'Pangolin', clusters: 'Clusters', email: 'Email', healthdisplay: 'Dashboard', sso: 'Pocket ID', hermes: 'Orion', updates: 'Node updates', portalsettings: 'Portal settings', settings: 'User settings', pbs: 'Backup Server', backups: 'Backups', users: 'Users', groups: 'Groups' },
+  admin: { selfservice: 'Self-Service', appstore: 'App Store', pangolin: 'Pangolin', clusters: 'Clusters', email: 'Email', healthdisplay: 'Dashboard', sso: 'Pocket ID', hermes: 'Orion', updates: 'Node updates', portalsettings: 'Portal settings', settings: 'User settings', pbs: 'Backup Server', nodebackups: 'Node backups', backups: 'Backups', users: 'Users', groups: 'Groups' },
   user: { settings: 'Settings', services: 'Server', apps: 'Apps', appstore: 'App Store', 'public-access': 'Public Access', updates: 'Updates', backups: 'Backups' }
 };
 /** Path of a place that goToSetting opens ({ view, page, tab }). */

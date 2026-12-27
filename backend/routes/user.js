@@ -2915,8 +2915,19 @@ router.get('/resources/:id/tasks/:upid/log', async (req, res, next) => {
   }
 });
 
+/* 1.5.158: which page an open portal tab shows (Admin › Overview "Active now"). Kept in memory only. */
+router.post('/presence', async (req, res, next) => {
+  try {
+    const recorded = await require('../services/presenceService').report(req, req.body || {});
+    res.json({ recorded });
+  } catch (err) {
+    next(err);
+  }
+});
+
 /* --------------------------------------------- FILE MANAGER (1.5.4) ---- */
 router.use('/resources/:id/files', require('./fileRoutes').serverFileRouter());
+router.use('/external-servers', require('./externalServerRoutes').userRouter); // 1.5.158: servers without a cluster
 router.use('/bug-reports', require('./bugReportRoutes').userRouter);
 // 1.5.56: own overview layout, stored per account (same in every browser).
 router.get('/overview-layout', async (req, res, next) => {

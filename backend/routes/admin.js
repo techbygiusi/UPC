@@ -268,6 +268,15 @@ async function getResourceRows(resourceId = null) {
   `, params);
 }
 
+// 1.5.158: who is using the portal right now ("Share with friends"; PRESENCE=0 switches it off)
+router.get('/presence', async (req, res, next) => {
+  try {
+    res.json(await require('../services/presenceService').snapshot());
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/users', async (req, res, next) => {
   try {
     const users = await all('SELECT id, email, name, role, preferred_language, preferred_theme, COALESCE(hermes_chat_enabled, 0) AS hermes_chat_enabled, COALESCE(hermes_apps_manage, 0) AS hermes_apps_manage, COALESCE(own_network_enabled, 1) AS own_network_enabled, COALESCE(mfa_enabled, 0) AS mfa_enabled, COALESCE(admin_mode_allowed, 0) AS admin_mode_allowed, CASE WHEN oidc_sub IS NULL THEN 0 ELSE 1 END AS oidc_linked, created_at FROM users WHERE admin_of_user_id IS NULL ORDER BY created_at DESC');
@@ -544,6 +553,7 @@ router.delete('/users/:id', async (req, res, next) => {
     await require('../services/adminModeService').deleteForOwner(user.id);
     await run('DELETE FROM users WHERE id = ?', [userId]);
     await logAudit(req, 'admin.user.delete', user.email);
+    require('../services/presenceService').forgetUser(user.id); // 1.5.158
     res.json({ message: 'User deleted successfully' });
   } catch (err) {
     next(err);
@@ -1974,6 +1984,7 @@ router.put('/resources/:id/file-manager', async (req, res, next) => {
 
 // The file manager itself for admin-assigned resources.
 router.use('/resources/:id/files', require('./fileRoutes').serverFileRouter({ admin: true }));
+router.use('/external-servers', require('./externalServerRoutes').adminRouter); // 1.5.158: servers without a cluster
 router.use('/bug-reports', require('./bugReportRoutes').adminRouter);
 
 // 1.5.113: System update (GitHub releases, update and rollback through the updater container)
@@ -2091,6 +2102,65 @@ router.post('/backup-center/:clusterId/guests/:vmid/snapshots/:name/rollback', b
 router.delete('/backup-center/:clusterId/guests/:vmid/snapshots/:name', bcRoute(async (req) => bcSvc().deleteSnapshot(req.params.clusterId, req.params.vmid, req.params.name), 'snapshot.delete'));
 router.post('/backup-center/:clusterId/attach-pbs', bcRoute(async (req) => bcSvc().attachPbs(req.params.clusterId, req.body || {}), 'pbs.attach'));
 router.get('/backup-center/:clusterId/tasks/:node/:upid', bcRoute(async (req) => bcSvc().taskLog(req.params.clusterId, req.params.node, req.params.upid)));
+/* -------------------------------------------- 1.5.158: node backups (beta) */
+// The system disk of the Proxmox nodes themselves, to a Backup Server. Admin only (this router),
+// every action lands in the audit log, also each file that leaves a backup. NODE_BACKUPS=0 hides it.
+const nbSvc = () => require('../services/nodeBackupService');
+const nbRoute = (handler, audit) => async (req, res, next) => {
+  try {
+    if (!backupCenterOn() || !nbSvc().enabled()) return res.status(404).json({ message: 'Node backups are switched off.' });
+    const result = await handler(req, res);
+    if (audit) {
+      const target = [req.params.clusterId, req.params.node].filter(Boolean).join('/');
+      await logAudit(req, audit, target, typeof result?.auditDetails === 'string' ? result.auditDetails : undefined).catch(() => {});
+    }
+    if (res.headersSent) return;
+    if (result && result.auditDetails !== undefined) delete result.auditDetails;
+    res.json(result === undefined ? { ok: true } : result);
+  } catch (error) {
+    if (audit && /restore|download|key/.test(audit)) await logAudit(req, `${audit}_failed`, [req.params.clusterId, req.params.node].filter(Boolean).join('/'), String(error.message || '').slice(0, 200)).catch(() => {});
+    if (res.headersSent) return res.end();
+    if (error.status) return res.status(error.status).json({ message: error.message });
+    next(error);
+  }
+};
+const nbAttachment = (res, name, type = 'application/octet-stream') => {
+  const safe = String(name || 'file').replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 120) || 'file';
+  res.setHeader('Content-Type', type);
+  res.setHeader('Content-Disposition', `attachment; filename="${safe}"`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'no-store');
+};
+router.get('/node-backups/:clusterId', nbRoute(async (req) => nbSvc().state(req.params.clusterId)));
+router.get('/node-backups/:clusterId/datastores/:serverId', nbRoute(async (req) => ({ datastores: await nbSvc().datastoresOf(req.params.serverId) })));
+router.put('/node-backups/:clusterId/config', nbRoute(async (req) => ({ config: await nbSvc().saveConfig(req.params.clusterId, req.body || {}) }), 'node_backup.config'));
+router.post('/node-backups/:clusterId/test', nbRoute(async (req) => nbSvc().testSetup(req.params.clusterId), 'node_backup.test_setup'));
+router.post('/node-backups/:clusterId/key', nbRoute(async (req) => ({ key: await nbSvc().createKey(req.params.clusterId) }), 'node_backup.key_create'));
+router.post('/node-backups/:clusterId/key/confirm', nbRoute(async (req) => nbSvc().confirmKey(req.params.clusterId), 'node_backup.key_confirm'));
+router.get('/node-backups/:clusterId/key/download', nbRoute(async (req, res) => {
+  const file = await nbSvc().exportKey(req.params.clusterId);
+  nbAttachment(res, file.filename, 'application/json');
+  res.send(file.text);
+}, 'node_backup.key_download'));
+router.post('/node-backups/:clusterId/run', nbRoute(async (req) => nbSvc().runNow(req.params.clusterId, req.body || {}, req.user?.email), 'node_backup.run'));
+router.get('/node-backups/:clusterId/runs/:runId', nbRoute(async (req) => nbSvc().runById(req.params.clusterId, req.params.runId)));
+router.get('/node-backups/:clusterId/nodes/:node/files', nbRoute(async (req) => nbSvc().listFiles(req.params.clusterId, req.params.node, req.query || {})));
+router.get('/node-backups/:clusterId/nodes/:node/preview', nbRoute(async (req) => {
+  const file = await nbSvc().previewFile(req.params.clusterId, req.params.node, req.query || {});
+  return { ...file, auditDetails: String(req.query.path || '').slice(0, 300) };
+}, 'node_backup.file_view'));
+router.get('/node-backups/:clusterId/nodes/:node/download', nbRoute(async (req, res) => {
+  const file = await nbSvc().readFile(req.params.clusterId, req.params.node, req.query || {});
+  await logAudit(req, 'node_backup.file_download', `${req.params.clusterId}/${req.params.node}`, String(req.query.path || '').slice(0, 300)).catch(() => {});
+  nbAttachment(res, file.name);
+  if (file.buffer) return void res.send(file.buffer);
+  await new Promise((resolve) => { file.stream.on('error', resolve); res.on('close', resolve); file.stream.pipe(res); });
+}));
+router.post('/node-backups/:clusterId/nodes/:node/restore', nbRoute(async (req) => {
+  const result = await nbSvc().restoreFiles(req.params.clusterId, req.params.node, req.body || {}, req.user?.email);
+  return { ...result, auditDetails: `${req.body?.where === 'original' ? 'original' : 'folder'}: ${(req.body?.paths || []).join(', ').slice(0, 400)}` };
+}, 'node_backup.restore'));
+router.post('/node-backups/:clusterId/nodes/:node/test', nbRoute(async (req) => nbSvc().testRestore(req.params.clusterId, req.params.node, req.body || {}, req.user?.email), 'node_backup.restore_test'));
 // 1.5.146: "Install all" for one list (node, linux, windows, lxc), one system after another
 router.post('/patches/install-all/:group', async (req, res, next) => {
   try {

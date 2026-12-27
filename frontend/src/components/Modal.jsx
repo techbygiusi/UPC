@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { readStoredLanguage } from './LanguageSwitch';
+import { portalConfirm } from '../services/confirm';
 import { NoChapterFrame } from './chapterFrame.js';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -13,8 +14,29 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([t
 export default function Modal({ title, children, onClose, className = '', disableBackdropClose = false, closeLabel = '', hideTitle = false, hideClose = false }) {
   const cardRef = useRef(null);
   const titleId = useId();
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  // 1.5.158: Escape, the X and a click beside the dialog ask first when something was typed into its form.
+  // Cancel stays without a question.
+  const typedRef = useRef(false);
+  const askingRef = useRef(false);
+  const closeSafely = async () => {
+    if (askingRef.current) return;
+    if (typedRef.current) {
+      askingRef.current = true;
+      const de = readStoredLanguage() === 'de';
+      const ok = await portalConfirm(de ? 'Deine Eingaben gehen dabei verloren.' : 'What you entered will be lost.', {
+        title: de ? 'Eingaben verwerfen?' : 'Discard your input?', confirmLabel: de ? 'Verwerfen' : 'Discard', cancelLabel: de ? 'Weiter bearbeiten' : 'Keep editing', danger: true
+      });
+      askingRef.current = false;
+      if (!ok) return;
+    }
+    onClose?.();
+  };
+  const markTyped = (event) => {
+    const field = event.target;
+    if (field?.closest?.('form') && !field.matches('[type="search"], [data-no-guard]')) typedRef.current = true;
+  };
+  const onCloseRef = useRef(closeSafely);
+  onCloseRef.current = closeSafely;
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -63,19 +85,19 @@ export default function Modal({ title, children, onClose, className = '', disabl
 
   const handleBackdrop = (event) => {
     if (disableBackdropClose) return;
-    if (event.target === event.currentTarget) onClose?.();
+    if (event.target === event.currentTarget) closeSafely();
   };
 
   const modal = (
     <div className="modal-overlay active" role="dialog" aria-modal="true" aria-labelledby={titleId} onMouseDown={handleBackdrop}>
-      <div ref={cardRef} className={`modal-card ${className}`.trim()} tabIndex={-1}>
+      <div ref={cardRef} className={`modal-card ${className}`.trim()} tabIndex={-1} onInput={markTyped}>
         <div className="sheet-handle" aria-hidden="true"></div>
         <div className={`modal-header ${hideTitle ? 'is-title-hidden' : ''}`.trim()}>
           <div className="modal-title-block">
             <h2 id={titleId} className={hideTitle ? 'visually-hidden' : undefined}>{title}</h2>
           </div>
           {hideClose ? null : (
-            <button type="button" className="icon-button" onClick={onClose} aria-label={closeLabel || (readStoredLanguage() === 'de' ? 'Schließen' : 'Close')}>
+            <button type="button" className="icon-button" onClick={closeSafely} aria-label={closeLabel || (readStoredLanguage() === 'de' ? 'Schließen' : 'Close')}>
               <span className="modal-close-icon" aria-hidden="true"></span>
             </button>
           )}

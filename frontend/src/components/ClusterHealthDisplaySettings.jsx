@@ -66,7 +66,7 @@ const WIDGET_TYPES = [
   { type: 'uptime', label: 'Uptime', de: 'Laufzeit', hint: 'Shortest online node uptime', hintDe: 'Kürzeste Laufzeit eines Nodes', w: 2, h: 1, icon: ClockIcon },
   { type: 'nodes', label: 'Nodes', de: 'Nodes', hint: 'Node list with CPU and RAM', hintDe: 'Node-Liste mit CPU und RAM', w: 8, h: 1, icon: DashboardIcon },
   { type: 'pangolin', label: 'Pangolin', de: 'Pangolin', hint: 'Pangolin API and publishing status', hintDe: 'Pangolin-API und Veröffentlichungen', w: 2, h: 1, icon: LinkIcon },
-  { type: 'services', label: 'Portal services', de: 'Dienste', hint: 'Services assigned to this cluster', hintDe: 'Dienste auf diesem Cluster', w: 2, h: 1, icon: ServerIcon },
+  { type: 'services', label: 'Portal servers', de: 'Server', hint: 'Servers assigned to this cluster', hintDe: 'Server auf diesem Cluster', w: 2, h: 1, icon: ServerIcon },
   { type: 'location', label: 'Location', de: 'Standort', hint: 'Configured cluster location', hintDe: 'Eingestellter Standort des Clusters', w: 2, h: 1, icon: GlobeIcon },
   { type: 'connectors', label: 'Tiks', de: 'Tiks', hint: 'Connected Tiks', hintDe: 'Verbundene Tiks', w: 2, h: 1, icon: LinkIcon },
   { type: 'selfservice', label: 'Self-service', de: 'Self-service', hint: 'Self-service provisioning status', hintDe: 'Stand der Self-service-Bereitstellung', w: 2, h: 1, icon: ServerIcon },

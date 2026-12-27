@@ -1,5 +1,5 @@
 {
-  "version": "1.1.8",
+  "version": "1.2.0",
   "line": 2,
-  "description": "UPC 1.1.8: status tiles in Portal settings, floating save and live switches on settings pages, keyboard shortcuts for admin mode and sidebar, Orion command without token, theme kept per tab, first click in menus works"
+  "description": "UPC 1.2.0: servers without a cluster over SSH, node backups (beta), active users for administrators, new start page with its own configurator, App Store showcase with pictures and detail pages, new logo, tidier menus with fixed spacing"
 }

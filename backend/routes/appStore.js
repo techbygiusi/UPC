@@ -6,6 +6,7 @@ const { HTTP_STATUS } = require('../config/constants');
 const { logAudit } = require('../services/auditService');
 const appStore = require('../services/appStoreService');
 const appFiles = require('../services/appFileService');
+const appPictures = require('../services/appScreenshotService'); // 1.5.158
 
 /* ------------------------------------------------------------------ ADMIN */
 
@@ -137,6 +138,15 @@ adminRouter.put('/apps/:id/enabled', async (req, res, next) => {
 });
 
 // 1.4.122: "tested & approved" straight from the App Store app page (no recipe revision bump).
+// 1.5.158: show the app in the highlight of the App Store
+adminRouter.put('/apps/:id/featured', async (req, res, next) => {
+  try {
+    const app = await appStore.setAppFeatured(req.params.id, !!req.body?.featured);
+    await logAudit(req, app.featured ? 'appstore.app.feature' : 'appstore.app.unfeature', `app:${app.id}`, app.name);
+    res.json({ message: app.featured ? 'App shown in the highlight' : 'App no longer shown in the highlight', app });
+  } catch (err) { next(err); }
+});
+
 adminRouter.put('/apps/:id/verified', async (req, res, next) => {
   try {
     const app = await appStore.setAppVerified(req.params.id, !!req.body?.verified);
@@ -150,6 +160,33 @@ adminRouter.delete('/apps/:id', async (req, res, next) => {
     const app = await appStore.deleteApp(req.params.id);
     await logAudit(req, 'appstore.app.delete', `app:${app.id}`, `${app.name} (${app.slug})`);
     res.json({ message: 'App deleted' });
+  } catch (err) { next(err); }
+});
+
+// 1.5.158: pictures (screenshots) of own apps; apps of an App Store Server bring their own.
+adminRouter.get('/apps/:id/screenshots', async (req, res, next) => {
+  try { res.json({ screenshots: await appPictures.listPictures(req.params.id), max: appPictures.MAX_PICTURES }); }
+  catch (err) { next(err); }
+});
+adminRouter.post('/apps/:id/screenshots', async (req, res, next) => {
+  try {
+    const screenshots = await appPictures.addPicture(req.params.id, req.body || {});
+    await logAudit(req, 'appstore.app.picture.add', `app:${Number(req.params.id)}`, `${screenshots.length} pictures`);
+    res.status(HTTP_STATUS.CREATED).json({ message: 'Picture added', screenshots });
+  } catch (err) { next(err); }
+});
+adminRouter.put('/apps/:id/screenshots', async (req, res, next) => {
+  try {
+    const screenshots = await appPictures.updatePictures(req.params.id, req.body?.screenshots);
+    await logAudit(req, 'appstore.app.picture.update', `app:${Number(req.params.id)}`, `${screenshots.length} pictures`);
+    res.json({ message: 'Pictures saved', screenshots });
+  } catch (err) { next(err); }
+});
+adminRouter.delete('/apps/:id/screenshots/:pictureId', async (req, res, next) => {
+  try {
+    const screenshots = await appPictures.removePicture(req.params.id, req.params.pictureId);
+    await logAudit(req, 'appstore.app.picture.delete', `app:${Number(req.params.id)}`, `picture ${Number(req.params.pictureId)}`);
+    res.json({ message: 'Picture deleted', screenshots });
   } catch (err) { next(err); }
 });
 
@@ -606,6 +643,23 @@ publicRouter.get('/logos/:kind/:id', async (req, res, next) => {
       'Cross-Origin-Resource-Policy': 'same-site'
     });
     res.send(logo.buffer);
+  } catch (err) { next(err); }
+});
+
+// 1.5.158: pictures of the apps, public like the logos (only PNG, JPEG and WebP are stored).
+publicRouter.get('/screenshots/:id', async (req, res, next) => {
+  try {
+    const picture = await appPictures.getPicture(req.params.id);
+    if (!picture) throw new AppError('Not found', HTTP_STATUS.NOT_FOUND);
+    res.set({
+      'Content-Type': picture.type,
+      'Content-Length': String(picture.buffer.length),
+      'Cache-Control': req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=300',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cross-Origin-Resource-Policy': 'same-site'
+    });
+    res.send(picture.buffer);
   } catch (err) { next(err); }
 });
 

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
+import { portalConfirm } from '../services/confirm';
 
 /**
  * 1.5.157: floating Save on the settings pages (Orion, Pangolin, Pocket ID, E-Mail, Self-Service,
@@ -33,7 +34,7 @@ const NAV_SELECTOR = [
 
 function onDocumentClick(event) {
   const open = dirtyEntries();
-  if (!open.length) return;
+  if (!open.length) { onGuardedClick(event); return; }
   const target = event.target;
   if (!target?.closest) return;
   if (target.closest('.upc-float-save')) return;
@@ -52,8 +53,41 @@ function onDocumentClick(event) {
 // a page calls this instead of throwing its changes away (e.g. switching the cluster in a select)
 export function shakeFloatingSave() { shakeTick += 1; emit(); }
 
+/**
+ * 1.5.158: forms with their own Save button (profile, open entry in the administration) have no floating Save.
+ * Leaving them with changes asks once: "Discard" goes on to where the click led, "Keep editing" stays.
+ * within: selector of navigation that keeps the form (e.g. the tabs of the server details).
+ */
+const guards = new Map();
+function onGuardedClick(event) {
+  const open = [...guards.values()].filter((guard) => guard.dirty);
+  if (!open.length) return;
+  const nav = event.target?.closest?.(NAV_SELECTOR);
+  if (!nav || nav.matches('a[target="_blank"]')) return;
+  if (open.every((guard) => guard.within && nav.closest(guard.within))) return;
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation?.();
+  const de = String(document.documentElement.lang || '').toLowerCase().startsWith('de');
+  portalConfirm(de ? 'Du hast etwas geändert, das noch nicht gespeichert ist.' : 'You changed something that is not saved yet.', {
+    title: de ? 'Änderungen verwerfen?' : 'Discard changes?', confirmLabel: de ? 'Verwerfen' : 'Discard', cancelLabel: de ? 'Weiter bearbeiten' : 'Keep editing', danger: true
+  }).then((ok) => {
+    if (!ok) return;
+    open.forEach((guard) => { guard.dirty = false; guard.onDiscard?.(); });
+    window.setTimeout(() => { if (document.contains(nav)) nav.click(); }, 0);
+  });
+}
+
+export function useLeaveGuard({ dirty, onDiscard, within = '' }) {
+  const idRef = useRef(0);
+  if (!idRef.current) { idRef.current = nextId; nextId += 1; }
+  useEffect(() => { ensureDock(); }, []);
+  useEffect(() => { guards.set(idRef.current, { dirty: !!dirty, onDiscard, within }); });
+  useEffect(() => () => { guards.delete(idRef.current); }, []);
+}
+
 function onBeforeUnload(event) {
-  if (!dirtyEntries().length) return undefined;
+  if (!dirtyEntries().length && ![...guards.values()].some((guard) => guard.dirty)) return undefined;
   event.preventDefault();
   event.returnValue = '';
   return '';

@@ -28,7 +28,7 @@ const MAX_STRING_LENGTH = 200000;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 // Fields that legitimately carry large payloads (App Store logos as data URLs,
 // max 512 KB binary = ~700k base64 characters). Everything else keeps the cap.
-const LONG_STRING_FIELDS = new Map([['icon', 800000], ['dataUrl', 1000000]]); // 1.4.88: desktop wallpaper (max. 700 KB)
+const LONG_STRING_FIELDS = new Map([['icon', 800000], ['dataUrl', 1000000], ['picture', 1250000]]); // 1.5.158: App Store pictures (max. 900 KB)
 
 /* ------------------------------------------------------------- SANITISER */
 

@@ -92,6 +92,17 @@ export function EmptyState({ title, text, action }) {
   );
 }
 
+/** 1.5.158: the state of a server as a word in the language of the portal (the API answers "running" or "stopped"). */
+export function statusLabel(status, de) {
+  const value = String(status || '').toLowerCase();
+  if (!value) return '—';
+  if (value.includes('run')) return de ? 'Läuft' : 'Running';
+  if (value.includes('stop')) return de ? 'Gestoppt' : 'Stopped';
+  if (value.includes('pause') || value.includes('suspend')) return de ? 'Pausiert' : 'Paused';
+  if (value === 'unknown') return de ? 'Unbekannt' : 'Unknown';
+  return status;
+}
+
 export function StatusBadge({ status }) {
   const normalized = String(status || '').toLowerCase();
   let tone = 'neutral';
@@ -219,10 +230,10 @@ export function ActionMenu({ label = 'More actions', items = [] }) {
 export function Breadcrumb({ parent, current, onBack, backLabel }) {
   return (
     <nav className="portal-breadcrumb" aria-label="Breadcrumb">
-      <button type="button" className="portal-breadcrumb-back" onClick={onBack} aria-label={backLabel || parent}>
+      <button type="button" data-nav data-leaves-form className="portal-breadcrumb-back" onClick={onBack} aria-label={backLabel || parent}>
         <ArrowLeftIcon size={16} />
       </button>
-      <button type="button" className="portal-breadcrumb-link" onClick={onBack}>{parent}</button>
+      <button type="button" data-nav data-leaves-form className="portal-breadcrumb-link" onClick={onBack}>{parent}</button>
       {current ? <><ChevronRightIcon size={14} className="portal-breadcrumb-sep" /><span className="portal-breadcrumb-current">{current}</span></> : null}
     </nav>
   );
