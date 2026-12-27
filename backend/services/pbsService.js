@@ -305,5 +305,6 @@ async function updatesAll() {
 module.exports = {
   updatesAll,
   ensureSchema, listServers, serverById, testServer, saveServer, deleteServer, readFingerprint, overview,
-  deleteSnapshot, setProtected, setNotes, startGc, startVerify, prune, normFingerprint, httpError
+  deleteSnapshot, setProtected, setNotes, startGc, startVerify, prune, normFingerprint, httpError,
+  call, clientFor, validStore // 1.5.158: used by the node backups (namespaces, catalog, file download)
 };

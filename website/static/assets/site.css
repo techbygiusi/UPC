@@ -63,6 +63,11 @@ h1, h2, h3 { font-family: var(--display); color: var(--heading); text-transform:
 .brand:hover { text-decoration: none; }
 .wordmark { font: 700 26px/1 var(--display); color: var(--heading); letter-spacing: .02em; }
 .wordmark i { color: var(--neon); font-style: normal; }
+/* logo: box with a punched out U as the first letter of UPC, cap height, accent colour */
+.wordmark .upc-u { display: inline-block; vertical-align: baseline; margin-right: .06em; height: .72em; width: calc(.72em * 38 / 46); background-color: var(--neon); border-radius: 2px;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 46' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H38V46H0Z M8 8H14V27A5 5 0 0 0 24 27V8H30V27A11 11 0 0 1 8 27Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 46' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H38V46H0Z M8 8H14V27A5 5 0 0 0 24 27V8H30V27A11 11 0 0 1 8 27Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+@supports (height: 1cap) { .wordmark .upc-u { height: 1cap; width: calc(1cap * 38 / 46); } }
 .brand-sub { font: 500 12px var(--mono); color: var(--soft); text-transform: uppercase; letter-spacing: .18em; }
 .top-nav { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 .top-nav a { color: var(--text); font: 600 13px var(--display); text-transform: uppercase; letter-spacing: .08em; padding: 8px 12px; transition: color .2s; }

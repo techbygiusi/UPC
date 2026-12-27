@@ -1,0 +1,143 @@
+/* ==========================================================================
+   1.5.158: App Store as showcase (mockup „A Schaufenster“): highlight, rows of tiles,
+   detail page with pictures. Only theme variables; gaps from --sp-* (selfhosted.css).
+   Way back: APP_STORE_SHOWCASE=0 shows the grid of earlier versions (.app-store-card).
+   ========================================================================== */
+html body:not(#upc-r1) .asx-page > * { flex: none; }
+html body:not(#upc-r1) .asx-page { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-4, 16px); min-width: 0; }
+html body .asx-page > .asx-toolbar { display: flex; flex-wrap: nowrap; align-items: stretch; gap: var(--sp-3, 12px); width: 100%; margin: 0; }
+html body .asx-page > .asx-toolbar > .app-store-search { flex: 1 1 auto; max-width: none; }
+html body:not(#upc-r1) .asx-page .asx-pills { justify-content: flex-start; margin: 0; }
+
+/* sections */
+html body .asx-section { display: flex; flex-direction: column; gap: var(--sp-3, 12px); margin-top: var(--sp-4, 16px); min-width: 0; }
+html body .asx-section-head { display: flex; align-items: baseline; gap: var(--sp-3, 12px); min-width: 0; }
+html body .asx-section-head h3 { margin: 0; color: var(--heading); font-family: var(--font-display); font-size: 1.05rem; letter-spacing: var(--heading-spacing, normal); text-transform: var(--label-transform, none); }
+html body .asx-section-head small { color: var(--text-soft); }
+html body .asx-more { margin-left: auto; border: 0; background: transparent; padding: 0; color: var(--neon); font: 600 12px/1.2 var(--font-sans); letter-spacing: var(--label-spacing, normal); text-transform: var(--label-transform, none); cursor: pointer; }
+html body .asx-more:is(:hover, :focus-visible) { color: var(--heading); }
+html body .asx-kicker { color: var(--text-soft); font: 500 11px/1.3 var(--font-mono); letter-spacing: var(--label-spacing, .08em); text-transform: var(--label-transform, uppercase); }
+html body .asx-kicker.is-accent { color: var(--neon); }
+html body .asx-req { min-width: 0; overflow: hidden; color: var(--text-soft); font: 400 12px/1.3 var(--font-mono); white-space: nowrap; text-overflow: ellipsis; }
+html body .asx-state { flex: none; }
+
+/* tiles */
+html body .asx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--sp-4, 16px); min-width: 0; }
+@media (min-width: 1100px) { html body .asx-grid.is-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+html body .asx-tile { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--surface); border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); cursor: pointer; transition: border-color var(--dur-fast, .15s) ease; }
+html body .asx-tile:is(:hover, :focus-visible) { border-color: var(--line-strong); outline: none; }
+html body .asx-tile:focus-visible { border-color: var(--neon); }
+html body .asx-tile.is-unavailable .asx-tile-media { opacity: .6; }
+html body .asx-tile-media { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; background: var(--bg); border-bottom: 1px solid var(--line); }
+html body .asx-tile-media > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+html body .asx-tile-media.has-shot > .asx-tile-mark { position: absolute; left: var(--sp-3, 12px); bottom: var(--sp-3, 12px); }
+html body .asx-tile-mark { display: inline-flex; line-height: 0; }
+html body .asx-tile-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--sp-2, 8px); padding: var(--sp-4, 16px); min-width: 0; }
+html body .asx-tile-title { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-2, 8px); min-width: 0; }
+html body .asx-tile-title > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html body .asx-tile-title h3 { margin: 0; overflow: hidden; color: var(--heading); font-family: var(--font-display); font-size: 1rem; letter-spacing: var(--heading-spacing, normal); text-transform: var(--label-transform, none); white-space: nowrap; text-overflow: ellipsis; }
+html body .asx-tile-body > p { display: -webkit-box; flex: 1 1 auto; margin: 0; overflow: hidden; color: var(--text); font-size: .9rem; line-height: 1.45; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: calc(2 * 1.45em); }
+html body .asx-tile-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2, 8px); min-width: 0; min-height: var(--h-row, 34px); }
+html body .asx-tile-foot > :is(.btn-primary, .btn-secondary) { flex: none; }
+
+/* highlight */
+html body .asx-hero { display: grid; grid-template-columns: minmax(300px, 5fr) 7fr; min-height: 320px; overflow: hidden; background: var(--surface); border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); }
+html body .asx-hero-text { display: flex; flex-direction: column; gap: var(--sp-3, 12px); padding: var(--card-pad, 20px) var(--sp-5, 24px); min-width: 0; }
+html body .asx-hero-name { display: flex; align-items: center; gap: var(--sp-3, 12px); min-width: 0; }
+html body .asx-hero-name > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html body .asx-hero-name h2 { margin: 0; overflow: hidden; color: var(--heading); font-family: var(--font-display); font-size: clamp(1.4rem, 2.2vw, 2rem); line-height: 1.1; letter-spacing: var(--title-spacing, normal); text-transform: var(--label-transform, none); white-space: nowrap; text-overflow: ellipsis; }
+html body .asx-hero-text > p { margin: 0; color: var(--text); font-size: 1rem; line-height: 1.55; max-width: 60ch; }
+html body .asx-hero-text > .asx-state { align-self: flex-start; }
+html body .asx-hero-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3, 12px); margin-top: auto; padding-top: var(--sp-2, 8px); flex-wrap: wrap; }
+html body .asx-actions { display: flex; align-items: stretch; gap: var(--sp-2, 8px); margin-left: auto; }
+html body .asx-dots { display: flex; gap: var(--sp-2, 8px); }
+html body .asx-dots > button { width: 24px; height: 4px; padding: 0; border: 0; border-radius: var(--r-pill, 999px); background: var(--seg-off, var(--line)); cursor: pointer; }
+html body .asx-dots > button.is-active { background: var(--neon); }
+html body .asx-hero-media { position: relative; display: block; min-height: 100%; padding: 0; margin: 0; overflow: hidden; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: var(--bg); cursor: pointer; }
+html body .asx-hero-media > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+html body .asx-hero-mark { position: absolute; inset: 0; display: grid; place-items: center; }
+
+/* detail page */
+html body .asx-detail { display: flex; flex-direction: column; gap: var(--sp-5, 24px); min-width: 0; }
+html body .asx-crumbs { display: flex; align-items: center; gap: var(--sp-2, 8px); color: var(--text-soft); min-width: 0; }
+html body .asx-crumbs > strong { overflow: hidden; color: var(--heading); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+html body .asx-back { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--h-control, 40px); height: var(--h-control, 40px); padding: 0; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface); color: var(--text); cursor: pointer; }
+html body .asx-back:is(:hover, :focus-visible) { border-color: var(--neon); color: var(--heading); }
+html body .asx-crumb { padding: 0; border: 0; background: transparent; color: var(--text-soft); font: inherit; cursor: pointer; }
+html body .asx-crumb:is(:hover, :focus-visible) { color: var(--heading); }
+html body .asx-detail-head { display: flex; align-items: center; gap: var(--sp-4, 16px); min-width: 0; }
+html body .asx-detail-head > div { display: flex; flex-direction: column; gap: var(--sp-2, 8px); min-width: 0; }
+html body .asx-detail-head h2 { margin: 0; color: var(--heading); font-family: var(--font-display); font-size: clamp(1.5rem, 2.6vw, 2.2rem); line-height: 1.1; letter-spacing: var(--title-spacing, normal); text-transform: var(--label-transform, none); overflow-wrap: anywhere; }
+html body .asx-detail-meta { display: flex; align-items: center; gap: var(--sp-3, 12px); flex-wrap: wrap; color: var(--text-soft); }
+html body .asx-detail-meta .app-store-verified { display: inline-flex; }
+
+html body .asx-gallery { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: var(--sp-4, 16px); min-width: 0; }
+html body .asx-gallery.is-single { grid-template-columns: minmax(0, 1fr); }
+html body .asx-gallery-main { display: flex; flex-direction: column; gap: var(--sp-2, 8px); margin: 0; min-width: 0; }
+html body .asx-gallery-main > img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: top left; background: var(--bg); border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); }
+html body .asx-gallery-main > figcaption { color: var(--text-soft); font-size: .85rem; }
+html body .asx-gallery-thumbs { display: grid; grid-auto-rows: min-content; gap: var(--sp-3, 12px); align-content: start; min-width: 0; }
+html body .asx-gallery-thumbs > button { display: block; padding: 0; overflow: hidden; aspect-ratio: 16 / 10; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-control); cursor: pointer; }
+html body .asx-gallery-thumbs > button.is-active { border-color: var(--neon); }
+html body .asx-gallery-thumbs > button:is(:hover, :focus-visible):not(.is-active) { border-color: var(--line-strong); }
+html body .asx-gallery-thumbs img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+
+html body .asx-detail-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: var(--sp-4, 16px); align-items: start; }
+html body .asx-panel { display: flex; flex-direction: column; gap: var(--sp-3, 12px); padding: var(--card-pad, 20px); min-width: 0; background: var(--surface); border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); }
+html body .asx-panel > h3 { margin: 0; color: var(--heading); font-family: var(--font-display); font-size: 1.05rem; letter-spacing: var(--heading-spacing, normal); text-transform: var(--label-transform, none); }
+html body .asx-panel > h3:not(:first-child) { margin-top: var(--sp-3, 12px); }
+html body .asx-panel .app-store-description { color: var(--text); line-height: 1.6; }
+html body .asx-kv { display: flex; flex-direction: column; margin: 0; }
+html body .asx-kv > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3, 12px); padding: var(--sp-3, 12px) 0; border-top: 1px solid var(--line); }
+html body .asx-kv dt { flex: none; color: var(--text-soft); font: 500 11px/1.3 var(--font-mono); letter-spacing: var(--label-spacing, .08em); text-transform: var(--label-transform, uppercase); }
+html body .asx-kv dd { margin: 0; min-width: 0; color: var(--heading); text-align: right; overflow-wrap: anywhere; }
+html body .asx-kv dd a { color: var(--neon); text-decoration: none; }
+html body .asx-kv dd a:is(:hover, :focus-visible) { text-decoration: underline; }
+html body .asx-kv dd svg { vertical-align: -2px; color: var(--text-soft); }
+html body .asx-hint { margin: 0; color: var(--text-soft); font-size: .9rem; line-height: 1.5; }
+html body .asx-install > .form-actions { margin-top: var(--sp-2, 8px); }
+
+/* smaller windows and phones */
+@media (max-width: 1100px) {
+  html body .asx-hero { grid-template-columns: minmax(0, 1fr); }
+  html body .asx-hero-media { order: -1; height: clamp(180px, 42vw, 380px); min-height: 0; border-left: 0; border-bottom: 1px solid var(--line); }
+  html body .asx-detail-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  html body .asx-grid, html body .asx-grid.is-row { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3, 12px); }
+  html body .asx-hero-text { padding: var(--card-pad, 16px); }
+  html body .asx-hero-foot { flex-direction: column; align-items: stretch; }
+  html body .asx-actions { margin-left: 0; }
+  html body .asx-actions > * { flex: 1 1 0; justify-content: center; }
+  html body .asx-gallery { grid-template-columns: minmax(0, 1fr); }
+  html body .asx-gallery-thumbs { grid-auto-flow: column; grid-auto-columns: 38%; grid-auto-rows: auto; overflow-x: auto; scrollbar-width: none; }
+  html body .asx-gallery-thumbs::-webkit-scrollbar { display: none; }
+  html body .asx-install > .form-actions > * { flex: 1 1 0; }
+  html body .asx-detail-head h2 { font-size: 1.5rem; }
+}
+
+/* Admin › App Store › app › Pictures */
+html body .asp-editor { display: flex; flex-direction: column; gap: var(--sp-3, 12px); min-width: 0; }
+html body .asp-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+html body .asp-row { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; gap: var(--sp-4, 16px); align-items: center; padding: var(--sp-3, 12px) 0; border-top: 1px solid var(--line); }
+html body .asp-row:first-child { border-top: 0; padding-top: 0; }
+html body .asp-row > img { display: block; width: 200px; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-control); }
+html body .asp-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3, 12px); min-width: 0; }
+html body .asp-fields > label { display: flex; flex-direction: column; gap: var(--sp-1, 4px); min-width: 0; }
+html body .asp-fields { margin: 0; }
+html body .asp-tools { display: flex; align-items: center; gap: var(--sp-2, 8px); }
+html body .asp-tools .asp-up svg { transform: rotate(180deg); }
+@media (max-width: 760px) {
+  html body .asp-row { grid-template-columns: minmax(0, 1fr); }
+  html body .asp-row > img { width: 100%; }
+  html body .asp-fields { grid-template-columns: minmax(0, 1fr); }
+  html body .asp-tools { justify-content: flex-end; }
+}
+/* building blocks of the old details popup, without boxes inside the panel */
+html body:not(#upc-r1) .asx-panel :is(.app-store-description, .app-store-notes) { margin: 0; padding: 0; border: 0; background: transparent; }
+html body:not(#upc-r1) .asx-panel .app-store-images ul { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; }
+html body:not(#upc-r1) .asx-panel .app-store-images li { margin: 0; padding: var(--sp-3, 12px) 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }
+html body:not(#upc-r1) .asx-panel .app-store-postinstall { display: flex; flex-direction: column; gap: var(--sp-3, 12px); margin: var(--sp-3, 12px) 0 0; padding: 0; border: 0; background: transparent; }
+html body:not(#upc-r1) .asx-panel .app-store-postinstall > h3 { margin: 0; color: var(--heading); font-family: var(--font-display); font-size: 1.05rem; letter-spacing: var(--heading-spacing, normal); text-transform: var(--label-transform, none); }
+/* the mark on a picture stands on the card colour, so it stays readable on light pictures */
+html body:not(#upc-r1) .asx-tile-media.has-shot > .asx-tile-mark > .app-store-icon { background: var(--surface); }

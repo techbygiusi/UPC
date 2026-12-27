@@ -1,3 +1,4 @@
+import useUrlTab from '../hooks/useUrlTab'; // 1.5.158
 import React, { useEffect, useMemo, useState } from 'react';
 import { useFloatingSave } from './FloatingSave';
 import PillTabs from './PillTabs';
@@ -54,7 +55,7 @@ export default function PangolinApp({ language = 'en', clusters = [], users = []
   const [clusterId, setClusterId] = useState(() => (eligible[0]?.id ? String(eligible[0].id) : ''));
   useEffect(() => { if (eligible.length && !eligible.some((cluster) => String(cluster.id) === clusterId)) setClusterId(String(eligible[0].id)); }, [eligible, clusterId]);
   const cluster = eligible.find((item) => String(item.id) === clusterId) || null;
-  const [section, setSection] = useState('connection');
+  const [section, setSection] = useUrlTab('connection');
   const [form, setForm] = useState(PANGOLIN_DEFAULTS);
   const [sites, setSites] = useState([]);
   const [domains, setDomains] = useState([]);

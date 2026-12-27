@@ -101,6 +101,12 @@ const SYNC_FIELDS = ['slug', 'name', 'category', 'summaryEn', 'summaryDe', 'desc
   'credentials', 'outputs', 'postInstallEn', 'postInstallDe', 'postInstallCommands', 'readiness', 'minCores', 'minMemoryMb', 'minDiskGb', 'defaultCores', 'defaultMemoryMb', 'defaultDiskGb',
   'gameConsole']; // 1.5.153: Game Console
 
+// 1.5.158: pictures of a server app; an error only notes the app as skipped, the old pictures stay.
+async function syncPictures(appId, address, remote, skipped, slug) {
+  try { await require('./appScreenshotService').syncSourcePictures(appId, address, remote?.screenshots); }
+  catch (err) { skipped.push({ slug, name: String(remote?.name || slug), reason: `Pictures not loaded: ${String(err.message || err).slice(0, 200)}` }); }
+}
+
 /** Loads the catalog and brings the apps of this source up to date. Never throws for single apps. */
 async function syncSource(id, preloaded = null) {
   const source = await getSource(id);
@@ -120,7 +126,8 @@ async function syncSource(id, preloaded = null) {
     seen.add(slug);
     const existing = await get('SELECT * FROM app_store_apps WHERE source_id = ? AND source_slug = ?', [source.id, slug]);
     const revision = Number(remote.revision) || 1;
-    if (existing && Number(existing.source_revision) === revision) continue;
+    // 1.5.158: pictures follow the server without a new revision (no update prompt for installations)
+    if (existing && Number(existing.source_revision) === revision) { await syncPictures(existing.id, source.url, remote, skipped, slug); continue; }
     try {
       const input = {};
       for (const field of SYNC_FIELDS) if (remote[field] !== undefined) input[field] = remote[field];
@@ -159,6 +166,8 @@ async function syncSource(id, preloaded = null) {
         await run('UPDATE app_store_apps SET game_console_json = ? WHERE source_id = ? AND source_slug = ?', [JSON.stringify(app.gameConsole), source.id, slug]);
         added += 1;
       }
+      const stored = await get('SELECT id FROM app_store_apps WHERE source_id = ? AND source_slug = ?', [source.id, slug]);
+      if (stored) await syncPictures(stored.id, source.url, remote, skipped, slug);
     } catch (err) {
       skipped.push({ slug, name: String(remote.name || slug), reason: String(err.message || err).slice(0, 240) });
     }

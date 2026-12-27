@@ -24,11 +24,13 @@ router.get('/cluster-health', async (req, res, next) => {
       res.json(payload);
     };
     const key = String(req.query.key || '');
+    // 1.5.158: the link now opens the start page; the old values are only shared again with HOME_BOARD=0
+    const replaced = require('../services/homeBoardService').enabled();
     if (key) {
-      if (config.public && config.enabled !== false && sameToken(key, config.shareToken)) return send();
+      if (!replaced && config.public && config.enabled !== false && sameToken(key, config.shareToken)) return send();
       return res.status(404).json({ error: 'Not found', message: 'This dashboard link is not shared (any more).' });
     }
-    if (legacyOpenDisplay() && config.enabled !== false) return send();
+    if (!replaced && legacyOpenDisplay() && config.enabled !== false) return send();
     return adminMiddleware(req, res, (err) => (err ? next(err) : send().catch(next)));
   } catch (err) {
     next(err);

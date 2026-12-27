@@ -3,6 +3,7 @@ import SegmentBar from './SegmentBar';
 import LogOutput from './LogOutput';
 import IpamAutoToggle, { readIpamAuto } from './ipam/IpamAutoToggle';
 import { portalConfirm } from '../services/confirm';
+import { confirmPower } from '../utils/confirmPower';
 import Modal from './Modal';
 import PageSkeleton from './PageSkeleton';
 import PortalSelect from './PortalSelect';
@@ -23,6 +24,8 @@ import { openPortalTab } from '../services/portalContext';
 import { useAuth } from '../context/AuthContext';
 import ChipFilter from './ChipFilter';
 import { EditionSlot } from '../editions'; // 1.5.141: place for an edition below the store (empty in UPC)
+import { AppShowcase, AppDetailPage, useInstallState } from './AppStoreShowcase'; // 1.5.158
+import useUrlTab from '../hooks/useUrlTab';
 
 const TEXT = {
   en: {
@@ -351,6 +354,9 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
   const [settingsFor, setSettingsFor] = useState(null);
   const [customModal, setCustomModal] = useState(null); // { id } edit, {} create
   const [busy, setBusy] = useState(false);
+  // 1.5.158: showcase with detail pages (APP_STORE_SHOWCASE=0 → grid as before); the open app stands in the address (?app=)
+  const [layout, setLayout] = useState('showcase');
+  const [detailId, setDetailId] = useUrlTab('', null, 'app');
 
   const loadDeployments = useCallback(async () => {
     try {
@@ -421,6 +427,7 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
     try {
       const [catalogRes, deploymentsRes] = await Promise.all([userApi.getAppStoreCatalog(), userApi.getAppStoreDeployments()]);
       setApps(catalogRes.data?.apps || []);
+      setLayout(catalogRes.data?.layout === 'grid' ? 'grid' : 'showcase');
       setDeployments(deploymentsRes.data?.deployments || []);
       // Check installed apps for updates in the background; the list refreshes
       // automatically while checks are running.
@@ -455,6 +462,16 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
     const needle = query.trim().toLowerCase();
     return apps.filter((app) => (!category || grouping.groupOf(app) === category) && (!needle || [app.name, app.category, app.summaryEn, app.summaryDe, app.slug].join(' ').toLowerCase().includes(needle)));
   }, [apps, query, category, grouping]);
+  const installState = useInstallState(deployments);
+  const detailApp = view === 'store' && layout === 'showcase' && detailId ? apps.find((app) => String(app.id) === String(detailId)) || null : null;
+  // opening or leaving a detail page starts at the top (the page can scroll in the main area, not the window)
+  const detailKey = detailApp ? detailApp.id : '';
+  useEffect(() => {
+    if (view !== 'store') return;
+    window.scrollTo?.(0, 0);
+    let node = document.querySelector('.app-store-page');
+    while (node) { if (node.scrollTop) node.scrollTop = 0; node = node.parentElement; }
+  }, [detailKey, view]);
   const takenHostnames = useMemo(() => [...resources.map((item) => item.name), ...deployments.map((item) => item.hostname)], [resources, deployments]);
 
   const cancelInstall = async (deployment) => {
@@ -503,6 +520,7 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
   const resourceFor = (deployment) => (deployment.resourceId ? resources.find((item) => String(item.id) === String(deployment.resourceId)) || null : null);
   const runPower = async (deployment, action) => {
     if (powerBusy) return;
+    if (!(await confirmPower(action, deployment.appName, language === 'de'))) return; // 1.5.158
     setPowerBusy(`${deployment.id}:${action}`);
     setError('');
     try {
@@ -694,7 +712,41 @@ export default function UserAppStore({ language = 'en', resources = [], onOpenSe
         </SectionCard>
       ) : null}
 
-      {view === 'store' ? (
+      {view === 'store' && detailApp ? (
+        <AppDetailPage app={detailApp} state={installState.get(Number(detailApp.id))} language={language} onBack={() => setDetailId('')} onInstall={(app) => setSelectedApp({ app, mode: 'install' })} />
+      ) : null}
+
+      {view === 'store' && layout === 'showcase' && !detailApp ? (
+        <div className="asx-page">
+          {apps.length ? (
+            <div className="app-store-toolbar app-store-admin-toolbar asx-toolbar">
+              <label className="app-store-search">
+                <SearchIcon size={16} />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} aria-label={t.search} />
+              </label>
+              {onOpenApps && deployments.length ? <div className="toolbar-end"><button type="button" className="btn-secondary" onClick={onOpenApps}>{t.myApps} ({deployments.length})</button></div> : null}
+            </div>
+          ) : null}
+          {categories.length ? (
+            <ChapterRail nested={false} head={false} label={language === 'de' ? 'Kategorie' : 'Category'} tabs={[{ key: '', label: t.all, iconKey: 'all' }, ...categories.map((item) => ({ key: item, label: APP_GROUP_LABELS[language === 'de' ? 'de' : 'en'][item] }))]} active={category} onChange={setCategory}>
+              <ChipFilter
+                label={language === 'de' ? 'Kategorie' : 'Category'}
+                value={category}
+                onChange={setCategory}
+                className="asx-pills"
+                options={[{ value: '', label: t.all, count: apps.length }, ...categories.map((item) => ({ value: item, label: APP_GROUP_LABELS[language === 'de' ? 'de' : 'en'][item], count: apps.filter((app) => grouping.groupOf(app) === item).length }))]}
+              />
+            </ChapterRail>
+          ) : null}
+          {!apps.length ? <EmptyState title={t.noApps} text={t.noAppsText} /> : (
+            <AppShowcase apps={apps} filtered={filtered} grouping={grouping} categories={categories} category={category} setCategory={setCategory} query={query}
+              installState={installState} language={language} onDetails={(app) => setDetailId(String(app.id))} onInstall={(app) => setSelectedApp({ app, mode: 'install' })} />
+          )}
+          <EditionSlot name="appStoreFoot" user={authUser} language={language} />
+        </div>
+      ) : null}
+
+      {view === 'store' && layout === 'grid' ? (
       <SectionCard title={t.catalog} subtitle={t.catalogHint} className="app-store-catalog-card" action={onOpenApps && deployments.length ? <button type="button" className="btn-secondary" onClick={onOpenApps}>{t.myApps} ({deployments.length})</button> : null}>
         {apps.length ? (
           <div className="app-store-toolbar app-store-admin-toolbar">

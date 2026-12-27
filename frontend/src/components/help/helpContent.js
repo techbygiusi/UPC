@@ -732,6 +732,50 @@ export const HELP_ARTICLES = [
       ]
     }
   },
+  // 1.5.158: servers without a cluster
+  {
+    key: 'external-servers', group: 'servers', icon: 'server', app: 'services',
+    de: {
+      title: 'Server ohne Cluster', summary: 'Andere Server per SSH: Konsole, SSH-Login und Basisinfos.',
+      blocks: [
+        { type: 'p', text: 'Auch Server, die zu keinem Proxmox-Cluster gehören, kannst du ins Portal holen, solange sie per SSH erreichbar sind. Sie stehen mit der Pille „Extern“ in der Serverliste.' },
+        { type: 'img', src: 'classic/external-servers', caption: 'Ein Server ohne Cluster: Basisinfos, Konsole und SSH-Login.' },
+        { type: 'steps', items: [
+          'Unter Server auf „Server hinzufügen“ klicken und beim Cluster „Kein Cluster (Server per SSH)“ wählen.',
+          'Name, Adresse (IP oder Hostname), SSH-Port, Benutzer und Passwort eintragen. Webseite und Admin-Seite sind optional.',
+          '„Hinzufügen“ klicken. Das Portal prüft gleich, ob der Server antwortet.'
+        ] },
+        { type: 'h', text: 'Was geht und was nicht' },
+        { type: 'list', items: [
+          'Konsole über SSH, der gespeicherte SSH-Login und Basisinfos: Betriebssystem, Laufzeit, Last, RAM und Festplatte /. Die Infos holt das Portal alle 5 Minuten, „Aktualisieren“ sofort.',
+          'Keine Updates, kein Dateimanager, keine Backups und kein Start/Stopp, weil dafür Proxmox fehlt.',
+          'Das Passwort liegt verschlüsselt im Portal und kommt nie in den Browser. Das Portal führt auf dem Server nur einen festen, lesenden Befehl für die Infos aus.'
+        ] },
+        { type: 'p', text: 'Bei „Mit Freunden teilen“ legt der Administrator solche Server unter Verwaltung › Server an und gibt sie einem Benutzer oder einer Gruppe. Ein Benutzer kann dort einen eigenen SSH-Login hinterlegen, der dann vor dem des Administrators gilt.' },
+        { type: 'tip', text: 'Unter Details › Einstellungen änderst du Name, Webseite und Admin-Seite. „Aus dem Portal entfernen“ löscht nur den Eintrag im Portal, der Server selbst bleibt unberührt.' }
+      ]
+    },
+    en: {
+      title: 'Servers without a cluster', summary: 'Other servers over SSH: console, SSH login and basic information.',
+      blocks: [
+        { type: 'p', text: 'Servers that belong to no Proxmox cluster can join the portal too, as long as they are reachable over SSH. They show the pill "External" in the server list.' },
+        { type: 'img', src: 'classic/external-servers', caption: 'A server without a cluster: basic information, console and SSH login.' },
+        { type: 'steps', items: [
+          'Under Servers click "Add server" and choose "No cluster (server over SSH)" as the cluster.',
+          'Enter name, address (IP or host name), SSH port, user and password. Website and admin page are optional.',
+          'Click "Add". The portal checks right away whether the server answers.'
+        ] },
+        { type: 'h', text: 'What works and what does not' },
+        { type: 'list', items: [
+          'Console over SSH, the stored SSH login and basic information: operating system, uptime, load, RAM and disk /. The portal reads them every 5 minutes, "Refresh" does it at once.',
+          'No updates, no file manager, no backups and no start/stop, because Proxmox is missing for that.',
+          'The password is stored encrypted in the portal and never reaches the browser. On the server the portal only runs one fixed, read-only command for the information.'
+        ] },
+        { type: 'p', text: 'With "Share with friends" the administrator adds such servers under Administration › Servers and gives them to a user or a group. A user can store an own SSH login there, which then counts before the one of the administrator.' },
+        { type: 'tip', text: 'Under Details › Settings you change name, website and admin page. "Remove from the portal" only deletes the entry in the portal, the server itself stays untouched.' }
+      ]
+    }
+  },
   {
     key: 'console', group: 'servers', icon: 'terminal', app: 'services',
     de: {
@@ -776,16 +820,17 @@ export const HELP_ARTICLES = [
       blocks: [
         { type: 'p', text: 'Im App Store findest du fertige Anwendungen. Das Portal erstellt für jede App einen eigenen Container, installiert sie und richtet Zugriff und Zugangsdaten automatisch ein.' },
         { type: 'list', items: [
-          '„Apps durchsuchen“ filtert nach Name und Beschreibung, die Chips daneben nach Bereich: Produktivität, Entwicklung & KI, Medien & Spiele, Betrieb & Sicherheit und Weitere.',
-          'Der Haken oben rechts an einer Karte zeigt eine geprüfte App.',
-          'Auf jeder Karte stehen die Mindestressourcen. „Details“ zeigt Beschreibung, Ports und die Projekt-Website.',
-          'Eine ausgegraute Karte kann gerade nicht installiert werden, z. B. weil kein Cluster genug Ressourcen hat. Fährst du mit der Maus darüber, erscheint der Grund in einer Blase.',
+          'Oben steht das Schaufenster mit empfohlenen Apps, darunter eine Reihe Kacheln je Bereich. „Alle“ neben einem Bereich zeigt alle seine Apps.',
+          '„Apps durchsuchen“ filtert nach Name und Beschreibung, die Chips darunter nach Bereich: Produktivität, Entwicklung & KI, Medien & Spiele, Betrieb & Sicherheit und Weitere.',
+          'Der Haken oben rechts an einer Kachel zeigt eine geprüfte App. Installierte Apps tragen „Installiert“ und einen Knopf „Öffnen“.',
+          'Ein Klick auf eine Kachel öffnet die Detailseite: Bilder der App, Beschreibung, nächste Schritte nach der Installation und rechts Ressourcen, Adresse und Projektseite.',
+          'Ist „Installieren“ ausgegraut, kann die App gerade nicht installiert werden, z. B. weil kein Cluster genug Ressourcen hat. Der Grund steht auf der Detailseite.',
           '„Meine Apps“ oben rechts führt zu deinen installierten Apps.'
         ] },
-        { type: 'img', src: 'classic/appstore', caption: 'Der App Store mit Bereichen, geprüften und ausgegrauten Apps.' },
+        { type: 'img', src: 'classic/appstore', caption: 'Der App Store mit Schaufenster und Bereichen.' },
         { type: 'h', text: 'Installieren' },
         { type: 'steps', items: [
-          'An der App „Installieren“ klicken.',
+          'An der Kachel oder auf der Detailseite „Installieren“ klicken.',
           'Cluster wählen und den Hostnamen prüfen. Er wird auch für die öffentliche Subdomain verwendet.',
           'CPU-Kerne, RAM und Festplatte mit den Reglern festlegen.',
           'Die Felder der App ausfüllen, z. B. Admin-Benutzer oder E-Mail.',
@@ -798,16 +843,17 @@ export const HELP_ARTICLES = [
       blocks: [
         { type: 'p', text: 'The App Store offers ready-made applications. The portal creates a container for every app, installs it and sets up access and credentials automatically.' },
         { type: 'list', items: [
-          '"Search apps" filters by name and description, the chips next to it by area: Productivity, Development & AI, Media & games, Operations & security and More.',
-          'The check mark at the top right of a card marks a verified app.',
-          'Every card lists the minimum resources. "Details" shows the description, ports and the project website.',
-          'A greyed out card cannot be installed right now, for example because no cluster has enough resources. Hover over it to see the reason in a bubble.',
+          'At the top is the highlight with featured apps, below it one row of tiles per area. "All" next to an area shows all of its apps.',
+          '"Search apps" filters by name and description, the chips below by area: Productivity, Development & AI, Media & games, Operations & security and More.',
+          'The check mark at the top right of a tile marks a verified app. Installed apps show "Installed" and an "Open" button.',
+          'A click on a tile opens the detail page: pictures of the app, description, next steps after the installation and, on the right, resources, address and project website.',
+          'If "Install" is greyed out, the app cannot be installed right now, for example because no cluster has enough resources. The detail page shows the reason.',
           '"My apps" at the top right leads to your installed apps.'
         ] },
-        { type: 'img', src: 'classic/appstore', caption: 'The App Store with areas, verified and greyed out apps.' },
+        { type: 'img', src: 'classic/appstore', caption: 'The App Store with highlight and areas.' },
         { type: 'h', text: 'Install' },
         { type: 'steps', items: [
-          'Click "Install" on the app.',
+          'Click "Install" on the tile or on the detail page.',
           'Choose the cluster and check the hostname. It is also used for the public subdomain.',
           'Set CPU cores, RAM and disk with the sliders.',
           'Fill in the fields of the app, e.g. admin user or e-mail.',
@@ -1307,7 +1353,7 @@ export const HELP_ARTICLES = [
           'Suche: „Aktionen in der Suche“ schaltet Starten, Neustarten, Snapshots und Co. in der Suche ein oder aus.',
           'Funktionen (bei „Nur für mich“): IP-Adressen und Racks ein- oder ausschalten.'
         ] },
-        { type: 'p', text: 'Administratoren haben zwei Seiten: „Benutzereinstellungen“ für das eigene Konto (Darstellung, Profilbild, E-Mail, Passwort, Zwei-Faktor, Geräte, Pocket ID, Dienst-Benachrichtigungen) und „Portal-Einstellungen“ für das ganze Portal (Nutzungsmodus, Standard-Theme bei „Share with friends“, Anmeldesicherheit, Administrator-Benachrichtigungen).' },
+        { type: 'p', text: 'Administratoren haben zwei Seiten: „Benutzereinstellungen“ für das eigene Konto (Darstellung, Profilbild, E-Mail, Passwort, Zwei-Faktor, Geräte, Pocket ID, Server-Benachrichtigungen) und „Portal-Einstellungen“ für das ganze Portal (Nutzungsmodus, Standard-Theme bei „Share with friends“, Anmeldesicherheit, Administrator-Benachrichtigungen).' },
         { type: 'tip', text: 'Zwei-Faktor, Geräte, Benachrichtigungen, Netzwerk und SSH-Keys haben eigene Kapitel.' }
       ]
     },
@@ -1388,8 +1434,8 @@ export const HELP_ARTICLES = [
         { type: 'img', src: 'classic/settings-notifications', caption: 'Benachrichtigungen und Netzwerk.' },
         { type: 'h', text: 'Benachrichtigungen' },
         { type: 'list', items: [
-          'Dienst offline: eine E-Mail, wenn einer deiner Dienste nicht mehr läuft.',
-          'Dienst wieder online: eine E-Mail, sobald er wieder läuft.',
+          'Server offline: eine E-Mail, wenn einer deiner Server nicht mehr läuft.',
+          'Server wieder online: eine E-Mail, sobald er wieder läuft.',
           'Wartungsankündigungen: eine E-Mail, wenn eine Wartung geplant ist.',
           '„Speichern“ übernimmt die Schalter, „Test-E-Mail senden“ prüft, ob E-Mails ankommen.'
         ] },
@@ -1410,8 +1456,8 @@ export const HELP_ARTICLES = [
         { type: 'img', src: 'classic/settings-notifications', caption: 'Notifications and network.' },
         { type: 'h', text: 'Notifications' },
         { type: 'list', items: [
-          'Service offline: an e-mail when one of your services stops running.',
-          'Service online again: an e-mail as soon as it runs again.',
+          'Server offline: an e-mail when one of your servers stops running.',
+          'Server online again: an e-mail as soon as it runs again.',
           'Maintenance announcements: an e-mail when maintenance is planned.',
           '"Save" applies the switches, "Send test email" checks that e-mails arrive.'
         ] },
@@ -1750,6 +1796,7 @@ export const HELP_ARTICLES = [
             "Backups: Läufe der letzten 24 Stunden, Fehler, Belegung der Backup-Speicher und der nächste Lauf.",
             "Updates und Neustart: offene Updates, Sicherheitslücken und Systeme, die einen Neustart brauchen.",
             "Geplante Aufgaben, Letzte Aktivität (Audit-Protokoll ohne Anmeldungen) und Wartung mit Countdown.",
+            "Gerade aktiv (nur bei „Mit Freunden teilen“): wie viele Benutzer das Portal gerade offen haben, auf welcher Seite sie sind und ihre letzte Aktion. Gespeichert wird nichts, die Angabe lebt nur im Speicher des Portals. Unter Benutzer zeigt die Spalte Aktivität dasselbe.",
             "Verfügbarkeit 24 h: je Stunde, ob Cluster, Nodes und Pangolin erreichbar waren.",
             "IP-Auslastung und Rack (nur bei „Nur für mich“), Top-Verbraucher, Netzwerkverkehr der letzten 24 Stunden und eine Speicher-Prognose aus dem Verlauf eines Monats.",
             "Öffentliche Links, App-Updates und eine Notiz, die du direkt in der Kachel schreibst."
@@ -1789,6 +1836,7 @@ export const HELP_ARTICLES = [
             "Backups: runs of the last 24 hours, errors, usage of the backup storages and the next run.",
             "Updates and restart: pending updates, vulnerabilities and systems that need a restart.",
             "Scheduled tasks, Recent activity (audit log without sign-ins) and Maintenance with a countdown.",
+            "Active now (only with \"Share with friends\"): how many users have the portal open right now, on which page they are and their last action. Nothing is stored, it only lives in the memory of the portal. Under Users the column Activity shows the same.",
             "Availability 24 h: per hour, whether clusters, nodes and Pangolin were reachable.",
             "IP usage and Rack (only in \"Only for me\"), Top consumers, network traffic of the last 24 hours and a storage forecast from the trend of one month.",
             "Public links, app updates and a note that you write right in the tile."
@@ -2002,56 +2050,60 @@ export const HELP_ARTICLES = [
     "icon": "dashboard",
     "admin": true,
     "de": {
-      "title": "Custom Dashboard (Cluster-Anzeige)",
-      "summary": "Eine Statusanzeige für einen Bildschirm, z. B. ein 7-Zoll-Display.",
+      "title": "Dashboard (Startseite)",
+      "summary": "Eine Startseite mit allen Apps, für dich, für Freunde oder als öffentlicher Link.",
       "blocks": [
         {
           "type": "p",
-          "text": "Das Custom Dashboard ist eine eigene Seite mit Kacheln für einen festen Bildschirm, etwa ein kleines Display neben dem Server oder einen Fernseher. Du findest es in der Verwaltung unter Dashboard."
+          "text": "Die Startseite zeigt deine Apps und Server in Gruppen, dazu Uhr, Suche, Auslastung, Nodes und eigene Links. Angemeldete Benutzer öffnen sie mit dem Knopf neben dem Profil oder unter der Adresse /board. Du richtest sie in der Verwaltung unter Dashboard ein."
         },
         {
           "type": "img",
           "src": "classic/custom-dashboard",
-          "caption": "Das Custom Dashboard mit den Reitern Layout, Anzeige und Teilen."
+          "caption": "Der Aufbau: Gruppen als Spalten, Apps zum Ziehen."
         },
         {
           "type": "list",
           "items": [
-            "Layout: der Editor in drei Spalten. Links die Kacheln mit Suche (antippen fügt hinzu, ziehen setzt sie an eine Stelle), in der Mitte die Vorschau, rechts die gewählte Kachel mit Cluster, Titel, Breite, Höhe, „Entfernen“ und „Dashboard speichern“. Neben den Cluster-Kacheln gibt es Backups, Updates, Verfügbarkeit, Wartung, IP-Auslastung, Rack, Top-Verbraucher, Netzwerk, Speicher-Prognose und eine Notiz.",
-            "Anzeige: Titel, Sprache, wie oft die Werte neu geladen werden, Auflösung des Bildschirms und Raster.",
-            "Teilen: einen Link erzeugen, der das Dashboard ohne Anmeldung zeigt. Diesen Link öffnest du auf dem Display."
+            "Aufbau: jede Gruppe ist eine Spalte. Ziehe Apps in eine andere Gruppe oder nach „Nicht auf der Startseite“. Ein Klick auf eine App ändert Name, Gruppe, Beschreibung, Adresse und Werte. „Hinzufügen“ holt weitere Apps oder legt einen eigenen Link an, ein Klick auf den Namen einer Gruppe benennt sie um.",
+            "Pro Person oder Allgemein (nur bei „Share with friends“): Bei „Pro Person“ sieht jeder nur die Apps, auf die er Zugriff hat. Bei „Allgemein“ sehen alle dieselbe Seite. Beide Aufbauten bleiben getrennt gespeichert.",
+            "Wer sieht was: zeigt bei „Pro Person“ für jede App, welche Benutzer und Gruppen sie sehen, und schaltet zwischen „Nur ich“, „Freigegeben“ und „Alle“ um.",
+            "Vorschau: die fertige Seite, bei „Pro Person“ auch aus Sicht eines Benutzers oder eines Gastes.",
+            "Öffentlicher Link: zeigt die Seite ohne Anmeldung, aber nur Apps, die du dafür freigibst. CPU, RAM und Nodes erscheinen dort nur, wenn du die Werte für den Link einschaltest."
           ]
         },
         {
           "type": "tip",
-          "text": "Wer den Link kennt, sieht die Werte. Teile ihn nur mit Geräten, denen du vertraust, und erzeuge ihn neu, wenn er nach außen gelangt ist."
+          "text": "Wer den Link kennt, sieht die freigegebenen Apps. Ist er nach außen gelangt, erzeuge einen neuen, der alte gilt dann sofort nicht mehr."
         }
       ]
     },
     "en": {
-      "title": "Custom Dashboard",
-      "summary": "A status display for a screen, e.g. a 7 inch display.",
+      "title": "Dashboard (start page)",
+      "summary": "A start page with all apps, for you, for friends or as a public link.",
       "blocks": [
         {
           "type": "p",
-          "text": "The Custom Dashboard is a separate page with tiles for a fixed screen, such as a small display next to the server or a TV. You find it in the administration under Dashboard."
+          "text": "The start page shows your apps and servers in groups, with a clock, a search, usage, nodes and your own links. Signed-in users open it with the button next to the account menu or at the address /board. You set it up in the administration under Dashboard."
         },
         {
           "type": "img",
           "src": "classic/custom-dashboard",
-          "caption": "The Custom Dashboard with the tabs Layout, Display and Sharing."
+          "caption": "The layout: groups as columns, apps to drag."
         },
         {
           "type": "list",
           "items": [
-            "Layout: the editor in three columns. On the left the tiles with a search (tap adds one, drag puts it in place), in the middle the preview, on the right the selected tile with cluster, title, width, height, \"Remove\" and \"Save dashboard\". Besides the cluster tiles there are Backups, Updates, Availability, Maintenance, IP usage, Rack, Top consumers, Network, Storage forecast and a note.",
-            "Display: title, language, how often the values reload, resolution of the screen and grid.",
-            "Sharing: create a link that shows the dashboard without signing in. Open this link on the display."
+            "Layout: every group is a column. Drag apps to another group or to \"Not on the page\". A click on an app changes its name, group, description, address and values. \"Add\" brings in more apps or creates your own link, a click on the name of a group renames it.",
+            "Per person or General (only with \"Share with friends\"): with \"Per person\" everybody only sees the apps they have access to. With \"General\" everybody sees the same page. Both layouts are kept separately.",
+            "Who sees what: with \"Per person\" it shows for every app which users and groups see it, and switches between \"Only me\", \"Shared\" and \"Everyone\".",
+            "Preview: the finished page, with \"Per person\" also as a user or a guest sees it.",
+            "Public link: shows the page without signing in, but only the apps you allow for it. CPU, RAM and nodes only appear there when you switch on the values for the link."
           ]
         },
         {
           "type": "tip",
-          "text": "Anyone with the link sees the values. Only share it with devices you trust, and create a new one if it got out."
+          "text": "Anyone with the link sees the apps you allowed. If it got out, create a new one, the old one stops working at once."
         }
       ]
     }
@@ -2110,6 +2162,80 @@ export const HELP_ARTICLES = [
             "Afterwards, in the user view under \"Public access\", you make a server or an app reachable. With \"Only for me\" the settings for other users go away."
           ]
         }
+      ]
+    }
+  },
+  {
+    "key": "node-backups",
+    "group": "admin",
+    "icon": "backup",
+    "admin": true,
+    "de": {
+      "title": "Node-Backups (Beta)",
+      "summary": "Die Systemplatte der Proxmox-Nodes auf einen Backup Server sichern und Dateien zurückholen.",
+      "blocks": [
+        { "type": "p", "text": "Node-Backups sichern die Systemplatte der Nodes selbst, also Einstellungen und Dateien des Proxmox-Hosts, auf einen Proxmox Backup Server. Die Server und Apps darauf sichern weiter die normalen Backups. Die Funktion ist noch Beta." },
+        { "type": "img", "src": "classic/node-backups", "caption": "Stand der Nodes, Ansicht oben rechts." },
+        { "type": "list", "items": [
+          "„Nur für mich“: Reiter „Node-Backups (Beta)“ in Backups der Benutzersicht.",
+          "„Mit Freunden teilen“: Menüpunkt Node-Backups in der Verwaltung zwischen Backups und Backup Server. Nur Administratoren sehen ihn."
+        ] },
+        { "type": "h", "text": "Einrichten" },
+        { "type": "steps", "items": [
+          "Unter Backup Server muss ein Backup Server verbunden sein, mit https-Adresse.",
+          "In der Ansicht Einrichtung je Cluster Backup Server und Datastore wählen. Das Portal legt den Namespace upc-nodes/cluster-<id> selbst an.",
+          "Einen eigenen Token für die Nodes eintragen, nur mit dem Recht DatastoreBackup auf upc-nodes. Die Befehle dafür stehen darunter, ein Klick kopiert sie.",
+          "Optional Verschlüsselung: Schlüssel erzeugen, herunterladen und sicher ablegen. Ohne diesen Schlüssel lassen sich verschlüsselte Backups nicht mehr lesen.",
+          "Auf jedem Node braucht es Tik 1.9.0 und proxmox-backup-client (apt install proxmox-backup-client)."
+        ] },
+        { "type": "h", "text": "Sichern und Zeitplan" },
+        { "type": "list", "items": [
+          "Nodes: Stand je Node, „Jetzt sichern“ oder „Alle jetzt sichern“. Die Nodes laufen nacheinander.",
+          "Zeitplan: täglicher Lauf zu einer festen Uhrzeit, die letzten 3 Backups bleiben. Schlägt ein geplanter Lauf fehl, bekommen die Administratoren eine Mail.",
+          "Ceph-OSD-Daten und die Monitor-Datenbank sind immer ausgenommen. ISOs und Vorlagen unter /var/lib/vz sichert ein eigener Schalter mit."
+        ] },
+        { "type": "h", "text": "Dateien ansehen und zurückspielen" },
+        { "type": "list", "items": [
+          "Dateien: ein Backup wählen, durch die Ordner gehen, eine Datei ansehen oder laden.",
+          "Zurückspielen geht immer zuerst in einen Restore-Ordner unter /root/upc-restore auf dem Node.",
+          "An den Originalort nur unter /etc, /root, /home, /usr/local, /opt, /srv und /var/spool/cron, nie /etc/pve und /etc/ceph. Die alte Datei bleibt als .upc-bak daneben liegen.",
+          "Jede angesehene oder geladene Datei steht im Audit-Protokoll."
+        ] },
+        { "type": "tip", "text": "Einen ganzen Node wiederherstellen führt das Portal noch nicht. Die Ansicht Wiederherstellung beschreibt den Weg Schritt für Schritt." }
+      ]
+    },
+    "en": {
+      "title": "Node backups (beta)",
+      "summary": "Back up the system disk of the Proxmox nodes to a Backup Server and get files back.",
+      "blocks": [
+        { "type": "p", "text": "Node backups save the system disk of the nodes themselves, so the settings and files of the Proxmox host, to a Proxmox Backup Server. The servers and apps on them are still saved by the normal backups. The feature is still beta." },
+        { "type": "img", "src": "classic/node-backups", "caption": "State of the nodes, view at the top right." },
+        { "type": "list", "items": [
+          "\"Only for me\": tab \"Node backups (beta)\" in Backups of the user view.",
+          "\"Share with friends\": menu item Node backups in the administration between Backups and Backup Server. Only administrators see it."
+        ] },
+        { "type": "h", "text": "Set up" },
+        { "type": "steps", "items": [
+          "A Backup Server with an https address must be connected under Backup Server.",
+          "In the view Setup choose Backup Server and datastore per cluster. The portal creates the namespace upc-nodes/cluster-<id> itself.",
+          "Enter an own token for the nodes, only with the permission DatastoreBackup on upc-nodes. The commands for that are below, a click copies them.",
+          "Optional encryption: create the key, download it and store it safely. Without this key encrypted backups cannot be read any more.",
+          "Every node needs Tik 1.9.0 and proxmox-backup-client (apt install proxmox-backup-client)."
+        ] },
+        { "type": "h", "text": "Back up and schedule" },
+        { "type": "list", "items": [
+          "Nodes: state per node, \"Back up now\" or \"Back up all now\". The nodes run one after the other.",
+          "Schedule: a daily run at a fixed time, the last 3 backups are kept. If a scheduled run fails, the administrators get a mail.",
+          "Ceph OSD data and the monitor database are always left out. ISOs and templates under /var/lib/vz are included with their own switch."
+        ] },
+        { "type": "h", "text": "View and restore files" },
+        { "type": "list", "items": [
+          "Files: choose a backup, walk through the folders, view or download a file.",
+          "A restore always goes into a restore folder below /root/upc-restore on the node first.",
+          "To the original place only below /etc, /root, /home, /usr/local, /opt, /srv and /var/spool/cron, never /etc/pve and /etc/ceph. The old file stays next to it as .upc-bak.",
+          "Every file that is viewed or downloaded is written to the audit log."
+        ] },
+        { "type": "tip", "text": "The portal does not guide the recovery of a whole node yet. The view Recovery describes the way step by step." }
       ]
     }
   }

@@ -22261,3 +22261,46 @@ html body .bc-page .bc-snapshot:has(+ :is(.bc-snapshot-foot, form)) { border-bot
   html body .cluster-api-test-row > div { flex: 1 1 180px; min-width: 0; }
   html body .cluster-api-test-row .btn-secondary { flex: 0 0 auto !important; margin-left: auto; max-width: 100%; }
 }
+
+/* 1.5.158: node backups (beta). Rows reuse the lists of the backup center; only the column plans are new. */
+.nb-stack { display: grid; gap: 16px; min-width: 0; }
+/* 1.5.158: for every backup page. The fourth tab (node backups) made the tab row wider than a phone, and the whole page with it. */
+:is(.nb-page, .bc-page) .bc-toolbar, :is(.nb-page, .bc-page) .bc-toolbar > *, :is(.nb-page, .bc-page) > * { min-width: 0; max-width: 100%; }
+.nb-grid { display: grid; gap: 16px; min-width: 0; }
+.nb-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.nb-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.nb-snap-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; }
+.nb-file-row { grid-template-columns: 20px minmax(0, 1fr) 90px 150px auto; }
+.nb-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+.nb-req-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 140px; }
+.nb-key-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.nb-step-row { grid-template-columns: 28px minmax(0, 1fr); }
+.nb-run-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+.nb-files { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; align-items: stretch; min-width: 0; }
+.nb-file-list { max-height: 62vh; overflow-y: auto; scrollbar-width: none; }
+.nb-file-list::-webkit-scrollbar { display: none; }
+/* path field and preview start on one line and end on one line: the preview fills the height of the left column */
+.nb-preview { min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+html body .nb-preview .upc-log { margin: 0; height: 100%; min-height: 0; display: grid; }
+html body .nb-preview .bc-log { margin: 0; height: 100%; max-height: 62vh; box-sizing: border-box; }
+.nb-link { padding: 0; border: 0; background: none; color: var(--portal-text); font: inherit; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.nb-link:hover, .nb-link.is-current { color: var(--portal-primary); }
+.nb-view-select { width: 220px; }
+.nb-two .patch-row-name span, .nb-step-row .patch-row-name span, .nb-req-row .patch-row-name span { white-space: normal; overflow: visible; }
+.nb-key-row .bc-mono { overflow-wrap: anywhere; }
+html body .modal-card.nb-modal { width: min(720px, 100%); }
+@media (max-width: 1100px) {
+  .nb-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nb-files { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .nb-grid-3, .nb-grid-4, .nb-two, .nb-req-row, .nb-key-row, .nb-snap-row { grid-template-columns: minmax(0, 1fr); }
+  .nb-file-row { grid-template-columns: 20px minmax(0, 1fr); }
+  .nb-file-row > .nb-file-meta { display: none; }
+  .nb-file-row > .bc-actions, .nb-snap-row > .bc-actions, .nb-key-row > .bc-actions { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; }
+  /* phone: the view choice and Refresh each take the whole width */
+  :is(.nb-page, .bc-page) .bc-toolbar-end { flex-wrap: wrap; width: 100%; }
+  :is(.nb-page, .bc-page) .bc-toolbar-end > * { flex: 1 1 100%; width: 100%; justify-content: center; }
+  .nb-view-select { width: 100%; }
+  .nb-view-select .portal-select { width: 100%; }
+}

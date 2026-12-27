@@ -348,6 +348,9 @@ function userFeatures(user = {}) {
     racks: racksAvailable && Number(user.racks_enabled || 0) === 1,
     // 1.5.102: BACKUP_CENTER=0 brings back the old backups page
     backupCenter: String(process.env.BACKUP_CENTER ?? '1').trim() !== '0',
+    nodeBackups: String(process.env.BACKUP_CENTER ?? '1').trim() !== '0' && String(process.env.NODE_BACKUPS ?? '1').trim() !== '0', // 1.5.158
+    // 1.5.158: start page (Dashboard); HOME_BOARD=0 brings back the grid dashboard
+    homeBoard: String(process.env.HOME_BOARD ?? '1').trim() !== '0',
     // 1.5.149: actions in the search; SEARCH_ACTIONS=0 switches them off for everybody
     searchActionsAvailable: searchActionsAvailable(),
     searchActions: searchActionsAvailable() && Number(user.search_actions ?? 1) !== 0,

@@ -34,6 +34,7 @@ minutes for the apt lock. The check reports such a container (PM_DPKG_BROKEN). L
 umlauts that fall on the border of two chunks.
 1.8.2: no change in the helper itself; same version as the agent (self-updates also over the fallback address).
 1.8.4: no change in the helper itself; same version as the agent (template copies between nodes).
+1.9.0: no change in the helper itself; same version as the agent (node backups).
 1.8.3: no change in the helper itself; same version as the agent (redirects count as not reachable).
 """
 import base64
@@ -48,7 +49,7 @@ import sys
 import threading
 import time
 
-HELPER_VERSION = '1.8.4'
+HELPER_VERSION = '1.9.0'
 PCT = '/usr/sbin/pct'
 LXC_INFO = '/usr/bin/lxc-info'
 CONF_DIR = '/etc/pve/lxc'

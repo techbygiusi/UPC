@@ -32,6 +32,12 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `ONBOARDING` | `1` | `0`: no setup tour after sign-in for anybody. |
 | `HOST_STATUS` | `1` | `0`: no status tiles (services, CPU and RAM, free storage of the UPC server) at the top of *Portal settings*. |
 | `HOST_STATUS_FRONTEND_URL` | `http://frontend/` | Address the backend checks the web interface on for the *Services* tile. |
+| `EXTERNAL_SERVERS` | `1` | `0`: no servers without a cluster (SSH only); stored ones stay in the database. |
+| `NODE_BACKUPS` | `1` | `0`: no node backups (beta): no menu item or tab, no API, no nightly run. Backups on the Backup Server and the settings stay. |
+| `PRESENCE` | `1` | `0`: administrators no longer see who is active right now ("Share with friends"). Nothing is stored either way. |
+| `HOME_BOARD` | `1` | `0`: the tile dashboard instead of the start page at `/board`; the settings of the start page stay. |
+| `APP_STORE_SHOWCASE` | `1` | `0`: the App Store as a plain grid without showcase and detail pages. |
+| `APP_STORE_PICTURES` | `1` | `0`: no pictures of the apps in the catalog; stored pictures stay. |
 | `PROXMOX_TLS_VERIFY` | `false` | `true` checks the certificate of the Proxmox API. |
 
 ## Features

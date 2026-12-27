@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 (2026-12-27)
+
+- Servers without a cluster over SSH: console, SSH login and basic information.
+- Node backups (beta): system disk of the Proxmox nodes to a Proxmox Backup Server, file browser and restore; needs Tik 1.9.0.
+- "Share with friends": administrators see who is active right now (overview module, column in *Users*, Orion switch).
+- New start page at `/board` with its own configurator in *Admin › Dashboard*, per person or shared, public link only with released apps.
+- App Store with showcase, rows per section, detail pages and pictures per app.
+- New logo in the accent colour of the theme.
+- Tidier menus: *Add server* next to the search, whole rows open details, questions before power actions and before losing input, sorted admin menu, fixed spacing steps.
+- Fixes: *Admin › App Store* empty, *Backup Server* edit showed the server twice.
+
 ## 1.1.8 (2026-12-26)
 
 - *Portal settings*: three tiles at the top with the services, CPU and RAM and the free storage of the UPC server.

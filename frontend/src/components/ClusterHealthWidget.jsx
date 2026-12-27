@@ -3,6 +3,7 @@ import SegmentBar from './SegmentBar';
 import { ServerIcon, DashboardIcon, ClockIcon, LinkIcon, GlobeIcon, BotIcon } from './Icons';
 import '../styles/customDashboard.css';
 import { TileBody } from './dashboard/DashboardTiles'; // 1.5.149
+import { UpcWord } from './BrandLogo'; // 1.5.158
 
 const DISPLAY_TILE_TITLES = {
   backups: ['Backups', 'Backups'], updates: ['Updates and restarts', 'Updates und Neustart'], availability: ['Availability 24 h', 'Verfügbarkeit 24 h'],
@@ -115,7 +116,7 @@ export default function ClusterHealthWidget({ widget, cluster, system = {}, now 
   if (type === 'logo') {
     return (
       <div className="cdw cdw-logo" aria-label="UPC Ultimate Private Cloud">
-        <strong>UPC<em>.</em></strong>
+        <strong aria-label="UPC"><UpcWord /></strong>
         <span>Ultimate Private Cloud</span>
         <small>for Proxmox VE</small>
       </div>
@@ -219,7 +220,7 @@ export default function ClusterHealthWidget({ widget, cluster, system = {}, now 
   }
 
   if (type === 'services') {
-    return <StatusWidget icon={ServerIcon} label={label || `${cluster.name} ${de ? 'Dienste' : 'services'}`} value={String(Number(cluster.portalServices || 0))} detail={de ? 'Im Portal zugewiesen' : 'Assigned in portal'} />;
+    return <StatusWidget icon={ServerIcon} label={label || `${cluster.name} ${de ? 'Server' : 'servers'}`} value={String(Number(cluster.portalServices || 0))} detail={de ? 'Im Portal zugewiesen' : 'Assigned in portal'} />;
   }
 
   if (type === 'location') {

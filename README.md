@@ -61,7 +61,8 @@ UPC is still growing, and there are a few things I want to improve:
       Community Applications store.
 - [ ] **Node backups**: Back up the system disk of your nodes to Proxmox
       Backup Server, restore single files or the whole system to a new
-      disk. Starts as a beta.
+      disk. The beta with backups and single file restores is in UPC,
+      restoring a whole system is still to come.
 - [ ] **NetBird**: Add NetBird as an alternative to Pangolin for public
       access.
 - [ ] **Tailscale**: Reach servers and apps through Tailscale: addresses
@@ -106,12 +107,13 @@ You can switch between the two modes at any time without losing anything.
 ## Features
 
 - **Servers**: containers and VMs, start/stop, console in the browser (terminal, VNC, RDP), file manager, cloning, resources.
-- **App Store**: ready-made apps as Docker Compose recipes, each in its own container, with one-click and nightly updates.
+- **Servers without a cluster**: add any server reachable over SSH for console, SSH login and basic information.
+- **App Store**: ready-made apps as Docker Compose recipes, each in its own container, with a showcase, pictures, one-click and nightly updates.
 - **Public Access**: publish HTTP, TCP and UDP services through [Pangolin](https://github.com/fosrl/pangolin) under your own domains.
-- **Backups**: Proxmox Backup Server support, backup jobs, restore and protection, snapshots right in the server details. Plus scheduled tasks, logs and an audit log.
+- **Backups**: Proxmox Backup Server support, backup jobs, restore and protection, snapshots right in the server details, node backups of the Proxmox hosts (beta). Plus scheduled tasks, logs and an audit log.
 - **Updates from the portal**: install new UPC releases and go back to one of the last 5 versions with one click.
 - **Patch management** for nodes, containers and Linux VMs with vulnerability data from [OSV](https://osv.dev). Nothing is ever restarted automatically.
-- **Cluster health** with Ceph, nodes and storage, an own overview with modules and a **Custom Dashboard** for status screens.
+- **Cluster health** with Ceph, nodes and storage, an own overview with modules and a **start page** with all your apps, for you, your friends or as a public link.
 - **Orion**, an assistant through Hermes Agent, OpenClaw or any OpenAI compatible model API, with explicit permissions.
 - **Security**: two-factor, [Pocket ID](https://pocket-id.org) single sign-on, signed-in devices, strict CSP.
 - **IP addresses and racks** for your homelab.

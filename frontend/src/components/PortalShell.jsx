@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import usePageTitle from '../hooks/usePageTitle';
+import { translatePortalText } from '../i18n';
 import BrandLogo from './BrandLogo';
 import AccountMenu from './AccountMenu';
+import HomeBoardButton from './homeboard/HomeBoardButton'; // 1.5.158
 import Avatar from './Avatar';
 import GlobalSearch, { rememberSearchVisit } from './GlobalSearch';
 import { searchPath } from '../utils/settingsSearch';
@@ -8,7 +12,7 @@ import MaintenanceBanner from './MaintenanceBanner';
 import WebsiteRocket from './WebsiteRocket';
 import { EditionSlot, editionBrand } from '../editions'; // 1.5.141
 import { glitch } from '../utils/motion';
-import { MenuIcon, CloseIcon, LogoutIcon, SettingsIcon, HomeIcon, ChevronDownIcon, SidebarIcon } from './Icons';
+import { MenuIcon, CloseIcon, LogoutIcon, SettingsIcon, HomeIcon, ChevronDownIcon, SidebarIcon, StartPageIcon } from './Icons';
 import { shortcutOf, shortcutText, useShortcut } from '../utils/shortcuts'; // 1.5.157
 
 // Sections that do not count as a switchable section.
@@ -17,6 +21,7 @@ const PINNED_SECTIONS = new Set(['Account']);
 export default function PortalShell({
   user,
   title,
+  detailTitle = '', // 1.5.158: open entry (server, user …), first in the title of the browser tab
   subtitle,
   navItems,
   activeKey,
@@ -37,6 +42,8 @@ export default function PortalShell({
   // then appears complete at once (no entries popping in one after another).
   navLoading = false
 }) {
+  const navigate = useNavigate();
+  usePageTitle(detailTitle, translatePortalText(title, language)); // 1.5.158: every page names its browser tab
   const [mobileOpen, setMobileOpen] = useState(false);
   // 1.5.40: the sidebar can be collapsed to an icon rail; the choice is kept in the browser.
   const [rail, setRail] = useState(() => { try { return window.localStorage.getItem('portal-sidebar-rail') === '1'; } catch (_) { return false; } });
@@ -164,8 +171,12 @@ export default function PortalShell({
         transitionTimer.current = window.setTimeout(() => setPageTransition(false), 260);
       }
     }));
-    return [...customItems, ...menuItems];
-  }, [navItems, searchItems, activeKey, language, searchScope]);
+    const startPage = user?.features?.homeBoard === false ? [] : [{
+      id: 'start-page', label: language === 'de' ? 'Startseite' : 'Home', description: '/board', category: 'Menu', group: 'page', icon: StartPageIcon,
+      keywords: 'home startseite start page board dashboard', onSelect: () => navigate('/board', { state: { from: `${window.location.pathname}${window.location.search}` } })
+    }];
+    return [...customItems, ...menuItems, ...startPage];
+  }, [navItems, searchItems, activeKey, language, searchScope, user?.features?.homeBoard]);
 
   // 1.4.140: Ctrl K lives in GlobalSearch now (works on the desktop too).
   // 1.5.149: every page that is shown counts as recently visited
@@ -178,6 +189,47 @@ export default function PortalShell({
   // On mobile the logo (which led back home) is hidden, so the first page
   // (Dashboard / Overview) is pinned as "Dashboard" at the top of the menu.
   const homeItem = navItems[0] || null;
+  // 1.5.158: a menu longer than the screen first moves closer together (is-tight); what still does not fit is
+  // counted at the bottom ("4 more"), a click scrolls there. Before, the last entries were missing without a hint.
+  const sideRef = useRef(null);
+  const [menuTight, setMenuTight] = useState(false);
+  const [menuMore, setMenuMore] = useState(0);
+  const measureMenu = useRef(() => {});
+  measureMenu.current = () => {
+    const side = sideRef.current;
+    if (!side || !side.getClientRects().length) return;
+    side.classList.remove('is-tight');
+    const tight = side.scrollHeight > side.clientHeight + 2;
+    side.classList.toggle('is-tight', tight);
+    setMenuTight(tight);
+    countBelow();
+  };
+  const countBelow = () => {
+    const side = sideRef.current;
+    if (!side) return;
+    if (side.scrollHeight - side.scrollTop <= side.clientHeight + 2) { setMenuMore(0); return; }
+    const foot = side.querySelector('.portal-sidebar-footer');
+    const edge = foot ? foot.getBoundingClientRect().top : side.getBoundingClientRect().bottom;
+    setMenuMore([...side.querySelectorAll('.portal-nav-item')].filter((item) => item.getClientRects().length && item.getBoundingClientRect().bottom > edge + 4).length);
+  };
+  const scrollMenuDown = () => sideRef.current?.scrollTo({ top: sideRef.current.scrollHeight, behavior: 'smooth' });
+  useEffect(() => {
+    const run = () => measureMenu.current();
+    run();
+    const late = window.setTimeout(run, 400); // fonts and theme
+    window.addEventListener('resize', run);
+    return () => { window.clearTimeout(late); window.removeEventListener('resize', run); };
+  }, [navLoading, navKeys, navStyle, collapsed, railOn, language, user?.preferredTheme, user?.theme]);
+  // the open page is always visible in the menu
+  useEffect(() => {
+    if (navLoading) return;
+    const side = sideRef.current;
+    const item = side?.querySelector('.portal-nav-item.active');
+    if (!item || !item.getClientRects().length) return;
+    const foot = side.querySelector('.portal-sidebar-footer')?.getBoundingClientRect().top ?? side.getBoundingClientRect().bottom;
+    const below = item.getBoundingClientRect().bottom - foot;
+    if (below > 0) side.scrollTop += below + 12;
+  }, [activeKey, navLoading, menuTight]);
   const renderNavigation = (mobile = false) => (navLoading ? (
     <nav className={`portal-nav portal-nav-loading ${mobile ? 'mobile-nav' : ''}`} aria-label={mobile ? 'Mobile primary' : 'Primary'} aria-busy="true">
       {[0, 1, 2, 3, 4, 5, 6, 7].map((index) => (
@@ -263,7 +315,7 @@ export default function PortalShell({
 
   return (
     <div className={`portal-shell${railOn ? ' is-rail' : ''}`}>
-      <aside className="portal-sidebar desktop-only">
+      <aside ref={sideRef} onScroll={countBelow} className={`portal-sidebar desktop-only${menuTight ? ' is-tight' : ''}`}>
         <div className="portal-sidebar-top">
           <div className="portal-sidebar-head">
             <BrandLogo compact />
@@ -276,7 +328,13 @@ export default function PortalShell({
           {renderNavigation(false)}
         </div>
         {/* 1.5.125: the rocket opens the UPC website */}
-        <div className="portal-sidebar-footer">{editionBrand()?.hideRocket ? null : <WebsiteRocket language={language} />}<EditionSlot name="sidebarFooter" user={user} language={language} /></div>
+        <div className="portal-sidebar-footer">
+          {menuMore ? (
+            <button type="button" className="portal-nav-more" onClick={scrollMenuDown} title={language === 'de' ? 'Weitere Menüpunkte' : 'More menu items'} aria-label={language === 'de' ? `${menuMore} weitere Menüpunkte zeigen` : `Show ${menuMore} more menu items`}>
+              <span>{language === 'de' ? `${menuMore} weitere` : `${menuMore} more`}</span><ChevronDownIcon size={15} />
+            </button>
+          ) : null}
+          {editionBrand()?.hideRocket ? null : <WebsiteRocket language={language} />}<EditionSlot name="sidebarFooter" user={user} language={language} /></div>
       </aside>
 
       <div className="portal-main-area">
@@ -294,6 +352,7 @@ export default function PortalShell({
             {actions}
             <div className="portal-mobile-account mobile-only">
               <EditionSlot name="topbar" user={user} language={language} />
+              <HomeBoardButton user={user} language={language} />
                             <AccountMenu user={user} language={language} onOpenSettings={onOpenSettings ? openSettings : null} onLogout={onLogout} />
             </div>
           </div>
@@ -317,6 +376,7 @@ export default function PortalShell({
 
       <div className="portal-fixed-account" aria-label={language === 'de' ? 'Festes Kontomenü' : 'Fixed account menu'}>
         <EditionSlot name="topbar" user={user} language={language} />
+        <HomeBoardButton user={user} language={language} />
                 <AccountMenu user={user} language={language} onOpenSettings={onOpenSettings ? openSettings : null} onLogout={onLogout} />
       </div>
 

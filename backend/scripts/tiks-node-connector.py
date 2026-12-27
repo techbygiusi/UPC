@@ -8,6 +8,8 @@ EnvironmentFile=/etc/portal-tiks-connector.env (root-only):
   TIKS_CONNECTOR_TOKEN=generated-in-admin-portal
   TIKS_ALLOW_MANAGED=1   (optional, 1.3.0: tasks in containers tagged portal-managed)
   TIKS_ALLOW_NODE_PATCH=0 (optional, 1.5.0: refuse installing updates of this node from the Portal)
+  TIKS_ALLOW_NODE_BACKUP=0 (optional, 1.9.0: refuse node backups from the Portal)
+  TIKS_ALLOW_NODE_RESTORE=0 (optional, 1.9.0: refuse restoring files of a node backup from the Portal)
   PORTAL_FALLBACK_URL=http://192.168.1.20:3000 (optional, 1.7.1: second address of the Portal,
                          normally sent by the Portal itself; TIKS_PORTAL_FALLBACK=0 ignores it)
   TIKS_PORTAL_URL_UPDATE=0 (optional, 1.8.0: never take a new portal address from the Portal)
@@ -48,7 +50,7 @@ ROOT = os.environ.get('PORTAL_URL', '').rstrip('/')
 CLUSTER = env('CLUSTER_ID')
 NODE = env('NODE_NAME')
 TOKEN = env('CONNECTOR_TOKEN')
-CONNECTOR_VERSION = '1.8.4'  # 1.8.4: fixed action node_template_send (copies a CT archive or ISO image of this node to the Portal, for template copies to other nodes); 1.8.3: a redirect or a non-JSON answer (login page of a reverse proxy) counts as not reachable, the fallback address is tried
+CONNECTOR_VERSION = '1.9.0'  # 1.9.0: fixed action node_backup (backs up the system disk of this node to a Proxmox Backup Server, lists and restores files of such a backup); 1.8.4: fixed action node_template_send (copies a CT archive or ISO image of this node to the Portal, for template copies to other nodes); 1.8.3: a redirect or a non-JSON answer (login page of a reverse proxy) counts as not reachable, the fallback address is tried
 # 1.2.2: an own User-Agent. Bot protection such as Cloudflare blocks the
 # default "Python-urllib" agent on some paths (seen: 403 on download and
 # update-result while poll worked).
@@ -676,8 +678,565 @@ def execute_template_send(job):
     return {'id': job['id'], 'exitCode': 0, 'stdout': '{} {}'.format(size, digest.hexdigest()), 'stderr': ''}
 
 
+# 1.9.0: node backups. The Portal may ask this node to back up its own system disk to a Proxmox Backup
+# Server, to list and read files of such a backup and to restore files. Everything is a fixed operation:
+# the Portal sends a small JSON request (target, namespace, token, optional key), this agent checks every
+# value and builds the command line itself. Nothing from the Portal reaches a shell. The token and the key
+# are never stored on the node: the token lives in the environment of the client process, the key in a file
+# in /run (memory) that is removed when the operation ends. A node can refuse with TIKS_ALLOW_NODE_BACKUP=0,
+# restores alone with TIKS_ALLOW_NODE_RESTORE=0.
+ALLOW_NODE_BACKUP = env('ALLOW_NODE_BACKUP', '1').strip() != '0'
+ALLOW_NODE_RESTORE = env('ALLOW_NODE_RESTORE', '1').strip() != '0'
+MAX_NODE_BACKUP_REQUEST = 8000
+NODE_BACKUP_SECONDS = 6 * 60 * 60
+NODE_BACKUP_LOCK = threading.Lock()
+NODE_BACKUP_ROOT = '/'  # always the real root; only the tests of the package point it somewhere else
+NODE_BACKUP_RESTORE_DIR = '/root/upc-restore'
+NODE_BACKUP_CLIENT = 'proxmox-backup-client'
+NODE_BACKUP_READ_LIMIT = 512 * 1024  # the answer travels as JSON, the Portal accepts 1 MB
+NODE_BACKUP_LIST_LIMIT = 3000
+# Never part of a node backup: data of guests, Ceph daemons (OSD data and the monitor database are never
+# backed up and never restored), caches and temporary files.
+NODE_BACKUP_EXCLUDES = (
+    '/tmp/*', '/var/tmp/*', '/var/cache/apt/archives/*', '/var/lib/apt/lists/*', '/var/log/journal/*',
+    '/var/lib/ceph/osd/*', '/var/lib/ceph/mon/*', '/var/lib/lxcfs/*', '/var/lib/systemd/coredump/*',
+    '/root/upc-restore/*', '/lost+found', '/swap.img', '/swapfile',
+)
+# "At the original place" is limited to configuration and own files. Everything else (system programs,
+# /boot, the cluster file system /etc/pve, Ceph) can only be restored into the restore folder.
+NODE_RESTORE_ORIGINAL_ROOTS = ('/etc', '/root', '/home', '/usr/local', '/opt', '/srv', '/var/spool/cron')
+NODE_RESTORE_ORIGINAL_BLOCKED = ('/etc/pve', '/etc/ceph', '/root/upc-restore')
+NODE_RESTORE_ORIGINAL_MAX_FILES = 500
+
+
+class NodeBackupError(Exception):
+    def __init__(self, message, code=2):
+        super().__init__(message)
+        self.code = code
+
+
+def nb_fail(message, code=2):
+    raise NodeBackupError(message, code)
+
+
+def nb_request(job):
+    try:
+        request = json.loads(job.get('command') or '')
+    except ValueError:
+        request = None
+    if not isinstance(request, dict) or request.get('op') not in ('probe', 'keygen', 'backup', 'list', 'read', 'restore', 'test'):
+        nb_fail('Invalid node backup request')
+    return request
+
+
+def nb_target(request, needed=True):
+    """Checks repository, namespace, fingerprint and token; returns the environment of the client."""
+    repository = request.get('repository')
+    if repository is None and not needed:
+        return None
+    if (not isinstance(repository, str) or len(repository) > 300 or not re.fullmatch(
+            r'[A-Za-z0-9._-]+@[A-Za-z0-9._-]+![A-Za-z0-9._-]+@(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\])(?::[0-9]{1,5})?:[A-Za-z0-9._-]{1,64}', repository)):
+        nb_fail('Invalid Backup Server target')
+    namespace = request.get('ns')
+    if not isinstance(namespace, str) or not re.fullmatch(r'upc-nodes(?:/[A-Za-z0-9_-]{1,32}){0,2}', namespace):
+        nb_fail('Invalid namespace')
+    fingerprint = request.get('fingerprint') or ''
+    if not isinstance(fingerprint, str) or (fingerprint and not re.fullmatch(r'(?:[0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2}', fingerprint)):
+        nb_fail('Invalid certificate fingerprint')
+    secret = request.get('secret')
+    if not isinstance(secret, str) or not 8 <= len(secret) <= 200 or not re.fullmatch(r'[\x21-\x7e]+', secret):
+        nb_fail('Invalid token')
+    environment = {'PATH': os.environ.get('PATH') or '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+                   'HOME': '/root', 'LANG': 'C', 'LC_ALL': 'C',
+                   'PBS_REPOSITORY': repository, 'PBS_PASSWORD': secret}
+    if fingerprint:
+        environment['PBS_FINGERPRINT'] = fingerprint.lower()
+    return {'env': environment, 'ns': namespace}
+
+
+def nb_key_text(request):
+    key = request.get('key')
+    if key in (None, ''):
+        return None
+    if not isinstance(key, str) or len(key) > 4000:
+        nb_fail('Invalid encryption key')
+    try:
+        parsed = json.loads(key)
+    except ValueError:
+        parsed = None
+    if not isinstance(parsed, dict) or not isinstance(parsed.get('data'), str):
+        nb_fail('Invalid encryption key')
+    return key
+
+
+def nb_snapshot(request):
+    stamp = request.get('time')
+    if not isinstance(stamp, int) or not 1000000000 <= stamp <= 99999999999:
+        nb_fail('Invalid backup time')
+    return 'host/{}/{}'.format(NODE, time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(stamp)))
+
+
+def nb_path(value, allow_root=False):
+    if (not isinstance(value, str) or not value.startswith('/') or len(value) > 1024 or '\x00' in value or '\n' in value or '\r' in value
+            or os.path.normpath(value) != value or (value == '/' and not allow_root)):
+        nb_fail('Invalid path')
+    return value
+
+
+class NodeBackupWork:
+    """Private folder in /run (memory) for the key file and small temporary data; always removed."""
+
+    def __init__(self, job, key_text=None):
+        base = '/run' if os.path.isdir('/run') and os.access('/run', os.W_OK) else None
+        import tempfile
+        self.dir = tempfile.mkdtemp(prefix='upc-node-backup-', dir=base)
+        os.chmod(self.dir, 0o700)
+        self.keyfile = None
+        if key_text:
+            self.keyfile = os.path.join(self.dir, 'key')
+            descriptor = os.open(self.keyfile, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(descriptor, 'w') as handle:
+                handle.write(key_text)
+
+    def key_arguments(self):
+        return ['--keyfile', self.keyfile] if self.keyfile else ['--crypt-mode', 'none']
+
+    def close(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+
+def nb_client_version(environment=None):
+    try:
+        done = subprocess.run([NODE_BACKUP_CLIENT, 'version'], capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL,
+                              env={'PATH': (environment or os.environ).get('PATH', '/usr/sbin:/usr/bin:/sbin:/bin'), 'HOME': '/root', 'LANG': 'C'})
+    except (OSError, subprocess.SubprocessError):
+        return None
+    found = re.search(r'client version:\s*([0-9]+(?:\.[0-9]+){1,2})', done.stdout or '')
+    return found.group(1) if found else None
+
+
+def nb_version_tuple(text):
+    try:
+        parts = [int(part) for part in str(text).split('.')[:3]]
+    except ValueError:
+        return (0, 0, 0)
+    return tuple(parts + [0] * (3 - len(parts)))
+
+
+def nb_run(arguments, environment, timeout=600):
+    try:
+        done = subprocess.run([NODE_BACKUP_CLIENT] + arguments, capture_output=True, text=True, timeout=timeout,
+                              stdin=subprocess.DEVNULL, env=environment)
+    except subprocess.TimeoutExpired:
+        nb_fail('The backup client did not answer in time', 5)
+    except OSError as error:
+        nb_fail('The backup client could not be started: {}'.format(error), 5)
+    return done
+
+
+def nb_error_text(done):
+    text = ((done.stderr or '') + '\n' + (done.stdout or '')).strip().splitlines()
+    return (text[-1] if text else 'exit code {}'.format(done.returncode))[:400]
+
+
+def nb_storage_dirs():
+    """Folders of Proxmox storages of the type dir on the system disk: guest data, never part of a node backup."""
+    found = []
+    try:
+        with open('/etc/pve/storage.cfg', 'r', encoding='utf-8', errors='replace') as handle:
+            current = None
+            for line in handle:
+                head = re.match(r'^([a-z]+):\s*(\S+)', line)
+                if head:
+                    current = head.group(1)
+                    continue
+                entry = re.match(r'^\s+path\s+(\S+)', line)
+                if entry and current == 'dir':
+                    path = os.path.normpath(entry.group(1))
+                    if path.startswith('/') and path != '/' and re.fullmatch(r'[A-Za-z0-9/._+-]+', path):
+                        found.append(path)
+    except OSError:
+        pass
+    if '/var/lib/vz' not in found:
+        found.append('/var/lib/vz')
+    return found
+
+
+def nb_collect_facts(folder):
+    """Node profile: what a rebuild needs to know (versions, disks, partitions, file systems, boot, network)."""
+    os.makedirs(folder, exist_ok=True)
+
+    def keep(name, command, timeout=25):
+        if not shutil.which(command[0]):
+            return
+        try:
+            done = subprocess.run(command, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+        except (OSError, subprocess.SubprocessError):
+            return
+        text = done.stdout if done.returncode == 0 else (done.stdout or '') + (done.stderr or '')
+        if text.strip():
+            with open(os.path.join(folder, name), 'w', encoding='utf-8') as handle:
+                handle.write(text[:2000000])
+    keep('pveversion.txt', ['pveversion', '-v'])
+    keep('uname.txt', ['uname', '-a'])
+    keep('hostname.txt', ['hostname', '-f'])
+    keep('lsblk.json', ['lsblk', '-J', '-b', '-o', 'NAME,TYPE,SIZE,FSTYPE,UUID,PARTUUID,PARTTYPE,LABEL,MOUNTPOINT,MODEL,SERIAL,PKNAME'])
+    keep('findmnt.txt', ['findmnt', '--real', '-o', 'TARGET,SOURCE,FSTYPE,OPTIONS'])
+    keep('blkid.txt', ['blkid'])
+    keep('pvs.txt', ['pvs', '--units', 'b'])
+    keep('vgs.txt', ['vgs', '--units', 'b'])
+    keep('lvs.txt', ['lvs', '--units', 'b', '-a'])
+    keep('zpool-status.txt', ['zpool', 'status', '-P'])
+    keep('zpool-list.txt', ['zpool', 'list', '-v', '-p'])
+    keep('zfs-list.txt', ['zfs', 'list', '-p', '-o', 'name,used,avail,refer,mountpoint,canmount'])
+    keep('ip-address.json', ['ip', '-j', 'address'])
+    keep('ip-route.json', ['ip', '-j', 'route'])
+    keep('efibootmgr.txt', ['efibootmgr', '-v'])
+    keep('proxmox-boot-tool.txt', ['proxmox-boot-tool', 'status'])
+    keep('pvecm-status.txt', ['pvecm', 'status'], 15)
+    keep('ceph-status.txt', ['ceph', '-s', '--connect-timeout', '8'], 15)
+    keep('ceph-osd-tree.txt', ['ceph', 'osd', 'tree', '--connect-timeout', '8'], 15)
+    try:
+        disks = [item.get('name') for item in json.load(open(os.path.join(folder, 'lsblk.json'))).get('blockdevices', []) if item.get('type') == 'disk']
+    except (OSError, ValueError, AttributeError):
+        disks = []
+    for disk in disks[:16]:
+        if isinstance(disk, str) and re.fullmatch(r'[A-Za-z0-9]+', disk):
+            keep('sfdisk-{}.dump'.format(disk), ['sfdisk', '--dump', '/dev/' + disk])
+    with open(os.path.join(folder, 'profile.json'), 'w', encoding='utf-8') as handle:
+        json.dump({'node': NODE, 'created': int(time.time()), 'agent': CONNECTOR_VERSION,
+                   'efi': os.path.isdir('/sys/firmware/efi'), 'files': sorted(os.listdir(folder))}, handle)
+
+
+def nb_backup(job, request, target):
+    key_text = nb_key_text(request)
+    include_vz = request.get('includeVz') is True
+    version = nb_client_version(target['env'])
+    if not version:
+        nb_fail('proxmox-backup-client is not installed on this node (apt install proxmox-backup-client)', 6)
+    work = NodeBackupWork(job, key_text)
+    try:
+        facts = os.path.join(work.dir, 'facts')
+        nb_collect_facts(facts)
+        root = NODE_BACKUP_ROOT
+        arguments = ['backup', 'root.pxar:' + root, 'facts.pxar:' + facts, '--backup-type', 'host', '--backup-id', NODE, '--ns', target['ns']]
+        for mount in ('/etc/pve', '/boot/efi'):
+            real = os.path.join(root, mount.lstrip('/')) if root != '/' else mount
+            if os.path.ismount(real) or (root != '/' and os.path.isdir(real)):
+                arguments += ['--include-dev', real]
+        excludes = list(NODE_BACKUP_EXCLUDES)
+        for folder in nb_storage_dirs():
+            if include_vz:
+                excludes += [folder + '/images/*', folder + '/dump/*', folder + '/private/*']
+            else:
+                excludes.append(folder + '/*')
+        for pattern in excludes:
+            arguments += ['--exclude', pattern]
+        if nb_version_tuple(version) >= (3, 3, 0) and request.get('mode') != 'legacy':
+            arguments += ['--change-detection-mode', 'metadata']
+        arguments += work.key_arguments()
+        command = [NODE_BACKUP_CLIENT] + arguments
+        if shutil.which('ionice'):
+            command = ['ionice', '-c', '3'] + command
+        if shutil.which('nice'):
+            command = ['nice', '-n', '15'] + command
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=target['env'])
+        collected = ['Node backup of {} with proxmox-backup-client {}\n'.format(NODE, version)]
+        pending = list(collected)
+        started = last_sent = time.monotonic()
+
+        def flush():
+            if not pending:
+                return
+            chunk = ''.join(pending)[-16000:]
+            del pending[:]
+            try:
+                post('progress', {'id': job['id'], 'stream': 'stdout', 'chunk': chunk}, timeout=8)
+            except Exception:
+                pass
+        for line in process.stdout:
+            collected.append(line)
+            pending.append(line)
+            if time.monotonic() - last_sent >= 3 or sum(len(item) for item in pending) > 8000:
+                flush()
+                last_sent = time.monotonic()
+            if time.monotonic() - started > NODE_BACKUP_SECONDS:
+                process.kill()
+                collected.append('Stopped after six hours\n')
+                break
+        flush()
+        code = process.wait()
+        return {'id': job['id'], 'exitCode': int(code), 'stdout': ''.join(collected)[-60000:], 'stderr': ''}
+    finally:
+        work.close()
+
+
+def nb_archive(request):
+    archive = request.get('archive') or 'root'
+    if archive not in ('root', 'facts'):
+        nb_fail('Invalid archive')
+    return archive
+
+
+def nb_catalog(target, work, snapshot, archive='root'):
+    """Reads the whole catalog of one backup and yields (kind, path, size, mtime) of the system archive."""
+    command = [NODE_BACKUP_CLIENT, 'catalog', 'dump', snapshot, '--ns', target['ns']] + (['--keyfile', work.keyfile] if work.keyfile else [])
+    try:
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace', env=target['env'])
+    except OSError as error:
+        nb_fail('The backup client could not be started: {}'.format(error), 5)
+    tail = []
+    seen = False
+    try:
+        for line in process.stdout:
+            found = re.match(r'^(\S) "\./' + archive + r'\.m?pxar\.didx(/.*)?"(?: (\d+) (\S+))?\s*$', line)
+            if not found:
+                tail.append(line.strip())
+                del tail[:-3]
+                continue
+            seen = True
+            path = found.group(2) or '/'
+            if '\\' in path:
+                try:
+                    path = json.loads('"' + path + '"')
+                except ValueError:
+                    pass
+            yield found.group(1), path, int(found.group(3)) if found.group(3) else None, found.group(4)
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait()
+    if not seen:
+        nb_fail('The backup could not be read: {}'.format((tail[-1] if tail else 'no catalog')[:300]), 7)
+
+
+def nb_list(job, request, target):
+    snapshot = nb_snapshot(request)
+    folder = nb_path(request.get('dir') or '/', allow_root=True)
+    prefix = folder if folder.endswith('/') else folder + '/'
+    work = NodeBackupWork(job, nb_key_text(request))
+    try:
+        entries = []
+        more = False
+        for kind, path, size, mtime in nb_catalog(target, work, snapshot, nb_archive(request)):
+            if not path.startswith(prefix) or '/' in path[len(prefix):] or path == folder:
+                continue
+            if len(entries) >= NODE_BACKUP_LIST_LIMIT:
+                more = True
+                break
+            entries.append({'name': path[len(prefix):], 'type': kind, 'size': size, 'mtime': mtime})
+        return {'id': job['id'], 'exitCode': 0, 'stdout': json.dumps({'dir': folder, 'entries': entries, 'more': more}), 'stderr': ''}
+    finally:
+        work.close()
+
+
+def nb_restore_into(target, work, snapshot, destination, patterns, archive='root'):
+    arguments = ['restore', snapshot, archive + '.pxar', destination, '--ns', target['ns'], '--allow-existing-dirs', 'true']
+    for pattern in patterns:
+        arguments += ['--pattern', pattern]
+    arguments += ['--keyfile', work.keyfile] if work.keyfile else ['--crypt-mode', 'none']
+    return nb_run(arguments, target['env'], timeout=3600)
+
+
+def nb_read(job, request, target):
+    snapshot = nb_snapshot(request)
+    path = nb_path(request.get('path'))
+    work = NodeBackupWork(job, nb_key_text(request))
+    try:
+        entry = None
+        archive = nb_archive(request)
+        for kind, name, size, mtime in nb_catalog(target, work, snapshot, archive):
+            if name == path:
+                entry = (kind, size)
+                break
+        if not entry:
+            nb_fail('The file is not part of this backup', 8)
+        if entry[0] != 'f':
+            nb_fail('Only single files can be loaded this way', 8)
+        if (entry[1] or 0) > NODE_BACKUP_READ_LIMIT:
+            nb_fail('The file is larger than 500 KB. Restore it to the node instead.', 8)
+        stage = os.path.join(work.dir, 'read')
+        os.makedirs(stage)
+        done = nb_restore_into(target, work, snapshot, stage, [path], archive)
+        real = os.path.join(stage, path.lstrip('/'))
+        if done.returncode != 0 or not os.path.isfile(real) or os.path.islink(real):
+            nb_fail('The file could not be read from the backup: {}'.format(nb_error_text(done)), 7)
+        if os.path.getsize(real) > NODE_BACKUP_READ_LIMIT:
+            nb_fail('The file is larger than 500 KB. Restore it to the node instead.', 8)
+        with open(real, 'rb') as handle:
+            data = handle.read()
+        return {'id': job['id'], 'exitCode': 0, 'stdout': json.dumps({'path': path, 'size': len(data), 'data': base64.b64encode(data).decode('ascii')}), 'stderr': ''}
+    finally:
+        work.close()
+
+
+def nb_original_allowed(path):
+    if any(path == blocked or path.startswith(blocked + '/') for blocked in NODE_RESTORE_ORIGINAL_BLOCKED):
+        return False
+    return any(path.startswith(root + '/') for root in NODE_RESTORE_ORIGINAL_ROOTS)
+
+
+def nb_put_back(stage, path, report):
+    """Copies one restored file or link to its original place; the file that is there is kept as .upc-bak."""
+    source = os.path.join(stage, path.lstrip('/'))
+    if os.path.isdir(source) and not os.path.islink(source):
+        return
+    if not os.path.lexists(source):
+        return
+    if not nb_original_allowed(path):
+        report.append('skipped (only in the restore folder): ' + path)
+        return
+    parent = os.path.dirname(path)
+    if not os.path.isdir(parent):
+        staged_parent = os.path.dirname(source)
+        os.makedirs(parent, exist_ok=True)
+        try:
+            shutil.copystat(staged_parent, parent)
+            info = os.lstat(staged_parent)
+            os.chown(parent, info.st_uid, info.st_gid)
+        except OSError:
+            pass
+    if os.path.isdir(path) and not os.path.islink(path):
+        report.append('skipped (a folder is in the way): ' + path)
+        return
+    fresh = path + '.upc-new'
+    done = subprocess.run(['cp', '-a', '--remove-destination', '--', source, fresh], capture_output=True, text=True, timeout=600, stdin=subprocess.DEVNULL)
+    if done.returncode != 0:
+        nb_fail('Could not write {}: {}'.format(path, (done.stderr or '').strip()[:200]), 9)
+    if os.path.lexists(path):
+        kept = subprocess.run(['cp', '-a', '--remove-destination', '--', path, path + '.upc-bak'], capture_output=True, text=True, timeout=600, stdin=subprocess.DEVNULL)
+        if kept.returncode != 0:
+            os.unlink(fresh)
+            nb_fail('Could not keep the existing file {}: {}'.format(path, (kept.stderr or '').strip()[:200]), 9)
+        report.append('replaced, old file kept as {}.upc-bak: {}'.format(os.path.basename(path), path))
+    else:
+        report.append('created: ' + path)
+    os.replace(fresh, path)
+
+
+def nb_restore(job, request, target, test=False):
+    if not ALLOW_NODE_RESTORE:
+        nb_fail('Restoring files from the Portal is disabled on this node (TIKS_ALLOW_NODE_RESTORE=0)', 3)
+    snapshot = nb_snapshot(request)
+    work = NodeBackupWork(job, nb_key_text(request))
+    try:
+        if test:
+            # Proves that the backup can be read with this key: one small file of /etc is restored into memory.
+            sample = None
+            for kind, name, size, _mtime in nb_catalog(target, work, snapshot):
+                if kind == 'f' and name.startswith('/etc/') and 0 < (size or 0) <= 65536:
+                    sample = name
+                    break
+            if not sample:
+                nb_fail('Restore test failed: the backup holds no file below /etc', 7)
+            stage = os.path.join(work.dir, 'test')
+            os.makedirs(stage)
+            done = nb_restore_into(target, work, snapshot, stage, [sample])
+            real = os.path.join(stage, sample.lstrip('/'))
+            if done.returncode != 0 or not os.path.isfile(real) or os.path.getsize(real) == 0:
+                nb_fail('Restore test failed: {}'.format(nb_error_text(done)), 7)
+            return {'id': job['id'], 'exitCode': 0, 'stdout': json.dumps({'ok': True, 'file': sample}), 'stderr': ''}
+        paths = request.get('paths')
+        if not isinstance(paths, list) or not 1 <= len(paths) <= 50:
+            nb_fail('Choose between 1 and 50 files or folders')
+        paths = [nb_path(item) for item in paths]
+        original = request.get('where') == 'original'
+        if request.get('where') not in ('folder', 'original'):
+            nb_fail('Invalid restore target')
+        if original:
+            refused = [item for item in paths if not nb_original_allowed(item)]
+            if refused:
+                nb_fail('This can only be restored into the restore folder: {}'.format(', '.join(refused[:5])), 8)
+        stamp = time.strftime('%Y-%m-%d_%H%M%S', time.gmtime(request['time']))
+        folder = os.path.join(NODE_BACKUP_RESTORE_DIR, '{}_{}'.format(stamp, job['id'][:8]))
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        os.chmod(NODE_BACKUP_RESTORE_DIR, 0o700)
+        done = nb_restore_into(target, work, snapshot, folder, paths)
+        if done.returncode != 0:
+            nb_fail('Restore failed: {}'.format(nb_error_text(done)), 7)
+        missing = [item for item in paths if not os.path.lexists(os.path.join(folder, item.lstrip('/')))]
+        if len(missing) == len(paths):
+            nb_fail('Nothing was restored; the chosen paths are not part of this backup', 8)
+        report = ['Restored into {}'.format(folder)] + ['not in this backup: ' + item for item in missing]
+        if original:
+            todo = []
+            for item in paths:
+                real = os.path.join(folder, item.lstrip('/'))
+                if os.path.isdir(real) and not os.path.islink(real):
+                    for base, _dirs, files in os.walk(real):
+                        for name in files:
+                            todo.append('/' + os.path.relpath(os.path.join(base, name), folder))
+                elif os.path.lexists(real):
+                    todo.append(item)
+            if len(todo) > NODE_RESTORE_ORIGINAL_MAX_FILES:
+                nb_fail('More than {} files: they stay in {} and are not copied to the original place'.format(NODE_RESTORE_ORIGINAL_MAX_FILES, folder), 8)
+            for item in sorted(todo):
+                nb_put_back(folder, item, report)
+        return {'id': job['id'], 'exitCode': 0, 'stdout': json.dumps({'folder': folder, 'original': original, 'report': report[:600]}), 'stderr': ''}
+    finally:
+        work.close()
+
+
+def nb_probe(job, request):
+    version = nb_client_version()
+    answer = {'client': version, 'allowBackup': ALLOW_NODE_BACKUP, 'allowRestore': ALLOW_NODE_RESTORE}
+    target = nb_target(request, needed=False)
+    if target and version:
+        done = nb_run(['snapshot', 'list', '--ns', target['ns'], '--output-format', 'json'], target['env'], timeout=60)
+        answer['reachable'] = done.returncode == 0
+        if done.returncode != 0:
+            answer['error'] = nb_error_text(done)
+    return {'id': job['id'], 'exitCode': 0, 'stdout': json.dumps(answer), 'stderr': ''}
+
+
+def nb_keygen(job):
+    if not nb_client_version():
+        nb_fail('proxmox-backup-client is not installed on this node (apt install proxmox-backup-client)', 6)
+    work = NodeBackupWork(job)
+    try:
+        path = os.path.join(work.dir, 'new-key')
+        done = nb_run(['key', 'create', path, '--kdf', 'none'], {'PATH': os.environ.get('PATH') or '/usr/sbin:/usr/bin:/sbin:/bin', 'HOME': work.dir, 'LANG': 'C'}, timeout=60)
+        if done.returncode != 0 or not os.path.isfile(path):
+            nb_fail('The key could not be created: {}'.format(nb_error_text(done)), 7)
+        with open(path, 'r', encoding='utf-8') as handle:
+            text = handle.read()
+        return {'id': job['id'], 'exitCode': 0, 'stdout': text, 'stderr': ''}
+    finally:
+        work.close()
+
+
+def execute_node_backup(job):
+    try:
+        if not ALLOW_NODE_BACKUP:
+            nb_fail('Node backups from the Portal are disabled on this node (TIKS_ALLOW_NODE_BACKUP=0)', 3)
+        request = nb_request(job)
+        operation = request['op']
+        if operation == 'probe':
+            return nb_probe(job, request)
+        if operation == 'keygen':
+            return nb_keygen(job)
+        target = nb_target(request)
+        if operation in ('list', 'read'):
+            return nb_list(job, request, target) if operation == 'list' else nb_read(job, request, target)
+        if not NODE_BACKUP_LOCK.acquire(blocking=False):
+            nb_fail('A node backup or restore is already running on this node', 4)
+        try:
+            if operation == 'backup':
+                return nb_backup(job, request, target)
+            return nb_restore(job, request, target, test=operation == 'test')
+        finally:
+            NODE_BACKUP_LOCK.release()
+    except NodeBackupError as error:
+        return {'id': job['id'], 'exitCode': error.code, 'stdout': '', 'stderr': 'PORTAL:' + str(error)}
+    except Exception as error:
+        return {'id': job['id'], 'exitCode': 1, 'stdout': '', 'stderr': 'PORTAL:Node backup failed: {}'.format(str(error)[:300])}
+
+
 def execute(helper, job):
     action = job.get('action') if isinstance(job, dict) else None
+    if (action == 'node_backup' and isinstance(job, dict) and re.fullmatch(r'[a-f0-9]{40}', str(job.get('id', '')))
+            and job.get('node') == NODE and isinstance(job.get('command'), str) and len(job['command']) <= MAX_NODE_BACKUP_REQUEST):
+        return execute_node_backup(job)
     if (action == 'node_template_send' and isinstance(job, dict) and re.fullmatch(r'[a-f0-9]{40}', str(job.get('id', '')))
             and job.get('node') == NODE and isinstance(job.get('command'), str) and len(job['command']) <= 2000):
         return execute_template_send(job)

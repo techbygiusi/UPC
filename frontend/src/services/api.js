@@ -17,6 +17,82 @@ export function apiAssetUrl(path) {
 }
 
 const MESSAGE_TRANSLATIONS = {
+  // 1.5.158: pictures of App Store apps
+  'Pictures of this app come from its App Store Server': 'Die Bilder dieser App kommen von ihrem App Store Server.',
+  'An app can have at most 5 pictures': 'Eine App kann höchstens 5 Bilder haben.',
+  'The picture must be a PNG, JPEG or WebP image of at most 900 KB': 'Das Bild muss ein PNG-, JPEG- oder WebP-Bild mit höchstens 900 KB sein.',
+  'Picture not found': 'Bild nicht gefunden.',
+  'Picture added': 'Bild hinzugefügt.',
+  'App shown in the highlight': 'App wird im Schaufenster gezeigt.',
+  'App no longer shown in the highlight': 'App wird nicht mehr im Schaufenster gezeigt.',
+  'Pictures saved': 'Bilder gespeichert.',
+  'Picture deleted': 'Bild gelöscht.',
+  'A picture of the App Store Server is not a PNG, JPEG or WebP image': 'Ein Bild des App Store Servers ist kein PNG-, JPEG- oder WebP-Bild.',
+  // 1.5.158: node backups (beta)
+  'Backup not found.': 'Das Backup wurde nicht gefunden.',
+  'Choose a Backup Server and a datastore for the node backups first.': 'Wähle zuerst einen Backup Server und einen Datastore für die Node-Backups.',
+  'Choose between 1 and 50 files or folders.': 'Wähle zwischen 1 und 50 Dateien oder Ordnern.',
+  'Choose between 1 and 50 files or folders': 'Wähle zwischen 1 und 50 Dateien oder Ordnern',
+  'Choose the Backup Server and the datastore and enter the token for the nodes before switching the schedule on.': 'Wähle den Backup Server und den Datastore und trage den Token für die Nodes ein, bevor du den Zeitplan einschaltest.',
+  'Create the key first (Setup), then switch encryption on.': 'Erzeuge zuerst den Schlüssel (Einrichtung) und schalte dann die Verschlüsselung ein.',
+  'Encryption is on, but this cluster has no key.': 'Die Verschlüsselung ist an, aber dieser Cluster hat keinen Schlüssel.',
+  'Enter the token for the nodes first (Setup).': 'Trage zuerst den Token für die Nodes ein (Einrichtung).',
+  'Invalid path.': 'Ungültiger Pfad.',
+  'Invalid path': 'Ungültiger Pfad',
+  'Node backups are switched off.': 'Die Node-Backups sind ausgeschaltet.',
+  'Node backups need an https address of the Backup Server.': 'Node-Backups brauchen eine https-Adresse des Backup Servers.',
+  'Node not found.': 'Der Node wurde nicht gefunden.',
+  'Run not found.': 'Der Lauf wurde nicht gefunden.',
+  'The file is too large for a preview. Download it instead.': 'Die Datei ist zu groß für eine Vorschau. Lade sie stattdessen herunter.',
+  'The node returned no valid key.': 'Der Node hat keinen gültigen Schlüssel geliefert.',
+  'The secret of the token is invalid.': 'Das Secret des Tokens ist ungültig.',
+  'The token ID must look like user@realm!name.': 'Die Token-ID muss wie benutzer@realm!name aussehen.',
+  'This backup has no node profile.': 'Dieses Backup hat keinen Steckbrief.',
+  'This backup is encrypted, but UPC holds no key for this cluster.': 'Dieses Backup ist verschlüsselt, aber UPC hat keinen Schlüssel für diesen Cluster.',
+  'This cluster already has a key. Backups made with it need exactly this key.': 'Dieser Cluster hat schon einen Schlüssel. Backups damit brauchen genau diesen Schlüssel.',
+  'This cluster has no key.': 'Dieser Cluster hat keinen Schlüssel.',
+  'This file is not in the backup.': 'Diese Datei ist nicht im Backup.',
+  'The file is not part of this backup': 'Die Datei ist nicht Teil dieses Backups',
+  'Only single files can be loaded this way': 'So lassen sich nur einzelne Dateien laden',
+  'The file is larger than 500 KB. Restore it to the node instead.': 'Die Datei ist größer als 500 KB. Spiele sie stattdessen auf den Node zurück.',
+  'The Tik did not answer.': 'Der Tik hat nicht geantwortet.',
+  'The node could not test the connection.': 'Der Node konnte die Verbindung nicht testen.',
+  'The key could not be created.': 'Der Schlüssel konnte nicht erzeugt werden.',
+  'The node could not list the backup.': 'Der Node konnte das Backup nicht auflisten.',
+  'The node could not read the file.': 'Der Node konnte die Datei nicht lesen.',
+  'The Tik is offline.': 'Der Tik ist offline.',
+  'The Portal was restarted while this ran; check the result on the Backup Server.': 'Das Portal wurde währenddessen neu gestartet; prüfe das Ergebnis auf dem Backup Server.',
+  'Invalid node backup request': 'Ungültiger Node-Backup-Auftrag',
+  'Invalid Backup Server target': 'Ungültiges Ziel auf dem Backup Server',
+  'Invalid namespace': 'Ungültiger Namespace',
+  'Invalid token': 'Ungültiger Token',
+  'Invalid certificate fingerprint': 'Ungültiger Zertifikats-Fingerprint',
+  'Invalid encryption key': 'Ungültiger Schlüssel',
+  'Invalid backup time': 'Ungültige Sicherungszeit',
+  'Invalid archive': 'Ungültiges Archiv',
+  'Invalid restore target': 'Ungültiges Ziel',
+  'The backup client did not answer in time': 'Der Backup-Client hat nicht rechtzeitig geantwortet',
+  'proxmox-backup-client is not installed on this node (apt install proxmox-backup-client)': 'proxmox-backup-client ist auf diesem Node nicht installiert (apt install proxmox-backup-client)',
+  'Restoring files from the Portal is disabled on this node (TIKS_ALLOW_NODE_RESTORE=0)': 'Das Zurückspielen aus dem Portal ist auf diesem Node abgeschaltet (TIKS_ALLOW_NODE_RESTORE=0)',
+  'Node backups from the Portal are disabled on this node (TIKS_ALLOW_NODE_BACKUP=0)': 'Node-Backups aus dem Portal sind auf diesem Node abgeschaltet (TIKS_ALLOW_NODE_BACKUP=0)',
+  'Restore test failed: the backup holds no file below /etc': 'Wiederherstellungs-Test fehlgeschlagen: das Backup enthält keine Datei unter /etc',
+  'Nothing was restored; the chosen paths are not part of this backup': 'Nichts zurückgespielt; die gewählten Pfade sind nicht Teil dieses Backups',
+  'A node backup or restore is already running on this node': 'Auf diesem Node läuft schon ein Backup oder ein Zurückspielen',
+  // 1.5.158: start page (Dashboard)
+  'This dashboard link is not shared (any more).': 'Dieser Dashboard-Link wird nicht (mehr) geteilt.',
+  'The start page is switched off on this server (HOME_BOARD=0).': 'Die Startseite ist auf diesem Server abgeschaltet (HOME_BOARD=0).',
+  'The preview could not be loaded.': 'Die Vorschau konnte nicht geladen werden.',
+  // 1.5.158: servers without a cluster
+  'Servers without a cluster are switched off': 'Server ohne Cluster sind auf diesem Server abgeschaltet (EXTERNAL_SERVERS=0).',
+  'Enter the address of the server (IP or host name)': 'Gib die Adresse des Servers ein (IP oder Hostname).',
+  'The address must be an IP address or a host name without http://': 'Die Adresse muss eine IP-Adresse oder ein Hostname ohne http:// sein.',
+  'SSH port must be between 1 and 65535': 'Der SSH-Port muss zwischen 1 und 65535 liegen.',
+  'Enter the SSH user name': 'Gib den SSH-Benutzernamen ein.',
+  'The SSH user name contains invalid characters': 'Der SSH-Benutzername enthält ungültige Zeichen.',
+  'Enter the SSH password': 'Gib das SSH-Passwort ein.',
+  'Server not found': 'Server wurde nicht gefunden.',
+  'Choose either a user or a group, not both': 'Wähle entweder einen Benutzer oder eine Gruppe, nicht beides.',
+  'Add an SSH login with user name and password before opening the console': 'Hinterlege zuerst einen SSH-Login mit Benutzername und Passwort, dann geht die Konsole.',
   // 1.5.157: keyboard shortcuts (User settings)
   'This key combination cannot be used': 'Diese Tastenkombination geht nicht',
   // 1.5.156: editions that always share
@@ -132,20 +208,20 @@ const MESSAGE_TRANSLATIONS = {
   'User deleted successfully': 'Benutzer erfolgreich gelöscht.',
   'Cluster deleted successfully': 'Cluster erfolgreich gelöscht.',
   'Assignment deleted successfully': 'Zuweisung erfolgreich gelöscht.',
-  'Resource deleted successfully': 'Dienst erfolgreich entfernt.',
-  'Resource, cluster, and user are required': 'Dienst, Cluster und Benutzer sind erforderlich.',
-  'Resource not found': 'Dienst wurde nicht gefunden.',
-  'Resource not accessible': 'Dieser Dienst ist nicht freigegeben.',
-  'Selected Proxmox resource was not found': 'Der ausgewählte Proxmox-Dienst wurde nicht gefunden.',
+  'Resource deleted successfully': 'Server erfolgreich entfernt.',
+  'Resource, cluster, and user are required': 'Server, Cluster und Benutzer sind erforderlich.',
+  'Resource not found': 'Server wurde nicht gefunden.',
+  'Resource not accessible': 'Dieser Server ist nicht freigegeben.',
+  'Selected Proxmox resource was not found': 'Der ausgewählte Proxmox-Server wurde nicht gefunden.',
   'Web link must start with http:// or https://': 'Der Weblink muss mit http:// oder https:// beginnen.',
   'Public link must start with http:// or https://': 'Die öffentliche Seite muss mit http:// oder https:// beginnen.',
   'Public page must start with http:// or https://': 'Die öffentliche Seite muss mit http:// oder https:// beginnen.',
   'Public page must be a valid URL': 'Die öffentliche Seite muss eine gültige URL sein.',
   'Public page URL is too long': 'Die URL der öffentlichen Seite ist zu lang.',
   'Only the assigned user can manage this public page': 'Nur der direkt zugewiesene Benutzer kann diese öffentliche Seite bearbeiten.',
-  'Only the assigned user can manage publishing for this service': 'Nur der direkt zugewiesene Benutzer kann diesen Dienst veröffentlichen.',
+  'Only the assigned user can manage publishing for this service': 'Nur der direkt zugewiesene Benutzer kann diesen Server veröffentlichen.',
   'Only self-created services can be published': 'Nur selbst erstellte Services können veröffentlicht werden.',
-  'Only the assigned user can manage the public page for this service': 'Nur der direkt zugewiesene Benutzer kann die öffentliche Seite dieses Dienstes verwalten.',
+  'Only the assigned user can manage the public page for this service': 'Nur der direkt zugewiesene Benutzer kann die öffentliche Seite dieses Servers verwalten.',
   'Public page URL is required': 'Bitte gib eine URL für die öffentliche Seite ein.',
   'Public page URL must be a valid http:// or https:// URL': 'Die öffentliche Seite muss eine gültige URL mit http:// oder https:// sein.',
   'Public page URL must not contain login credentials': 'Die URL der öffentlichen Seite darf keine Anmeldedaten enthalten.',
@@ -157,10 +233,10 @@ const MESSAGE_TRANSLATIONS = {
   'Management page URL must not contain login credentials': 'Die URL der Verwaltungsseite darf keine Anmeldedaten enthalten.',
   'Management page saved': 'Die Verwaltungsseite wurde gespeichert.',
   'Management page removed': 'Die Verwaltungsseite wurde entfernt.',
-  'Only the assigned user can remove publishing for this service': 'Nur der direkt zugewiesene Benutzer kann die Veröffentlichung dieses Dienstes entfernen.',
+  'Only the assigned user can remove publishing for this service': 'Nur der direkt zugewiesene Benutzer kann die Veröffentlichung dieses Servers entfernen.',
   'Public publishing is not configured': 'Die Veröffentlichung ist vom Administrator noch nicht eingerichtet.',
   'Public publishing is disabled for this cluster': 'Die Veröffentlichung ist für diesen Cluster vom Administrator deaktiviert.',
-  'No reachable IPv4 address was found for this service': 'Für diesen Dienst wurde keine erreichbare IPv4-Adresse gefunden.',
+  'No reachable IPv4 address was found for this service': 'Für diesen Server wurde keine erreichbare IPv4-Adresse gefunden.',
   'Subdomain is required': 'Bitte gib eine Subdomain ein.',
   'Subdomain may only contain lowercase letters, numbers and hyphens': 'Die Subdomain darf nur Kleinbuchstaben, Zahlen und Bindestriche enthalten.',
   'This subdomain is already in use': 'Diese Subdomain wird bereits verwendet.',
@@ -168,7 +244,7 @@ const MESSAGE_TRANSLATIONS = {
   'The protocol of an existing publication cannot be changed': 'Das Protokoll einer bestehenden Veröffentlichung kann nicht geändert werden.',
   'This TCP public port is already in use': 'Dieser öffentliche TCP-Port wird bereits verwendet.',
   'This UDP public port is already in use': 'Dieser öffentliche UDP-Port wird bereits verwendet.',
-  'Target port must be between 1 and 65535': 'Der Dienst-Port muss zwischen 1 und 65535 liegen.',
+  'Target port must be between 1 and 65535': 'Der Port muss zwischen 1 und 65535 liegen.',
   'Public port must be between 1 and 65535': 'Der öffentliche Port muss zwischen 1 und 65535 liegen.',
   'Public access added': 'Der öffentliche Zugriff wurde hinzugefügt.',
   'Public access saved': 'Der öffentliche Zugriff wurde gespeichert.',
@@ -221,14 +297,14 @@ const MESSAGE_TRANSLATIONS = {
   'Invalid power action': 'Ungültige Power-Aktion.',
   'Power management is not permitted for this cluster token': 'Der API-Token dieses Clusters erlaubt keine Power-Aktionen.',
   'Console access is not permitted for this cluster token': 'Der API-Token dieses Clusters erlaubt keinen Konsolen-Zugriff.',
-  'Only the assigned user can manage the service IP': 'Nur der direkt zugewiesene Benutzer kann die Dienst-IP bearbeiten.',
-  'Manual service IPs are only available for administrator-assigned QEMU VMs': 'Manuelle Dienst-IPs sind nur für vom Administrator zugewiesene QEMU-VMs verfügbar.',
-  'The service IP must be a valid IPv4 address': 'Die Dienst-IP muss eine gültige IPv4-Adresse sein.',
+  'Only the assigned user can manage the service IP': 'Nur der direkt zugewiesene Benutzer kann die Server-IP bearbeiten.',
+  'Manual service IPs are only available for administrator-assigned QEMU VMs': 'Manuelle Server-IPs sind nur für vom Administrator zugewiesene QEMU-VMs verfügbar.',
+  'The service IP must be a valid IPv4 address': 'Die Server-IP muss eine gültige IPv4-Adresse sein.',
   'The SSH port must be between 1 and 65535': 'Der SSH-Port muss zwischen 1 und 65535 liegen.',
   'Add SSH credentials with a username and password in the Credentials tab before opening the IP console': 'Hinterlege vor dem Öffnen der IP-Konsole im Tab Zugangsdaten einen SSH-Eintrag mit Benutzername und Passwort.',
   'SSH console credentials require a username and password': 'Für die SSH-Konsole werden Benutzername und Passwort benötigt.',
-  'Service IP saved': 'Dienst-IP wurde gespeichert.',
-  'Service IP removed': 'Dienst-IP wurde entfernt.',
+  'Service IP saved': 'Server-IP wurde gespeichert.',
+  'Service IP removed': 'Server-IP wurde entfernt.',
   'Provisioning is not permitted for this cluster token': 'Der API-Token dieses Clusters erlaubt kein Erstellen von Maschinen.',
   'Provisioning is not fully configured for this cluster': 'Self-Service ist für diesen Cluster nicht vollständig konfiguriert.',
   'Credential not found': 'Zugangsdaten wurden nicht gefunden.',
@@ -555,6 +631,12 @@ export const authApi = {
   revokeOtherSessions: () => apiClient.post('/auth/sessions/revoke-others', {})
 };
 
+// 1.5.158: id of a server without a cluster in the form "ext-<id>" (console route), otherwise ''
+export function externalId(value) {
+  const match = /^ext-(\d+)$/.exec(String(value || ''));
+  return match ? match[1] : '';
+}
+
 export const adminApi = {
   setResourceIcon: (id, icon) => apiClient.put(`/admin/resources/${encodeURIComponent(id)}/icon`, { icon }), // 1.5.120
   // 1.5.113: system update (GitHub releases, update and rollback through the updater)
@@ -567,6 +649,21 @@ export const adminApi = {
   checkPatches: () => apiClient.post('/admin/patches/check', {}),
   setPatchSecurity: (settings) => apiClient.put('/admin/patches/security', settings), // 1.5.100
   // 1.5.102: Proxmox Backup Server and backup center
+  // 1.5.158: node backups (beta)
+  nodeBackups: (clusterId) => apiClient.get(`/admin/node-backups/${clusterId}`),
+  nodeBackupDatastores: (clusterId, serverId) => apiClient.get(`/admin/node-backups/${clusterId}/datastores/${serverId}`),
+  nodeBackupSave: (clusterId, input) => apiClient.put(`/admin/node-backups/${clusterId}/config`, input),
+  nodeBackupTest: (clusterId) => apiClient.post(`/admin/node-backups/${clusterId}/test`, {}, { timeout: 120000 }),
+  nodeBackupKeyCreate: (clusterId) => apiClient.post(`/admin/node-backups/${clusterId}/key`, {}, { timeout: 120000 }),
+  nodeBackupKeyConfirm: (clusterId) => apiClient.post(`/admin/node-backups/${clusterId}/key/confirm`, {}),
+  nodeBackupKeyDownload: (clusterId) => apiClient.get(`/admin/node-backups/${clusterId}/key/download`, { responseType: 'blob' }),
+  nodeBackupRun: (clusterId, node) => apiClient.post(`/admin/node-backups/${clusterId}/run`, node ? { node } : {}),
+  nodeBackupRunState: (clusterId, runId) => apiClient.get(`/admin/node-backups/${clusterId}/runs/${runId}`),
+  nodeBackupFiles: (clusterId, node, params) => apiClient.get(`/admin/node-backups/${clusterId}/nodes/${encodeURIComponent(node)}/files`, { params, timeout: 200000 }),
+  nodeBackupPreview: (clusterId, node, params) => apiClient.get(`/admin/node-backups/${clusterId}/nodes/${encodeURIComponent(node)}/preview`, { params, timeout: 200000 }),
+  nodeBackupDownload: (clusterId, node, params) => apiClient.get(`/admin/node-backups/${clusterId}/nodes/${encodeURIComponent(node)}/download`, { params, responseType: 'blob', timeout: 0 }),
+  nodeBackupRestore: (clusterId, node, input) => apiClient.post(`/admin/node-backups/${clusterId}/nodes/${encodeURIComponent(node)}/restore`, input, { timeout: 0 }),
+  nodeBackupRestoreTest: (clusterId, node, time) => apiClient.post(`/admin/node-backups/${clusterId}/nodes/${encodeURIComponent(node)}/test`, { time }, { timeout: 0 }),
   pbsServers: () => apiClient.get('/admin/pbs'),
   pbsUpdates: () => apiClient.get('/admin/pbs-updates'),
   getTiksFallback: () => apiClient.get('/admin/tiks-fallback'),
@@ -630,6 +727,12 @@ export const adminApi = {
   getResources: () => apiClient.get('/admin/resources'),
   getResourceMetrics: (resourceId, timeframe = 'hour') => apiClient.get(`/admin/resources/${encodeURIComponent(resourceId)}/metrics?timeframe=${encodeURIComponent(timeframe)}`),
   createResource: (data) => apiClient.post('/admin/resources', data),
+  // 1.5.158: servers without a cluster
+  getExternalServers: () => apiClient.get('/admin/external-servers'),
+  createExternalServer: (data) => apiClient.post('/admin/external-servers', data),
+  updateExternalServer: (id, data) => apiClient.put(`/admin/external-servers/${id}`, data),
+  saveExternalServerLogin: (id, data) => apiClient.put(`/admin/external-servers/${id}/login`, data),
+  deleteExternalServer: (id) => apiClient.delete(`/admin/external-servers/${id}`),
   updateResource: (resourceId, data) => apiClient.put(`/admin/resources/${resourceId}`, data),
   updateSelfServiceResourceIp: (resourceId, ip) => apiClient.put(`/admin/resources/${resourceId}/self-service-ip`, { ip }),
   deleteResource: (resourceId) => apiClient.delete(`/admin/resources/${resourceId}`),
@@ -728,8 +831,14 @@ export const adminApi = {
   createAppStoreApp: (data) => apiClient.post('/admin/app-store/apps', data),
   updateAppStoreApp: (id, data) => apiClient.put(`/admin/app-store/apps/${id}`, data),
   setAppStoreAppEnabled: (id, enabled) => apiClient.put(`/admin/app-store/apps/${id}/enabled`, { enabled }),
+  setAppStoreAppFeatured: (id, featured) => apiClient.put(`/admin/app-store/apps/${id}/featured`, { featured }), // 1.5.158
   setAppStoreAppVerified: (id, verified) => apiClient.put(`/admin/app-store/apps/${id}/verified`, { verified }),
   deleteAppStoreApp: (id) => apiClient.delete(`/admin/app-store/apps/${id}`),
+  // 1.5.158: pictures of own apps
+  getAppStorePictures: (id) => apiClient.get(`/admin/app-store/apps/${id}/screenshots`),
+  addAppStorePicture: (id, data) => apiClient.post(`/admin/app-store/apps/${id}/screenshots`, data),
+  saveAppStorePictures: (id, screenshots) => apiClient.put(`/admin/app-store/apps/${id}/screenshots`, { screenshots }),
+  deleteAppStorePicture: (id, pictureId) => apiClient.delete(`/admin/app-store/apps/${id}/screenshots/${pictureId}`),
   getAppStoreSources: () => apiClient.get('/admin/app-store/sources'),
   addAppStoreSource: (data) => apiClient.post('/admin/app-store/sources', data),
   updateAppStoreSource: (id, data) => apiClient.put(`/admin/app-store/sources/${id}`, data),
@@ -750,12 +859,38 @@ export const adminApi = {
 };
 
 
+// 1.5.158: start page (Dashboard)
+export const homeBoardApi = {
+  get: () => apiClient.get('/home-board'),
+  link: (key) => apiClient.get(`/home-board/link/${encodeURIComponent(key)}`),
+  admin: () => apiClient.get('/home-board/admin'),
+  save: (config) => apiClient.put('/home-board/admin', { config }),
+  newLink: () => apiClient.post('/home-board/admin/share-token', {}),
+  preview: (config, as) => apiClient.post('/home-board/admin/preview', { config, as })
+};
+
 export const displayApi = {
   getClusterHealth: (key = '') => apiClient.get('/display/cluster-health', key ? { params: { key } } : undefined)
 };
 
 // 1.5.56: own overview layout (scope "user" = user view, "admin" = administration)
 // 1.5.149: data of the new dashboard tiles (types = comma separated) and the own note
+// 1.5.158: who is using the portal right now ("Share with friends")
+export const presenceApi = {
+  report: (body) => apiClient.post('/user/presence', body),
+  // closing the tab: sent with keepalive so it still arrives while the page unloads
+  leave: (tab) => {
+    try {
+      fetch(`${API_URL.replace(/\/+$/, '')}/user/presence`, {
+        method: 'POST', keepalive: true, credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-Portal-Request': '1', 'X-Portal-Context': contextHeader() },
+        body: JSON.stringify({ tab, leave: true })
+      }).catch(() => {});
+    } catch (_) { /* page is closing */ }
+  },
+  list: () => apiClient.get('/admin/presence')
+};
+
 export const dashboardTilesApi = {
   get: (scope, types) => apiClient.get(`${scope === 'admin' ? '/admin' : '/user'}/dashboard-tiles?types=${encodeURIComponent(types)}`),
   saveNote: (scope, text) => apiClient.put('/admin/dashboard-note', { text })
@@ -825,7 +960,15 @@ export const userApi = {
   getTaskLog: (resourceId, upid) => apiClient.get(`/user/resources/${resourceId}/tasks/${encodeURIComponent(upid)}/log`),
   getProvisioningLog: (resourceId) => apiClient.get(`/user/resources/${resourceId}/provisioning-log`),
   saveServiceIp: (resourceId, ip, sshPort = 22) => apiClient.put(`/user/resources/${resourceId}/service-ip`, { ip, sshPort }),
-  openConsole: (resourceId, options = {}) => apiClient.post(`/user/resources/${resourceId}/console`, options.gameConsole ? { gameConsole: true } : undefined),
+  // 1.5.158: "ext-<id>" is a server without a cluster (SSH console only)
+  openConsole: (resourceId, options = {}) => (externalId(resourceId)
+    ? apiClient.post(`/user/external-servers/${externalId(resourceId)}/console`)
+    : apiClient.post(`/user/resources/${resourceId}/console`, options.gameConsole ? { gameConsole: true } : undefined)),
+  getExternalServers: () => apiClient.get('/user/external-servers'),
+  getExternalServer: (id) => apiClient.get(`/user/external-servers/${id}`),
+  refreshExternalServer: (id) => apiClient.post(`/user/external-servers/${id}/refresh`),
+  saveExternalServerLogin: (id, data) => apiClient.put(`/user/external-servers/${id}/login`, data),
+  deleteExternalServerLogin: (id) => apiClient.delete(`/user/external-servers/${id}/login`),
   sendBootKeys: (resourceId) => apiClient.post(`/user/resources/${resourceId}/boot-keys`, {}),
   // 1.4.34: remote desktop (RDP via guacd)
   // 1.4.58: scheduled tasks
@@ -859,8 +1002,9 @@ export const userApi = {
   openRdp: (resourceId, payload) => apiClient.post(`/user/resources/${resourceId}/rdp`, payload),
   // 1.4.198
   forgetRdp: (resourceId, resume) => apiClient.post(`/user/resources/${resourceId}/rdp/forget`, { resume }),
-  getConsolePrefs: (resourceId) => apiClient.get(`/user/resources/${resourceId}/console-prefs`),
-  saveConsolePrefs: (resourceId, prefs) => apiClient.put(`/user/resources/${resourceId}/console-prefs`, { prefs }),
+  // 1.5.158: servers without a cluster keep their console settings in the browser only
+  getConsolePrefs: (resourceId) => (externalId(resourceId) ? Promise.resolve({ data: { prefs: {} } }) : apiClient.get(`/user/resources/${resourceId}/console-prefs`)),
+  saveConsolePrefs: (resourceId, prefs) => (externalId(resourceId) ? Promise.resolve({ data: { prefs } }) : apiClient.put(`/user/resources/${resourceId}/console-prefs`, { prefs })),
   // 1.4.33: file upload into a VM (lands in Downloads)
   startVmUpload: (resourceId, payload) => apiClient.post(`/user/resources/${resourceId}/vm-uploads`, payload, { headers: fileHeaders() }),
   uploadVmChunk: (uploadId, seq, blob) => apiClient.put(`/user/vm-uploads/${uploadId}/chunks/${seq}`, blob, { headers: { 'Content-Type': 'application/octet-stream' }, timeout: 120000 }),

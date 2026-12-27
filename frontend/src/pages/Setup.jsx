@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { homePathFor } from '../components/AdminModeSwitch';
 import { useAuth } from '../context/AuthContext';
 import { authApi, getErrorMessage } from '../services/api';
+import { UpcWord } from '../components/BrandLogo'; // 1.5.158
 import { storeLanguage } from '../components/LanguageSwitch';
 import { resetTheme } from '../utils/theme';
 import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, CloseIcon } from '../components/Icons';
@@ -406,7 +407,7 @@ export default function Setup() {
     <div className="nx-setup">
       <aside className="nx-setup-side">
         <span className="nx-eyebrow neon">{t.eyebrow}</span>
-        <h1>UPC<em>Setup</em></h1>
+        <h1 aria-label="UPC Setup"><UpcWord /><em>Setup</em></h1>
         <p className="nx-soft">{t.intro}</p>
         <div className="nx-need">
           <span className="nx-eyebrow">{t.needTitle}</span>

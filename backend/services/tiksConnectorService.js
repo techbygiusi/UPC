@@ -9,8 +9,8 @@ const pending = new Map();
 const online = new Map();
 const connectorInfo = new Map();
 const connectorUpdates = new Map();
-const LATEST_CONNECTOR_VERSION = '1.8.4'; // 1.5.152: action node_template_send (template copies between nodes); 1.5.152 (1.8.3): redirect/login page of a reverse proxy counts as not reachable, fallback is used; 1.5.151: self-updates also over the fallback address; 1.5.149: container updates repair an interrupted dpkg run, live output keeps umlauts; 1.5.115: new portal address over https; 1.5.114: fallback address (portal IP); 1.5.113: action lxc_patch; 1.5.106 renamed to Tiks
-const LATEST_HELPER_VERSION = '1.8.4';
+const LATEST_CONNECTOR_VERSION = '1.9.0'; // 1.5.158 (1.9.0): action node_backup (node backups to a Proxmox Backup Server); 1.5.152: action node_template_send (template copies between nodes); 1.5.152 (1.8.3): redirect/login page of a reverse proxy counts as not reachable, fallback is used; 1.5.151: self-updates also over the fallback address; 1.5.149: container updates repair an interrupted dpkg run, live output keeps umlauts; 1.5.115: new portal address over https; 1.5.114: fallback address (portal IP); 1.5.113: action lxc_patch; 1.5.106 renamed to Tiks
+const LATEST_HELPER_VERSION = '1.9.0';
 // 1.5.149: the helper repairs an interrupted dpkg run in containers (dpkg --configure -a) before and after the installation
 const LXC_REPAIR_MIN_VERSION = '1.8.1';
 // 1.3.0: scheduled tasks in containers (action lxc_task).
@@ -20,6 +20,8 @@ const MAX_TASK_MS = 3 * 60 * 60 * 1000;
 // 1.5.96: patch management installs the updates of the Proxmox node itself (fixed action node_patch).
 const NODE_PATCH_MIN_VERSION = '1.5.0';
 const LXC_PATCH_MIN_VERSION = '1.7.0'; // 1.5.113: container updates (action lxc_patch)
+const NODE_BACKUP_MIN_VERSION = '1.9.0'; // 1.5.158: node backups (fixed action node_backup, small JSON request)
+const MAX_NODE_BACKUP_REQUEST = 8000;
 const TEMPLATE_SEND_MIN_VERSION = '1.8.4'; // 1.5.152: sends a CT archive or ISO of the node to the portal (template copy)
 // 1.4.0: file actions of the file manager (action lxc_fs): fixed scripts in the helper,
 // values as arguments, transfers through the agent itself.
@@ -408,14 +410,16 @@ function dispatch({ clusterId, node, vmid, command, timeout = 30000, onProgress 
     throw new Error(`Tik on Proxmox node ${node} is offline. Install and start the Tik before running commands.`);
   }
   const id = Number(vmid);
-  if (action !== null && !['lxc_docker_features', 'lxc_task', 'lxc_fs', 'node_patch', 'lxc_patch', 'node_template_send'].includes(action)) throw new Error('Unknown Tik action');
+  if (action !== null && !['lxc_docker_features', 'lxc_task', 'lxc_fs', 'node_patch', 'lxc_patch', 'node_template_send', 'node_backup'].includes(action)) throw new Error('Unknown Tik action');
   const isLxcPatch = action === 'lxc_patch';
   if (isLxcPatch && !['check', 'install'].includes(command)) throw new Error('Invalid container update mode');
   const isNodePatch = action === 'node_patch';
   // 1.5.152: node action with a small JSON request ({ volid, token, partBytes }), no container
-  const isTemplateSend = action === 'node_template_send';
+  // 1.5.158: node_backup is a node action with a small JSON request as well ({ op, repository, ns, … })
+  const isNodeBackup = action === 'node_backup';
+  const isTemplateSend = action === 'node_template_send' || isNodeBackup;
   if (isTemplateSend) {
-    if (typeof command !== 'string' || !command.trim() || command.length > 2000) throw new Error('Invalid template copy request');
+    if (typeof command !== 'string' || !command.trim() || command.length > (isNodeBackup ? MAX_NODE_BACKUP_REQUEST : 2000)) throw new Error(isNodeBackup ? 'Invalid node backup request' : 'Invalid template copy request');
   }
   const isFs = action === 'lxc_fs';
   const isTask = action === 'lxc_task';
@@ -430,7 +434,7 @@ function dispatch({ clusterId, node, vmid, command, timeout = 30000, onProgress 
     const job = { id: crypto.randomBytes(20).toString('hex'), setting, vmid: isNodePatch || isTemplateSend ? 0 : id, command, action, status: 'queued', resolve, reject, timer: null, pickupTimer: null,
       priority: priority === 'interactive' ? 1 : 0, queuedAt: Date.now(),
       timeoutMs: Math.min(Math.max(Number(timeout) || 30000, 2000), isTask || isNodePatch || isLxcPatch || isTemplateSend || (isFs && long) ? MAX_TASK_MS : 900000),
-      maxResult: isFs ? MAX_FS_RESULT : 80000,
+      maxResult: isFs || isNodeBackup ? MAX_FS_RESULT : 80000,
       onProgress: typeof onProgress === 'function' ? onProgress : null };
     pending.set(job.id, job);
     armCommandTimer(job);
@@ -657,6 +661,21 @@ function sendNodeTemplate({ clusterId, node, volid, token, onProgress = null, ti
   return dispatch({ clusterId, node, vmid: 0, command, action: 'node_template_send', onProgress, timeout: Math.min(Math.max(Number(timeoutMs) || MAX_TASK_MS, 60000), MAX_TASK_MS) });
 }
 
+/** 1.5.158: does the Tik of this node know node backups (Tik 1.9.0+)? */
+function supportsNodeBackup(clusterId, node) {
+  let setting;
+  try { setting = key(clusterId, node); } catch (_) { return false; }
+  if (!isAlive(setting)) return false;
+  return (compareSemanticVersions((connectorInfo.get(setting) || {}).connectorVersion, NODE_BACKUP_MIN_VERSION) ?? -1) >= 0;
+}
+
+/** 1.5.158: one fixed node backup operation (probe, keygen, backup, list, read, restore, test). The request is checked again on the node. */
+function runNodeBackup({ clusterId, node, request, onProgress = null, timeoutMs = 120000, interactive = false }) {
+  if (!supportsNodeBackup(clusterId, node)) throw new Error(`The Tik on ${node} must be updated to ${NODE_BACKUP_MIN_VERSION}`);
+  return dispatch({ clusterId, node, vmid: 0, command: JSON.stringify(request), action: 'node_backup', onProgress, priority: interactive ? 'interactive' : 'normal',
+    timeout: Math.min(Math.max(Number(timeoutMs) || 120000, 10000), MAX_TASK_MS) });
+}
+
 /** 1.5.113: can the Tik of this node check and install updates in containers (Tik 1.7.0+, not refused by the node)? */
 function supportsLxcPatch(clusterId, node) {
   let setting;
@@ -784,4 +803,4 @@ function portalUrlInfo() {
   return { enabled: process.env.TIKS_URL_UPDATE !== '0', minVersion: '1.8.0' };
 }
 
-module.exports = { supportsTemplateSend, sendNodeTemplate, TEMPLATE_SEND_MIN_VERSION, portalUrl, setPortalUrl, portalUrlInfo, normalizePortalUrl, fallbackUrl, setFallbackUrl, fallbackInfo, normalizeFallbackUrl, supportsNodePatch, runNodePatch, supportsLxcPatch, supportsLxcRepair, lxcPatchState, runLxcPatch, LXC_PATCH_MIN_VERSION, reachable, fsSupport, runFs, taskSupport, runTask, issueToken, enableDockerFeatures, supportsDockerFeatures, authenticate, status, statusAll, poll, heartbeat, dispatch, progress, complete, requestUpdate, completeUpdate, latest };
+module.exports = { supportsNodeBackup, runNodeBackup, NODE_BACKUP_MIN_VERSION, supportsTemplateSend, sendNodeTemplate, TEMPLATE_SEND_MIN_VERSION, portalUrl, setPortalUrl, portalUrlInfo, normalizePortalUrl, fallbackUrl, setFallbackUrl, fallbackInfo, normalizeFallbackUrl, supportsNodePatch, runNodePatch, supportsLxcPatch, supportsLxcRepair, lxcPatchState, runLxcPatch, LXC_PATCH_MIN_VERSION, reachable, fsSupport, runFs, taskSupport, runTask, issueToken, enableDockerFeatures, supportsDockerFeatures, authenticate, status, statusAll, poll, heartbeat, dispatch, progress, complete, requestUpdate, completeUpdate, latest };

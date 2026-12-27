@@ -19,6 +19,7 @@ At the top is "Needs attention": stopped servers, servers without a backup in th
 - Backups: runs of the last 24 hours, errors, usage of the backup storages and the next run.
 - Updates and restart: pending updates, vulnerabilities and systems that need a restart.
 - Scheduled tasks, Recent activity (audit log without sign-ins) and Maintenance with a countdown.
+- Active now (only with "Share with friends"): how many users have the portal open right now, on which page they are and their last action. Nothing is stored, it only lives in the memory of the portal. Under Users the column Activity shows the same.
 - Availability 24 h: per hour, whether clusters, nodes and Pangolin were reachable.
 - IP usage and Rack (only in "Only for me"), Top consumers, network traffic of the last 24 hours and a storage forecast from the trend of one month.
 - Public links, app updates and a note that you write right in the tile.

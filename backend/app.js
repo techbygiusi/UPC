@@ -12,6 +12,7 @@ const adminRoutes = require('./routes/admin');
 const userRoutes = require('./routes/user');
 const announcementRoutes = require('./routes/announcements');
 const displayRoutes = require('./routes/display');
+const homeBoardRoutes = require('./routes/homeBoard');
 const hermesRoutes = require('./routes/hermes');
 const tiksConnectorRoutes = require('./routes/tiksConnector');
 const { adminRouter: appStoreAdminRoutes, userRouter: appStoreUserRoutes, publicRouter: appStorePublicRoutes } = require('./routes/appStore');
@@ -90,6 +91,8 @@ app.use((req, res, next) => {
   next();
 });
 
+// 1.5.158: pictures of App Store apps arrive as data URL (at most 900 KB, about 1.2 MB as text)
+app.use('/api/admin/app-store/apps/:id/screenshots', bodyParser.json({ limit: '2mb' }));
 app.use(bodyParser.json({ limit: '1mb' }));
 app.use(bodyParser.urlencoded({ limit: '1mb', extended: true }));
 
@@ -196,6 +199,7 @@ initDatabase().then(async () => {
   require('./services/ownNetworkService').startOwnNetworkSync();
   require('./services/recordingService').startRecordingCleanup();
   require('./services/patchService').startPatchScheduler(); // 1.5.96: daily update check of nodes and Linux VMs
+  require('./services/nodeBackupService').startNodeBackupScheduler(); // 1.5.158: daily backups of the nodes themselves (beta), NODE_BACKUPS=0 switches them off
   // 1.5.140: schema and jobs of the edition (nothing in plain UPC)
   return editions.migrate(require('./config/database'))
     .then(() => editions.start({}));
@@ -214,6 +218,8 @@ app.use('/api/user', authMiddleware, userRoutes);
 app.use('/api/announcements', announcementRoutes);
 // Public read-only kiosk display. It exposes only the administrator-selected aggregate cluster health data.
 app.use('/api/display', displayRoutes);
+// 1.5.158: the start page (/board): public link, signed in accounts and its administration.
+app.use('/api/home-board', homeBoardRoutes);
 // Hermes Agent: token-authenticated, permission-scoped API used by the configured agent.
 app.use('/api/hermes', hermesRoutes);
 // The node connector authenticates with a per-cluster, per-node secret, never a user's JWT.

@@ -22,6 +22,7 @@ UPC works differently in its two usage modes, so the chapters are listed per mod
 - [Server details](server-detail.md): Start, stop, console, files and the sections of a server.
 - [Access & SSH](server-access.md): Addresses, IP, SSH and stored credentials.
 - [Resources & start](server-resources.md): Automatic start and expanding CPU, RAM and storage.
+- [Servers without a cluster](external-servers.md): Other servers over SSH: console, SSH login and basic information.
 - [Console and files](console.md): Terminal, graphical console, Remote Desktop and file manager.
 
 ### Apps
@@ -55,8 +56,9 @@ UPC works differently in its two usage modes, so the chapters are listed per mod
 - [Administration overview](admin-overview.md): Key figures, cluster usage and operations.
 - [Clusters and Tiks](clusters-tiks.md): Connect Proxmox and when you need Tiks.
 - [Orion](orion.md): The assistant: Hermes, OpenClaw or a model API directly.
-- [Custom Dashboard](custom-dashboard.md): A status display for a screen, e.g. a 7 inch display.
+- [Dashboard (start page)](custom-dashboard.md): A start page with all apps, for you, for friends or as a public link.
 - [Pangolin](pangolin-admin.md): Make servers and apps reachable on the internet with your own domains.
+- [Node backups (beta)](node-backups.md): Back up the system disk of the Proxmox nodes to a Backup Server and get files back.
 
 ## Share with friends
 
@@ -77,6 +79,7 @@ UPC works differently in its two usage modes, so the chapters are listed per mod
 - [Access & SSH](server-access.md): Addresses, IP, SSH and stored credentials.
 - [Resources & start](server-resources.md): Automatic start and expanding CPU, RAM and storage.
 - [Sharing and danger zone](server-sharing.md): Invite other users, hand over ownership, delete a server.
+- [Servers without a cluster](external-servers.md): Other servers over SSH: console, SSH login and basic information.
 - [Console and files](console.md): Terminal, graphical console, Remote Desktop and file manager.
 
 ### Apps
@@ -107,5 +110,6 @@ UPC works differently in its two usage modes, so the chapters are listed per mod
 - [Administration overview](admin-overview.md): Key figures, cluster usage and operations.
 - [Clusters and Tiks](clusters-tiks.md): Connect Proxmox and when you need Tiks.
 - [Orion](orion.md): The assistant: Hermes, OpenClaw or a model API directly.
-- [Custom Dashboard](custom-dashboard.md): A status display for a screen, e.g. a 7 inch display.
+- [Dashboard (start page)](custom-dashboard.md): A start page with all apps, for you, for friends or as a public link.
 - [Pangolin](pangolin-admin.md): Make servers and apps reachable on the internet with your own domains.
+- [Node backups (beta)](node-backups.md): Back up the system disk of the Proxmox nodes to a Backup Server and get files back.

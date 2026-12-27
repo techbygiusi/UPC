@@ -9,7 +9,7 @@ import { useLiveSave } from './liveSave';
 const NOTIFICATION_TRANSLATIONS = {
   en: {
     title: 'Notifications',
-    intro: 'Choose which events you want to be notified about by e-mail. Monitoring checks your services regularly in the background.',
+    intro: 'Choose which events you want to be notified about by e-mail. Monitoring checks your servers regularly in the background.',
     loadError: 'Settings could not be loaded.',
     saveError: 'Settings could not be saved.',
     saved: 'Settings saved.',
@@ -20,16 +20,16 @@ const NOTIFICATION_TRANSLATIONS = {
     testSending: 'Sending...',
     testSent: 'Test email sent.',
     testError: 'Test email could not be sent.',
-    resourceDown: 'Service offline',
-    resourceDownText: 'Send an e-mail when one of your services stops running.',
-    resourceRecovered: 'Service online again',
+    resourceDown: 'Server offline',
+    resourceDownText: 'Send an e-mail when one of your servers stops running.',
+    resourceRecovered: 'Server online again',
     resourceRecoveredText: 'Send an e-mail when a failed service is running again.',
     maintenance: 'Maintenance announcements',
     maintenanceText: 'Send an e-mail when maintenance is planned or announced.'
   },
   de: {
     title: 'Benachrichtigungen',
-    intro: 'Lege fest, worüber du per E-Mail informiert werden möchtest. Die Überwachung prüft deine Dienste regelmäßig im Hintergrund.',
+    intro: 'Lege fest, worüber du per E-Mail informiert werden möchtest. Die Überwachung prüft deine Server regelmäßig im Hintergrund.',
     loadError: 'Einstellungen konnten nicht geladen werden.',
     saveError: 'Einstellungen konnten nicht gespeichert werden.',
     saved: 'Einstellungen gespeichert.',
@@ -40,10 +40,10 @@ const NOTIFICATION_TRANSLATIONS = {
     testSending: 'Wird gesendet...',
     testSent: 'Test-E-Mail wurde gesendet.',
     testError: 'Test-E-Mail konnte nicht gesendet werden.',
-    resourceDown: 'Dienst offline',
-    resourceDownText: 'Sende eine E-Mail, wenn einer deiner Dienste nicht mehr läuft.',
-    resourceRecovered: 'Dienst wieder online',
-    resourceRecoveredText: 'Sende eine E-Mail, sobald ein ausgefallener Dienst wieder läuft.',
+    resourceDown: 'Server offline',
+    resourceDownText: 'Sende eine E-Mail, wenn einer deiner Server nicht mehr läuft.',
+    resourceRecovered: 'Server wieder online',
+    resourceRecoveredText: 'Sende eine E-Mail, sobald ein ausgefallener Server wieder läuft.',
     maintenance: 'Wartungsankündigungen',
     maintenanceText: 'Sende eine E-Mail, wenn eine Wartung geplant oder angekündigt wird.'
   }

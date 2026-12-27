@@ -41,6 +41,7 @@ const {
 const { buildPangolinResourceName } = require('../utils/pangolinResourceName');
 const appStore = require('../services/appStoreService');
 const appTests = require('../services/hermesAppTestService');
+const presence = require('../services/presenceService'); // 1.5.158
 
 // Logos are binary data URLs; Hermes gets the portal logo URL instead.
 // Fields with their own permission are removed from general app writes unless
@@ -363,6 +364,7 @@ router.get('/capabilities', (req, res) => {
     { method: 'PUT', path: '/services/:id/public-access/:publicationId', capability: 'publicAccessManage' },
     { method: 'DELETE', path: '/services/:id/public-access/:publicationId', capability: 'publicAccessManage' });
   add(p.logsRead, { method: 'GET', path: '/logs?limit=100', capability: 'logsRead' });
+  add(p.activityRead && presence.switchedOn(), { method: 'GET', path: '/activity', capability: 'activityRead', note: 'Users with an open portal tab right now: active (click or key press in the last minutes) or idle, the page they have open (view, tab, resourceName), since when, devices and their last audit action of the last 30 minutes. lastSeen: last request per user id. Read only; enabled is false in "Only for me" or when the portal switched it off.' });
   add(p.credentialsMetadataRead || p.credentialsRead, { method: 'GET', path: '/credentials', capability: p.credentialsRead ? 'credentialsRead' : 'credentialsMetadataRead', note: p.credentialsRead ? 'Secret values are included for administrator-managed credentials only.' : 'Only metadata is returned; secret values are hidden.' });
   add(p.sshAccess, { method: 'POST', path: '/services/:id/ssh', capability: 'sshAccess', body: { command: 'uptime' }, note: 'Only administrator-accessible SSH credentials are used.' });
   add(p.appsRead,
@@ -762,6 +764,15 @@ router.delete('/services/:id/public-access/:publicationId', requirePermission('p
     await logAudit(req, 'hermes.resource.publication.delete', `resource:${resource.id}:publication:${publicationId}`, publication.public_url || '');
     res.json({ message: 'Public access removed' });
   } catch (err) { next(err); }
+});
+
+// 1.5.158: who is using the portal right now
+router.get('/activity', requirePermission('activityRead'), async (req, res, next) => {
+  try {
+    res.json(await presence.snapshot());
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.get('/logs', requirePermission('logsRead'), async (req, res, next) => {

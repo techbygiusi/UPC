@@ -100,6 +100,9 @@ export default function PbsServers({ language = 'en', onChanged }) {
     if (response) { await load(); onChanged?.(); }
   };
 
+  // 1.5.158: the server being edited is shown in the form above, not a second time in the list
+  const listed = (servers || []).filter((server) => server.id !== form?.id);
+
   return (
     <SectionCard
       title={de ? 'Verbindungen' : 'Connections'}
@@ -127,9 +130,9 @@ export default function PbsServers({ language = 'en', onChanged }) {
           </div>
         </form>
       ) : null}
-      {servers === null ? null : servers.length ? (
+      {servers === null ? null : listed.length ? (
         <div className="bc-list pbs-server-list admin-service-list">
-          {servers.map((server) => (
+          {listed.map((server) => (
             <div className="bc-row" key={server.id}>
               <div className="bc-row-main bc-server-row">
                 <div className="patch-row-name"><strong>{server.name}</strong><span>{server.url}</span></div>

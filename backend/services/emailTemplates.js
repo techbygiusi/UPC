@@ -271,7 +271,7 @@ function welcomeTemplate({ name, email, loginUrl, language = 'en', theme = 'ligh
   const title = de ? 'Willkommen in der UPC' : 'Welcome to UPC';
   const html = baseLayout({ language: lang, theme, preheader: de ? 'Dein Zugang wurde eingerichtet.' : 'Your account has been created.', title, eyebrow: BRAND_NAME, bodyHtml: `
     ${paragraph(hello(name, lang), theme)}
-    ${paragraph(de ? 'Für dich wurde ein Zugang zur UPC eingerichtet. Dort kannst du deine Dienste einsehen, verwalten und überwachen.' : 'An account has been created for you. You can use the portal to view, manage and monitor your services.', theme)}
+    ${paragraph(de ? 'Für dich wurde ein Zugang zur UPC eingerichtet. Dort kannst du deine Server einsehen, verwalten und überwachen.' : 'An account has been created for you. You can use the portal to view, manage and monitor your services.', theme)}
     ${infoTable([infoRow(de ? 'Benutzername' : 'Username', email, theme), infoRow('Portal', loginUrl, theme)], theme)}
     ${paragraph(de ? 'Dein Passwort hast du separat von deinem Administrator erhalten. Bitte ändere es nach der ersten Anmeldung.' : 'Your administrator provided your password separately. Please change it after your first sign-in.', theme)}
     ${button(loginUrl, de ? 'Zum Portal' : 'Open portal', theme)}` });
@@ -296,27 +296,27 @@ ${BRAND_NAME}`;
 function resourceDownTemplate({ name, resourceName, containerId, clusterName, since, language = 'en', theme = 'light' }) {
   const lang = normalizeLanguage(language); const de = lang === 'de'; const service = resourceName || containerId;
   const palette = THEMES[normalizeTheme(theme)];
-  const subject = de ? `⚠ Dienst offline: ${service}` : `⚠ Service offline: ${service}`;
-  const title = de ? 'Dienst offline' : 'Service offline';
+  const subject = de ? `⚠ Server offline: ${service}` : `⚠ Server offline: ${service}`;
+  const title = de ? 'Server offline' : 'Server offline';
   const html = baseLayout({ language: lang, theme, preheader: de ? `${service} ist nicht mehr erreichbar.` : `${service} is no longer available.`, title, eyebrow: de ? 'Statusmeldung' : 'Status update', bodyHtml: `
     <div style="margin:0 0 16px;">${statusPill('OFFLINE', palette.danger)}</div>
     ${paragraph(hello(name, lang), theme)}
-    ${paragraph(de ? 'Einer deiner Dienste wird als <strong>gestoppt</strong> gemeldet:' : 'One of your services is reported as <strong>stopped</strong>:', theme)}
-    ${infoTable([infoRow(de ? 'Dienst' : 'Service', service, theme), infoRow('ID', containerId, theme), infoRow('Cluster', clusterName || (de ? 'Unbekannt' : 'Unknown'), theme), infoRow(de ? 'Erkannt am' : 'Detected at', formatDateTime(since || new Date(), lang), theme)], theme)}
-    ${paragraph(de ? 'Du kannst den Dienst im Portal prüfen und bei Bedarf neu starten.' : 'You can check the service in the portal and restart it if necessary.', theme)}
+    ${paragraph(de ? 'Einer deiner Server wird als <strong>gestoppt</strong> gemeldet:' : 'One of your servers is reported as <strong>stopped</strong>:', theme)}
+    ${infoTable([infoRow('Server', service, theme), infoRow('ID', containerId, theme), infoRow('Cluster', clusterName || (de ? 'Unbekannt' : 'Unknown'), theme), infoRow(de ? 'Erkannt am' : 'Detected at', formatDateTime(since || new Date(), lang), theme)], theme)}
+    ${paragraph(de ? 'Du kannst den Server im Portal prüfen und bei Bedarf neu starten.' : 'You can check the server in the portal and restart it if necessary.', theme)}
     ${button(portalAddress(), de ? 'Portal öffnen' : 'Open portal', theme)}` });
   const text = de ? `Hallo ${name || ''},
 
-Dienst offline:
-Dienst: ${service}
+Server offline:
+Server: ${service}
 ID: ${containerId}
 Cluster: ${clusterName || 'Unbekannt'}
 Erkannt am: ${formatDateTime(since || new Date(), lang)}
 
 Portal: ${portalAddress()}` : `Hello ${name || ''},
 
-Service offline:
-Service: ${service}
+Server offline:
+Server: ${service}
 ID: ${containerId}
 Cluster: ${clusterName || 'Unknown'}
 Detected at: ${formatDateTime(since || new Date(), lang)}
@@ -328,25 +328,25 @@ Portal: ${portalAddress()}`;
 function resourceRecoveredTemplate({ name, resourceName, containerId, clusterName, since, language = 'en', theme = 'light' }) {
   const lang = normalizeLanguage(language); const de = lang === 'de'; const service = resourceName || containerId;
   const palette = THEMES[normalizeTheme(theme)];
-  const subject = de ? `✓ Dienst wieder online: ${service}` : `✓ Service back online: ${service}`;
-  const title = de ? 'Dienst wieder online' : 'Service back online';
+  const subject = de ? `✓ Server wieder online: ${service}` : `✓ Server back online: ${service}`;
+  const title = de ? 'Server wieder online' : 'Server back online';
   const html = baseLayout({ language: lang, theme, preheader: de ? `${service} läuft wieder.` : `${service} is running again.`, title, eyebrow: de ? 'Statusmeldung' : 'Status update', bodyHtml: `
     <div style="margin:0 0 16px;">${statusPill('ONLINE', palette.success)}</div>
     ${paragraph(hello(name, lang), theme)}
-    ${paragraph(de ? 'Gute Nachricht - der folgende Dienst läuft wieder:' : 'Good news - the following service is running again:', theme)}
-    ${infoTable([infoRow(de ? 'Dienst' : 'Service', service, theme), infoRow('ID', containerId, theme), infoRow('Cluster', clusterName || (de ? 'Unbekannt' : 'Unknown'), theme), infoRow(de ? 'Erkannt am' : 'Detected at', formatDateTime(since || new Date(), lang), theme)], theme)}
+    ${paragraph(de ? 'Gute Nachricht - der folgende Server läuft wieder:' : 'Good news - the following server is running again:', theme)}
+    ${infoTable([infoRow('Server', service, theme), infoRow('ID', containerId, theme), infoRow('Cluster', clusterName || (de ? 'Unbekannt' : 'Unknown'), theme), infoRow(de ? 'Erkannt am' : 'Detected at', formatDateTime(since || new Date(), lang), theme)], theme)}
     ${button(portalAddress(), de ? 'Portal öffnen' : 'Open portal', theme)}` });
   const text = de ? `Hallo ${name || ''},
 
-Dienst wieder online:
-Dienst: ${service}
+Server wieder online:
+Server: ${service}
 ID: ${containerId}
 Cluster: ${clusterName || 'Unbekannt'}
 
 Portal: ${portalAddress()}` : `Hello ${name || ''},
 
-Service back online:
-Service: ${service}
+Server back online:
+Server: ${service}
 ID: ${containerId}
 Cluster: ${clusterName || 'Unknown'}
 
@@ -699,6 +699,24 @@ function securityAlertTemplate({ name, nodes = [], threshold: limit = 8, path = 
   return { subject, text, html };
 }
 
+// 1.5.158: the nightly backup of nodes failed (node backups, beta)
+function nodeBackupFailedTemplate({ name, clusterName = '', nodes = [], path = 'dashboard?tab=backups', language = 'en', theme = 'light' }) {
+  const lang = normalizeLanguage(language); const de = lang === 'de';
+  const link = `${portalAddress()}${path}`;
+  const count = nodes.length;
+  const subject = de ? `${BRAND_NAME}: Node-Backup fehlgeschlagen (${count} ${count === 1 ? 'Node' : 'Nodes'})` : `${BRAND_NAME}: Node backup failed (${count} ${count === 1 ? 'node' : 'nodes'})`;
+  const intro = de
+    ? `Die geplante Sicherung dieser Nodes${clusterName ? ` im Cluster ${clusterName}` : ''} ist fehlgeschlagen. Die älteren Sicherungen bleiben erhalten.`
+    : `The scheduled backup of these nodes${clusterName ? ` in the cluster ${clusterName}` : ''} failed. The older backups are kept.`;
+  const html = baseLayout({ language: lang, theme, preheader: intro.split('. ')[0], title: de ? 'Node-Backup fehlgeschlagen' : 'Node backup failed', eyebrow: BRAND_NAME, bodyHtml: `
+    ${paragraph(hello(name, lang), theme)}
+    ${paragraph(intro, theme)}
+    ${infoTable(nodes.map((item) => infoRow(item.node, item.message, theme)), theme)}
+    ${button(link, de ? 'Zu den Node-Backups' : 'Open node backups', theme)}` });
+  const text = `${de ? `Hallo ${name || ''},` : `Hello ${name || ''},`}\n\n${intro}\n\n${nodes.map((item) => `- ${item.node}: ${item.message}`).join('\n')}\n\n${de ? 'Zu den Node-Backups' : 'Open node backups'}: ${link}\n\n${BRAND_NAME}`;
+  return { subject, text, html };
+}
+
 // 1.5.121: Windows VMs that need a restart after updates. UPC never restarts them by itself.
 function windowsRestartTemplate({ name, vms = [], path = 'dashboard?tab=updates', language = 'en', theme = 'light' }) {
   const lang = normalizeLanguage(language); const de = lang === 'de';
@@ -719,4 +737,4 @@ function windowsRestartTemplate({ name, vms = [], path = 'dashboard?tab=updates'
   return { subject, text, html };
 }
 
-module.exports = { securityAlertTemplate, windowsRestartTemplate, loginAlertTemplate, passwordResetTemplate, welcomeTemplate, inviteTemplate, resourceDownTemplate, resourceRecoveredTemplate, maintenanceTemplate, infrastructureDownTemplate, serviceShareTemplate, serviceOwnershipTransferTemplate, testMailTemplate, bugReportTemplate, bugReportStatusTemplate, mailForRecipient, RECIPIENT_MARK };
+module.exports = { nodeBackupFailedTemplate, securityAlertTemplate, windowsRestartTemplate, loginAlertTemplate, passwordResetTemplate, welcomeTemplate, inviteTemplate, resourceDownTemplate, resourceRecoveredTemplate, maintenanceTemplate, infrastructureDownTemplate, serviceShareTemplate, serviceOwnershipTransferTemplate, testMailTemplate, bugReportTemplate, bugReportStatusTemplate, mailForRecipient, RECIPIENT_MARK };

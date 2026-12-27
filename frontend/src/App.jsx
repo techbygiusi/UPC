@@ -18,8 +18,9 @@ const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const ConsolePage = lazy(() => import('./pages/ConsolePage'));
 const AppFilesPage = lazy(() => import('./pages/AppFilesPage'));
 const ServerFilesPage = lazy(() => import('./pages/ServerFilesPage'));
-const ClusterHealthDisplay = lazy(() => import('./pages/ClusterHealthDisplay'));
+const HomeBoardPage = lazy(() => import('./pages/HomeBoardPage')); // 1.5.158
 const OnboardingTour = lazy(() => import('./components/OnboardingTour')); // 1.5.156
+import PresenceReporter from './components/PresenceReporter'; // 1.5.158
 import { useDocumentTheme } from './components/ThemeButton';
 import { installMotionWiring } from './utils/motion';
 import { usePortalLanguageRuntime } from './i18n';
@@ -213,6 +214,8 @@ export default function App() {
       <ConnectionBanner />
       {/* 1.5.156: setup tour after sign-in (UPC); above the routes so it can move between the views */}
       <Suspense fallback={null}><OnboardingTour /></Suspense>
+      {/* 1.5.158: which page this tab shows, for "Active now" of the administrators */}
+      <PresenceReporter />
       <Suspense fallback={<FullscreenLoader />}>
       <Routes>
         <Route
@@ -236,10 +239,10 @@ export default function App() {
         {/* 1.5.17: admin mode tab (opened from the account menu) */}
         <Route path="/admin-mode" element={<AdminModeStart />} />
 
-        {/* 1.5.51: Custom Dashboard: /board (administrator) and /board/<key> (shared link) */}
-        <Route path="/board" element={<ClusterHealthDisplay />} />
-        <Route path="/board/:key" element={<ClusterHealthDisplay />} />
-        <Route path="/cluster-health" element={<ClusterHealthDisplay />} />
+        {/* 1.5.158: start page: /board (signed in) and /board/<key> (public link) */}
+        <Route path="/board" element={<HomeBoardPage />} />
+        <Route path="/board/:key" element={<HomeBoardPage />} />
+        <Route path="/cluster-health" element={<HomeBoardPage />} />
 
         <Route
           path="/dashboard"

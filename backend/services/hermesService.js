@@ -21,7 +21,7 @@ const PROVIDERS = {
 const DEFAULT_NAME = 'Orion';
 const normalizeProvider = (value) => (Object.prototype.hasOwnProperty.call(PROVIDERS, value) ? value : 'hermes');
 // Permissions that only concern other users; "Only for me" has no other users.
-const USER_PERMISSIONS = ['sharingRead', 'sharingManage', 'ownershipTransfer', 'appsRepairProduction'];
+const USER_PERMISSIONS = ['sharingRead', 'sharingManage', 'ownershipTransfer', 'appsRepairProduction', 'activityRead']; // 1.5.158: activityRead
 
 const DEFAULT_PERMISSIONS = {
   // Core read access keeps the historic defaults. Every new capability is
@@ -53,6 +53,8 @@ const DEFAULT_PERMISSIONS = {
 
   // Security / diagnostics
   logsRead: false,
+  // 1.5.158: who is using the portal right now (names, page, last action). Off by default.
+  activityRead: false,
   credentialsMetadataRead: false,
   credentialsRead: false,
   sshAccess: false,

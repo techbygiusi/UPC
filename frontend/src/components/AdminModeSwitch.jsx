@@ -1,4 +1,5 @@
 import React from 'react';
+import { returnPath } from '../utils/returnPath';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 /**
@@ -10,6 +11,8 @@ export function isPersonalAdmin(user) {
 }
 
 export function homePathFor(user) {
+  const back = returnPath(); // 1.5.158: /board opened without a session
+  if (back) return back;
   if (user?.role !== 'admin') return '/dashboard';
   return isPersonalAdmin(user) ? '/dashboard' : '/admin';
 }

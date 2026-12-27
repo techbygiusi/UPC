@@ -85,3 +85,28 @@ html body .upc-seg.dt-strip > i.on.is-danger { background: var(--danger); }
 .cdw-tile { overflow: hidden; }
 .cdw-tile .dt-body { gap: clamp(4px, 2.5cqh, 12px); }
 .cd-note-field textarea { width: 100%; resize: vertical; font: inherit; }
+
+/* 1.5.158: Admin › Overview "Active now" and the activity in Admin › Users */
+.dt-active-now { display: flex; flex-direction: column; gap: 10px; min-height: 0; height: 100%; }
+.dt-active-table { display: grid; min-width: 0; overflow: hidden; }
+.dt-active-line { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(170px, 1.5fr) minmax(80px, .55fr) minmax(120px, .9fr) minmax(150px, 1.2fr); gap: 16px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--text); min-width: 0; }
+.dt-active-line:last-child { border-bottom: 0; padding-bottom: 0; }
+.dt-active-line > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-active-line.is-head { padding-top: 0; color: var(--text-soft); font-size: 12px; }
+.dt-active-line.is-idle { color: var(--text-soft); }
+.dt-active-name { display: flex; align-items: center; gap: 9px; color: var(--heading); font-weight: 500; }
+.dt-active-name > button, .dt-active-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-active-name small { flex: none; color: var(--text-soft); font-size: 12px; font-weight: 400; }
+.dt-active-line.is-idle .dt-active-name { color: var(--text-soft); }
+.dt-active-more { margin-right: auto; align-self: center; }
+.dt-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.dt-link:hover { text-decoration: underline; }
+.dt-link:focus-visible { outline: 1px solid var(--neon); outline-offset: 2px; }
+@media (max-width: 899px) {
+  .dt-active-line { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 12px; }
+  .dt-active-line.is-head { display: none; }
+  .dt-active-line > span:nth-child(n+3) { color: var(--text-soft); font-size: 12px; }
+  .dt-active-line > span:nth-child(4) { display: none; }
+}
+.upc-presence { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.upc-presence > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

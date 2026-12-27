@@ -16,10 +16,12 @@ const FIXED = {
   'template.sync': 'Vorlagen abgeglichen', 'template.cleanup': 'Vorlagen aufgeräumt', 'patches.check_all': 'Alle Updates geprüft',
   'patches.install_all': 'Alle Updates installiert', 'patches.user_install_all': 'Alle Updates installiert', 'patches.security': 'Einstellung der Sicherheitsupdates geändert',
   'power.hard-restart': 'Harter Neustart', 'resource.icon': 'Server Icon geändert', 'machine.display': 'Anzeige des Servers geändert',
+  'home-board.update': 'Startseite geändert', 'home-board.share-link': 'Neuer Link für die Startseite',
   'provisioning.queue': 'Server erstellt', 'provisioning.clone': 'Server geklont', 'cluster.provisioning': 'Self-Service des Clusters geändert',
   'console.open': 'Konsole geöffnet', 'console.rdp': 'RDP-Sitzung geöffnet', 'console.open.ssh': 'SSH-Konsole geöffnet', 'console.open.vnc': 'VNC-Konsole geöffnet',
   'profile.features': 'Funktionen geändert', 'profile.search-actions': 'Aktionen in der Suche geändert', 'system.update.start': 'System-Update gestartet',
-  'system.update.rollback': 'System-Update zurückgenommen', 'tiks.connector.key.issue': 'Tik-Schlüssel ausgestellt'
+  'system.update.rollback': 'System-Update zurückgenommen', 'tiks.connector.key.issue': 'Tik-Schlüssel ausgestellt',
+  'appstore.app.picture.add': 'Bild einer App hinzugefügt', 'appstore.app.picture.update': 'Bilder einer App geändert', 'appstore.app.picture.delete': 'Bild einer App gelöscht', 'appstore.app.feature': 'App ins Schaufenster', 'appstore.app.unfeature': 'App aus dem Schaufenster' // 1.5.158
 };
 const WORDS = {
   admin: 'Admin', appstore: 'App Store', app: 'App', apps: 'Apps', custom: 'eigene', source: 'Quelle', deploy: 'Installation', value: 'Wert', settings: 'Einstellungen',

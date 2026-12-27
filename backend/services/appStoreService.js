@@ -188,6 +188,8 @@ async function ensureAppStoreSchema() {
   try { await run(`ALTER TABLE app_store_apps ADD COLUMN post_install_commands_json TEXT NOT NULL DEFAULT '[]'`); } catch (_) { /* present */ }
   // Administrator mark "tested / approved" shown as a badge in the catalog.
   try { await run(`ALTER TABLE app_store_apps ADD COLUMN verified INTEGER NOT NULL DEFAULT 0`); } catch (_) { /* present */ }
+  // 1.5.158: shown in the highlight of the App Store (portal setting, also for apps of an App Store Server, no revision)
+  try { await run(`ALTER TABLE app_store_apps ADD COLUMN featured INTEGER NOT NULL DEFAULT 0`); } catch (_) { /* present */ }
   try { await run('ALTER TABLE app_store_deployments ADD COLUMN outputs_encrypted TEXT'); } catch (_) { /* present */ }
   // 1.3.89: optional file manager for installations (e.g. game server mods).
   try { await run('ALTER TABLE app_store_apps ADD COLUMN file_manager_enabled INTEGER NOT NULL DEFAULT 0'); } catch (_) { /* present */ }
@@ -229,6 +231,8 @@ async function ensureAppStoreSchema() {
   await run('CREATE INDEX IF NOT EXISTS idx_app_store_deployment_events ON app_store_deployment_events(deployment_id, id)');
   // Old routine "up to date" entries only cluttered the logs.
   try { await run(`DELETE FROM app_store_deployment_events WHERE phase = 'update-check' AND message_en = 'The app is up to date.'`); } catch (_) { /* table missing on first start */ }
+  // 1.5.158: pictures of the apps (screenshots)
+  await require('./appScreenshotService').ensureScreenshotSchema();
 }
 
 /* ---------------------------------------------------------------- SETTINGS */
@@ -774,6 +778,7 @@ function appFromRow(row, { includeIcon = true } = {}) {
     images: extractImages(row.compose_yaml, safeJson(row.variables_json, [])),
     enabled: Number(row.enabled) === 1,
     verified: Number(row.verified || 0) === 1,
+    featured: Number(row.featured || 0) === 1, // 1.5.158
     fileManagerEnabled: Number(row.file_manager_enabled || 0) === 1,
     fileManagerPath: row.file_manager_path || '',
     sortOrder: row.sort_order,
@@ -876,6 +881,13 @@ async function setAppFileManager(id, { enabled, path } = {}) {
   return getApp(existing.id);
 }
 
+// 1.5.158: highlight of the App Store; saved right away, no new revision (no update prompt for installations)
+async function setAppFeatured(id, featured) {
+  const existing = await getApp(id);
+  await run('UPDATE app_store_apps SET featured = ? WHERE id = ?', [featured ? 1 : 0, existing.id]);
+  return getApp(existing.id);
+}
+
 async function setAppVerified(id, verified) {
   const existing = await getApp(id);
   await run('UPDATE app_store_apps SET verified = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?', [verified ? 1 : 0, existing.id]);
@@ -886,6 +898,7 @@ async function deleteApp(id) {
   const existing = await getApp(id);
   const active = await get(`SELECT COUNT(*) AS count FROM app_store_deployments WHERE app_id = ? AND status IN (${ACTIVE_STATUSES.map(() => '?').join(',')})`, [existing.id, ...ACTIVE_STATUSES]);
   if (Number(active?.count || 0) > 0) throw new AppError('This app is currently being installed; delete it after the installation finished', HTTP_STATUS.CONFLICT);
+  await require('./appScreenshotService').removeAllPictures(existing.id); // 1.5.158
   await run('DELETE FROM app_store_apps WHERE id = ?', [existing.id]);
   return existing;
 }
@@ -974,6 +987,7 @@ function publicApp(app, clusters) {
     descriptionDe: app.descriptionDe,
     websiteUrl: app.websiteUrl,
     verified: !!app.verified,
+    featured: !!app.featured,
     sourceId: app.sourceId || null,
     sourceName: app.sourceName || '',
     variables: app.variables.map((variable) => publicVariable(variable, app)).filter(Boolean),
@@ -998,8 +1012,13 @@ async function getUserCatalog(userId) {
   const settings = await getAppStoreSettings();
   const clusters = await eligibleClusters(settings);
   const groups = await userGroupIds(userId);
-  const apps = (await listApps()).filter((app) => appVisibleForGroups(app, groups)).map((app) => publicApp(app, clusters));
-  return { apps };
+  // 1.5.158: pictures of the apps for the new catalog (empty list when APP_STORE_PICTURES=0)
+  const pictures = await require('./appScreenshotService').picturesByApp();
+  const apps = (await listApps()).filter((app) => appVisibleForGroups(app, groups))
+    .map((app) => ({ ...publicApp(app, clusters), screenshots: pictures.get(Number(app.id)) || [], updatedAt: app.updatedAt, fileManager: !!app.fileManagerEnabled }));
+  // 1.5.158: APP_STORE_SHOWCASE=0 shows the catalog as plain grid like up to 1.5.157
+  const showcase = !['0', 'false', 'off', 'no'].includes(String(process.env.APP_STORE_SHOWCASE ?? '1').trim().toLowerCase());
+  return { apps, layout: showcase ? 'showcase' : 'grid' };
 }
 
 /* ----------------------------------------------------------- VALUE HANDLING */
@@ -3966,6 +3985,7 @@ module.exports = {
   getUserAvailability,
   assertUserAppStoreEnabled,
   getUserCatalog,
+  setAppFeatured,
   requestDeployment,
   onProvisioningFailed,
   onProvisioningSucceeded,
