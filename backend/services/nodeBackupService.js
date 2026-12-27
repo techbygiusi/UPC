@@ -471,7 +471,7 @@ async function readFile(clusterId, nodeInput, query, { preview = false } = {}) {
   }
   const server = await pbs.serverById(row.pbs_server_id);
   const { params } = pbsFileParams(clusterId, node, snapshot, path, facts);
-  const response = await pbs.clientFor(server).request({ method: 'get', url: `/admin/datastore/${encodeURIComponent(pbs.validStore(row.datastore))}/pxar-file-download`, params, responseType: 'stream', timeout: 0 });
+  const response = await pbs.fileDownload(server, row.datastore, params);
   if (response.status >= 300) {
     let body = '';
     for await (const chunk of response.data) { body += chunk.toString('utf8'); if (body.length > 600) break; }

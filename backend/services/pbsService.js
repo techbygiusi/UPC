@@ -100,6 +100,11 @@ async function call(server, method, path, data, params) {
   return response.data?.data;
 }
 
+// 1.5.158: one file (or a folder as zip) of a file-level backup as a stream, for the node backups.
+async function fileDownload(server, store, params) {
+  return clientFor(server).request({ method: 'get', url: `/admin/datastore/${encodeURIComponent(validStore(store))}/pxar-file-download`, params, responseType: 'stream', timeout: 0 });
+}
+
 function present(row) {
   return { id: row.id, name: row.name, url: row.url, tokenId: row.token_id, fingerprint: row.fingerprint || '', hasSecret: !!row.secret, createdAt: row.created_at };
 }
@@ -306,5 +311,5 @@ module.exports = {
   updatesAll,
   ensureSchema, listServers, serverById, testServer, saveServer, deleteServer, readFingerprint, overview,
   deleteSnapshot, setProtected, setNotes, startGc, startVerify, prune, normFingerprint, httpError,
-  call, clientFor, validStore // 1.5.158: used by the node backups (namespaces, catalog, file download)
+  call, clientFor, validStore, fileDownload // 1.5.158: used by the node backups (namespaces, catalog, file download)
 };
