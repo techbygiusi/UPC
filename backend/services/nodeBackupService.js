@@ -469,9 +469,8 @@ async function readFile(clusterId, nodeInput, query, { preview = false } = {}) {
     const answer = JSON.parse(text);
     return { name, buffer: Buffer.from(String(answer.data || ''), 'base64') };
   }
-  const server = await pbs.serverById(row.pbs_server_id);
   const { params } = pbsFileParams(clusterId, node, snapshot, path, facts);
-  const response = await pbs.fileDownload(server, row.datastore, params);
+  const response = await pbs.fileDownload(row.pbs_server_id, row.datastore, params);
   if (response.status >= 300) {
     let body = '';
     for await (const chunk of response.data) { body += chunk.toString('utf8'); if (body.length > 600) break; }

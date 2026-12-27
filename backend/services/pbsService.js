@@ -101,10 +101,21 @@ async function call(server, method, path, data, params) {
 }
 
 // 1.5.158: one file (or a folder as zip) of a file-level backup as a stream, for the node backups.
-async function fileDownload(server, store, params) {
+// Takes the id of a stored Backup Server and reads its address from the database itself.
+async function fileDownload(serverId, store, params) {
+  const server = await serverById(serverId);
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params || {})) if (value !== undefined && value !== null) query.append(key, String(value));
-  return clientFor(server).request({ method: 'get', url: `/admin/datastore/${encodeURIComponent(validStore(store))}/pxar-file-download?${query.toString()}`, responseType: 'stream', timeout: 0 });
+  return axios.request({
+    method: 'get',
+    baseURL: `${server.url}/api2/json`,
+    url: `/admin/datastore/${encodeURIComponent(validStore(store))}/pxar-file-download?${query.toString()}`,
+    headers: { Authorization: `PBSAPIToken=${server.token_id}:${server.secretPlain}` },
+    httpsAgent: agentFor(server.fingerprint),
+    responseType: 'stream',
+    timeout: 0,
+    validateStatus: () => true
+  });
 }
 
 function present(row) {
