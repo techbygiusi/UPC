@@ -107,6 +107,23 @@ async function syncPictures(appId, address, remote, skipped, slug) {
   catch (err) { skipped.push({ slug, name: String(remote?.name || slug), reason: `Pictures not loaded: ${String(err.message || err).slice(0, 200)}` }); }
 }
 
+// 1.5.159: own app (no source) with the slug of a server app becomes an app of that server. Only in editions
+// with the feature "appstore-adopt-own"; APP_STORE_ADOPT_OWN=0 switches it off (the sync skips such apps again).
+function adoptOwnEnabled() {
+  if (String(process.env.APP_STORE_ADOPT_OWN || '').trim() === '0') return false;
+  try { return require('../editions').publicEdition().features.includes('appstore-adopt-own'); } catch (_) { return false; }
+}
+
+async function adoptOwnApp(sourceId, slug) {
+  if (!adoptOwnEnabled()) return null;
+  const own = await get('SELECT id FROM app_store_apps WHERE slug = ? AND source_id IS NULL', [slug]);
+  if (!own) return null;
+  // source_revision 0: the next step always takes the recipe of the server
+  await run('UPDATE app_store_apps SET source_id = ?, source_slug = ?, source_revision = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND source_id IS NULL', [sourceId, slug, own.id]);
+  console.log(`[app-store] own app "${slug}" (#${own.id}) is now provided by App Store Server #${sourceId}`);
+  return get('SELECT * FROM app_store_apps WHERE id = ? AND source_id = ?', [own.id, sourceId]);
+}
+
 /** Loads the catalog and brings the apps of this source up to date. Never throws for single apps. */
 async function syncSource(id, preloaded = null) {
   const source = await getSource(id);
@@ -118,13 +135,20 @@ async function syncSource(id, preloaded = null) {
     throw err;
   }
   const skipped = [];
+  const adopted = [];
   const seen = new Set();
   let added = 0; let updated = 0;
   for (const remote of catalog.apps.slice(0, MAX_APPS)) {
     const slug = String(remote?.slug || '').trim();
     if (!slug || seen.has(slug)) continue;
     seen.add(slug);
-    const existing = await get('SELECT * FROM app_store_apps WHERE source_id = ? AND source_slug = ?', [source.id, slug]);
+    let existing = await get('SELECT * FROM app_store_apps WHERE source_id = ? AND source_slug = ?', [source.id, slug]);
+    // 1.5.159: editions with "appstore-adopt-own" turn an own app with the same short name into an app of this
+    // server, so recipe and pictures follow the server. Same row: installations, logo, groups, file manager stay.
+    if (!existing) {
+      const own = await adoptOwnApp(source.id, slug);
+      if (own) { existing = own; adopted.push({ slug, name: String(remote.name || slug) }); }
+    }
     const revision = Number(remote.revision) || 1;
     // 1.5.158: pictures follow the server without a new revision (no update prompt for installations)
     if (existing && Number(existing.source_revision) === revision) { await syncPictures(existing.id, source.url, remote, skipped, slug); continue; }
@@ -181,7 +205,7 @@ async function syncSource(id, preloaded = null) {
   const count = await get('SELECT COUNT(*) AS count FROM app_store_apps WHERE source_id = ?', [source.id]);
   await run("UPDATE app_store_sources SET last_sync_at = CURRENT_TIMESTAMP, last_status = ?, last_error = NULL, app_count = ?, skipped_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
     [skipped.length ? 'partial' : 'ok', Number(count?.count || 0), JSON.stringify(skipped.slice(0, 50)), source.id]);
-  return { source: await getSource(source.id), added, updated, removed, skipped };
+  return { source: await getSource(source.id), added, updated, removed, skipped, adopted };
 }
 
 async function syncAll() {

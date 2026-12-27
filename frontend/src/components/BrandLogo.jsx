@@ -1,5 +1,5 @@
 import React from "react";
-import { editionBrand, useEditionRefresh } from "../editions"; // 1.5.141: brand of an edition
+import { editionBrand, editionPending, useEditionRefresh } from "../editions"; // 1.5.141: brand of an edition
 
 // Bump when logo files change so browsers never show a cached old logo.
 export const BRAND_ASSET_VERSION = "1.5.158";
@@ -11,6 +11,8 @@ export function BrandMark({ className = '', size = 40 }) {
   useEditionRefresh();
   const brand = editionBrand();
   if (brand?.Mark) return <brand.Mark className={className} size={size} />;
+  // 1.5.159: edition still unknown: keep the place free instead of showing the UPC logo
+  if (editionPending()) return <span aria-hidden="true" className={`brand-mark ${className}`.trim()} style={{ width: size, height: size }} />;
   return (
     <span
       role="img"
@@ -33,6 +35,7 @@ export default function BrandLogo({ compact = false, className = '' }) {
   useEditionRefresh();
   const brand = editionBrand();
   if (brand?.Logo) return <brand.Logo compact={compact} className={className} />;
+  if (editionPending()) return <div className={`brand-logo nx-brand${compact ? ' compact' : ''} no-mark ${className}`.trim()} aria-hidden="true" />;
   return (
     <div className={`brand-logo nx-brand${compact ? ' compact' : ''} no-mark ${className}`.trim()}>
       <div className="brand-copy">

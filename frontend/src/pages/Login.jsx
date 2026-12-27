@@ -7,7 +7,7 @@ import { authApi, getErrorMessage } from '../services/api';
 import MaintenanceBanner from '../components/MaintenanceBanner';
 import { InlineNotice } from '../components/UiBits';
 import { readStoredLanguage } from '../components/LanguageSwitch';
-import { editionBrand, useEditionRefresh } from '../editions'; // 1.5.141: brand of an edition
+import { editionBrand, editionPending, useEditionRefresh } from '../editions'; // 1.5.141: brand of an edition
 import { UpcWord } from '../components/BrandLogo'; // 1.5.158: new logo in the word mark
 
 export default function Login() {
@@ -126,7 +126,7 @@ export default function Login() {
         <MaintenanceBanner language={language} />
         <section className="nx-login-card">
           <div className="login-form-card-v4">
-            {LoginHero ? null : LoginBrand ? <LoginBrand /> : <div className="nx-login-brand"><strong aria-label="UPC"><UpcWord /></strong><span>Ultimate Private Cloud</span><small>for Proxmox VE</small></div>}
+            {LoginHero ? null : LoginBrand ? <LoginBrand /> : editionPending() ? <div className="nx-login-brand" aria-hidden="true" /> : <div className="nx-login-brand"><strong aria-label="UPC"><UpcWord /></strong><span>Ultimate Private Cloud</span><small>for Proxmox VE</small></div>}
             {/* 1.5.62: the reset view has its own heading instead of "Sign in" */}
             {forgotOpen
               ? <div className="auth-card-head"><h2>{L('Reset password', 'Passwort zurücksetzen')}</h2><p>{L('We will send a reset link to your email address.', 'Wir senden dir einen Link zum Zurücksetzen an deine E-Mail-Adresse.')}</p></div>

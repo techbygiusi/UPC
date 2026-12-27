@@ -111,6 +111,8 @@ services:
       # 1.5.158 APP_STORE_SHOWCASE=0: App Store as the plain grid of earlier versions (no showcase, no detail page). APP_STORE_PICTURES=0: no pictures of the apps in the catalog (stored pictures stay).
       APP_STORE_SHOWCASE: ${APP_STORE_SHOWCASE:-1}
       APP_STORE_PICTURES: ${APP_STORE_PICTURES:-1}
+      # 1.5.159 APP_STORE_ADOPT_OWN=0: an own app with the short name of an App Store Server app stays your own app and the sync skips the server app (as before). Only used by editions that switch the takeover on.
+      APP_STORE_ADOPT_OWN: ${APP_STORE_ADOPT_OWN:-1}
       # 1.5.113 SYSTEM_UPDATES=0: no "System update" section (no check against GitHub, no update or rollback from the portal).
       SYSTEM_UPDATES: ${SYSTEM_UPDATES:-1}
       # 1.5.113 repository whose releases the portal offers (same value as for the updater service).

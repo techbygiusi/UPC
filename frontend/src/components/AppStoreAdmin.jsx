@@ -1029,8 +1029,8 @@ export default function AppStoreAdmin({ users = [], groups = [], language = 'en'
     setSources(sourcesRes.data?.sources || []);
   };
   const syncText = (data) => L(
-    `Loaded: ${data.added} new, ${data.updated} updated, ${data.removed} removed${data.skipped?.length ? `, ${data.skipped.length} skipped` : ''}.`,
-    `Geladen: ${data.added} neu, ${data.updated} aktualisiert, ${data.removed} entfernt${data.skipped?.length ? `, ${data.skipped.length} übersprungen` : ''}.`
+    `Loaded: ${data.added} new, ${data.updated} updated, ${data.removed} removed${data.adopted?.length ? `, ${data.adopted.length} own apps taken over` : ''}${data.skipped?.length ? `, ${data.skipped.length} skipped` : ''}.`,
+    `Geladen: ${data.added} neu, ${data.updated} aktualisiert, ${data.removed} entfernt${data.adopted?.length ? `, ${data.adopted.length} eigene Apps übernommen` : ''}${data.skipped?.length ? `, ${data.skipped.length} übersprungen` : ''}.`
   );
   const addSource = async (url) => {
     let ok = false;

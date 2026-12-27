@@ -132,19 +132,39 @@ export { useEditionRefresh } from './refresh';
    Only builds that contain an edition folder ask the backend (GET /api/edition); plain UPC never does. */
 let runningId = null;
 let detection = null;
+let detected = false;
+/* 1.5.159: the last edition the backend named is kept in the browser, so the tab icon, the title and the
+   loading mark of an edition are there from the first frame (no UPC logo flashes up before /api/edition answers). */
+const EDITION_CACHE = 'portal-edition-v1';
+try {
+  const cached = typeof window !== 'undefined' ? window.localStorage.getItem(EDITION_CACHE) : null;
+  if (cached && MODULES[cached]) runningId = cached;
+} catch (_) { /* no storage */ }
+if (runningId && typeof document !== 'undefined') applyEditionHead();
 export function detectEdition() {
   if (detection || !Object.keys(MODULES).length || typeof window === 'undefined') return detection;
   detection = fetch('/api/edition', { credentials: 'same-origin' })
     .then((response) => (response.ok ? response.json() : null))
     .then((data) => {
       const id = data?.id && MODULES[data.id] ? data.id : null;
-      if (id === runningId) return;
+      try {
+        if (id) window.localStorage.setItem(EDITION_CACHE, id);
+        else window.localStorage.removeItem(EDITION_CACHE);
+      } catch (_) { /* no storage */ }
+      detected = true;
+      if (id === runningId) { if (!id) requestEditionRefresh(); return; } // 1.5.159: show the UPC logo now
       runningId = id;
+      if (!id) document.title = 'UPC';
       applyEditionHead();
       requestEditionRefresh();
     })
-    .catch(() => {});
+    .catch(() => { detected = true; requestEditionRefresh(); });
   return detection;
+}
+/* 1.5.159: true while a build with an edition folder does not know yet whether that edition runs.
+   Then nobody shows the UPC logo yet (BrandMark, login brand, themed tab icon). */
+export function editionPending() {
+  return !runningId && !detected && Object.keys(MODULES).length > 0;
 }
 export function editionBrand() {
   const brand = runningId ? MODULES[runningId]?.brand : null;

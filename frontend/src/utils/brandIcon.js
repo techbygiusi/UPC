@@ -1,6 +1,6 @@
 /* 1.5.158: the browser tab icon follows the theme: the new logo (U punched out of a box) in the accent
    colour of the active theme, corners from the theme. Editions with an own favicon keep theirs. */
-import { editionBrand } from '../editions';
+import { detectEdition, editionBrand, editionPending } from '../editions';
 
 const U_PATH = 'M8 8H14V27A5 5 0 0 0 24 27V8H30V27A11 11 0 0 1 8 27Z';
 
@@ -16,7 +16,8 @@ export function brandIconSvg(color, radius = 0) {
 
 function updateFavicon() {
   try {
-    if (editionBrand()?.favicon) return;
+    // 1.5.159: no UPC icon while the edition is still unknown; an edition with an own favicon keeps it
+    if (editionPending() || editionBrand()?.favicon) return;
     const styles = window.getComputedStyle(document.body);
     const color = styles.getPropertyValue('--neon').trim();
     if (!/^(#[0-9a-f]{3,8}|rgba?\([^)]*\))$/i.test(color)) return;
@@ -35,4 +36,7 @@ export function installThemedFavicon() {
   if (typeof window === 'undefined') return;
   window.addEventListener('upc-theme-change', () => window.requestAnimationFrame(updateFavicon));
   window.requestAnimationFrame(updateFavicon);
+  // 1.5.159: once the backend has named the edition (or none), set the icon again
+  const detection = detectEdition();
+  if (detection) detection.then(() => window.requestAnimationFrame(updateFavicon));
 }

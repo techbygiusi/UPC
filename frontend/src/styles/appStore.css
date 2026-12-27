@@ -52,6 +52,8 @@ html body .asx-hero-foot { display: flex; align-items: center; justify-content: 
 html body .asx-actions { display: flex; align-items: stretch; gap: var(--sp-2, 8px); margin-left: auto; }
 html body .asx-dots { display: flex; gap: var(--sp-2, 8px); }
 html body .asx-dots > button { width: 24px; height: 4px; padding: 0; border: 0; border-radius: var(--r-pill, 999px); background: var(--seg-off, var(--line)); cursor: pointer; }
+/* 1.5.159: themes with hollow segments (Blaupause, Phosphor: --seg-off transparent) draw the inactive dots as an outline, like .upc-seg */
+html body .asx-dots > button:not(.is-active) { box-shadow: inset 0 0 0 1px var(--seg-off-line, transparent) !important; }
 html body .asx-dots > button.is-active { background: var(--neon); }
 html body .asx-hero-media { position: relative; display: block; min-height: 100%; padding: 0; margin: 0; overflow: hidden; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: var(--bg); cursor: pointer; }
 html body .asx-hero-media > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top left; }

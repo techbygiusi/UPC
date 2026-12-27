@@ -10,7 +10,7 @@ import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
 import SetPassword from './pages/SetPassword';
 import AdminModeStart from './pages/AdminModeStart';
-import { EditionShell } from './editions'; // 1.5.140: an edition may bring its own shell (desktop mode)
+import { EditionShell, editionBrand } from './editions'; // 1.5.140: an edition may bring its own shell (desktop mode)
 // 1.3.117: large pages load on demand – users never download the admin area,
 // the console (xterm) only loads when a console is opened.
 const UserDashboard = lazy(() => import('./pages/UserDashboard'));
@@ -148,7 +148,7 @@ function FullscreenError({ title, text }) {
   return (
     <div className="app-loader app-error">
       <div className="app-error-card">
-        <p className="eyebrow">UPC · Ultimate Private Cloud</p>
+        <p className="eyebrow">{editionBrand()?.title || 'UPC · Ultimate Private Cloud'}</p>{/* 1.5.159: name of an edition */}
         <h1>{title}</h1>
         <p>{text}</p>
       </div>
