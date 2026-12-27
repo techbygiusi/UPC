@@ -218,4 +218,59 @@
     $('button', dlg).addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('a')) dlg.close(); });
   }
+
+  // Rocket scrollbar for Firefox and Firefox based browsers (Zen, LibreWolf ...): Gecko cannot draw a picture in the
+  // scrollbar thumb, so there the native bar is hidden and this draws the same rocket on top. Chromium and Safari
+  // draw it with ::-webkit-scrollbar in site.css. Mouse only, touch devices keep their own overlay bars.
+  if (window.CSS && CSS.supports('-moz-appearance', 'none')
+      && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const root = document.documentElement; root.classList.add('rk-js');
+    const bars = [];
+    const make = (el) => {
+      if (bars.some((b) => b.el === el)) return;
+      const page = el === root;
+      const rail = document.createElement('div'); rail.className = 'rk-bar'; rail.setAttribute('aria-hidden', 'true');
+      const thumb = document.createElement('div'); thumb.className = 'rk-thumb'; rail.append(thumb);
+      (page ? document.body : (el.closest('dialog') || document.body)).append(rail);
+      const b = { el, page, rail, thumb, len: 0, size: 0 };
+      const px = () => { const max = el.scrollHeight - el.clientHeight; return max > 0 && b.len > b.size ? max / (b.len - b.size) : 0; };
+      thumb.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return; e.preventDefault(); thumb.setPointerCapture(e.pointerId);
+        const y0 = e.clientY; const s0 = el.scrollTop; const k = px(); rail.classList.add('drag');
+        const move = (ev) => { el.scrollTo({ top: s0 + (ev.clientY - y0) * k, behavior: 'instant' }); };
+        const up = () => { rail.classList.remove('drag'); thumb.removeEventListener('pointermove', move); thumb.removeEventListener('pointerup', up); thumb.removeEventListener('pointercancel', up); };
+        thumb.addEventListener('pointermove', move); thumb.addEventListener('pointerup', up); thumb.addEventListener('pointercancel', up);
+      });
+      // click on the free rail pages up or down, like a native bar
+      rail.addEventListener('pointerdown', (e) => {
+        if (e.target !== rail || e.button !== 0) return; e.preventDefault();
+        const t = thumb.getBoundingClientRect(); el.scrollBy({ top: (e.clientY < t.top ? -1 : 1) * el.clientHeight * 0.9 });
+      });
+      if (!page) rail.addEventListener('wheel', (e) => { e.preventDefault(); el.scrollBy({ top: e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1) }); }, { passive: false });
+      bars.push(b);
+    };
+    const draw = (b) => {
+      const { el, page, rail, thumb } = b;
+      const r = page ? { top: 0, right: innerWidth, height: innerHeight, width: innerWidth } : el.getBoundingClientRect();
+      const view = page ? innerHeight : el.clientHeight; const full = el.scrollHeight;
+      const show = el.isConnected && r.width > 0 && r.height > 0 && full - view > 1 && !(page && root.classList.contains('launching'));
+      rail.hidden = !show; if (!show) return;
+      b.len = r.height; b.size = Math.max(28, Math.round(b.len * view / full));
+      const max = full - view; const y = max > 0 ? (el.scrollTop / max) * (b.len - b.size) : 0;
+      rail.style.top = `${r.top}px`; rail.style.left = `${r.right - 16}px`; rail.style.height = `${b.len}px`;
+      // inner lists: cut off the part that is under the top bar or outside the window, as the list itself is
+      const bar = !page && !el.closest('dialog') && $('.top'); const lim = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
+      rail.style.clipPath = page ? '' : `inset(${Math.max(0, lim - r.top)}px 0 ${Math.max(0, r.top + r.height - innerHeight)}px 0)`;
+      thumb.style.height = `${b.size}px`; thumb.style.transform = `translateY(${y}px)`;
+    };
+    let queued = false;
+    const update = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; bars.forEach(draw); }); };
+    const scan = () => { make(root); document.querySelectorAll('.find-res, .search-list').forEach(make); update(); };
+    scan();
+    addEventListener('scroll', update, { passive: true, capture: true });
+    addEventListener('resize', update);
+    if ('ResizeObserver' in window) { const ro = new ResizeObserver(update); ro.observe(document.body); bars.forEach((b) => b.page || ro.observe(b.el)); }
+    new MutationObserver((ms) => { if (ms.some((m) => !(m.target.closest && m.target.closest('.rk-bar')))) update(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'open', 'hidden', 'style'] });
+    addEventListener('load', update);
+  }
 })();

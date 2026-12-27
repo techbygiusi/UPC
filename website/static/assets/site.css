@@ -21,7 +21,7 @@
 html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
 /* Scrollbars as in the app: no visible bar, the thumb is a small rocket (neon on hover).
-   Firefox cannot show pictures in the thumb: a thin neon line there. */
+   Firefox cannot show pictures in the thumb: a thin neon line there, unless site.js draws the rocket (below). */
 ::-webkit-scrollbar { width: 16px; height: 16px; background: transparent; }
 ::-webkit-scrollbar-track,
 ::-webkit-scrollbar-corner { background: transparent; }
@@ -43,6 +43,17 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.65
 @supports (-moz-appearance: none) {
   * { scrollbar-width: thin; scrollbar-color: var(--neon) transparent; }
 }
+/* Firefox and Zen: site.js hides the native bar of the page and of the search lists (html.rk-js) and draws the same rocket */
+html.rk-js, html.rk-js .find-res, html.rk-js .search-list { scrollbar-width: none; }
+html.rk-js .find-res { padding-right: 20px; }
+html.rk-js .search-list { padding-right: 16px; }
+.rk-bar { position: fixed; z-index: 95; width: 16px; pointer-events: auto; }
+.rk-bar[hidden] { display: none; }
+.rk-thumb { position: absolute; left: 0; top: 0; width: 16px; min-height: 28px; cursor: default;
+  background: transparent no-repeat center / 16px 16px;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%238b9895%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22square%22%3E%3Cg%20transform%3D%22rotate%28-45%2012%2012%29%22%3E%3Cpath%20d%3D%22M12.5%2015.5%208.5%2011.5c1.6-4.4%204.8-7.2%2010-7.9.3%200%20.5.2.5.5-.7%205.2-3.5%208.4-7.9%2010z%22%2F%3E%3Cpath%20d%3D%22M8.5%2011.5H5.2l2.4-3.1c.4-.5%201-.8%201.6-.8h2.2%22%2F%3E%3Cpath%20d%3D%22M12.5%2015.5v3.3l3.1-2.4c.5-.4.8-1%20.8-1.6v-2.2%22%2F%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%229%22%20r%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M6.5%2015.5c-1.3.4-2%201.7-2%203.9%202.2%200%203.5-.7%203.9-2%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+.rk-thumb:hover, .rk-bar.drag .rk-thumb {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23c5ff3a%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22square%22%3E%3Cg%20transform%3D%22rotate%28-45%2012%2012%29%22%3E%3Cpath%20d%3D%22M12.5%2015.5%208.5%2011.5c1.6-4.4%204.8-7.2%2010-7.9.3%200%20.5.2.5.5-.7%205.2-3.5%208.4-7.9%2010z%22%2F%3E%3Cpath%20d%3D%22M8.5%2011.5H5.2l2.4-3.1c.4-.5%201-.8%201.6-.8h2.2%22%2F%3E%3Cpath%20d%3D%22M12.5%2015.5v3.3l3.1-2.4c.5-.4.8-1%20.8-1.6v-2.2%22%2F%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%229%22%20r%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M6.5%2015.5c-1.3.4-2%201.7-2%203.9%202.2%200%203.5-.7%203.9-2%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
 
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background-image: linear-gradient(rgba(197,255,58,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(197,255,58,.035) 1px, transparent 1px);
