@@ -10,7 +10,7 @@ import { ServerIcon, BoltIcon, FolderIcon } from './Icons';
 
 const REFRESH_MS = 15000;
 const tone = (value) => (value >= 90 ? 'high' : value >= 70 ? 'mid' : '');
-const pct = (value) => `${Math.round(Number(value) || 0)} %`;
+const pct = (value) => (value === null || value === undefined ? '—' : `${Math.round(Number(value) || 0)} %`);
 
 const SERVICE_NAMES = {
   backend: ['Backend', 'Backend'],
@@ -67,9 +67,10 @@ export default function HostStatusTiles({ language }) {
   const name = (service) => (SERVICE_NAMES[service.key] || [service.name, service.name])[de ? 1 : 0];
   const stateText = (state) => (state === 'ok' ? (de ? 'Läuft' : 'Running') : state === 'off' ? (de ? 'Aus' : 'Off') : (de ? 'Gestört' : 'Down'));
 
-  const cpu = Number(data.cpu?.percent) || 0;
+  // 1.5.160: null = UPC runs in an LXC it cannot find in the connected clusters, so there is no usage to show
+  const cpu = data.cpu?.percent ?? null;
   const mem = data.memory || {};
-  const memPct = Number(mem.percent) || 0;
+  const memPct = mem.percent ?? null;
   const disk = data.storage;
   const diskPct = disk && disk.total ? (disk.used / disk.total) * 100 : 0;
   const cores = Number(data.cpu?.cores) || 0;
@@ -104,11 +105,12 @@ export default function HostStatusTiles({ language }) {
           </div>
           <div className="host-status-meter">
             <div className="host-status-meter-head">
-              <span>RAM · {formatBytes(mem.used, de)} / {formatBytes(mem.total, de)}</span>
+              <span>RAM{mem.total ? ` · ${memPct === null ? '' : `${formatBytes(mem.used, de)} / `}${formatBytes(mem.total, de)}` : ''}</span>
               <strong>{pct(memPct)}</strong>
             </div>
             <SegmentBar value={memPct} tone={tone(memPct)} label="RAM" />
           </div>
+          {cpu === null ? <p className="host-status-note">{de ? 'Auslastung unbekannt: Der Server des Portals wurde in den verbundenen Clustern nicht gefunden.' : 'Usage unknown: the server of the portal was not found in the connected clusters.'}</p> : null}
         </div>
       </Tile>
 

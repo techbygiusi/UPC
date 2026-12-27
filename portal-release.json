@@ -1,5 +1,5 @@
 {
-  "version": "1.2.1",
+  "version": "1.2.2",
   "line": 2,
-  "description": "UPC 1.2.1: showcase dots visible in every theme and a fixed gap above the button in empty states"
+  "description": "UPC 1.2.2: status tiles show the portal server itself when it runs in an LXC, account menu rows stay inside the panel, Beta badge for node backups, no side stripe on chosen entries"
 }

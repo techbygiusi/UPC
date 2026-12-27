@@ -85,7 +85,6 @@ html body {
   --nav-active-line: color-mix(in srgb, var(--neon) 28%, var(--line));
   --nav-active-icon: var(--nav-active-fg);
   --nav-active-decoration: none;
-  --nav-marker: block;
   --nav-font: var(--font-display);
   --nav-size: 14px;
   --btn-size: 14px;
@@ -594,18 +593,7 @@ html body .portal-nav-item[aria-current="page"] {
   text-decoration-thickness: 2px;
 }
 html body :is(.portal-nav-item.active, .portal-nav-item[aria-current="page"]) svg { color: var(--nav-active-icon); }
-html body .portal-nav-item.active::before,
-html body .portal-nav-item[aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  left: -9px;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  background: var(--neon);
-  display: var(--nav-marker);
-}
-html:where([data-deco="neon"]) body .portal-nav-item:is(.active, [aria-current="page"])::before { box-shadow: 0 0 10px var(--neon); }
+/* 1.5.160: never a line at the side of the selected entry (menu, help); surface and text colour are enough */
 html body .portal-nav-item svg { color: currentColor; }
 html body .nav-count-clean {
   background: transparent !important;
@@ -2417,7 +2405,6 @@ html body :is(.panel-card, .section-card, .settings-section-card, .stat-card, .s
 html body :is(.modal-card.task-modal, .modal-card.portal-confirm) { border-top-color: var(--modal-line-top, var(--line-strong)) !important; }
 /* the status stripe on the left is Neon only (as in 1.5.129); other themes draw the normal card line */
 html:not([data-deco="neon"]) body .coh-band { border-left: 1px solid var(--line); }
-html body .portal-nav-item.active::before, html body .portal-nav-item[aria-current="page"]::before { display: var(--nav-marker); }
 html body :is(.app-store-chip, .svc-view-toggle, .app-store-search, .global-search-trigger) { border-width: var(--bw-control) !important; }
 html body .app-store-chip.active { background: var(--chip-active-bg) !important; border-color: var(--chip-active-line) !important; color: var(--neon) !important; }
 html body :is(.service-tile-icon, .app-store-icon:not(.is-monogram), .task-method) { background-color: var(--icon-tile-bg); }
@@ -3285,6 +3272,16 @@ html body .account-menu-panel .account-menu-item:has(.account-menu-keys) { white
 html body .account-menu-panel .admin-mode-switch .account-menu-keys { margin-right: 10px; }
 html body .account-menu-panel .account-menu-keys kbd { padding: 1px 6px; white-space: nowrap; border: 1px solid var(--line-strong); border-radius: var(--r-small); font-family: var(--font-mono); font-size: .68rem; font-weight: 400; letter-spacing: 0; text-transform: none; text-align: center; color: var(--text-soft); background: transparent; }
 @media (pointer: coarse), (max-width: 900px) { html body .account-menu-panel .account-menu-keys { display: none; } }
+/* 1.5.160: the account menu grows with its rows instead of letting them run over its right edge (keys of the admin
+   mode shortcut, uppercase themes, themes with larger text). Name and mail never widen it (ellipsis as before),
+   the panel stays between 320px and 420px and inside the window. Phones keep their full width menu. */
+@media (min-width: 901px) {
+  html body:not(#upc-am1):not(#upc-am2):not(#upc-am3) :is(.portal-topbar-actions, .portal-fixed-account, .dt-topbar-right, .account-menu) .account-menu-panel {
+    width: max-content; min-width: min(320px, calc(100vw - 28px)); max-width: min(420px, calc(100vw - 28px)); grid-template-columns: minmax(0, 1fr);
+  }
+  html body .account-menu-panel .account-menu-head { contain: inline-size; }
+  html body .account-menu-panel :is(.account-menu-item, .admin-mode-switch) { min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; }
+}
 /* 1.5.157: field that records a key combination (User settings › Keyboard shortcuts), switch beside it */
 html body .upc-shortcut-row .settings-v8-row-control { display: flex; align-items: center; gap: 12px; }
 html body .settings-v8-row-control .upc-shortcut-field:disabled { cursor: default; color: var(--text-soft); }
@@ -3452,6 +3449,7 @@ html body .host-status-meter { display: flex; flex-direction: column; gap: 8px; 
 html body .host-status-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; font-size: 13px; color: var(--text-soft); }
 html body .host-status-meter-head > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html body .host-status-meter-head > strong { flex: none; font-family: var(--font-numbers); font-variant-numeric: tabular-nums; color: var(--heading); }
+html body .host-status-note { margin: 0; font-size: 13px; color: var(--text-soft); }
 html[data-shape="round"] body:not(#upc-r1) .host-status-services li > i { border-radius: 50% !important; }
 html[data-cards="rule"] body:not(#upc-r1) .host-status-tile { background: transparent !important; border: 0 !important; border-top: 2px solid var(--heading) !important; padding-left: 0 !important; padding-right: 0 !important; }
 @media (max-width: 900px) {
@@ -3564,3 +3562,10 @@ html body .portal-content .settings-v8-field > input:not([type="checkbox"]) { he
 html body:not(#upc-r1) .modal-card:is(.credential-modal, .cluster-delete-modal, .portal-confirm) { width: min(var(--dialog-s), 100%); }
 html body:not(#upc-r1) .modal-card:is(.task-modal, .rack-edit-modal) { width: min(var(--dialog-m), 100%); }
 html body:not(#upc-r1) .modal-card:is(.task-history-modal, .rack-picker-modal, .user-log-modal, .app-files-editor-modal, .tpl-tool-modal) { width: min(var(--dialog-l), 100%); }
+
+/* 1.5.160: mark of a beta feature next to its name (menu entry, page title). One look everywhere,
+   only tokens: a quiet outlined tag, no fill. In the icon rail the tooltip carries "(Beta)". */
+html body .upc-beta { display: inline-flex; align-items: center; flex: 0 0 auto; margin-left: var(--sp-2, 8px); padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: var(--r-small); background: transparent; color: var(--text-soft); font-family: var(--font-mono); font-size: 11px; font-weight: 600; line-height: 1.4; letter-spacing: calc(.06em * var(--label-spacing)); text-transform: var(--label-transform); vertical-align: middle; white-space: nowrap; }
+html body .portal-nav-item .upc-beta { margin-left: auto; }
+html body .portal-nav-item:is(.active, [aria-current="page"]) .upc-beta { color: var(--nav-active-fg); border-color: currentColor; }
+@media (min-width: 761px) { html body .portal-shell.is-rail .portal-nav-item .upc-beta { display: none; } }

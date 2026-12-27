@@ -1233,7 +1233,7 @@ export default function AdminDashboard() {
     { key: 'selfservice', label: 'Self-Service', icon: RocketIcon, section: 'Infrastructure' },
     { key: 'updates', label: 'Node updates', icon: PatchIcon, section: 'Infrastructure' }, // 1.5.96; 1.5.124: named after what it does here, only the nodes are patched in "Share with friends"
     ...(clusters.some((cluster) => Number(cluster.allow_backups ?? cluster.allowBackups ?? 0) === 1) ? [{ key: 'backups', label: 'Backups', icon: BackupIcon, section: 'Backup & recovery' }] : []),
-    ...(user?.features?.nodeBackups === true ? [{ key: 'nodebackups', label: 'Node backups', icon: NodeBackupIcon, section: 'Backup & recovery' }] : []),
+    ...(user?.features?.nodeBackups === true ? [{ key: 'nodebackups', label: 'Node backups', icon: NodeBackupIcon, section: 'Backup & recovery', beta: true }] : []),
     ...(user?.features?.backupCenter !== false ? [{ key: 'pbs', label: 'Backup Server', icon: BackupServerIcon, section: 'Backup & recovery' }] : []), // 1.5.102
     { key: 'appstore', label: 'App Store', icon: AppStoreIcon, section: 'Platform' },
     { key: 'healthdisplay', label: 'Dashboard', icon: StartPageIcon, section: 'Platform' },

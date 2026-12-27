@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.2 (2026-12-27)
+
+- Portal settings: CPU, RAM and free storage show the portal server itself when UPC runs in an LXC, not the whole node.
+- Account menu: rows stay inside the menu with the shortcut next to *Open administration*.
+- Node backups: *Beta* next to the menu item and the page title.
+- Menus and help: no stripe on the left of the chosen entry.
+
 ## 1.2.1 (2026-12-27)
 
 - App Store: showcase dots visible in Blueprint and Phosphor.
