@@ -102,7 +102,9 @@ async function call(server, method, path, data, params) {
 
 // 1.5.158: one file (or a folder as zip) of a file-level backup as a stream, for the node backups.
 async function fileDownload(server, store, params) {
-  return clientFor(server).request({ method: 'get', url: `/admin/datastore/${encodeURIComponent(validStore(store))}/pxar-file-download`, params, responseType: 'stream', timeout: 0 });
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params || {})) if (value !== undefined && value !== null) query.append(key, String(value));
+  return clientFor(server).request({ method: 'get', url: `/admin/datastore/${encodeURIComponent(validStore(store))}/pxar-file-download?${query.toString()}`, responseType: 'stream', timeout: 0 });
 }
 
 function present(row) {
