@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 (2026-12-27)
+
+- App Store: showcase dots visible in Blueprint and Phosphor.
+- Empty states: fixed gap between text and button everywhere.
+
 ## 1.2.0 (2026-12-27)
 
 - Servers without a cluster over SSH: console, SSH login and basic information.

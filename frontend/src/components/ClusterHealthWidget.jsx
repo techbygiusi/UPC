@@ -3,7 +3,8 @@ import SegmentBar from './SegmentBar';
 import { ServerIcon, DashboardIcon, ClockIcon, LinkIcon, GlobeIcon, BotIcon } from './Icons';
 import '../styles/customDashboard.css';
 import { TileBody } from './dashboard/DashboardTiles'; // 1.5.149
-import { UpcWord } from './BrandLogo'; // 1.5.158
+import BrandLogo, { UpcWord } from './BrandLogo'; // 1.5.158
+import { editionBrand } from '../editions'; // 1.5.159: an edition shows its own logo on the logo tile
 
 const DISPLAY_TILE_TITLES = {
   backups: ['Backups', 'Backups'], updates: ['Updates and restarts', 'Updates und Neustart'], availability: ['Availability 24 h', 'Verfügbarkeit 24 h'],
@@ -114,6 +115,7 @@ export default function ClusterHealthWidget({ widget, cluster, system = {}, now 
   const offline = !!cluster?.error || (Number(totals.nodes || 0) > 0 && Number(totals.online || 0) < Number(totals.nodes || 0));
 
   if (type === 'logo') {
+    if (editionBrand()?.Logo) return <div className="cdw cdw-logo"><BrandLogo /></div>;
     return (
       <div className="cdw cdw-logo" aria-label="UPC Ultimate Private Cloud">
         <strong aria-label="UPC"><UpcWord /></strong>
