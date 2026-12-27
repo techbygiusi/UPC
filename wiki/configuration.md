@@ -30,7 +30,7 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `ADMIN_MODE` | `1` | `0` removes the admin mode for users. |
 | `ADMIN_MODE_REQUIRE_STRONG` | `1` | `0` allows the admin mode after a password-only sign-in (not recommended). |
 | `ONBOARDING` | `1` | `0`: no setup tour after sign-in for anybody. |
-| `HOST_STATUS` | `1` | `0`: no status tiles (services, CPU and RAM, free storage of the UPC server) at the top of *Portal settings*. |
+| `HOST_STATUS` | `1` | `0`: no status tiles (services, CPU and RAM, free storage of the UPC server) at the top of *Portal settings*. If UPC runs in an LXC, these values come from the container in Proxmox, not from the node. |
 | `HOST_STATUS_FRONTEND_URL` | `http://frontend/` | Address the backend checks the web interface on for the *Services* tile. |
 | `EXTERNAL_SERVERS` | `1` | `0`: no servers without a cluster (SSH only); stored ones stay in the database. |
 | `NODE_BACKUPS` | `1` | `0`: no node backups (beta): no menu item or tab, no API, no nightly run. Backups on the Backup Server and the settings stay. |

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { userApi, getErrorMessage } from '../../services/api';
 import { ActionMenu, EmptyState, InlineNotice, SectionCard } from '../UiBits';
 import Modal from '../Modal';
@@ -86,7 +86,6 @@ export default function UserIpam({ resources = [], language = 'en' }) {
   const [networksOn, setNetworksOn] = useState(false);
   const [selectedNet, setSelectedNet] = useState('');
   const [cell, setCell] = useState(null);
-  const layoutRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
@@ -146,33 +145,6 @@ export default function UserIpam({ resources = [], language = 'en' }) {
   }, [group]);
   const picked = cell && group && cells.find((item) => item.ip === cell) ? cells.find((item) => item.ip === cell) : null;
   const pickNet = (key) => { setSelectedNet(key); setCell(null); };
-
-  // 1.5.146: sticky offset below the sticky top bar, measured, because the bar height differs per theme and screen
-  useLayoutEffect(() => {
-    const layout = layoutRef.current;
-    if (!layout) return undefined;
-    const measure = () => {
-      const scroller = layout.closest('.portal-main-area');
-      const bar = scroller?.querySelector(':scope > .portal-topbar');
-      if (!scroller || !bar) return;
-      const padTop = parseFloat(window.getComputedStyle(scroller).paddingTop) || 0;
-      const barBottom = bar.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top;
-      // 1.5.150: sticky top counts from inside the scroller's own border, without it a 1px gap let the list show through
-      const top = Math.max(0, Math.round(barBottom - padTop - (scroller.clientTop || 0)));
-      layout.style.setProperty('--ipam-sticky-top', `${top}px`);
-      // 1.5.149: the sticky head draws the top of the card frame, so it needs the card's own padding and border
-      const card = layout.querySelector('.ipam-net-main');
-      if (card) {
-        const cs = window.getComputedStyle(card);
-        layout.style.setProperty('--ipam-card-pt', cs.paddingTop);
-        layout.style.setProperty('--ipam-card-px', cs.paddingLeft);
-        layout.style.setProperty('--ipam-card-bw', cs.borderTopWidth);
-      }
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [grouped]);
 
   // a search for a full address that is not in the list says it is free
   const looksLikeIp = /^[0-9a-f.:]+$/i.test(query.trim()) && (query.trim().split('.').length === 4 || query.includes(':'));
@@ -265,7 +237,7 @@ export default function UserIpam({ resources = [], language = 'en' }) {
 
       {grouped ? (
         // 1.5.140: networks on the left, the chosen network with occupancy map and its addresses on the right
-        <div className="ipam-net-layout" ref={layoutRef}>
+        <div className="ipam-net-layout">
           <section className="section-card ipam-net-nav" aria-label={L('Netzwerke', 'Networks')}>
             <span className="ipam-net-label">{L('Netzwerke', 'Networks')} · {groups.length}</span>
             {groups.map((item) => (
@@ -277,7 +249,7 @@ export default function UserIpam({ resources = [], language = 'en' }) {
             ))}
           </section>
           <SectionCard className="admin-services-list-card ipam-net-main">
-            {/* 1.5.146: network heading, occupancy map, search and filters stay in view while the list scrolls */}
+            {/* network heading, occupancy map, search and filters stay in place, only the list below scrolls */}
             <div className="ipam-net-sticky">
               {searching ? (
                 <div className="ipam-net-head"><span className="ipam-net-title">{L('Suche in allen Netzwerken', 'Search in all networks')}</span></div>
@@ -358,7 +330,7 @@ export default function UserIpam({ resources = [], language = 'en' }) {
             {!loading && entries.length && !visible.length && !freeHint ? <EmptyState title={L('Keine Treffer', 'No matches')} text={L('Andere Suche oder anderen Filter versuchen.', 'Try another search or filter.')} /> : null}
 
             {visible.length ? (
-              <div className="ipam-list" role="list">
+              <div className="ipam-list" role="list" key={searching ? 'search' : group.key}>
                 {visible.map((entry) => (
                   <article key={entry.id} className="ipam-row" role="listitem">
                     <button type="button" className="ipam-ip" onClick={() => copy(entry.ip)} title={L('Kopieren', 'Copy')}>

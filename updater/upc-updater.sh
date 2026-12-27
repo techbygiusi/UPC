@@ -14,7 +14,7 @@ ROOT=/upc
 STATE="$ROOT/backend/data/updater"
 STORE="$ROOT/.upc-update"
 LOG="$STATE/update.log"
-UPDATER_VERSION="1.1.0"
+UPDATER_VERSION="1.1.1"
 FEED_URL_CONF="${UPC_UPDATE_FEED_URL:-}"
 
 mkdir -p "$STATE" "$STORE/versions" "$STORE/db"
@@ -52,14 +52,24 @@ current_version() { sed -n 's/.*"version"[^"]*"\([^"]*\)".*/\1/p' "$ROOT/portal-
 STATUS_STATE=idle; STATUS_ACTION=""; STATUS_TARGET=""; STATUS_MESSAGE=""; STATUS_STEP=""; STATUS_STARTED=""; STATUS_FINISHED=""
 [ -f "$STORE/last.env" ] && . "$STORE/last.env"   # kept outside the folder the portal can write to
 
+# 1.5.160: name, cores and RAM of this server as Docker sees them. In an LXC the portal itself only sees the
+# whole Proxmox node, with this it finds its own LXC (tiles in Portal settings). Read again every few minutes.
+HOST_NAME=""; HOST_CORES=0; HOST_MEMORY=0; HOST_AGE=0
+read_host() {
+  info="$(docker info --format '{{.NCPU}} {{.MemTotal}} {{.Name}}' 2>/dev/null)" || return 0
+  cores="${info%% *}"; rest="${info#* }"; memory="${rest%% *}"
+  case "$cores$memory" in ''|*[!0-9]*) return 0 ;; esac
+  HOST_CORES="$cores"; HOST_MEMORY="$memory"; HOST_NAME="$(printf '%s' "${rest#* }" | tr -cd 'A-Za-z0-9._-')"
+}
+
 write_status() {
   versions="$(ls -t "$STORE/versions" 2>/dev/null | sed -n 's/^\(.*\)\.tar\.gz$/\1/p' | head -n "$KEEP" | while read -r v; do
     f="$STORE/versions/$v.tar.gz"; printf '{"version":"%s","savedAt":"%s","bytes":%s},' "$v" "$(date -u -r "$f" +%Y-%m-%dT%H:%M:%SZ)" "$(wc -c < "$f" | tr -d ' ')"; done | sed 's/,$//')"
   dbs="$(ls "$STORE/db" 2>/dev/null | wc -l | tr -d ' ')"
   esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '; }
   tmp="$STATE/.status.json.tmp"
-  printf '{"updaterVersion":"%s","heartbeat":"%s","current":"%s","state":"%s","action":"%s","target":"%s","step":"%s","message":"%s","startedAt":"%s","finishedAt":"%s","versions":[%s],"dbBackups":%s,"keep":%s,"repo":"%s"}\n' \
-    "$UPDATER_VERSION" "$(now)" "$(esc "$(current_version)")" "$STATUS_STATE" "$STATUS_ACTION" "$STATUS_TARGET" "$(esc "$STATUS_STEP")" "$(esc "$STATUS_MESSAGE")" "$STATUS_STARTED" "$STATUS_FINISHED" "$versions" "$dbs" "$KEEP" "$REPO" > "$tmp"
+  printf '{"updaterVersion":"%s","heartbeat":"%s","current":"%s","state":"%s","action":"%s","target":"%s","step":"%s","message":"%s","startedAt":"%s","finishedAt":"%s","versions":[%s],"dbBackups":%s,"keep":%s,"repo":"%s","host":{"name":"%s","cores":%s,"memory":%s}}\n' \
+    "$UPDATER_VERSION" "$(now)" "$(esc "$(current_version)")" "$STATUS_STATE" "$STATUS_ACTION" "$STATUS_TARGET" "$(esc "$STATUS_STEP")" "$(esc "$STATUS_MESSAGE")" "$STATUS_STARTED" "$STATUS_FINISHED" "$versions" "$dbs" "$KEEP" "$REPO" "$HOST_NAME" "$HOST_CORES" "$HOST_MEMORY" > "$tmp"
   chmod 0644 "$tmp"; mv -f "$tmp" "$STATE/status.json"
   printf 'STATUS_STATE=%s\nSTATUS_ACTION=%s\nSTATUS_TARGET=%s\nSTATUS_MESSAGE=%s\nSTATUS_STARTED=%s\nSTATUS_FINISHED=%s\n' \
     "$STATUS_STATE" "$STATUS_ACTION" "$STATUS_TARGET" "'$(printf '%s' "$STATUS_MESSAGE" | tr -d "'")'" "$STATUS_STARTED" "$STATUS_FINISHED" > "$STORE/last.env"
@@ -201,6 +211,7 @@ run_rollback() {
 
 log "UPC updater $UPDATER_VERSION started (project $PROJECT, folder $HOSTDIR)"
 [ "$STATUS_STATE" = "working" ] && { STATUS_STATE=failed; STATUS_MESSAGE="The updater was restarted during an update. Check UPC and the update log."; STATUS_FINISHED="$(now)"; }
+read_host
 write_status
 while true; do
   if [ -f "$STATE/request.json" ]; then
@@ -216,6 +227,7 @@ while true; do
       log "Ignored an invalid request"
     fi
   fi
+  HOST_AGE=$((HOST_AGE + 1)); [ "$HOST_AGE" -ge 60 ] && { HOST_AGE=0; read_host; }
   write_status
   sleep 3
 done

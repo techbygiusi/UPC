@@ -353,7 +353,7 @@ export function themeTokens(t) {
     '--focus-ring': '0 0 0 2px var(--bg), 0 0 0 4px var(--neon)', '--portal-primary-strong': 'var(--neon)', '--portal-accent-strong': 'var(--neon)',
     '--sw-off': 'var(--field)', '--sw-knob': 'var(--text-soft)', '--sw-knob-on': t.knob || 'var(--on-fill)',
     '--nav-active-bg': 'var(--neon-soft)', '--nav-active-fg': 'var(--neon)', '--nav-active-line': 'color-mix(in srgb, var(--neon) 28%, var(--line))', '--nav-active-icon': 'var(--nav-active-fg)',
-    '--nav-active-decoration': 'none', '--subnav-active-bg': 'var(--fill-soft)', '--subnav-active-fg': 'var(--heading)', '--nav-marker': 'none', '--nav-font': 'var(--font-display)',
+    '--nav-active-decoration': 'none', '--subnav-active-bg': 'var(--fill-soft)', '--subnav-active-fg': 'var(--heading)', '--nav-font': 'var(--font-display)',
     '--nav-size': `${Math.round((caps ? 14 : 15) * big)}px`, '--btn-size': `${Math.round((caps ? 14 : 15) * big)}px`,
     '--heading-spacing': caps ? '.04em' : '-.005em', '--title-spacing': caps ? '.03em' : '-.01em', '--type-zoom': String(big),
     '--label-transform': caps ? 'uppercase' : 'none', '--label-spacing': caps ? '1' : '0', '--label-size': caps ? '11px' : '13px', '--brand-sub-size': caps ? '9px' : '11px',

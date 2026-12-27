@@ -4,8 +4,10 @@
  *
  * The backend runs in a container without the Docker socket, so the services are checked from inside
  * the compose network: database (query), frontend (HTTP), guacd (TCP), updater (heartbeat in
- * data/updater/status.json). /proc/stat and /proc/meminfo of a container show the host; the free
- * storage is the file system of backend/data, which lies on the host.
+ * data/updater/status.json). The free storage is the file system of backend/data.
+ * 1.5.160: /proc/stat and /proc/meminfo are right in a VM or on a real machine. When Docker runs in an LXC
+ * they show the whole Proxmox node instead, so UPC looks for its own LXC in the connected clusters
+ * and takes CPU, RAM and storage from there. Not found: cores (and RAM size) without a usage, never node values.
  * HOST_STATUS=0 switches the tiles off (the API answers { disabled: true }).
  */
 const fs = require('fs');
@@ -13,7 +15,7 @@ const os = require('os');
 const net = require('net');
 const path = require('path');
 const http = require('http');
-const { get } = require('../config/database');
+const { get, all } = require('../config/database');
 
 const enabled = () => !['0', 'false', 'off', 'no'].includes(String(process.env.HOST_STATUS || '1').trim().toLowerCase());
 const DATA_DIR = path.resolve(path.dirname(process.env.DB_PATH || './data/hosting.db'));
@@ -115,17 +117,100 @@ async function services() {
   ];
 }
 
-async function overview() {
-  if (!enabled()) return { disabled: true };
-  const [list, cpu] = await Promise.all([services(), cpuPercent()]);
+const round1 = (value) => Math.round(value * 10) / 10;
+const near = (a, b) => a > 0 && b > 0 && Math.abs(a - b) <= Math.max(a, b) * 0.03;
+const shortName = (value) => String(value || '').trim().toLowerCase().split('.')[0];
+
+// What the updater read from Docker: the Docker daemon runs directly in the LXC or VM, so its name,
+// cores and RAM are those of this server. Empty with an older updater or without one.
+function dockerHost() {
+  try {
+    const host = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'updater', 'status.json'), 'utf8')).host || {};
+    return { name: shortName(host.name), cores: Number(host.cores) || 0, memory: Number(host.memory) || 0 };
+  } catch (_) {
+    return { name: '', cores: 0, memory: 0 };
+  }
+}
+
+// The disk below backend/data carries the ID of its LXC: subvol-105-disk-0, vm-105-disk-0, pve-vm--105--disk--0.
+function vmidFromMounts(text) {
+  let best = null;
+  String(text || '').split('\n').forEach((line) => {
+    const [left, right] = line.split(' - ');
+    const point = (left || '').split(' ')[4];
+    const vmid = Number((`${(left || '').split(' ')[3] || ''} ${(right || '').split(' ')[1] || ''}`.match(/(?:subvol|vm|base)-{1,2}(\d+)-{1,2}disk/) || [])[1]);
+    if (!point || !vmid || !(point === '/' || DATA_DIR === point || DATA_DIR.startsWith(`${point}/`))) return;
+    if (!best || point.length > best.point.length) best = { point, vmid };
+  });
+  return best ? best.vmid : 0;
+}
+
+/** Does this machine share the kernel of a Proxmox node, or see more RAM or cores than it may use? */
+function sharesKernel(docker, cores) {
+  if (/-pve$/.test(os.release())) return true;
+  if (docker.memory) return docker.memory < memory().total * 0.97;
+  return cores < os.cpus().length;
+}
+
+/** The LXC UPC runs in. Only a match that fits in two ways counts, a wrong server would be worse than none. */
+function pickGuest(guests, { vmid, docker, cores }) {
+  const running = guests.filter((guest) => guest.type === 'lxc' && guest.status === 'running');
+  const sameName = (guest) => !!docker.name && shortName(guest.name) === docker.name;
+  const sameSize = (guest) => (docker.memory ? near(guest.maxmem, docker.memory) : guest.maxcpu === cores);
+  const byId = running.filter((guest) => vmid && Number(guest.vmid) === vmid && (sameName(guest) || sameSize(guest)));
+  if (byId.length === 1) return byId[0];
+  const byName = (byId.length ? byId : running).filter((guest) => sameName(guest) && sameSize(guest));
+  return byName.length === 1 ? byName[0] : null;
+}
+
+async function clusterGuests() {
+  const { decrypt } = require('./cryptoService');
+  const proxmox = require('./proxmoxService');
+  const clusters = await all('SELECT id, url, api_token FROM proxmox_clusters');
+  const lists = await Promise.all(clusters.map((cluster) => {
+    let timer = null;
+    const limit = new Promise((resolve) => { timer = setTimeout(() => resolve([]), 6000); });
+    const read = (async () => proxmox.getClusterResources(cluster.url, decrypt(cluster.api_token)))().catch(() => []);
+    return Promise.race([read, limit]).finally(() => clearTimeout(timer));
+  }));
+  return lists.flat();
+}
+
+/** Cores, CPU, RAM and storage of the server UPC runs on. Unknown values are null. */
+async function ownServer() {
+  const cores = typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length;
+  const docker = dockerHost();
+  if (sharesKernel(docker, cores)) {
+    let mounts = '';
+    try { mounts = fs.readFileSync('/proc/self/mountinfo', 'utf8'); } catch (_) { /* not Linux */ }
+    const guest = pickGuest(await clusterGuests().catch((err) => { console.warn('Host status: own server not looked up:', err.message); return []; }), { vmid: vmidFromMounts(mounts), docker, cores });
+    if (guest) {
+      return {
+        source: 'proxmox',
+        cpu: { percent: round1(Math.min(100, guest.cpu * 100)), cores: guest.maxcpu || cores },
+        memory: { total: guest.maxmem, used: guest.mem, percent: guest.maxmem ? round1((guest.mem / guest.maxmem) * 100) : 0 },
+        storage: guest.maxdisk ? { total: guest.maxdisk, used: guest.disk, free: Math.max(0, guest.maxdisk - guest.disk) } : storage()
+      };
+    }
+    // Docker installed directly on a node (its name is no LXC, it may use everything): the node is this server.
+    const wholeNode = cores === os.cpus().length && near(docker.memory, memory().total);
+    if (!wholeNode) {
+      return { source: 'unknown', cpu: { percent: null, cores }, memory: { total: docker.memory || null, used: null, percent: null }, storage: storage() };
+    }
+  }
   const mem = memory();
   return {
-    services: list,
-    cpu: { percent: Math.round(cpu * 10) / 10, cores: os.cpus().length, load: os.loadavg().map((value) => Math.round(value * 100) / 100) },
-    memory: { total: mem.total, used: mem.used, percent: mem.total ? Math.round((mem.used / mem.total) * 1000) / 10 : 0 },
-    storage: storage(),
-    checkedAt: new Date().toISOString()
+    source: 'system',
+    cpu: { percent: round1(await cpuPercent()), cores: os.cpus().length },
+    memory: { total: mem.total, used: mem.used, percent: mem.total ? round1((mem.used / mem.total) * 100) : 0 },
+    storage: storage()
   };
 }
 
-module.exports = { overview, enabled };
+async function overview() {
+  if (!enabled()) return { disabled: true };
+  const [list, server] = await Promise.all([services(), ownServer()]);
+  return { services: list, ...server, checkedAt: new Date().toISOString() };
+}
+
+module.exports = { overview, enabled, pickGuest, vmidFromMounts };
