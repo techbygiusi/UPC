@@ -4,6 +4,9 @@
 /* ---- Orion button: the last buttons of a page can always be scrolled above it (54 px button + 24 px edge + 14 px gap) ---- */
 @media (min-width: 761px) {
   html body.portal-shell-active:has(.hermes-chat-fab) .portal-main-area { padding-bottom: 92px !important; }
+  /* 1.5.160: the IP page stands still, so nothing can be scrolled above the button; its own button sits left of it instead */
+  html body.portal-shell-active:has(.hermes-chat-fab) .portal-main-area:has(.ipam-net-layout) { padding-bottom: 18px !important; }
+  html body.portal-shell-active:has(.hermes-chat-fab) .ipam-net-actions { padding-right: 72px; }
 }
 
 /* ---- Admin › Backup Center: list of servers on narrow screens ---- */

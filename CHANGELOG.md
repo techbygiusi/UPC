@@ -6,6 +6,7 @@
 - Account menu: rows stay inside the menu with the shortcut next to *Open administration*.
 - Node backups: *Beta* next to the menu item and the page title.
 - Menus and help: no stripe on the left of the chosen entry.
+- IP addresses: the page stays in place, only the address list scrolls.
 
 ## 1.2.1 (2026-12-27)
 

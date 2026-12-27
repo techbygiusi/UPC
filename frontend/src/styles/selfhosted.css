@@ -1481,28 +1481,31 @@ html body .ipam-net-main { flex: 999 1 560px; min-width: 0; display: flex; flex-
 html body .ipam-net-main > * { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
 html body .ipam-net-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--label-spacing, .14em); text-transform: var(--label-transform, uppercase); color: var(--text-soft); }
 html body .ipam-net-nav > .ipam-net-label { padding: 0 20px 8px; }
-/* 1.5.146: the network list and the head of the chosen network (heading, map, search, filters) stay in view while the
-   addresses scroll. --ipam-sticky-top clears the sticky top bar; only on screens tall and wide enough. */
-/* fallback; UserIpam measures the real value below the sticky top bar (themes have different bar heights) */
-html body .ipam-net-layout { --ipam-sticky-top: 59px; }
 html body .ipam-net-sticky { display: flex; flex-direction: column; align-items: stretch !important; gap: 18px; }
 html body .ipam-net-sticky > * { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
-@media (min-width: 761px) and (min-height: 760px) {
-  html body .ipam-net-nav { position: sticky; top: var(--ipam-sticky-top); max-height: calc(100vh - var(--ipam-sticky-top) - 40px); overflow-y: auto; scrollbar-width: thin; }
-  /* 1.5.149: the head covers the top of the card including its frame, so it stops with the card edge at the same height
-     as the network list; padding and border of the card are measured by UserIpam (--ipam-card-*) */
-  html body .ipam-net-main > .ipam-net-sticky { position: sticky; top: var(--ipam-sticky-top); z-index: 4; align-self: stretch !important; width: auto !important;
-    margin: calc(-1 * (var(--ipam-card-pt, 18px) + var(--ipam-card-bw, 1px))) calc(-1 * (var(--ipam-card-px, 20px) + var(--ipam-card-bw, 1px))) 0 !important;
-    padding: var(--ipam-card-pt, 18px) var(--ipam-card-px, 20px) 14px;
-    border-style: inherit; border-color: inherit; border-width: inherit; border-bottom: 0 !important;
-    border-top-left-radius: inherit; border-top-right-radius: inherit; background: var(--surface); }
-  html[data-cards="rule"] body .ipam-net-main > .ipam-net-sticky { background: var(--bg); }
-  /* 1.5.150: outside the rounded top corners of the head the straight side frame of the scrolled card showed as a short
-     line; a flat page coloured fill outside the corner curve (spread only, no depth) covers it */
-  html body .ipam-net-main > .ipam-net-sticky::before { content: ''; position: absolute; z-index: -1; pointer-events: none;
-    top: calc(-1 * var(--ipam-card-bw, 1px)); left: calc(-1 * var(--ipam-card-bw, 1px)); right: calc(-1 * var(--ipam-card-bw, 1px)); bottom: 0;
-    border-top-left-radius: inherit; border-top-right-radius: inherit; clip-path: inset(0); /* theme-fest: schneidet nur auf die eigene Fläche zu, keine Ecke */
-    box-shadow: 0 0 0 64px var(--bg) !important; }
+/* 1.5.160: like the help page, the page itself stands still: title, network list, map, search, filters and the button
+   stay in place, only the addresses scroll. On a very low window the min-height lets the page scroll a little instead of
+   squeezing the list; phones scroll the whole page. */
+@media (min-width: 761px) {
+  html body .portal-main-area:has(.ipam-net-layout) { display: flex; flex-direction: column; }
+  html body .portal-main-area:has(.ipam-net-layout) > :not(.portal-content) { flex: none; }
+  html body .portal-main-area:has(.ipam-net-layout) > .portal-content { flex: 1 1 0; min-height: 640px; display: flex; flex-direction: column; }
+  html body .portal-content > .user-ipam:has(.ipam-net-layout) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  html body .user-ipam > .ipam-net-layout { flex: 1 1 0; min-height: 0; flex-wrap: nowrap; }
+  html body .ipam-net-nav { max-height: 100%; overflow-y: auto; scrollbar-width: thin; }
+  html body .ipam-net-main { max-height: 100%; }
+  html body .ipam-net-main > * { flex: none; }
+  html body .ipam-net-main > .ipam-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+}
+@media (min-width: 761px) and (max-width: 1399px) {
+  html body .portal-main-area:has(.ipam-net-layout) > .portal-content { min-height: 700px; }
+}
+/* tablets: the network list sits above the chosen network */
+@media (min-width: 761px) and (max-width: 1099px) {
+  html body .portal-main-area:has(.ipam-net-layout) > .portal-content { min-height: 820px; }
+  html body .user-ipam > .ipam-net-layout { flex-direction: column; }
+  html body .ipam-net-nav { flex: none; width: 100%; max-width: none; max-height: 200px; }
+  html body .ipam-net-main { flex: 0 1 auto; min-height: 0; width: 100%; }
 }
 html body .ipam-net-item { position: relative; display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 20px 12px 20px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 html body .ipam-net-item:hover .ipam-net-cidr { color: var(--neon); }
