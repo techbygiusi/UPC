@@ -14,6 +14,7 @@ import { DashboardStage } from '../pages/ClusterHealthDisplay';
 import { DASHBOARD_PRESETS, stageSize, suggestedColumns } from '../utils/dashboardStage';
 import '../styles/app-panels.css';
 import '../styles/customDashboard.css';
+import { defaultCluster, sortClusters } from '../utils/clusterOrder'; // 1.5.161: alphabetical order
 
 // 1.5.51: "Custom Dashboard" (former Health Display). Free resolution and grid, tiles of any
 // size, one neon look, optional public share link.
@@ -207,7 +208,7 @@ export default function ClusterHealthDisplaySettings({ clusters = [], clusterSta
         const loaded = response.data?.config || {};
         const widgets = Array.isArray(loaded.widgets) && loaded.widgets.length
           ? loaded.widgets.map(normalizeWidget)
-          : buildStarterLayout(clusters[0]?.id ? Number(clusters[0].id) : null);
+          : buildStarterLayout(Number(defaultCluster(clusters)?.id) || null);
         setConfig({ ...loaded, title: loaded.title === 'Cluster Health' ? 'Custom Dashboard' : loaded.title, widgets });
         setSavedJson(JSON.stringify(loaded));
       } catch (err) {
@@ -298,7 +299,7 @@ export default function ClusterHealthDisplaySettings({ clusters = [], clusterSta
       return;
     }
     const widget = {
-      id: newId(), type: definition.type, clusterId: definition.global ? null : (Number(clusters[0]?.id) || null), label: '',
+      id: newId(), type: definition.type, clusterId: definition.global ? null : (Number(defaultCluster(clusters)?.id) || null), label: '',
       ...position, w, h,
       ...(definition.type === 'clock' ? { timezone: DEFAULT_TIME_ZONE, timeFormat: DEFAULT_TIME_FORMAT } : {}),
       ...(definition.type === 'note' ? { text: '' } : {})
@@ -549,7 +550,7 @@ export default function ClusterHealthDisplaySettings({ clusters = [], clusterSta
           <div className="cd-stage-pane">
             <div className="cd-editor-meta">
               <span><strong>{config.width} × {config.height}</strong> · {grid.columns} × {grid.rows} {de ? 'Raster' : 'grid'} · {config.widgets.length} {de ? 'Kacheln' : 'tiles'}</span>
-              <button type="button" className="btn-secondary btn-small" onClick={() => { setConfig((current) => ({ ...current, widgets: reflow(buildStarterLayout(Number(clusters[0]?.id) || null), grid).widgets })); setSelectedId(''); }}>{de ? 'Standardlayout' : 'Default layout'}</button>
+              <button type="button" className="btn-secondary btn-small" onClick={() => { setConfig((current) => ({ ...current, widgets: reflow(buildStarterLayout(Number(defaultCluster(clusters)?.id) || null), grid).widgets })); setSelectedId(''); }}>{de ? 'Standardlayout' : 'Default layout'}</button>
             </div>
             <div ref={frameRef} className="cd-editor-frame" style={{ height: Math.round(stage.height * scale) }}>
               <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: stage.width, height: stage.height }}>
@@ -600,7 +601,7 @@ export default function ClusterHealthDisplaySettings({ clusters = [], clusterSta
                   </div>
                   <div className="cd-inspector-fields">
                     {!GLOBAL_TYPES.has(selected.type) ? (
-                      <label><span>Cluster</span><PortalSelect value={selected.clusterId || ''} onChange={(event) => updateWidget(selected.id, { clusterId: Number(event.target.value) || null })}><option value="">—</option>{clusters.map((cluster) => <option value={cluster.id} key={cluster.id}>{cluster.name}</option>)}</PortalSelect></label>
+                      <label><span>Cluster</span><PortalSelect value={selected.clusterId || ''} onChange={(event) => updateWidget(selected.id, { clusterId: Number(event.target.value) || null })}><option value="">—</option>{sortClusters(clusters).map((cluster) => <option value={cluster.id} key={cluster.id}>{cluster.name}</option>)}</PortalSelect></label>
                     ) : null}
                     {selected.type === 'clock' ? (
                       <>

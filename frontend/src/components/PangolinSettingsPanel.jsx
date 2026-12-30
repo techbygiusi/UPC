@@ -4,6 +4,7 @@ import { adminApi, getErrorMessage } from '../services/api';
 import { readStoredLanguage } from './LanguageSwitch';
 import { InlineNotice, SectionCard } from './UiBits';
 import PortalSelect from './PortalSelect';
+import { sortClusters } from '../utils/clusterOrder'; // 1.5.161
 
 const RAW_PORT_MIN = 20000;
 const RAW_PORT_MAX = 26000;
@@ -156,11 +157,11 @@ export default function PangolinSettingsPanel({ onSuccess, onError, language: la
     : (readStoredLanguage() === 'de' ? 'de' : 'en');
   const text = PANGOLIN_TEXT[language];
   const configurableClusters = useMemo(
-    () => clusters.filter((cluster) => Number(cluster.allow_publishing ?? 1) === 1),
+    () => sortClusters(clusters.filter((cluster) => Number(cluster.allow_publishing ?? 1) === 1)), // 1.5.161: alphabetical
     [clusters]
   );
   const [selectedClusterId, setSelectedClusterId] = useState(() => {
-    const initial = clusters.find((cluster) => Number(cluster.allow_publishing ?? 1) === 1);
+    const initial = sortClusters(clusters).find((cluster) => Number(cluster.allow_publishing ?? 1) === 1);
     return initial?.id ? String(initial.id) : '';
   });
   const [form, setForm] = useState(PANGOLIN_DEFAULTS);

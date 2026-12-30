@@ -5,6 +5,7 @@ import PortalSelect from './PortalSelect';
 import { InlineNotice } from './UiBits';
 import { userApi, getErrorMessage } from '../services/api';
 import { AppDeployFields, AppIcon, initialDeployForm, validateDeployForm, suggestHostname } from './AppStoreShared';
+import { sortClusters } from '../utils/clusterOrder'; // 1.5.161
 
 // 1.3.162: custom app = the user's own Docker Compose file. The portal creates
 // a Debian container, installs Docker and runs the file (no catalog entry).
@@ -212,7 +213,7 @@ export default function CustomAppModal({ language = 'en', deploymentId = null, t
                                   memoryMb: next ? clampN(current.memoryMb, lim.minMemoryMb, Math.floor(next.maxMemoryMb / 1024) * 1024) : current.memoryMb,
                                   diskGb: next ? clampN(current.diskGb, lim.minDiskGb, next.maxDiskGb) : current.diskGb }));
                               }}>
-                                {clusters.map((item) => <option key={item.clusterId} value={item.clusterId}>{item.clusterName}</option>)}
+                                {sortClusters(clusters).map((item) => <option key={item.clusterId} value={item.clusterId}>{item.clusterName}</option>)}
                               </PortalSelect>
                             </dd>
                           </div>

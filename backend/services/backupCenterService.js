@@ -16,8 +16,26 @@ async function clusterById(id) {
   return { ...row, token: decrypt(row.api_token) };
 }
 
+// 1.5.161: with several clusters the page preselects the first set-up one in alphabetical order:
+// backupsReady = the cluster has a backup job or a Backup Server storage, nodeBackupsReady = node backups
+// have server, datastore and token. Each cluster is asked once and in parallel, at most 5 s; a cluster
+// that does not answer counts as not set up. BACKUP_CLUSTER_PROBE=0 skips the questions to Proxmox.
+async function backupsReadyOf(row) {
+  try {
+    const client = clientOf({ ...row, token: decrypt(row.api_token) }, 5000);
+    const [jobs, storages] = await Promise.all([pve(client, 'get', '/cluster/backup').catch(() => []), pve(client, 'get', '/storage').catch(() => [])]);
+    return (jobs || []).length > 0 || (storages || []).some((item) => item.type === 'pbs');
+  } catch (_) { return false; }
+}
+
 async function listClusters() {
-  return (await all('SELECT id, name FROM proxmox_clusters ORDER BY name')).map((row) => ({ id: row.id, name: row.name }));
+  const rows = await all('SELECT id, name, url, api_token FROM proxmox_clusters ORDER BY name COLLATE NOCASE');
+  if (rows.length < 2) return rows.map((row) => ({ id: row.id, name: row.name }));
+  const nodeReady = new Set((await all(`SELECT cluster_id FROM node_backup_config
+    WHERE pbs_server_id IS NOT NULL AND COALESCE(datastore, '') <> '' AND COALESCE(token_secret, '') <> ''`).catch(() => [])).map((row) => Number(row.cluster_id)));
+  const probe = process.env.BACKUP_CLUSTER_PROBE !== '0';
+  const ready = await Promise.all(rows.map((row) => (probe ? backupsReadyOf(row) : false)));
+  return rows.map((row, index) => ({ id: row.id, name: row.name, backupsReady: ready[index], nodeBackupsReady: nodeReady.has(Number(row.id)) }));
 }
 
 function clientOf(cluster, timeout = 30000) {

@@ -10,6 +10,7 @@ import PageSkeleton from './PageSkeleton';
 import LogOutput from './LogOutput';
 import Modal from './Modal';
 import { useFloatingSave, shakeFloatingSave } from './FloatingSave';
+import { defaultClusterId, sortClusters } from '../utils/clusterOrder'; // 1.5.161
 
 // 1.5.158: node backups (beta). Backs up the system disk of the Proxmox nodes themselves to a Backup
 // Server and brings single files back. "Only for me": a tab of the backup center of the owner (the five
@@ -466,7 +467,8 @@ export default function NodeBackups({ language = 'en', embedded = false, outerTa
   const [ownClusters, setOwnClusters] = useState(givenClusters);
   const clusters = givenClusters || ownClusters;
   const [ownCluster, setOwnCluster] = useState('');
-  const clusterId = givenCluster || ownCluster;
+  // 1.5.161: without a choice the first cluster set up for node backups (alphabetical), else the first one
+  const clusterId = givenCluster || (ownCluster && clusters?.some((cluster) => String(cluster.id) === String(ownCluster)) ? String(ownCluster) : defaultClusterId(clusters, (cluster) => cluster.nodeBackupsReady));
   const [state, setState] = useState(null);
   const [view, setView] = useUrlTab('nodes', VIEWS, 'part');
   const [form, setForm] = useState(null);
@@ -481,8 +483,7 @@ export default function NodeBackups({ language = 'en', embedded = false, outerTa
     if (givenClusters) return;
     adminApi.backupCenterClusters().then((response) => {
       const list = response.data?.clusters || [];
-      setOwnClusters(list);
-      setOwnCluster((current) => current || (list[0] ? String(list[0].id) : ''));
+      setOwnClusters(sortClusters(list));
     }).catch((err) => { setOwnClusters([]); setError(getErrorMessage(err, de ? 'Die Cluster konnten nicht geladen werden.' : 'The clusters could not be loaded.')); });
   }, [givenClusters, de]);
 

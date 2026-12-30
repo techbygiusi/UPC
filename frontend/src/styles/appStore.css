@@ -73,16 +73,17 @@ html body .asx-detail-head h2 { margin: 0; color: var(--heading); font-family: v
 html body .asx-detail-meta { display: flex; align-items: center; gap: var(--sp-3, 12px); flex-wrap: wrap; color: var(--text-soft); }
 html body .asx-detail-meta .app-store-verified { display: inline-flex; }
 
-html body .asx-gallery { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: var(--sp-4, 16px); min-width: 0; }
+/* gallery: picture left, thumbnails right in exactly the height of the picture (1.5.161) */
+html body .asx-gallery { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); column-gap: var(--sp-4, 16px); row-gap: var(--sp-2, 8px); min-width: 0; }
 html body .asx-gallery.is-single { grid-template-columns: minmax(0, 1fr); }
-html body .asx-gallery-main { display: flex; flex-direction: column; gap: var(--sp-2, 8px); margin: 0; min-width: 0; }
-html body .asx-gallery-main > img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: top left; background: var(--bg); border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); }
-html body .asx-gallery-main > figcaption { color: var(--text-soft); font-size: .85rem; }
-html body .asx-gallery-thumbs { display: grid; grid-auto-rows: min-content; gap: var(--sp-3, 12px); align-content: start; min-width: 0; }
-html body .asx-gallery-thumbs > button { display: block; padding: 0; overflow: hidden; aspect-ratio: 16 / 10; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-control); cursor: pointer; }
-html body .asx-gallery-thumbs > button.is-active { border-color: var(--neon); }
-html body .asx-gallery-thumbs > button:is(:hover, :focus-visible):not(.is-active) { border-color: var(--line-strong); }
-html body .asx-gallery-thumbs img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+html body .asx-gallery-main { grid-column: 1; grid-row: 1; display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: top left; background: var(--bg); border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); }
+html body .asx-gallery-caption { grid-column: 1; grid-row: 2; margin: 0; color: var(--text-soft); font-size: .85rem; }
+html body .asx-gallery-thumbs { grid-column: 2; grid-row: 1; position: relative; min-width: 0; min-height: 0; }
+html body .asx-gallery-strip { position: absolute; inset: 0; display: grid; grid-auto-rows: calc((100% - (var(--asx-thumb-rows, 3) - 1) * var(--sp-3, 12px)) / var(--asx-thumb-rows, 3)); gap: var(--sp-3, 12px); overflow-y: auto; overscroll-behavior: contain; }
+html body .asx-gallery-strip > button { display: block; width: 100%; height: 100%; min-height: 0; padding: 0; overflow: hidden; background: var(--bg); border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); cursor: pointer; }
+html body .asx-gallery-strip > button.is-active { border-color: var(--neon); }
+html body .asx-gallery-strip > button:is(:hover, :focus-visible):not(.is-active) { border-color: var(--line-strong); }
+html body .asx-gallery-strip img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
 
 html body .asx-detail-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: var(--sp-4, 16px); align-items: start; }
 html body .asx-panel { display: flex; flex-direction: column; gap: var(--sp-3, 12px); padding: var(--card-pad, 20px); min-width: 0; background: var(--surface); border: var(--bw-card, 1px) solid var(--line); border-radius: var(--r-card); }
@@ -112,8 +113,10 @@ html body .asx-install > .form-actions { margin-top: var(--sp-2, 8px); }
   html body .asx-actions { margin-left: 0; }
   html body .asx-actions > * { flex: 1 1 0; justify-content: center; }
   html body .asx-gallery { grid-template-columns: minmax(0, 1fr); }
-  html body .asx-gallery-thumbs { grid-auto-flow: column; grid-auto-columns: 38%; grid-auto-rows: auto; overflow-x: auto; scrollbar-width: none; }
-  html body .asx-gallery-thumbs::-webkit-scrollbar { display: none; }
+  html body :is(.asx-gallery-caption, .asx-gallery-thumbs) { grid-column: 1; grid-row: auto; }
+  html body .asx-gallery-thumbs { position: static; }
+  html body .asx-gallery-strip { position: static; grid-auto-flow: column; grid-auto-columns: calc((100% - 2 * var(--sp-3, 12px)) / 3); grid-auto-rows: auto; overflow-x: auto; overflow-y: hidden; }
+  html body .asx-gallery-strip > button { aspect-ratio: 16 / 9; height: auto; }
   html body .asx-install > .form-actions > * { flex: 1 1 0; }
   html body .asx-detail-head h2 { font-size: 1.5rem; }
 }

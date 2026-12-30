@@ -14,6 +14,7 @@ import LogOutput from './LogOutput';
 import SegmentBar from './SegmentBar';
 import TrashButton from './TrashButton';
 import NodeBackups from './NodeBackups';
+import { defaultClusterId, sortClusters } from '../utils/clusterOrder'; // 1.5.161
 
 // 1.5.102: backup center. "Only for me": the owner's Backups page. "Share with friends": the administrators'
 // page Backup Server (the users keep their Backups page with backups and snapshots of their own servers).
@@ -856,9 +857,16 @@ export function GuestSnapshots({ clusterId, vmid, name = '', status = '', langua
 export default function BackupCenter({ language = 'en', showSettings = false, onOpenSettings = null, nodeBackups = false }) {
   const de = language === 'de';
   const [clusters, setClusters] = useState(null);
-  const [clusterId, setClusterId] = useState('');
+  // 1.5.161: until the administrator picks one, the first set-up cluster in alphabetical order is shown
+  // (node backups: set up for node backups; the other views: backup job or Backup Server storage)
+  const [pickedCluster, setClusterId] = useState('');
   const [state, setState] = useState(null);
   const [view, setView] = useUrlTab('backups', ['backups', 'jobs', 'server', ...(nodeBackups ? ['nodes'] : [])]);
+  const clusterId = useMemo(() => {
+    if (!clusters?.length) return '';
+    if (pickedCluster && clusters.some((cluster) => String(cluster.id) === String(pickedCluster))) return String(pickedCluster);
+    return defaultClusterId(clusters, view === 'nodes' ? (cluster) => cluster.nodeBackupsReady : (cluster) => cluster.backupsReady);
+  }, [clusters, pickedCluster, view]);
   const [refreshKey, setRefreshKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -867,8 +875,7 @@ export default function BackupCenter({ language = 'en', showSettings = false, on
   useEffect(() => {
     adminApi.backupCenterClusters().then((response) => {
       const list = response.data?.clusters || [];
-      setClusters(list);
-      setClusterId((current) => current || (list[0] ? String(list[0].id) : ''));
+      setClusters(sortClusters(list));
     }).catch((err) => { setClusters([]); setError(getErrorMessage(err, de ? 'Die Cluster konnten nicht geladen werden.' : 'The clusters could not be loaded.')); });
   }, [de]);
 

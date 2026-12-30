@@ -1318,9 +1318,11 @@ html body .account-menu-panel .admin-mode-switch > span { display: inline; }
   html body .portal-topbar-actions .account-menu.open .account-menu-panel:not(#nx-none) { display: grid !important; position: fixed; top: 84px; right: 12px; left: 12px; width: auto; bottom: auto; z-index: 500; }
 }
 /* 1.5.57: Orion placeholder image (square, design kit) */
-html body .hermes-chat-avatar { border-radius: 0 !important; border: 0 !important; background: transparent !important; object-fit: contain !important; }
-/* 1.5.60: Orion shows the bot line icon of the sidebar (neon) until the final image exists */
-html body .hermes-chat-avatar-icon { display: inline-grid !important; place-items: center; border: 1px solid var(--neon-line) !important; background: var(--neon-soft) !important; color: var(--neon); }
+html body .hermes-chat-avatar { border-radius: var(--r-small) !important; border: 0 !important; background: transparent !important; object-fit: contain !important; }
+/* 1.5.60: Orion shows the bot line icon of the sidebar until the final image exists.
+   1.5.161: the icon tile looks like the selected menu entry of the active theme (fill, line, icon colour, small radius),
+   so it follows every theme including custom ones. */
+html body .hermes-chat-avatar-icon { display: inline-grid !important; place-items: center; border: 1px solid var(--nav-active-line) !important; background: var(--nav-active-bg) !important; color: var(--nav-active-icon, var(--neon)); border-radius: var(--r-small) !important; }
 
 /* ---------- 1.5.61: console, terminal, VNC/RDP window in the neon design kit ---------- */
 html body .console-page.console-v2 { background: var(--bg); }

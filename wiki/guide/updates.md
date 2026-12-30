@@ -20,6 +20,7 @@ Under "Updates" you see which packages on your Proxmox nodes and Linux VMs are o
 
 - Nodes: updates are installed through the Tik on the node (version 1.5.0 or later). If it is missing or older, the row says so.
 - Linux VMs: checked and installed through the QEMU guest agent with apt or dnf. Windows VMs: through the guest agent with Windows Update (software updates only, no drivers); Windows never restarts automatically, there is a warning and a mail instead. In "Share with friends" the VMs belong to the users: there the page in the admin area is called "Node updates" and the administrator patches only the nodes.
+- Backup Servers: when a connected Proxmox Backup Server runs as container or VM on a cluster, UPC recognises it by its address. It is then listed only under "Backup Servers" (with "runs as CT … on …") and is checked and installed through the container or VM, also in "Share with friends" as long as it belongs to no user. Otherwise the row shows the command for its shell.
 
 If an earlier update in a Linux VM or a container was interrupted ("dpkg was interrupted"), UPC repairs that by itself before installing (dpkg --configure -a, the configuration is kept) and waits up to 10 minutes when apt is busy. Containers need the Tik 1.8.1 or later for this, otherwise the row says so. Proxmox nodes are not repaired automatically.
 

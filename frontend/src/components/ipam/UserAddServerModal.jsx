@@ -6,6 +6,7 @@ import { adminApi, userApi, getErrorMessage } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import IpamAutoToggle, { readIpamAuto } from './IpamAutoToggle';
 import { ExternalServerFields, ExternalServerHint, emptyExternalForm, externalPayload, notifyExternalChanged } from '../external/ExternalServers';
+import { sortClusters } from '../../utils/clusterOrder'; // 1.5.161
 
 /**
  * 1.5.67: "Add server" in the mode Only for me. Adds a container or VM that already
@@ -36,7 +37,7 @@ export default function UserAddServerModal({ language = 'en', ipamEnabled = true
     Promise.all([adminApi.getClusters(), adminApi.getResources()])
       .then(([clusterResponse, resourceResponse]) => {
         if (!active) return;
-        const list = clusterResponse.data?.clusters || clusterResponse.data || [];
+        const list = sortClusters(clusterResponse.data?.clusters || clusterResponse.data || []); // 1.5.161: alphabetical
         setClusters(list);
         setClusterId((current) => current || String(list[0]?.id || 'external'));
         const rows = resourceResponse.data?.resources || resourceResponse.data || [];

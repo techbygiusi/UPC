@@ -3,6 +3,7 @@ import { adminApi, getErrorMessage } from '../services/api';
 import { EmptyState, InlineNotice, SectionCard } from './UiBits';
 import PortalSelect from './PortalSelect';
 import { useFloatingSave, shakeFloatingSave } from './FloatingSave';
+import { defaultClusterId, sortClusters } from '../utils/clusterOrder'; // 1.5.161
 
 const defaultForm = {
   backupStorage: '',
@@ -51,9 +52,10 @@ export default function AdminBackupSettings({ personal = false }) {
     setError('');
     try {
       const response = await adminApi.getBackupSettings();
-      const items = response.data?.clusters || [];
+      // 1.5.161: alphabetical, preselected is the first cluster with a backup storage
+      const items = sortClusters(response.data?.clusters || []);
       setClusters(items);
-      const nextId = items.some((item) => String(item.clusterId) === String(selectedId)) ? selectedId : (items[0]?.clusterId || '');
+      const nextId = items.some((item) => String(item.clusterId) === String(selectedId)) ? selectedId : defaultClusterId(items, (item) => !!item.backupStorage, 'clusterId');
       setSelectedId(nextId);
       applyCluster(items.find((item) => String(item.clusterId) === String(nextId)) || items[0] || null);
     } catch (err) {

@@ -76,6 +76,7 @@ import TrashButton from '../components/TrashButton';
 import { ActiveNowBody, usePresence, userPresence } from '../components/ActiveUsers'; // 1.5.158
 import { ChapterPicker, ChapterRail } from '../components/chapterFrame.js';
 import { AdminExternalServers } from '../components/external/ExternalServers'; // 1.5.158: servers without a cluster
+import { defaultCluster, sortClusters } from '../utils/clusterOrder'; // 1.5.161
 
 function formatPercent(value) {
   const number = Number(value || 0);
@@ -1024,7 +1025,7 @@ export default function AdminDashboard() {
   // 1.5.156: the setup tour opens the first cluster with its Tiks
   useEffect(() => {
     const openTiks = () => {
-      const entry = clusters[0];
+      const entry = defaultCluster(clusters); // 1.5.161: first in alphabetical order
       if (!entry) return;
       if (editor?.type === 'cluster' && Number(editor.data?.id) === Number(entry.id)) return;
       openClusterEditor(entry);
@@ -1047,7 +1048,7 @@ export default function AdminDashboard() {
     } : {
       name: '',
       containerId: '',
-      clusterId: clusters[0]?.id || '',
+      clusterId: defaultCluster(clusters)?.id || '', // 1.5.161
       userId: '',
       groupId: '',
       publicUrl: '',
@@ -1679,7 +1680,7 @@ export default function AdminDashboard() {
                   return;
                 }
                 setEditor((current) => ({ ...current, data: { ...current.data, clusterId: event.target.value } }));
-              }} required><option value="">Select cluster</option>{clusters.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}{editor.mode === 'create' ? <option value="external">{readStoredLanguage() === 'de' ? 'Kein Cluster (Server per SSH)' : 'No cluster (server over SSH)'}</option> : null}</PortalSelect></label>
+              }} required><option value="">Select cluster</option>{sortClusters(clusters).map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}{editor.mode === 'create' ? <option value="external">{readStoredLanguage() === 'de' ? 'Kein Cluster (Server per SSH)' : 'No cluster (server over SSH)'}</option> : null}</PortalSelect></label>
               {!personalMode ? <>
                 <label><span>User</span><PortalSelect value={editor.data.userId || editor.data.user_id || ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, userId: event.target.value, user_id: '', groupId: '', group_id: '' } }))}><option value="">No direct user</option>{users.filter((entry) => entry.role === 'user').map((entry) => <option key={entry.id} value={entry.id}>{entry.name} · {entry.email}</option>)}</PortalSelect></label>
                 <label><span>Group</span><PortalSelect value={editor.data.groupId || editor.data.group_id || ''} onChange={(event) => setEditor((current) => ({ ...current, data: { ...current.data, groupId: event.target.value, group_id: '', userId: '', user_id: '' } }))}><option value="">No group</option>{groups.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</PortalSelect></label>
