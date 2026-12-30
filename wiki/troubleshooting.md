@@ -81,6 +81,10 @@ When an app container is deleted outside UPC, Proxmox can give its VMID to a new
 - *Relink* (also through Orion) refuses a guest that does not match the app.
 - `UPC_APP_LINK_GUARD=false` turns the check off, see [Configuration](configuration.md).
 
+## The Backup Server is still updated with the shell command
+
+When the Backup Server runs as a container or VM on a connected cluster, UPC finds that guest by its address and checks and installs updates through it (the guest then leaves the VM and container lists). If the row still shows only the shell command, the reason is printed below it. Usually the guest has no Tik (containers) or no QEMU guest agent (VMs), or its address does not match the address of the Backup Server in *Backup Server*. With "Share with friends", a guest that belongs to a user is never patched by UPC.
+
 ## A Backup Server shows "No permission" on the Updates page
 
 UPC reads the pending updates of a Proxmox Backup Server through its API. PBS checks the privilege `Sys.Audit` on `/` for this. In the shell of the Backup Server, for the user and for the token (replace `upc@pbs` with your user):

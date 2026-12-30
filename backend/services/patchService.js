@@ -13,6 +13,7 @@ const proxmox = require('./proxmoxService');
 const nodeAgent = require('./tiksConnectorService');
 const vuln = require('./vulnService');
 const { fixUtf8, aptRepair, aptRepairEnabled, needsDpkgRepair } = require('./guestText');
+const pbsGuest = require('./pbsGuestService'); // 1.5.161: Backup Server running as LXC or VM
 
 const NODE_PATCH_MIN_AGENT = '1.5.0';
 const INSTALL_TIMEOUT_MS = 2 * 60 * 60 * 1000;
@@ -716,8 +717,18 @@ async function nodesOnly() {
   return String(row?.value || '') !== 'personal';
 }
 
+// 1.5.161: guests that are a connected Backup Server (target_key -> pbsId). In "Share with friends" such a
+// guest is still patched by the administrator, unless it belongs to a user.
+async function pbsGuestKeys(skipVms) {
+  const keys = new Map();
+  (await pbsGuest.links().catch(() => new Map())).forEach((link, id) => { if (!skipVms || !link.owned) keys.set(link.key, Number(id)); });
+  return keys;
+}
+
 async function discover() {
   const skipVms = await nodesOnly();
+  const pbsKeys = await pbsGuestKeys(skipVms);
+  const isPbs = (clusterId, guest) => pbsKeys.has(`${guest.type === 'lxc' ? 'lxc' : 'vm'}:${clusterId}:${guest.vmid}`);
   const list = [];
   for (const row of await clusters()) {
     const cluster = { ...row, token: decrypt(row.api_token) };
@@ -725,9 +736,10 @@ async function discover() {
     let guests = [];
     try { nodes = nodePatchOn(row) ? await proxmox.getClusterNodes(cluster.url, cluster.token) : []; } catch (_) { nodes = []; } // 1.5.140
     try { guests = await proxmox.getClusterResources(cluster.url, cluster.token); } catch (_) { guests = []; }
-    list.push({ cluster, nodes, vms: skipVms ? [] : guests.filter((item) => item.type === 'qemu' && Number(item.template || 0) !== 1 && (windowsEnabled() || !isWindows(item))),
-      lxcs: skipVms || !lxcEnabled() ? [] : guests.filter((item) => item.type === 'lxc' && Number(item.template || 0) !== 1) });
+    list.push({ cluster, nodes, vms: guests.filter((item) => item.type === 'qemu' && Number(item.template || 0) !== 1 && (windowsEnabled() || !isWindows(item)) && (!skipVms || isPbs(cluster.id, item))),
+      lxcs: !lxcEnabled() ? [] : guests.filter((item) => item.type === 'lxc' && Number(item.template || 0) !== 1 && (!skipVms || isPbs(cluster.id, item))) });
   }
+  list.pbsKeys = pbsKeys;
   return list;
 }
 
@@ -792,7 +804,8 @@ async function overview() {
   await resumeReboots(clusterRows);
   const names = new Map(clusterRows.map((row) => [Number(row.id), row.name]));
   const result = [];
-  for (const { cluster, nodes, vms, lxcs } of await discover()) {
+  const found = await discover();
+  for (const { cluster, nodes, vms, lxcs } of found) {
     const agentStates = await nodeAgent.statusAll(cluster.id, nodes.map((item) => item.node)).catch(() => ({}));
     nodes.forEach((node) => {
       const key = targetKey('node', cluster.id, node.node);
@@ -817,6 +830,8 @@ async function overview() {
       known.delete(key);
     }
   }
+  // 1.5.161: a guest that is a Backup Server carries its pbsId; the page lists it under "Backup Servers"
+  result.forEach((target) => { if (found.pbsKeys.has(target.key)) target.pbsId = found.pbsKeys.get(target.key); });
   const last = await get("SELECT value FROM settings WHERE key = 'patch_last_check'").catch(() => null);
   return {
     targets: result,
@@ -888,11 +903,11 @@ async function act(kind, clusterId, id, action, options = {}) {
     if (Number(managed?.on_ ?? 1) !== 1) throw httpError('Node updates are switched off for this cluster (Clusters, Node updates).', 409);
     key = targetKey('node', cluster.id, id);
   } else if (kind === 'vm') {
-    if (!owner && await nodesOnly()) throw httpError('In "Share with friends" only the nodes are patched here; the VMs belong to their users.', 403);
+    if (!owner && await nodesOnly() && !(await pbsGuestKeys(true)).has(targetKey('vm', cluster.id, null, id))) throw httpError('In "Share with friends" only the nodes are patched here; the VMs belong to their users.', 403);
     guest = await findGuest(cluster, id);
     key = targetKey('vm', cluster.id, guest.node, guest.vmid);
   } else if (kind === 'lxc' && lxcEnabled()) {
-    if (!owner && await nodesOnly()) throw httpError('In "Share with friends" only the nodes are patched here; the containers belong to their users.', 403);
+    if (!owner && await nodesOnly() && !(await pbsGuestKeys(true)).has(targetKey('lxc', cluster.id, null, id))) throw httpError('In "Share with friends" only the nodes are patched here; the containers belong to their users.', 403);
     guest = await findContainer(cluster, id);
     key = targetKey('lxc', cluster.id, guest.node, guest.vmid);
   } else throw httpError('Unknown target.');
@@ -929,7 +944,8 @@ async function act(kind, clusterId, id, action, options = {}) {
 /* ---------------------------------------------------------------- 1.5.146 install all */
 
 const BULK_GROUPS = ['node', 'linux', 'windows', 'lxc'];
-const bulkGroupOf = (target) => (target.kind === 'node' ? 'node' : target.kind === 'lxc' ? 'lxc' : target.windows ? 'windows' : 'linux');
+// 1.5.161: a Backup Server guest (pbsId) is in no list: "Install all" leaves it to its own row
+const bulkGroupOf = (target) => (target.pbsId ? 'pbs' : target.kind === 'node' ? 'node' : target.kind === 'lxc' ? 'lxc' : target.windows ? 'windows' : 'linux');
 const bulkReady = (target) => target.online && target.state === 'updates' && target.updates.length > 0 && !target.action
   && (target.kind !== 'node' || target.agent === 'ready');
 

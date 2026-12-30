@@ -9,6 +9,7 @@ import { readStoredLanguage } from './LanguageSwitch';
 import PortalSelect from './PortalSelect';
 import { openPortalTab } from '../services/portalContext';
 import CreateLxcCustom, { initialLxcCustom, lxcCustomPayload } from './CreateLxcCustom'; // 1.5.146
+import { sortClusters } from '../utils/clusterOrder'; // 1.5.161
 
 export function rangeStyle(value, min, max) {
   const percent = ((Number(value) - Number(min)) / Math.max(Number(max) - Number(min), 1)) * 100;
@@ -52,7 +53,7 @@ export default function CreateMachineModal({ options = [], onClose, onCreated, i
   const Frame = inline ? InlineFrame : Modal;
   const language = readStoredLanguage();
   const t = CREATE_TEXT[language] || CREATE_TEXT.en;
-  const first = options.find(item => item.available !== false);
+  const first = sortClusters(options).find(item => item.available !== false); // 1.5.161: first available in alphabetical order
   const [clusterId, setClusterId] = useState(first ? String(first.clusterId) : '');
   const [form, setForm] = useState({ hostname: '', templateProfileId: '', cores: 1, memoryMb: 1024, diskGb: 8, rootPassword: '' });
   const [machineType, setMachineType] = useState('ct');
@@ -171,7 +172,7 @@ export default function CreateMachineModal({ options = [], onClose, onCreated, i
   return <Frame title={isVm ? t.vmTitle : t.title} onClose={onClose} className="create-machine-modal">
     <form className="form-stack create-machine-form" onSubmit={submit}>
       {error && <div className="alert alert-danger">{translateMessage(error)}</div>}
-      <label className="form-group"><span>{t.cluster}</span><PortalSelect value={clusterId} onChange={e => { setClusterId(e.target.value); setField('templateProfileId', ''); }}><option value="">{t.select}</option>{options.map(item => <option key={item.clusterId} value={item.clusterId} disabled={item.available === false}>{item.clusterName}{item.available === false ? ` · ${item.unavailableReason ? translateMessage(item.unavailableReason) : t.unavailable}` : ''}</option>)}</PortalSelect></label>
+      <label className="form-group"><span>{t.cluster}</span><PortalSelect value={clusterId} onChange={e => { setClusterId(e.target.value); setField('templateProfileId', ''); }}><option value="">{t.select}</option>{sortClusters(options).map(item => <option key={item.clusterId} value={item.clusterId} disabled={item.available === false}>{item.clusterName}{item.available === false ? ` · ${item.unavailableReason ? translateMessage(item.unavailableReason) : t.unavailable}` : ''}</option>)}</PortalSelect></label>
       {cluster && cluster.available !== false && vmAllowed ? (
         <label className="form-group create-machine-kind"><span>{language === 'de' ? 'Art' : 'Type'}</span>
           <PortalSelect value={isVm ? 'vm' : 'ct'} onChange={e => { setMachineType(e.target.value); setField('templateProfileId', ''); }}>

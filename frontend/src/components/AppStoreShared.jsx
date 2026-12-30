@@ -4,6 +4,7 @@ import { copyTextToClipboard } from '../utils/clipboard';
 import { ChevronDownIcon, CopyIcon, DownloadIcon, EyeIcon, EyeOffIcon, VerifiedIcon, WandIcon, RefreshIcon } from './Icons';
 import MarkdownView from './MarkdownView';
 import LogOutput from './LogOutput';
+import { defaultCluster, sortClusters } from '../utils/clusterOrder'; // 1.5.161
 
 // Decide how a logo fits its square tile. Only opaque, roughly square images
 // (covers, app icons) fill the tile edge to edge; everything else – transparent
@@ -547,7 +548,7 @@ export function AppDeployFields({ app, clusters, form, setForm, language, Portal
           }));
         }}>
           <option value="" disabled hidden>{de ? 'Cluster auswählen' : 'Select cluster'}</option>
-          {clusters.map((item) => <option key={item.clusterId} value={item.clusterId}>{item.clusterName}</option>)}
+          {sortClusters(clusters).map((item) => <option key={item.clusterId} value={item.clusterId}>{item.clusterName}</option>)}
         </PortalSelect>
       </label>
       <label className="form-group"><span>Hostname</span>
@@ -638,7 +639,7 @@ export function AppDeployFields({ app, clusters, form, setForm, language, Portal
 }
 
 export function initialDeployForm(app, clusters, takenHostnames = []) {
-  const cluster = clusters[0] || null;
+  const cluster = defaultCluster(clusters); // 1.5.161: first in alphabetical order
   const values = {};
   (app.variables || []).forEach((variable) => {
     if (variable.type !== 'secret' && variable.type !== 'password') values[variable.key] = variable.default ?? '';

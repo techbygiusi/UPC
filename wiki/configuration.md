@@ -79,6 +79,8 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `RACKS` | `1` | `0` removes the Racks page. |
 | `BACKUP_CENTER` | `1` | `0` brings back the simple backups page (no Proxmox Backup Server, no backup jobs, no restore from the portal) and hides the Snapshots section in the details. |
 | `PBS_TLS_VERIFY` | `0` | `1`: the Proxmox Backup Server needs a trusted certificate. Otherwise the pinned fingerprint is checked. |
+| `PBS_GUEST_LINK` | `1` | `0`: a Backup Server that runs as a container or VM on a connected cluster is no longer linked to that guest. The guest shows again under VMs or containers on the *Updates* page, and the Backup Server row offers only the shell command. |
+| `BACKUP_CLUSTER_PROBE` | `1` | `0`: with several clusters, the backup pages no longer ask each cluster for backup jobs to preselect one that is set up; the first cluster in alphabetical order is preselected. |
 | `APP_STORE_SOURCES` | `1` | `0` turns off App Store Servers (shared app catalogs). Apps already loaded stay. |
 | `APP_STORE_SOURCES_SYNC_HOURS` | `6` | Hours between two automatic loads from the App Store Servers (1 to 168). |
 | `CLONE_SERVERS` | `1` | `0` hides "Clone" for containers. |

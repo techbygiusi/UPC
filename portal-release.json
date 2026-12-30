@@ -1,5 +1,5 @@
 {
-  "version": "1.2.2",
+  "version": "1.2.3",
   "line": 2,
-  "description": "UPC 1.2.2: status tiles show the portal server itself when it runs in an LXC, account menu rows stay inside the panel, Beta badge for node backups, no side stripe on chosen entries"
+  "description": "UPC 1.2.3: a Backup Server running as LXC or VM is patched through its guest and listed only under Backup Servers, set-up cluster preselected (otherwise alphabetical), App details thumbnails as high as the large picture, Orion icon follows the theme"
 }

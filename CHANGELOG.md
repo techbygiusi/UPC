@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.3 (2026-12-30)
+
+- Updates: a Backup Server running as a container or VM is patched through that guest and listed only under *Backup Servers*.
+- Cluster pickers: set-up cluster preselected on the backup pages, otherwise alphabetical.
+- App details: thumbnails as high as the large picture.
+- Orion chat: icon follows the theme.
+
 ## 1.2.2 (2026-12-27)
 
 - Portal settings: CPU, RAM and free storage show the portal server itself when UPC runs in an LXC, not the whole node.

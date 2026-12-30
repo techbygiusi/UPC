@@ -14,6 +14,8 @@ import LogOutput from './LogOutput';
  * containers only (no nodes, no Backup Servers, no security settings). Nothing there
  * runs by itself: checks and installations start only from the user, a restart only on his click.
  * 1.5.152: "Install all" also in the user view, for the own servers the user may update.
+ * 1.5.161: a Backup Server that runs as LXC or VM on a cluster is listed only under "Backup Servers" and
+ * is checked and installed through that guest (row of kind lxc/vm with target.where); without a match as before.
  */
 
 function formatWhen(value, de) {
@@ -66,6 +68,19 @@ function agentNote(target, de) {
   return de ? 'Zum Installieren den Tik auf diesem Node einrichten (Clusters).' : 'To install, set up the Tik on this node (Clusters).';
 }
 
+// 1.5.120: VMs whose QEMU guest agent does not answer and containers whose node has no usable Tik
+const agentProblem = (item) => item.state === 'error' && (
+  (item.kind === 'vm' && /QEMU guest agent does not answer/i.test(String(item.message || '')))
+  || (item.kind === 'lxc' && /\bTik\b|TIKS_ALLOW_LXC_PATCH/.test(String(item.message || '')))
+);
+
+// 1.5.161: "runs as CT 103 on node (cluster)" for a Backup Server found as guest
+function whereText(where, de) {
+  if (!where) return '';
+  const what = `${where.kind === 'lxc' ? 'CT' : 'VM'} ${where.vmid}`;
+  return de ? `läuft als ${what} auf ${where.node} (${where.clusterName})` : `runs as ${what} on ${where.node} (${where.clusterName})`;
+}
+
 function PatchRow({ target, de, busy, rebootingNode, onAction, own = false }) {
   const [open, setOpen] = useState(false);
   const [showLog, setShowLog] = useState(false);
@@ -86,6 +101,8 @@ function PatchRow({ target, de, busy, rebootingNode, onAction, own = false }) {
   const confirmText = (action) => (action === 'install'
     ? (target.kind === 'node'
       ? (de ? `${pkgCount(target.updates.length, de)} auf ${target.name} installieren. Laufende Server bleiben an; ein Neustart des Nodes ist danach eventuell nötig.` : `Install ${pkgCount(target.updates.length, de)} on ${target.name}. Running servers stay on; the node may need a restart afterwards.`)
+      : target.where
+        ? (de ? `${pkgCount(target.updates.length, de)} in ${target.name} installieren, über ${target.where.kind === 'lxc' ? 'CT' : 'VM'} ${target.where.vmid} auf ${target.where.node} (${target.where.clusterName}). Laufende Sicherungen vorher abwarten; Dienste des Backup Servers starten dabei kurz neu.` : `Install ${pkgCount(target.updates.length, de)} on ${target.name}, through ${target.where.kind === 'lxc' ? 'CT' : 'VM'} ${target.where.vmid} on ${target.where.node} (${target.where.clusterName}). Wait for running backups first; services of the Backup Server restart briefly.`)
       : target.kind === 'lxc'
         ? (de ? `${pkgCount(target.updates.length, de)} in ${target.name} installieren. Dienste im Container können kurz neu starten.` : `Install ${pkgCount(target.updates.length, de)} in ${target.name}. Services in the container may restart briefly.`)
         : isWin
@@ -116,7 +133,8 @@ function PatchRow({ target, de, busy, rebootingNode, onAction, own = false }) {
         </button>
         <div className="patch-row-name">
           <strong>{target.name}</strong>
-          <span>{isPbs ? ['Proxmox Backup Server' + (target.version ? ` ${target.version}` : ''), target.url].join(' · ') : target.kind === 'node' ? target.clusterName : `${target.clusterName} · ${target.node} · ${target.vmid}`}</span>
+          {/* 1.5.161: with a guest the line names it; the address moves to the tooltip so the line fits */}
+          <span title={target.where ? target.url : undefined}>{isPbs || target.where ? ['Proxmox Backup Server' + (target.version ? ` ${target.version}` : ''), target.where ? whereText(target.where, de) : target.url].filter(Boolean).join(' · ') : target.kind === 'node' ? target.clusterName : `${target.clusterName} · ${target.node} · ${target.vmid}`}</span>
         </div>
         <div className="patch-row-state">
           <span className={`patch-badge tone-${info.tone}`}>{working ? <i className="patch-spinner" aria-hidden="true" /> : null}{info.label}</span>
@@ -329,19 +347,30 @@ export default function PatchManagement({ language = 'en', scope = 'admin' }) {
     return () => window.clearTimeout(timer.current);
   }, [active, data, load]);
 
-  const targets = useMemo(() => data?.targets || [], [data]);
-  const pbsTargets = useMemo(() => (pbs?.servers || []).map((server) => ({
-    key: `pbs:${server.id}`, kind: 'pbs', name: server.name, url: server.url, version: server.version, tokenId: server.tokenId,
-    online: server.state !== 'offline', state: server.state, updates: server.updates || [], checkedAt: server.checkedAt,
-    message: server.state === 'error' || server.state === 'offline' || server.state === 'forbidden' ? server.message : '', action: pbsBusy ? 'check' : null
-  })), [pbs, pbsBusy]);
+  const allTargets = useMemo(() => data?.targets || [], [data]);
+  // 1.5.161: guests that are a Backup Server are shown only in its row under "Backup Servers"
+  const targets = useMemo(() => allTargets.filter((item) => !item.pbsId), [allTargets]);
+  const pbsTargets = useMemo(() => (pbs?.servers || []).map((server) => {
+    const base = {
+      key: `pbs:${server.id}`, kind: 'pbs', name: server.name, url: server.url, version: server.version, tokenId: server.tokenId,
+      online: server.state !== 'offline', state: server.state, updates: server.updates || [], checkedAt: server.checkedAt,
+      message: server.state === 'error' || server.state === 'offline' || server.state === 'forbidden' ? server.message : '', action: pbsBusy ? 'check' : null,
+      where: server.guest || null
+    };
+    const via = server.guest?.patchable ? allTargets.find((item) => item.key === server.guest.key) : null;
+    if (!via) return base;
+    // the guest cannot be reached (no Tik, no guest agent): the Backup Server row as before, with the reason
+    if (agentProblem(via)) return { ...base, message: via.message };
+    // checked through the guest: its result (with vulnerabilities and log); not yet: what the Backup Server reports itself
+    const fromGuest = !!via.checkedAt || !!via.action;
+    return {
+      ...via, key: `pbs:${server.id}`, name: server.name, url: server.url, version: server.version, where: server.guest, pbsServerId: server.id,
+      ...(fromGuest ? {} : { state: ['updates', 'current'].includes(server.state) ? server.state : 'unknown', updates: server.updates || [], checkedAt: server.checkedAt })
+    };
+  }), [pbs, pbsBusy, allTargets]);
   const nodes = targets.filter((item) => item.kind === 'node');
   // 1.5.120: VMs whose QEMU guest agent does not answer and containers whose node has no usable Tik get their own
   // card after the containers, so the lists above only show guests that can be checked.
-  const agentProblem = (item) => item.state === 'error' && (
-    (item.kind === 'vm' && /QEMU guest agent does not answer/i.test(String(item.message || '')))
-    || (item.kind === 'lxc' && /\bTik\b|TIKS_ALLOW_LXC_PATCH/.test(String(item.message || '')))
-  );
   const allVms = targets.filter((item) => item.kind === 'vm');
   const allLxcs = targets.filter((item) => item.kind === 'lxc'); // 1.5.113
   const guests = [...allVms, ...allLxcs];
@@ -352,10 +381,10 @@ export default function PatchManagement({ language = 'en', scope = 'admin' }) {
   const lxcs = allLxcs.filter((item) => !agentProblem(item));
   const agentIssues = [...allVms, ...(data?.lxcDisabled ? [] : allLxcs)].filter(agentProblem);
   // 1.5.97: VM rows only count when VMs are shown at all
-  const pendingPackages = targets.reduce((sum, item) => sum + (item.state === 'updates' ? item.updates.length : 0), 0);
-  const withUpdates = targets.filter((item) => item.state === 'updates').length;
-  const restartCount = targets.filter((item) => item.rebootRequired).length;
-  const vulnerable = targets.filter((item) => item.state === 'updates' && item.vulnCount > 0);
+  const pendingPackages = allTargets.reduce((sum, item) => sum + (item.state === 'updates' ? item.updates.length : 0), 0);
+  const withUpdates = allTargets.filter((item) => item.state === 'updates').length;
+  const restartCount = allTargets.filter((item) => item.rebootRequired).length;
+  const vulnerable = allTargets.filter((item) => item.state === 'updates' && item.vulnCount > 0);
   const vulnTotal = vulnerable.reduce((sum, item) => sum + item.vulnCount, 0);
   const vulnMax = vulnerable.reduce((max, item) => (item.vulnMax !== null && (max === null || item.vulnMax > max) ? item.vulnMax : max), null);
 
@@ -384,6 +413,7 @@ export default function PatchManagement({ language = 'en', scope = 'admin' }) {
     try {
       const response = own ? await userApi.patchAction(target.resourceId, action)
         : await adminApi.patchAction(target.kind, target.clusterId, target.kind === 'node' ? target.node : target.vmid, action);
+      if (target.pbsServerId) loadPbs(); // 1.5.161: Backup Server through its guest
       if (action === 'install') setNotice(de ? `Installation auf ${target.name} gestartet.` : `Installation on ${target.name} started.`);
       else if (action === 'reboot') setNotice(de ? `${target.name} startet neu.` : `${target.name} is restarting.`);
       else if (response?.data?.rebootRequired) setNotice(de ? `${target.name}: Neustart nötig.` : `${target.name}: restart required.`);
@@ -514,7 +544,9 @@ export default function PatchManagement({ language = 'en', scope = 'admin' }) {
         <div className="patch-list">{nodes.length ? rowsFor(nodes) : <EmptyState title={de ? 'Keine Nodes' : 'No nodes'} text={de ? 'Es ist noch kein Cluster verbunden.' : 'No cluster is connected yet.'} />}</div>
       </SectionCard>
 
-      {pbsTargets.length ? <SectionCard title={de ? 'Backup Server' : 'Backup Servers'} subtitle={de ? 'Ausstehende Updates der angeschlossenen Proxmox Backup Server. Der Backup Server prüft selbst jeden Tag; installiert wird in seiner Shell.' : 'Pending updates of the connected Proxmox Backup Servers. The Backup Server checks by itself every day; updates are installed in its shell.'}>
+      {pbsTargets.length ? <SectionCard title={de ? 'Backup Server' : 'Backup Servers'} subtitle={pbsTargets.some((item) => item.pbsServerId)
+        ? (de ? 'Ausstehende Updates der angeschlossenen Proxmox Backup Server. Läuft einer als Container oder VM auf einem Cluster, wird er darüber geprüft und installiert wie die anderen Server, sonst in seiner Shell.' : 'Pending updates of the connected Proxmox Backup Servers. One that runs as container or VM on a cluster is checked and installed through it like the other servers, otherwise in its shell.')
+        : (de ? 'Ausstehende Updates der angeschlossenen Proxmox Backup Server. Der Backup Server prüft selbst jeden Tag; installiert wird in seiner Shell.' : 'Pending updates of the connected Proxmox Backup Servers. The Backup Server checks by itself every day; updates are installed in its shell.')}>
         <div className="patch-list">{rowsFor(pbsTargets)}</div>
       </SectionCard> : null}
 

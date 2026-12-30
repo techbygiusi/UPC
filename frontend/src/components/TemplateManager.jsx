@@ -8,6 +8,7 @@ import { AppIcon } from './AppStoreShared';
 import { TemplateIcon, SearchIcon, RefreshIcon, EditIcon, UploadIcon, MonitorIcon } from './Icons';
 import { shrinkLogo } from '../utils/logo';
 import SegmentBar from './SegmentBar';
+import { defaultClusterId, sortClusters } from '../utils/clusterOrder'; // 1.5.161
 import { InstallTemplateModal, CopyTemplateModal, CleanupTemplatesModal, TemplateJobModal, JobStateBadge, jobRunning, jobPercent, jobSummary } from './TemplateTools';
 
 /*
@@ -66,8 +67,12 @@ function NodeAvailability({ item }) {
   );
 }
 
-export default function TemplateManager({ clusters = [] }) {
-  const [clusterId, setClusterId] = useState(String(clusters[0]?.id || ''));
+// 1.5.161: clusters in alphabetical order, preselected is the first with a template storage
+const templateReady = (cluster) => !!cluster.template_storage;
+
+export default function TemplateManager({ clusters: clusterList = [] }) {
+  const clusters = useMemo(() => sortClusters(clusterList), [clusterList]);
+  const [clusterId, setClusterId] = useState(() => defaultClusterId(clusterList, templateReady));
   const [templates, setTemplates] = useState([]);
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -86,7 +91,7 @@ export default function TemplateManager({ clusters = [] }) {
   const [renaming, setRenaming] = useState(null); // { id, value }
 
   useEffect(() => {
-    if (!clusterId && clusters[0]) setClusterId(String(clusters[0].id));
+    if (!clusterId && clusters[0]) setClusterId(defaultClusterId(clusters, templateReady));
   }, [clusters, clusterId]);
   useEffect(() => {
     if (!notice) return undefined;

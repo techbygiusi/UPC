@@ -7,6 +7,7 @@ import PortalSelect from './PortalSelect';
 import { useAuth } from '../context/AuthContext';
 import { useSearchParams } from 'react-router-dom'; // 1.5.149
 import { useFloatingSave, shakeFloatingSave } from './FloatingSave';
+import { sortClusters } from '../utils/clusterOrder'; // 1.5.161
 
 const emptyForm = {
   vmidMin: '',
@@ -121,7 +122,7 @@ export default function SelfServiceSettings({ clusters = [], personal = false })
   const show = (key) => !tabsOn || tab === key;
   const [gatewayGuide, setGatewayGuide] = useState(null); // null = automatic (open while no gateway is set)
   const enabledClusters = useMemo(
-    () => clusters.filter((cluster) => Number(cluster.allow_provisioning ?? cluster.allowProvisioning ?? 0) === 1),
+    () => sortClusters(clusters.filter((cluster) => Number(cluster.allow_provisioning ?? cluster.allowProvisioning ?? 0) === 1)), // 1.5.161: alphabetical
     [clusters]
   );
   const [clusterId, setClusterId] = useState(String(enabledClusters[0]?.id || ''));

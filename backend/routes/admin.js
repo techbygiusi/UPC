@@ -2069,7 +2069,20 @@ const bcRoute = (handler, audit) => async (req, res, next) => {
 };
 router.get('/pbs', bcRoute(async () => ({ servers: await pbsSvc().listServers() })));
 // 1.5.114: pending updates of the Backup Servers (Updates page, Nodes). PBS_UPDATES=0 hides them.
-router.get('/pbs-updates', bcRoute(async () => (process.env.PBS_UPDATES === '0' ? { disabled: true, servers: [] } : { servers: await pbsSvc().updatesAll() })));
+// 1.5.161: guest = the LXC or VM the Backup Server runs on (pbsGuestService); its updates then go through the guest.
+router.get('/pbs-updates', bcRoute(async () => {
+  if (process.env.PBS_UPDATES === '0') return { disabled: true, servers: [] };
+  const [servers, links, personal] = await Promise.all([
+    pbsSvc().updatesAll(),
+    require('../services/pbsGuestService').links().catch(() => new Map()),
+    get("SELECT value FROM settings WHERE key = 'portal_mode'").then((row) => String(row?.value || '') === 'personal').catch(() => true)
+  ]);
+  return { servers: servers.map((server) => {
+    const link = links.get(Number(server.id));
+    // in "Share with friends" a guest that belongs to a user is shown, but not patched by the administrator
+    return link ? { ...server, guest: { ...link, patchable: personal || !link.owned } } : server;
+  }) };
+}));
 router.post('/pbs/test', bcRoute(async (req) => pbsSvc().testServer(req.body || {}, req.body?.id || null)));
 router.post('/pbs', bcRoute(async (req) => pbsSvc().saveServer(req.body || {}), 'pbs.server_add'));
 router.put('/pbs/:id', bcRoute(async (req) => pbsSvc().saveServer(req.body || {}, req.params.id), 'pbs.server_update'));

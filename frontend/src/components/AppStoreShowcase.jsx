@@ -209,19 +209,22 @@ function Gallery({ app, language }) {
   const [index, setIndex] = useState(0);
   if (!shots.length) return null;
   const current = shots[Math.min(index, shots.length - 1)];
+  const text = caption(current, language);
+  // 1.5.161: the thumbnails stand beside the picture in exactly its height (up to three fill it, more
+  // scroll inside), the caption below both. Before, two 16:10 thumbnails ended far above the picture.
   return (
-    <div className={`asx-gallery${shots.length > 1 ? '' : ' is-single'}`}>
-      <figure className="asx-gallery-main">
-        <img src={shotUrl(current)} alt={caption(current, language) || app.name} decoding="async" />
-        {caption(current, language) ? <figcaption>{caption(current, language)}</figcaption> : null}
-      </figure>
+    <div className={`asx-gallery${shots.length > 1 ? '' : ' is-single'}`} style={{ '--asx-thumb-rows': Math.min(Math.max(shots.length, 1), 3) }}>
+      <img className="asx-gallery-main" src={shotUrl(current)} alt={text || app.name} decoding="async" />
+      {text ? <p className="asx-gallery-caption">{text}</p> : null}
       {shots.length > 1 ? (
         <div className="asx-gallery-thumbs">
-          {shots.map((shot, dot) => (
-            <button key={shot.id || dot} type="button" className={dot === index ? 'is-active' : ''} aria-label={`${TEXT[language === 'de' ? 'de' : 'en'].picture} ${dot + 1}`} aria-pressed={dot === index} onClick={() => setIndex(dot)}>
-              <img src={shotUrl(shot)} alt="" loading="lazy" decoding="async" />
-            </button>
-          ))}
+          <div className="asx-gallery-strip">
+            {shots.map((shot, dot) => (
+              <button key={shot.id || dot} type="button" className={dot === index ? 'is-active' : ''} aria-label={`${TEXT[language === 'de' ? 'de' : 'en'].picture} ${dot + 1}`} aria-pressed={dot === index} onClick={() => setIndex(dot)}>
+                <img src={shotUrl(shot)} alt="" loading="lazy" decoding="async" />
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
     </div>
