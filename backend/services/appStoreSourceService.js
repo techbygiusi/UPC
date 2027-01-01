@@ -13,6 +13,7 @@
  * Way back: APP_STORE_SOURCES=0 switches off sync and the settings section.
  */
 const axios = require('axios');
+const { trimTrailingSlashes } = require('../utils/safeText');
 const { get, run, all } = require('../config/database');
 const { AppError } = require('../middleware/errorHandler');
 const { HTTP_STATUS } = require('../config/constants');
@@ -27,7 +28,7 @@ function sourcesEnabled() {
 function bad(message) { return new AppError(message, HTTP_STATUS.BAD_REQUEST); }
 
 function catalogUrl(raw) {
-  let text = String(raw || '').trim().replace(/\/+$/, '');
+  let text = trimTrailingSlashes(String(raw || '').trim());
   if (!text) throw bad('Enter the address of the App Store Server');
   let parsed;
   try { parsed = new URL(text); } catch (_) { throw bad('The address of the App Store Server is not valid'); }

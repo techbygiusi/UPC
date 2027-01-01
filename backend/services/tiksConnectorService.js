@@ -9,10 +9,11 @@ const pending = new Map();
 const online = new Map();
 const connectorInfo = new Map();
 const connectorUpdates = new Map();
-const LATEST_CONNECTOR_VERSION = '1.9.0'; // 1.5.158 (1.9.0): action node_backup (node backups to a Proxmox Backup Server); 1.5.152: action node_template_send (template copies between nodes); 1.5.152 (1.8.3): redirect/login page of a reverse proxy counts as not reachable, fallback is used; 1.5.151: self-updates also over the fallback address; 1.5.149: container updates repair an interrupted dpkg run, live output keeps umlauts; 1.5.115: new portal address over https; 1.5.114: fallback address (portal IP); 1.5.113: action lxc_patch; 1.5.106 renamed to Tiks
-const LATEST_HELPER_VERSION = '1.9.0';
+const LATEST_CONNECTOR_VERSION = '1.9.1'; // 1.5.162 (1.9.1): node updates repair an interrupted dpkg run; 1.5.158 (1.9.0): action node_backup (node backups to a Proxmox Backup Server); 1.5.152: action node_template_send (template copies between nodes); 1.5.152 (1.8.3): redirect/login page of a reverse proxy counts as not reachable, fallback is used; 1.5.151: self-updates also over the fallback address; 1.5.149: container updates repair an interrupted dpkg run, live output keeps umlauts; 1.5.115: new portal address over https; 1.5.114: fallback address (portal IP); 1.5.113: action lxc_patch; 1.5.106 renamed to Tiks
+const LATEST_HELPER_VERSION = '1.9.1';
 // 1.5.149: the helper repairs an interrupted dpkg run in containers (dpkg --configure -a) before and after the installation
 const LXC_REPAIR_MIN_VERSION = '1.8.1';
+const NODE_REPAIR_MIN_VERSION = '1.9.1'; // 1.5.162: node updates repair an interrupted dpkg run (dpkg --configure -a)
 // 1.3.0: scheduled tasks in containers (action lxc_task).
 const TASK_MIN_VERSION = '1.3.0';
 const MAX_TASK_SCRIPT = 60000;
@@ -425,7 +426,8 @@ function dispatch({ clusterId, node, vmid, command, timeout = 30000, onProgress 
   const isTask = action === 'lxc_task';
   if (action && !isTask && !isFs && !isLxcPatch && !isTemplateSend) command = '';
   const needsCommand = !action || isTask || isFs;
-  if (isNodePatch) { command = ''; }
+  // 1.5.162: node_patch carries only "no-repair" (PATCH_APT_REPAIR=0), agents below 1.9.1 ignore it
+  if (isNodePatch) { command = command === 'no-repair' ? 'no-repair' : ''; }
   else if (isTemplateSend) { /* checked above, runs on the node itself */ }
   else if (!Number.isSafeInteger(id) || id < 1 || typeof command !== 'string' || (needsCommand && !command.trim()) || command.length > (isTask ? MAX_TASK_SCRIPT : isFs ? MAX_FS_REQUEST : 2000)) {
     throw new Error('Invalid container command');
@@ -643,7 +645,8 @@ function supportsNodePatch(clusterId, node) {
 /** 1.5.96: installs the pending updates of the node itself (apt-get dist-upgrade on the node). */
 function runNodePatch({ clusterId, node, timeoutMs = MAX_TASK_MS }) {
   if (!supportsNodePatch(clusterId, node)) throw new Error(`The Hosting Portal agent on ${node} must be updated to ${NODE_PATCH_MIN_VERSION}`);
-  return dispatch({ clusterId, node, vmid: 0, command: '', action: 'node_patch', timeout: Math.min(Math.max(Number(timeoutMs) || MAX_TASK_MS, 60000), MAX_TASK_MS) });
+  const command = process.env.PATCH_APT_REPAIR === '0' ? 'no-repair' : '';
+  return dispatch({ clusterId, node, vmid: 0, command, action: 'node_patch', timeout: Math.min(Math.max(Number(timeoutMs) || MAX_TASK_MS, 60000), MAX_TASK_MS) });
 }
 
 /** 1.5.152: can the Tik of this node send a CT archive or ISO image to the portal (template copy)? */
@@ -701,6 +704,14 @@ function supportsLxcRepair(clusterId, node) {
   try { setting = key(clusterId, node); } catch (_) { return false; }
   const info = connectorInfo.get(setting) || {};
   return (compareSemanticVersions(info.helperVersion, LXC_REPAIR_MIN_VERSION) ?? -1) >= 0;
+}
+
+/** 1.5.162: does the Tik of this node repair an interrupted dpkg run before node updates (agent 1.9.1+)? */
+function supportsNodeRepair(clusterId, node) {
+  let setting;
+  try { setting = key(clusterId, node); } catch (_) { return false; }
+  const info = connectorInfo.get(setting) || {};
+  return (compareSemanticVersions(info.connectorVersion, NODE_REPAIR_MIN_VERSION) ?? -1) >= 0;
 }
 
 /** 1.5.113: check (mode check) or install (mode install) the updates in a container. */
@@ -803,4 +814,4 @@ function portalUrlInfo() {
   return { enabled: process.env.TIKS_URL_UPDATE !== '0', minVersion: '1.8.0' };
 }
 
-module.exports = { supportsNodeBackup, runNodeBackup, NODE_BACKUP_MIN_VERSION, supportsTemplateSend, sendNodeTemplate, TEMPLATE_SEND_MIN_VERSION, portalUrl, setPortalUrl, portalUrlInfo, normalizePortalUrl, fallbackUrl, setFallbackUrl, fallbackInfo, normalizeFallbackUrl, supportsNodePatch, runNodePatch, supportsLxcPatch, supportsLxcRepair, lxcPatchState, runLxcPatch, LXC_PATCH_MIN_VERSION, reachable, fsSupport, runFs, taskSupport, runTask, issueToken, enableDockerFeatures, supportsDockerFeatures, authenticate, status, statusAll, poll, heartbeat, dispatch, progress, complete, requestUpdate, completeUpdate, latest };
+module.exports = { supportsNodeBackup, runNodeBackup, NODE_BACKUP_MIN_VERSION, supportsTemplateSend, sendNodeTemplate, TEMPLATE_SEND_MIN_VERSION, portalUrl, setPortalUrl, portalUrlInfo, normalizePortalUrl, fallbackUrl, setFallbackUrl, fallbackInfo, normalizeFallbackUrl, supportsNodePatch, runNodePatch, supportsLxcPatch, supportsLxcRepair, supportsNodeRepair, lxcPatchState, runLxcPatch, LXC_PATCH_MIN_VERSION, reachable, fsSupport, runFs, taskSupport, runTask, issueToken, enableDockerFeatures, supportsDockerFeatures, authenticate, status, statusAll, poll, heartbeat, dispatch, progress, complete, requestUpdate, completeUpdate, latest };

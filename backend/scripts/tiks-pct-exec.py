@@ -36,6 +36,7 @@ umlauts that fall on the border of two chunks.
 1.8.4: no change in the helper itself; same version as the agent (template copies between nodes).
 1.9.0: no change in the helper itself; same version as the agent (node backups).
 1.8.3: no change in the helper itself; same version as the agent (redirects count as not reachable).
+1.9.1: no change in the helper itself; same version as the agent (node updates repair an interrupted dpkg run).
 """
 import base64
 import codecs
@@ -49,7 +50,7 @@ import sys
 import threading
 import time
 
-HELPER_VERSION = '1.9.0'
+HELPER_VERSION = '1.9.1'
 PCT = '/usr/sbin/pct'
 LXC_INFO = '/usr/bin/lxc-info'
 CONF_DIR = '/etc/pve/lxc'

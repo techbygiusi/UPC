@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.4 (2027-01-01)
+
+- Updates: Proxmox nodes repair an interrupted dpkg run themselves; needs Tik 1.9.1.
+- No separator lines with rounded ends in rounded themes (Updates, Public access, theme tiles).
+- Menu: gap between chosen and hovered entries.
+- Safer input checks and links in resource details.
+
 ## 1.2.3 (2026-12-30)
 
 - Updates: a Backup Server running as a container or VM is patched through that guest and listed only under *Backup Servers*.

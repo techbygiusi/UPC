@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { trimTrailingSlashes } = require('../utils/safeText');
 const http = require('http');
 const https = require('https');
 const { get, all, run } = require('../config/database');
@@ -122,7 +123,7 @@ function toBoolean(value, fallback = false) {
 }
 
 function normalizeApiUrl(value) {
-  let url = String(value || '').trim().replace(/\/+$/, '');
+  let url = trimTrailingSlashes(String(value || '').trim());
   url = url.replace(/\/v1\/docs\/?$/i, '/v1').replace(/\/v1\/openapi\.(json|yaml)$/i, '/v1');
   if (url && !/\/v1$/i.test(url)) url += '/v1';
   return url;

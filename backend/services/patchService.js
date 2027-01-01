@@ -165,7 +165,7 @@ async function installNode(cluster, node) {
   const result = await nodeAgent.runNodePatch({ clusterId: cluster.id, node, timeoutMs: INSTALL_TIMEOUT_MS });
   const output = `${result.stdout || ''}${result.stderr ? `\n${result.stderr}` : ''}`.trim();
   if (result.exitCode !== 0) {
-    await save(key, { state: 'error', message: `Installation failed (exit code ${result.exitCode}).`, action_log: output.slice(-20000) });
+    await save(key, { state: 'error', message: nodeFailedMessage(result.exitCode, output, nodeAgent.supportsNodeRepair(cluster.id, node)), action_log: output.slice(-20000) });
     throw httpError(`Installing the updates on ${node} failed. See the log.`, 502);
   }
   const reboot = /PM_REBOOT=1/.test(output) || needsReboot(updates);
@@ -380,6 +380,16 @@ const powershell = (script) => ['powershell.exe', '-NoProfile', '-NonInteractive
 // 1.5.149: an interrupted dpkg run found by the check, and a failed installation that asks for "dpkg --configure -a"
 const DPKG_MANUAL = 'An earlier package installation was interrupted. Run dpkg --configure -a in the guest.';
 const DPKG_TIK = 'An earlier package installation was interrupted (dpkg --configure -a). Update the Tik to 1.8.1 (Clusters, Tiks, Update all), then Install repairs it.';
+// 1.5.162: the same for the node itself (Tik 1.9.1 repairs it before the installation)
+const DPKG_NODE_MANUAL = 'An earlier package installation on this node was interrupted. Run dpkg --configure -a on the node.';
+const DPKG_NODE_TIK = 'An earlier package installation on this node was interrupted (dpkg --configure -a). Update the Tik to 1.9.1 (Clusters, Tiks, Update all), then Install repairs it.';
+function nodeFailedMessage(exitCode, output, canRepair) {
+  if (needsDpkgRepair(output)) {
+    if (!aptRepairEnabled()) return DPKG_NODE_MANUAL;
+    return canRepair ? 'The automatic repair of an interrupted package installation (dpkg --configure -a) did not help. See the log.' : DPKG_NODE_TIK;
+  }
+  return `Installation failed (exit code ${exitCode}).`;
+}
 function checkMessage(parsed, canRepair) {
   if (parsed.dpkgBroken) {
     if (!aptRepairEnabled()) return DPKG_MANUAL;
@@ -1033,7 +1043,7 @@ async function scanTarget(key) {
     await save(key, { vulns_json: JSON.stringify(result.packages), vuln_max: result.max, vuln_count: result.count,
       vuln_state: result.supported ? 'ok' : 'unsupported', vuln_checked_at: new Date().toISOString() });
   } catch (error) {
-    console.warn(`[patches] vulnerability check for ${key}:`, error.message);
+    console.warn('[patches] vulnerability check for %s:', key, error.message);
     await save(key, { vuln_state: 'error', vuln_checked_at: new Date().toISOString() });
   }
 }

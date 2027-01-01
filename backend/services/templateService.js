@@ -32,7 +32,7 @@ function inferTemplateMetadata(value) {
   }
   if (/desktop|gnome|kde|xfce|cinnamon|mate|plasma/.test(lower)) osVersion = `${osVersion}${osVersion ? ' ' : ''}Desktop`;
   else if (/server|netinst|live-server/.test(lower) && /\.iso$/.test(lower)) osVersion = `${osVersion}${osVersion ? ' ' : ''}Server`;
-  if (lower.includes('fedora')) { osFamily = 'Fedora'; osVersion = cleanVersion((lower.match(/fedora[^0-9]*([0-9]+)/) || [])[1]); }
+  if (lower.includes('fedora')) { osFamily = 'Fedora'; osVersion = cleanVersion((lower.match(/fedora[^0-9]{0,40}([0-9]+)/) || [])[1]); }
   else if (lower.includes('mint')) { osFamily = 'Linux Mint'; osVersion = cleanVersion((lower.match(/mint[-_]?([0-9]+(?:[._-][0-9]+)?)/) || [])[1]); }
   else if (lower.includes('rocky')) { osFamily = 'Rocky Linux'; osVersion = cleanVersion((lower.match(/rocky[-_]?([0-9]+(?:[._-][0-9]+)?)/) || [])[1]); }
   else if (lower.includes('alma')) { osFamily = 'AlmaLinux'; osVersion = cleanVersion((lower.match(/alma(?:linux)?[-_]?([0-9]+(?:[._-][0-9]+)?)/) || [])[1]); }

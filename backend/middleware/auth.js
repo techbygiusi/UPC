@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const { bearerToken } = require('../utils/safeText');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -226,7 +227,7 @@ function refererIsAdmin(req) {
  * the administration page.
  */
 function selectCredential(req) {
-  const bearer = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i)?.[1]?.trim() || '';
+  const bearer = bearerToken(req.headers.authorization);
   if (bearer) return { token: bearer, via: 'bearer', cookieName: '' };
   const context = headerContext(req);
   const adminToken = readCookie(req, ADMIN_COOKIE);

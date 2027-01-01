@@ -1349,7 +1349,7 @@ async function getClusterDashboardStats(clusterUrl, apiToken) {
  */
 async function getNodeTemplates(clusterUrl, apiToken, node, storage) {
   const client = createProxmoxClient(clusterUrl, apiToken);
-  const response = await client.get(`/api2/json/nodes/${node}/storage/${storage}/content?content=vztmpl`);
+  const response = await client.get(`/api2/json/nodes/${encodeURIComponent(node)}/storage/${encodeURIComponent(storage)}/content?content=vztmpl`);
   if (response.status < 200 || response.status >= 300) return [];
   return (response.data?.data || []).map(item => ({
     volid: item.volid,
@@ -1404,7 +1404,7 @@ async function getPreparedLxcTemplates(clusterUrl, apiToken) {
  */
 async function getNodeIsos(clusterUrl, apiToken, node, storage, { strict = false } = {}) {
   const client = createProxmoxClient(clusterUrl, apiToken);
-  const response = await client.get(`/api2/json/nodes/${node}/storage/${storage}/content?content=iso`);
+  const response = await client.get(`/api2/json/nodes/${encodeURIComponent(node)}/storage/${encodeURIComponent(storage)}/content?content=iso`);
   if (response.status < 200 || response.status >= 300) {
     if (strict) throw new Error(`ISO list of ${node}/${storage} could not be read (HTTP ${response.status})`);
     return [];

@@ -1,4 +1,5 @@
 const express = require('express');
+const { trimTrailingSlashes } = require('../utils/safeText');
 const bcryptjs = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const router = express.Router();
@@ -129,7 +130,7 @@ async function assertSetupOperator(req, state) {
 
 function normalizeUrl(url) {
   if (!url || typeof url !== 'string') return '';
-  return url.trim().replace(/\/+$/, '');
+  return trimTrailingSlashes(url.trim());
 }
 
 function validateSmtp({ smtpHost, smtpPort, smtpUser, smtpPassword }) {

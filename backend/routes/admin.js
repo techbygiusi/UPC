@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { trimTrailingSlashes, looksLikeEmail } = require('../utils/safeText');
 const express = require('express');
 const tiksConnector = require('../services/tiksConnectorService');
 const net = require('net');
@@ -42,7 +43,7 @@ function normalizeEmail(email) {
 }
 
 function normalizeUrl(url) {
-  return String(url || '').trim().replace(/\/+$/, '');
+  return trimTrailingSlashes(String(url || '').trim());
 }
 
 function validateRole(role) {
@@ -2730,7 +2731,7 @@ router.put('/settings', async (req, res, next) => {
     const provider = String(emailProvider || 'smtp').trim().toLowerCase() === 'cloudflare' ? 'cloudflare' : 'smtp';
     const normalizedSenderName = String(senderName || '').trim().slice(0, 120);
     const normalizedSenderEmail = String(senderEmail || '').trim();
-    if (normalizedSenderEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedSenderEmail)) {
+    if (normalizedSenderEmail && !looksLikeEmail(normalizedSenderEmail)) {
       throw new AppError('Sender email is invalid', HTTP_STATUS.BAD_REQUEST);
     }
 

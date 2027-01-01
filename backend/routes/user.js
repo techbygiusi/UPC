@@ -1,4 +1,5 @@
 const express = require('express');
+const { looksLikeEmail } = require('../utils/safeText');
 const net = require('net');
 const bcryptjs = require('bcryptjs');
 const router = express.Router();
@@ -849,7 +850,7 @@ router.put('/email', async (req, res, next) => {
     // 1.5.18: the admin mode account keeps its fixed address.
     if (req.user.adminModeOf) throw new AppError('Not available in the admin mode. Change this in your own account.', HTTP_STATUS.FORBIDDEN);
     const email = String(req.body?.email || '').trim().toLowerCase();
-    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
+    const validEmail = email.length <= 254 && looksLikeEmail(email);
     if (!validEmail) {
       throw new AppError('Invalid email address', HTTP_STATUS.BAD_REQUEST);
     }
