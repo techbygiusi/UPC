@@ -10,7 +10,7 @@
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || (() => { try { return localStorage.getItem('upc-effects') === 'off'; } catch (_) { return false; } })();
 
   /* ------------------------------------------------------------ lists, as in the portal */
-  const COLORS = [['bg', 'Page'], ['surface', 'Card'], ['line', 'Line'], ['text', 'Text'], ['accent', 'Accent'], ['ok', 'OK'], ['warn', 'Warning'], ['danger', 'Error']];
+  const COLORS = [['bg', 'Page'], ['surface', 'Card'], ['chrome', 'Sidebar & menu'], ['line', 'Line'], ['text', 'Text'], ['accent', 'Accent'], ['ok', 'OK'], ['warn', 'Warning'], ['danger', 'Error']];
   const FONTS = ['Chakra Petch', 'IBM Plex Sans', 'JetBrains Mono', 'Archivo', 'Barlow', 'Barlow Condensed', 'DM Mono', 'Figtree', 'Inter', 'Lexend', 'Newsreader', 'Roboto Condensed', 'Share Tech Mono', 'Source Sans 3', 'Space Mono'];
   const BARS = [['squares', 'Squares'], ['dots', 'Dots'], ['lines', 'Lines'], ['diamonds', 'Diamonds'], ['center', 'Centre line'], ['solid', 'Solid']];
   const BGS = [['plain', 'Plain'], ['noise', 'Noise'], ['paper', 'Paper'], ['grid', 'Grid'], ['scanlines', 'Scanlines'], ['dots', 'Dots']];
@@ -18,6 +18,14 @@
   const FX_TEXT = { glitch: 'Stripes shift, colours split for a moment.', bloom: 'Windows grow in softly, a ring spreads around switches.', aurora: 'Content rises softly and glows for a moment.', type: 'Content appears from left to right as if typed.', draw: 'The frame appears first, then the content.', press: 'Content is printed from top to bottom.', level: 'Content swings like a VU meter and snaps in.', wave: 'A soft wave reveals content from below.', tube: 'Content switches on like an old screen.', focus: 'Content comes into focus from a slight blur.', pulse: 'Windows open with a short heartbeat, switches pulse twice.', fade: 'Content simply fades in.' };
   // the strength of the background pattern in per cent (100 = as designed), as in the portal
   const STRENGTH = { min: 0, max: 200, step: 5, start: 100 };
+  // the spacing of the dots and grid patterns in per cent (100 = 14 px dots, 24 px grid), as in the portal
+  const SPACING = { min: 50, max: 300, step: 10, start: 100 };
+  const SPACED = ['dots', 'grid'];
+  const SPACING_PX = { dots: 14, grid: 24 };
+  const spacingOf = (d) => { const n = Number(d.backgroundSpacing); return d.backgroundSpacing == null || d.backgroundSpacing === '' || !Number.isFinite(n) ? SPACING.start : Math.max(SPACING.min, Math.min(SPACING.max, Math.round(n / SPACING.step) * SPACING.step)); };
+  const isSolid = (d) => d.bars === 'solid' || d.bars === 'solid-round';
+  // sidebar & menu: missing (older files) means the card colour
+  const chromeOf = (k) => (HEX.test(k.chrome || '') ? k.chrome : k.surface);
   const strengthOf = (d) => { const n = Number(d.backgroundStrength); return d.backgroundStrength == null || d.backgroundStrength === '' || !Number.isFinite(n) ? STRENGTH.start : Math.max(STRENGTH.min, Math.min(STRENGTH.max, Math.round(n))); };
   const NOISE = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .2 0 0 0 0 .2 0 0 0 -.55 .36'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
   const PAPER = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .5' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .32 0 0 0 0 .25 0 0 0 -.9 .33'/%3E%3C/filter%3E%3Cpattern id='d' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'%3E%3Ccircle cx='3' cy='3' r='.8' fill='%2314170f' fill-opacity='.05'/%3E%3C/pattern%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3Crect width='100%25' height='100%25' fill='url(%23d)'/%3E%3C/svg%3E\")";
@@ -70,24 +78,30 @@
     const one = !twoInks(k);
     const page = ink(k, k.bg, one);
     const card = one ? page : ink(k, k.surface, false);
+    // sidebar and account button with their own colour get their own text colours, like in the portal
+    const chrome = chromeOf(k);
+    const side = chrome === k.surface ? card : ink(k, chrome, false);
     const onFill = contrast(k.accent, '#ffffff') >= 4.5 ? '#ffffff' : mix(k.accent, '#000000', 0.82);
     const r = d.radius; const rb = r ? Math.min(d.buttonRadius, r) : d.buttonRadius;
     let pattern = ['none', 'auto'];
     const f = strengthOf(d) / 100;
+    const sp = spacingOf(d) / 100;
     if (!f) d = { ...d, background: 'plain' };
     if (d.background === 'noise') pattern = [noiseImage(f), '180px 180px'];
     if (d.background === 'paper') pattern = [paperImage(f), '240px 240px'];
     if (d.background === 'grid') {
       const fine = rgba(k.line, a3(0.35 * f)); const major = rgba(k.line, a3(0.8 * f));
       const lines = (c) => `linear-gradient(${c} 1px, transparent 1px), linear-gradient(90deg, ${c} 1px, transparent 1px)`;
-      pattern = [`${lines(major)}, ${lines(fine)}`, '120px 120px, 120px 120px, 24px 24px, 24px 24px'];
+      const g = Math.round(SPACING_PX.grid * sp); const G = g * 5;
+      pattern = [`${lines(major)}, ${lines(fine)}`, `${G}px ${G}px, ${G}px ${G}px, ${g}px ${g}px, ${g}px ${g}px`];
     }
     // dots: below 100 % the line colour fades, above it moves toward the text colour
-    if (d.background === 'dots') pattern = [`radial-gradient(${f === 1 ? k.line : f < 1 ? rgba(k.line, a3(f)) : mix(k.line, k.text, Math.min(1, (f - 1) * 0.6))} 1.2px, transparent 1.6px)`, '14px 14px'];
+    if (d.background === 'dots') pattern = [`radial-gradient(${f === 1 ? k.line : f < 1 ? rgba(k.line, a3(f)) : mix(k.line, k.text, Math.min(1, (f - 1) * 0.6))} 1.2px, transparent 1.6px)`, `${Math.round(SPACING_PX.dots * sp)}px ${Math.round(SPACING_PX.dots * sp)}px`];
     if (d.background === 'scanlines') pattern = [`repeating-linear-gradient(0deg, rgba(0, 0, 0, ${f === 1 ? (light ? '0.06' : '0.32') : a3((light ? 0.06 : 0.32) * f)}) 0 1px, transparent 1px 4px)`, 'auto'];
     return {
       '--bg': k.bg, '--surface': k.surface, '--field': k.bg, '--line': k.line,
-      ...inkVars(page, ''), ...inkVars(card, 'card-'),
+      ...inkVars(page, ''), ...inkVars(card, 'card-'), ...inkVars(side, 'chrome-'), '--chrome': chrome,
+      '--chrome-scheme': extreme(chrome) === '#000000' ? 'light' : 'dark',
       '--fill': k.accent, '--on-fill': onFill, '--line-off': k.line,
       '--r-card': `${r}px`, '--r-control': `${rb}px`, '--r-pill': r || rb ? '999px' : '0px',
       '--f-display': `"${d.fonts.heading}", sans-serif`, '--f-sans': `"${d.fonts.text}", sans-serif`, '--f-mono': `"${d.fonts.numbers}", monospace`,
@@ -107,8 +121,10 @@
   /* ------------------------------------------------------------ the draft */
   const byId = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
   const copy = (o) => JSON.parse(JSON.stringify(o));
-  const fromTheme = (id, name) => ({ name, ...copy(byId(id).start) });
-  const START = { name: 'My design', ...copy(byId('crimson').start) };
+  // as in the portal: a new draft starts with sidebar & menu in the card colour
+  const withChrome = (t) => ({ ...t, colors: { ...t.colors, chrome: t.colors.chrome || t.colors.surface } });
+  const fromTheme = (id, name) => ({ name, ...withChrome(copy(byId(id).start)) });
+  const START = { name: 'My design', ...withChrome(copy(byId('crimson').start)) };
   let draft = copy(START);
   const listeners = [];
   function set(patch, why) {
@@ -168,7 +184,7 @@
       const input = h('input', { type: 'text', maxlength: '40', spellcheck: 'false', 'aria-label': 'Name' });
       input.addEventListener('input', () => set({ name: input.value.replace(/[<>]/g, '') }, 'name'));
       input.addEventListener('blur', () => { if (!draft.name.trim()) set({ name: 'Custom' }); });
-      const base = select('Based on', THEMES.map((t) => [t.id, t.name]), () => draft.base, (v) => set({ ...fromTheme(v, draft.name), effect: draft.effect, logos: draft.logos, backgroundStrength: strengthOf(draft) }, 'base'));
+      const base = select('Based on', THEMES.map((t) => [t.id, t.name]), () => draft.base, (v) => set({ ...fromTheme(v, draft.name), effect: draft.effect, logos: draft.logos, backgroundStrength: strengthOf(draft), backgroundSpacing: spacingOf(draft) }, 'base'));
       const el = h('div', { class: 'te-two' }, field('Name', input), h('div', { class: 'te-field' }, h('span', { text: 'Based on' }), base.el));
       return { el, sync: (d, why) => { if (why !== 'name') input.value = d.name; base.sync(); } };
     },
@@ -177,12 +193,12 @@
         const picker = h('input', { type: 'color', 'aria-label': label });
         const text = h('input', { type: 'text', maxlength: '7', spellcheck: 'false', 'aria-label': `${label} as hex code` });
         picker.addEventListener('input', () => setIn('colors', key, picker.value.toLowerCase(), `c-${key}`));
-        const commit = () => { let v = text.value.trim(); if (!v.startsWith('#')) v = `#${v}`; if (HEX.test(v)) setIn('colors', key, v.toLowerCase()); else text.value = draft.colors[key].toUpperCase(); };
+        const commit = () => { let v = text.value.trim(); if (!v.startsWith('#')) v = `#${v}`; if (HEX.test(v)) setIn('colors', key, v.toLowerCase()); else text.value = (key === 'chrome' ? chromeOf(draft.colors) : draft.colors[key]).toUpperCase(); };
         text.addEventListener('blur', commit);
         text.addEventListener('keydown', (e) => { if (e.key === 'Enter') text.blur(); });
         text.addEventListener('input', () => { let v = text.value.trim(); if (!v.startsWith('#')) v = `#${v}`; if (HEX.test(v)) setIn('colors', key, v.toLowerCase(), `t-${key}`); });
         const el = h('label', { class: 'te-color' }, h('span', { text: label }), h('span', { class: 'te-color-field' }, picker, text));
-        return { el, sync: (d, why) => { picker.value = d.colors[key]; if (why !== `t-${key}`) text.value = d.colors[key].toUpperCase(); } };
+        return { el, sync: (d, why) => { const v = key === 'chrome' ? chromeOf(d.colors) : d.colors[key]; picker.value = v; if (why !== `t-${key}`) text.value = v.toUpperCase(); } };
       });
       return { el: h('div', { class: 'te-colors' }, items.map((i) => i.el)), sync: (d, why, real) => items.forEach((i) => i.sync(real || d, why)) };
     },
@@ -205,9 +221,10 @@
     bars() {
       const buttons = BARS.map(([id, label]) => {
         const sample = h('span', { class: `te-bar ${id}` }, id === 'solid' ? h('i') : Array.from({ length: 9 }, () => h('i')));
-        return h('button', { type: 'button', role: 'radio', class: 'te-option', 'data-v': id, onclick: () => set({ bars: id }) }, sample, h('span', { text: label }));
+        // "Solid" stands for both solid styles, the switch Rounded picks the ends (as in the portal)
+        return h('button', { type: 'button', role: 'radio', class: 'te-option', 'data-v': id, onclick: () => { if (!(id === 'solid' && isSolid(draft))) set({ bars: id }); } }, sample, h('span', { text: label }));
       });
-      return { el: h('div', { class: 'te-options', role: 'radiogroup', 'aria-label': 'Bars' }, buttons), sync: (d) => buttons.forEach((b) => { const on = b.dataset.v === d.bars; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); $$('i', b).forEach((i, n) => { i.style.background = b.dataset.v === 'center' || b.dataset.v === 'solid' || n < 6 ? d.colors.accent : d.colors.line; }); }) };
+      return { el: h('div', { class: 'te-options', role: 'radiogroup', 'aria-label': 'Bars' }, buttons), sync: (d) => buttons.forEach((b) => { const on = b.dataset.v === 'solid' ? isSolid(d) : b.dataset.v === d.bars; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); if (b.dataset.v === 'solid') $('.te-bar', b).classList.toggle('solid-round', d.bars === 'solid-round'); $$('i', b).forEach((i, n) => { i.style.background = b.dataset.v === 'center' || b.dataset.v === 'solid' || n < 6 ? d.colors.accent : d.colors.line; }); }) };
     },
     background() {
       const buttons = BGS.map(([id, label]) => h('button', { type: 'button', role: 'radio', class: 'te-option', 'data-v': id, onclick: () => set({ background: id }) }, h('span', { class: 'te-bg' }), h('span', { text: label })));
@@ -219,6 +236,19 @@
       range.addEventListener('input', () => set({ backgroundStrength: Number(range.value) }));
       const el = h('div', { class: 'te-sliders' }, h('div', { class: 'te-slider' }, h('span', { text: 'Strength' }), range, out));
       return { el, sync: (d) => { const v = strengthOf(d); range.value = v; range.disabled = d.background === 'plain'; range.style.setProperty('--pct', `${((v - STRENGTH.min) / (STRENGTH.max - STRENGTH.min)) * 100}%`); out.textContent = `${v} %`; } };
+    },
+    round() {
+      const input = h('input', { type: 'checkbox', role: 'switch', 'aria-label': 'Rounded bar ends' });
+      input.addEventListener('change', () => set({ bars: input.checked ? 'solid-round' : 'solid' }));
+      const el = h('label', { class: 'te-switch' }, input, h('span', { class: 'te-switch-track', 'aria-hidden': 'true' }), h('span', { text: 'Rounded ends on solid bars' }));
+      return { el, sync: (d) => { input.checked = d.bars === 'solid-round'; input.disabled = !isSolid(d); el.classList.toggle('off', !isSolid(d)); } };
+    },
+    spacing() {
+      const range = h('input', { type: 'range', min: String(SPACING.min), max: String(SPACING.max), step: String(SPACING.step), 'aria-label': 'Pattern spacing' });
+      const out = h('output');
+      range.addEventListener('input', () => set({ backgroundSpacing: Number(range.value) }));
+      const el = h('div', { class: 'te-sliders' }, h('div', { class: 'te-slider' }, h('span', { text: 'Spacing' }), range, out));
+      return { el, sync: (d) => { const v = spacingOf(d); const spaced = SPACED.includes(d.background); range.value = v; range.disabled = !spaced; range.style.setProperty('--pct', `${((v - SPACING.min) / (SPACING.max - SPACING.min)) * 100}%`); out.textContent = `${Math.round((SPACING_PX[spaced ? d.background : 'dots'] * v) / 100)} px`; } };
     },
     logos() {
       const input = h('input', { type: 'checkbox', role: 'switch', 'aria-label': 'App logos' });
@@ -301,13 +331,17 @@
   stage.append(pr);
   scopes.push(pr);
   const page = $('.pr-page', pr);
-  [['name', 'Name and base', 'Starts as a copy of an existing theme.'], ['colors', 'Colours', 'Page and card are the only backgrounds.'], ['fonts', 'Fonts', 'Only fonts that ship with UPC.'], ['corners', 'Corners', '0 is square like Neon.'], ['bars', 'Bars', 'Shape of the segments in every bar.'], ['background', 'Background', 'Pattern on the page colour, always subtle.'], ['strength', 'Background strength', 'How strong the pattern is. 100 % as designed, 0 % off.'], ['effect', 'Effect', 'Instead of glitch. Off: soft fades.'], ['logos', 'App logos', 'Off: tiles show the monogram.']].forEach(([kind, title, text]) => {
+  [['name', 'Name and base', 'Starts as a copy of an existing theme.'], ['colors', 'Colours', 'Page, card and sidebar & menu are the only backgrounds. Sidebar & menu colours the sidebar and the account menu, so they can stand apart from the cards.'], ['fonts', 'Fonts', 'Only fonts that ship with UPC.'], ['corners', 'Corners', '0 is square like Neon.'], ['bars', 'Bars', 'Shape of the segments in every bar.'], ['round', 'Rounded', 'On: solid bars have round ends. Off: square.'], ['background', 'Background', 'Pattern on the page colour, always subtle.'], ['strength', 'Background strength', 'How strong the pattern is. 100 % as designed, 0 % off.'], ['spacing', 'Pattern spacing', 'How far apart the dots or grid lines are. 100 % as designed.'], ['effect', 'Effect', 'Instead of glitch. Off: soft fades.'], ['logos', 'App logos', 'On: app tiles show the real logo. Off: monogram.']].forEach(([kind, title, text]) => {
     const control = h('div', { class: 'pr-control' });
     const small = h('small', { text });
-    page.append(h('div', { class: 'pr-row' }, h('div', { class: 'pr-label' }, h('strong', { text: title }), small), control));
+    const row = h('div', { class: 'pr-row' }, h('div', { class: 'pr-label' }, h('strong', { text: title }), small), control);
+    page.append(row);
+    // as in the portal: Rounded only for solid bars, spacing only for dots and grid
+    if (kind === 'round') listeners.push((d) => { row.hidden = !isSolid(d); });
+    if (kind === 'spacing') listeners.push((d) => { row.hidden = !SPACED.includes(d.background); });
     // as in the portal: the colours say when the text adapts to page and card
     if (kind === 'strength') listeners.push((d) => { small.textContent = d.background === 'plain' ? `${text} Plain has no pattern.` : text; });
-    if (kind === 'colors') listeners.push((d) => { small.textContent = twoInks(d.colors) ? `${text} One is light, the other dark: the text adapts on each so it stays readable.` : text; });
+    if (kind === 'colors') listeners.push((d) => { small.textContent = twoInks(d.colors) ? 'Page, card and sidebar & menu are the only backgrounds. Light and dark mixed: the text adapts on each so it stays readable.' : text; });
     mount(kind, control);
   });
 
@@ -339,13 +373,13 @@
   /* ------------------------------------------------------------ the theme file of the draft */
   const PORTAL_ID = { clear: 'klar', 'northern-light': 'nordlicht', blueprint: 'blaupause', newsprint: 'zeitung', 'deep-sea': 'tiefsee' };
   const fileName = (n) => `${String(n || 'theme').toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-').replace(/^-+|-+$/g, '') || 'theme'}.upc-theme.json`;
-  const themeFile = (d) => ({ upcTheme: 1, name: d.name.trim() || 'Custom', base: PORTAL_ID[d.base] || d.base, colors: d.colors, fonts: d.fonts, radius: d.radius, buttonRadius: d.buttonRadius, bars: d.bars, background: d.background, backgroundStrength: strengthOf(d), effect: d.effect, logos: !!d.logos });
+  const themeFile = (d) => ({ upcTheme: 1, name: d.name.trim() || 'Custom', base: PORTAL_ID[d.base] || d.base, colors: { bg: d.colors.bg, surface: d.colors.surface, chrome: chromeOf(d.colors), line: d.colors.line, text: d.colors.text, accent: d.colors.accent, ok: d.colors.ok, warn: d.colors.warn, danger: d.colors.danger }, fonts: d.fonts, radius: d.radius, buttonRadius: d.buttonRadius, bars: d.bars, background: d.background, backgroundStrength: strengthOf(d), backgroundSpacing: spacingOf(d), effect: d.effect, logos: !!d.logos });
   const code = $('#theme-json code'); const fileLabel = $('[data-file-name]'); const download = $('[data-download]');
   const card = download ? { name: $('[data-card-name]', download), text: $('[data-card-text]', download), sw: $('.file-sw', download) } : null;
   const fontList = (f) => [...new Set([f.heading, f.text, f.numbers])].join(', ');
   const pretty = (o) => JSON.stringify(o, null, 2)
-    .replace(/"colors": \{\s*"bg": ("[^"]+"),\s*"surface": ("[^"]+"),\s*"line": ("[^"]+"),\s*"text": ("[^"]+"),\s*"accent": ("[^"]+"),\s*"ok": ("[^"]+"),\s*"warn": ("[^"]+"),\s*"danger": ("[^"]+")\s*\}/,
-      '"colors": {\n    "bg": $1, "surface": $2,\n    "line": $3, "text": $4,\n    "accent": $5, "ok": $6,\n    "warn": $7, "danger": $8\n  }')
+    .replace(/"colors": \{\s*"bg": ("[^"]+"),\s*"surface": ("[^"]+"),\s*"chrome": ("[^"]+"),\s*"line": ("[^"]+"),\s*"text": ("[^"]+"),\s*"accent": ("[^"]+"),\s*"ok": ("[^"]+"),\s*"warn": ("[^"]+"),\s*"danger": ("[^"]+")\s*\}/,
+      '"colors": {\n    "bg": $1, "surface": $2, "chrome": $3,\n    "line": $4, "text": $5,\n    "accent": $6, "ok": $7,\n    "warn": $8, "danger": $9\n  }')
     .replace(/"fonts": \{\s*"heading": ("[^"]+"),\s*"text": ("[^"]+"),\s*"numbers": ("[^"]+")\s*\}/, '"fonts": {\n    "heading": $1,\n    "text": $2, "numbers": $3\n  }');
   listeners.push((d) => {
     if (code) code.textContent = pretty(themeFile(d));

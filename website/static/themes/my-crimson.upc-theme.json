@@ -5,6 +5,7 @@
   "colors": {
     "bg": "#121214",
     "surface": "#1a1a1c",
+    "chrome": "#1a1a1c",
     "line": "#3a3a3f",
     "text": "#cfcccd",
     "accent": "#e08088",
@@ -21,5 +22,8 @@
   "buttonRadius": 12,
   "bars": "squares",
   "background": "plain",
-  "effect": "pulse"
+  "backgroundStrength": 100,
+  "backgroundSpacing": 100,
+  "effect": "pulse",
+  "logos": true
 }
