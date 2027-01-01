@@ -195,6 +195,11 @@ html:not(.js) .find, html:not(.js) .rackwrap, html:not(.js) .rack-note { display
 .author-note footer::before { content: "// "; color: var(--neon); }
 .roadmap { border-top: 1px solid var(--line); padding-top: 18px; color: var(--text); }
 .roadmap > p { margin: 0 0 14px; }
+.now-working { padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.now-working p:last-child { margin: 0; color: var(--heading); }
+.now-dot { display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: var(--neon); box-shadow: 0 0 8px var(--neon); vertical-align: middle; animation: now-pulse 2s ease-in-out infinite; }
+@keyframes now-pulse { 50% { opacity: .35; } }
+[data-fx="off"] .now-dot { animation: none; }
 .roadmap ul { list-style: none; margin: 0 0 18px; padding: 0; }
 .roadmap li { position: relative; padding: 12px 0 12px 28px; border-bottom: 1px solid var(--line); color: var(--soft); font-size: 15px; line-height: 1.55; }
 .roadmap li b { display: block; color: var(--heading); font-weight: 600; }
