@@ -134,6 +134,8 @@ services:
       # 1.5.149 PATCH_APT_REPAIR=0: updates in VMs and update tasks no longer repair an interrupted dpkg run themselves (dpkg --configure -a). Containers repair it in the Tik (1.8.1); to avoid that, leave the Tik on 1.8.0.
       # 1.5.162: node updates repair it in the Tik (1.9.1); PATCH_APT_REPAIR=0 switches that off too, or TIKS_NODE_APT_REPAIR=0 on a node.
       PATCH_APT_REPAIR: ${PATCH_APT_REPAIR:-1}
+      # 1.5.163 PATCH_VM_DETACH=0: updates in Linux VMs run again directly under the QEMU guest agent instead of their own systemd unit (upc-patch-<id>). Then an update of qemu-guest-agent can stop apt halfway again.
+      PATCH_VM_DETACH: ${PATCH_VM_DETACH:-1}
       # 1.5.149 SEARCH_ACTIONS=0: no actions in the search (Ctrl K) for anybody and no switch for it in the settings.
       SEARCH_ACTIONS: ${SEARCH_ACTIONS:-1}
       # 1.5.156 ONBOARDING=0: no setup tour after sign-in for anybody (UPC).

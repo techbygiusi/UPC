@@ -51,7 +51,7 @@ ROOT = os.environ.get('PORTAL_URL', '').rstrip('/')
 CLUSTER = env('CLUSTER_ID')
 NODE = env('NODE_NAME')
 TOKEN = env('CONNECTOR_TOKEN')
-CONNECTOR_VERSION = '1.9.1'  # 1.9.1: node updates repair an interrupted dpkg run (dpkg --configure -a) before the installation and once more after a failed one; 1.9.0: fixed action node_backup (backs up the system disk of this node to a Proxmox Backup Server, lists and restores files of such a backup); 1.8.4: fixed action node_template_send (copies a CT archive or ISO image of this node to the Portal, for template copies to other nodes); 1.8.3: a redirect or a non-JSON answer (login page of a reverse proxy) counts as not reachable, the fallback address is tried
+CONNECTOR_VERSION = '1.9.2'  # 1.9.2: the dpkg repair also sees a journal file in /var/lib/dpkg/updates (dpkg --audit and apt-get check on Debian 13 missed it); 1.9.1: node updates repair an interrupted dpkg run (dpkg --configure -a) before the installation and once more after a failed one; 1.9.0: fixed action node_backup (backs up the system disk of this node to a Proxmox Backup Server, lists and restores files of such a backup); 1.8.4: fixed action node_template_send (copies a CT archive or ISO image of this node to the Portal, for template copies to other nodes); 1.8.3: a redirect or a non-JSON answer (login page of a reverse proxy) counts as not reachable, the fallback address is tried
 # 1.2.2: an own User-Agent. Bot protection such as Cloudflare blocks the
 # default "Python-urllib" agent on some paths (seen: 403 on download and
 # update-result while poll worked).
@@ -93,7 +93,7 @@ NODE_PATCH_LOCK = threading.Lock()
 # leaves the repair out.
 NODE_APT_REPAIR = env('NODE_APT_REPAIR', '1').strip() != '0'
 NODE_PATCH_REPAIR = r'''
-pm_broken() { [ -n "$(dpkg --audit 2>/dev/null)" ] || ! apt-get check >/dev/null 2>&1; }
+pm_broken() { ls /var/lib/dpkg/updates 2>/dev/null | grep -q "^[0-9]" || [ -n "$(dpkg --audit 2>/dev/null)" ] || ! apt-get check >/dev/null 2>&1; }
 pm_repair() {
   echo "PM_REPAIR an earlier package installation was interrupted or left broken packages, repairing (dpkg --configure -a)"
   pm_try=0

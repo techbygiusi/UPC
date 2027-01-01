@@ -9,6 +9,9 @@
 
    APT_REPAIR: shell functions for apt. pm_broken is true when an earlier dpkg run was interrupted
    ("dpkg was interrupted, you must manually run 'dpkg --configure -a'") or dependencies are broken.
+   1.5.163: apt shows that message when /var/lib/dpkg/updates holds a journal file (a name of digits).
+   dpkg --audit stays empty then, and apt-get check on Debian 13 (apt 3) found nothing either while
+   apt-get update already stopped, so the repair never ran. pm_broken now looks at that folder first.
    pm_repair finishes the interrupted run (dpkg --configure -a, keeping the existing config files)
    and then fixes dependencies without removing any package (apt-get -f install --no-remove). If
    another apt or dpkg run holds the lock, it waits up to ten minutes. Same text as in the Tik
@@ -25,7 +28,7 @@ const APT_OPTS = '-o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef 
 
 const APT_REPAIR_LINES = [
   `  pm_opts="${APT_OPTS}"`,
-  '  pm_broken() { [ -n "$(dpkg --audit 2>/dev/null)" ] || ! apt-get check >/dev/null 2>&1; }',
+  '  pm_broken() { ls /var/lib/dpkg/updates 2>/dev/null | grep -q "^[0-9]" || [ -n "$(dpkg --audit 2>/dev/null)" ] || ! apt-get check >/dev/null 2>&1; }',
   '  pm_repair() {',
   '    echo "PM_REPAIR an earlier package installation was interrupted or left broken packages, repairing (dpkg --configure -a)"',
   '    pm_try=0',

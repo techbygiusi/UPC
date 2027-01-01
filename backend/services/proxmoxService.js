@@ -1917,7 +1917,9 @@ async function vmAgentDiskUsage(clusterUrl, apiToken, node, vmid) {
 
 // 1.5.4: `input` is passed as stdin ("input-data", at most 64 KB); `fast` polls quickly
 // at first, for short interactive commands such as the file manager.
-async function vmAgentExec(clusterUrl, apiToken, node, vmid, command, { timeoutMs = 60 * 60 * 1000, input = null, fast = false } = {}) {
+// 1.5.163: `lostAfter` ends the wait after that many error answers in a row for the process id (the guest
+// agent was restarted and no longer knows it); the error then carries code GUEST_AGENT_LOST.
+async function vmAgentExec(clusterUrl, apiToken, node, vmid, command, { timeoutMs = 60 * 60 * 1000, input = null, fast = false, lostAfter = 0 } = {}) {
   const client = guestClient(clusterUrl, apiToken, 'qemu');
   const body = { command };
   if (input !== null && input !== undefined) body['input-data'] = String(input);
@@ -1927,6 +1929,7 @@ async function vmAgentExec(clusterUrl, apiToken, node, vmid, command, { timeoutM
   if (pid === undefined || pid === null) throw new Error('The guest agent returned no process id');
   const deadline = Date.now() + timeoutMs;
   let delay = fast ? 100 : 1000;
+  let failures = 0;
   while (Date.now() < deadline) {
     // eslint-disable-next-line no-await-in-loop
     await new Promise((resolve) => setTimeout(resolve, delay));
@@ -1934,6 +1937,12 @@ async function vmAgentExec(clusterUrl, apiToken, node, vmid, command, { timeoutM
     // eslint-disable-next-line no-await-in-loop
     const status = await client.get(`${guestPath(client, node, vmid)}/agent/exec-status`, { params: { pid } }).catch(() => null);
     const data = status?.data?.data;
+    if (status && status.status >= 300) failures += 1; else if (status) failures = 0;
+    if (lostAfter > 0 && failures >= lostAfter) {
+      const lost = new Error('The guest agent in the VM was restarted while the command was running');
+      lost.code = 'GUEST_AGENT_LOST';
+      throw lost;
+    }
     if (data && data.exited) {
       return { exitcode: Number(data.exitcode ?? -1), out: String(data['out-data'] || ''), err: String(data['err-data'] || ''), truncated: !!(data['out-truncated'] || data['err-truncated']) };
     }

@@ -76,7 +76,7 @@ An `exitCode` of `0` confirms the node can execute inside that guest. Otherwise,
 
 ## Updates
 
-Tiks have their own version, independent of UPC (current: agent **1.9.1**, helper **1.9.1**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
+Tiks have their own version, independent of UPC (current: agent **1.9.2**, helper **1.9.2**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
 
 When a new UPC version brings a new Tik, click **Update** for one node or **Update all**. The node downloads the two scripts from your portal, checks their SHA-256 against the values UPC sends, replaces them and restarts the service. Running commands finish first. Nothing else on the node changes.
 
@@ -181,6 +181,13 @@ The same repair runs on the Proxmox nodes themselves (agent 1.9.1 or newer). Whe
 - The node is never restarted by the repair.
 - **Update the Tiks:** admin area, **Clusters**, **Tiks**, **Update all** (or **Update** per node). Older Tiks keep working; a failed node installation then says that the Tik must be updated.
 - **Without the repair:** `TIKS_NODE_APT_REPAIR=0` in `/etc/portal-tiks-connector.env` on the node (then `systemctl restart portal-tiks-connector`), `PATCH_APT_REPAIR=0` in the `.env` of UPC, or run it by hand on the node: `dpkg --configure -a`.
+
+## The repair also finds runs that left only a journal file
+
+An interrupted dpkg run can leave only a journal file in `/var/lib/dpkg/updates`. apt then stops with "dpkg was interrupted", while `dpkg --audit` shows nothing and `apt-get check` on Debian 13 finds nothing either. From agent 1.9.2 the repair of container and node updates, and the check of containers, also look into this folder. Linux VMs get the same check through the QEMU guest agent without a Tik.
+
+- **Update the Tiks:** admin area, **Clusters**, **Tiks**, **Update all** (or **Update** per node).
+- **Without it:** leave the Tik on 1.9.1, or run `dpkg --configure -a` by hand (`pct exec <vmid> -- dpkg --configure -a` for a container).
 
 ## Remove a Tik
 
