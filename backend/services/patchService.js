@@ -12,6 +12,7 @@ const { decrypt } = require('./cryptoService');
 const proxmox = require('./proxmoxService');
 const nodeAgent = require('./tiksConnectorService');
 const vuln = require('./vulnService');
+const crypto = require('crypto');
 const { fixUtf8, aptRepair, aptRepairEnabled, needsDpkgRepair } = require('./guestText');
 const pbsGuest = require('./pbsGuestService'); // 1.5.161: Backup Server running as LXC or VM
 
@@ -265,7 +266,8 @@ const VM_CHECK = [
   // 1.5.100: source package of each pending package (vulnerability data is kept per source package)
   "  apt list --upgradable 2>/dev/null | sed -n 's#^\\([^/]*\\)/.*#\\1#p' | xargs -r dpkg-query -W -f='PM_SRC ${Package} ${source:Package}\\n' 2>/dev/null",
   // 1.5.149: an interrupted dpkg run (Install repairs it first)
-  '  [ -n "$(dpkg --audit 2>/dev/null)" ] && echo PM_DPKG_BROKEN',
+  // 1.5.163: also a journal file in /var/lib/dpkg/updates (dpkg --audit stays empty then)
+  '  { ls /var/lib/dpkg/updates 2>/dev/null | grep -q \"^[0-9]\" || [ -n "$(dpkg --audit 2>/dev/null)" ]; } && echo PM_DPKG_BROKEN',
   'elif command -v dnf >/dev/null 2>&1; then',
   '  echo PM_MANAGER=dnf',
   "  dnf -q check-update 2>/dev/null | awk 'NF==3 && $1 ~ /\\./ {print \"PM_PKG\", $1, \"-\", $2}'",
@@ -278,7 +280,7 @@ const VM_CHECK = [
 
 // 1.5.149: repairs an interrupted dpkg run before the installation and once more after a failed one
 // (guestText.aptRepair, PATCH_APT_REPAIR=0 switches it off); waits up to ten minutes for the apt lock.
-const vmInstall = () => [
+const vmInstallInner = () => [
   'if command -v apt-get >/dev/null 2>&1; then',
   '  export DEBIAN_FRONTEND=noninteractive',
   ...aptRepair(),
@@ -293,6 +295,57 @@ const vmInstall = () => [
   '[ -f /var/run/reboot-required ] && echo PM_REBOOT=1',
   'exit $code'
 ].join('\n');
+
+/* 1.5.163: the installation no longer runs as a child of the QEMU guest agent. When apt updated the
+   package qemu-guest-agent, its restart stopped everything the agent had started (systemd stops the
+   whole service), apt and dpkg included: dpkg stayed interrupted, the Portal waited for a process id
+   the new agent did not know until the two hours were over ("Installing…", then "did not finish in
+   time"), and every repair stopped again at the same package. Now the script runs in its own transient
+   systemd unit (upc-patch-<id>) and writes its output and exit code to /var/lib/upc-patch/. The guest
+   agent only waits for it; if the agent is restarted meanwhile, the Portal reads the result from these
+   files (awaitDetachedInstall). Without systemd-run --wait the script runs as before.
+   PATCH_VM_DETACH=0 switches this off. */
+const detachEnabled = () => process.env.PATCH_VM_DETACH !== '0';
+const DETACH_DIR = '/var/lib/upc-patch';
+const vmInstall = (id = crypto.randomBytes(6).toString('hex')) => {
+  if (!detachEnabled()) return vmInstallInner();
+  const file = `${DETACH_DIR}/${id}`;
+  return [
+    `if [ -d /run/systemd/system ] && systemd-run --help 2>/dev/null | grep -q -- '--wait' && mkdir -p ${DETACH_DIR}; then`,
+    `  find ${DETACH_DIR} -type f -mtime +7 -delete 2>/dev/null`,
+    `  cat > ${file}.sh <<'UPC_PATCH_EOF'`,
+    vmInstallInner(),
+    'UPC_PATCH_EOF',
+    `  rm -f ${file}.exit`,
+    `  systemd-run --quiet --collect --wait --unit=upc-patch-${id} /bin/sh -c '/bin/sh ${file}.sh > ${file}.log 2>&1; echo $? > ${file}.exit'`,
+    `  cat ${file}.log 2>/dev/null`,
+    `  code=$(cat ${file}.exit 2>/dev/null); rm -f ${file}.sh ${file}.log ${file}.exit`,
+    '  exit ${code:-1}',
+    'fi',
+    vmInstallInner()
+  ].join('\n');
+};
+
+// 1.5.163: the guest agent was restarted during the installation (for example by its own update): the
+// unit upc-patch-<id> keeps running in the VM, its result is read from the files once it has finished.
+async function awaitDetachedInstall(cluster, guest, id, deadline) {
+  const file = `${DETACH_DIR}/${id}`;
+  const script = `if [ -f ${file}.exit ]; then echo PM_DONE; cat ${file}.log 2>/dev/null; echo "PM_EXIT $(cat ${file}.exit)"; rm -f ${file}.sh ${file}.log ${file}.exit; `
+    + `elif systemctl is-active --quiet upc-patch-${id} 2>/dev/null; then echo PM_RUNNING; else echo PM_GONE; fi`;
+  while (Date.now() < deadline) {
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((resolve) => setTimeout(resolve, 15000));
+    // eslint-disable-next-line no-await-in-loop
+    const result = await proxmox.vmAgentExec(cluster.url, cluster.token, guest.node, guest.vmid, ['/bin/sh', '-c', script], { timeoutMs: 60000, fast: true }).catch(() => null);
+    const out = String(result?.out || '');
+    if (/^PM_DONE/.test(out)) {
+      const exit = Number((out.match(/PM_EXIT (\d+)\s*$/) || [])[1]);
+      return { exitcode: Number.isFinite(exit) ? exit : 1, out: out.replace(/^PM_DONE\n?/, '').replace(/PM_EXIT \d+\s*$/, ''), err: '' };
+    }
+    if (/^PM_GONE/.test(out)) return { exitcode: 1, out: '', err: 'The installation in the VM stopped without a result (guest agent restarted). Click Check, then Install again.' };
+  }
+  throw new Error('The command in the VM did not finish in time');
+}
 
 function parseVmCheck(output) {
   const manager = (output.match(/PM_MANAGER=(\w+)/) || [])[1] || 'none';
@@ -539,7 +592,13 @@ async function installVm(cluster, vmid) {
   const before = await get('SELECT updates_json FROM patch_targets WHERE target_key = ?', [key]);
   let updates = [];
   try { updates = JSON.parse(before?.updates_json || '[]'); } catch (_) { updates = []; }
-  const result = await proxmox.vmAgentExec(cluster.url, cluster.token, guest.node, guest.vmid, ['/bin/sh', '-c', vmInstall()], { timeoutMs: INSTALL_TIMEOUT_MS });
+  const id = crypto.randomBytes(6).toString('hex');
+  const deadline = Date.now() + INSTALL_TIMEOUT_MS;
+  const result = await proxmox.vmAgentExec(cluster.url, cluster.token, guest.node, guest.vmid, ['/bin/sh', '-c', vmInstall(id)], { timeoutMs: INSTALL_TIMEOUT_MS, lostAfter: 8 })
+    .catch((error) => {
+      if (error.code === 'GUEST_AGENT_LOST' && detachEnabled()) return awaitDetachedInstall(cluster, guest, id, deadline);
+      throw error;
+    });
   // 1.5.149: umlauts of a German guest (Latin-1 from the guest agent)
   const output = fixUtf8(`${result.out || ''}${result.err ? `\n${result.err}` : ''}`.trim());
   if (result.exitcode !== 0) {

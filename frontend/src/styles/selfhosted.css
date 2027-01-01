@@ -3575,3 +3575,32 @@ html body .upc-beta { display: inline-flex; align-items: center; flex: 0 0 auto;
 html body .portal-nav-item .upc-beta { margin-left: auto; }
 html body .portal-nav-item:is(.active, [aria-current="page"]) .upc-beta { color: var(--nav-active-fg); border-color: currentColor; }
 @media (min-width: 761px) { html body .portal-shell.is-rail .portal-nav-item .upc-beta { display: none; } }
+
+/* 1.5.163: the sidebar opens and closes softly in every theme, never instantly. PortalShell.jsx runs three steps with the
+   classes nav-anim (transitions on, no line breaks) and nav-fading (texts hidden): the texts fade out, the width moves,
+   the texts fade in. Icons, toggle and rocket keep their place while the width moves, so nothing wraps or pops.
+   With prefers-reduced-motion the change is instant. Timing only here (PortalShell reads both values). */
+html { --nav-fade: 110ms; --nav-move: 240ms; }
+@media (min-width: 761px) {
+  html body .portal-shell.nav-anim { transition: grid-template-columns var(--nav-move) cubic-bezier(.25, .8, .25, 1); }
+  html body .portal-shell.nav-anim .portal-sidebar.desktop-only { overflow-x: hidden; transition: padding var(--nav-move) ease; }
+  html body .portal-shell.nav-anim .portal-sidebar.desktop-only :is(.portal-nav-item, .portal-nav-skeleton, .portal-nav-section-label, .portal-sidebar-head, .portal-sidebar-footer, .portal-sidebar-footer > *) { white-space: nowrap; }
+  html body .portal-shell.nav-anim .portal-sidebar.desktop-only :is(.portal-nav-item, .portal-nav-skeleton, .portal-sidebar-head, .portal-sidebar-footer, .portal-nav, .portal-nav-group, .portal-nav-group-items) {
+    transition: padding var(--nav-move) ease, margin var(--nav-move) ease, gap var(--nav-move) ease, min-height var(--nav-move) ease, border-color var(--nav-fade) ease, background-color .15s ease, color .15s ease;
+  }
+  html body .portal-shell.nav-anim .portal-sidebar.desktop-only .portal-nav-section-label { overflow: hidden; max-height: 40px; transition: max-height var(--nav-move) ease, margin var(--nav-move) ease, padding var(--nav-move) ease, opacity var(--nav-fade) linear; }
+  html body .portal-shell.nav-anim .portal-sidebar.desktop-only :is(.portal-nav-item > span, .portal-nav-skeleton .skeleton-line, .portal-sidebar-head .brand-logo, .portal-sidebar-footer > :is(button, a) > span, .portal-nav-more) { transition: opacity var(--nav-fade) linear; }
+  html body .portal-shell.nav-fading .portal-sidebar.desktop-only :is(.portal-nav-item > span, .portal-nav-skeleton .skeleton-line, .portal-nav-section-label, .portal-sidebar-head .brand-logo, .portal-sidebar-footer > :is(button, a) > span, .portal-nav-more) { opacity: 0; }
+  html body .portal-shell.nav-fading .portal-sidebar.desktop-only .portal-nav-group { border-top-color: transparent !important; }
+  /* icon rail: same picture as before, but everything keeps a fixed distance to the left edge instead of being centred
+     in the column (84px wide, 12px padding, 1px frame: 58px inside), so the width can move underneath it. The logo stays
+     in the row with no width, so the row keeps its height and the entries below do not jump. */
+  html body .portal-shell.is-rail .portal-sidebar.desktop-only .portal-nav-item,
+  html body .portal-shell.is-rail .portal-sidebar.desktop-only .portal-nav-skeleton { justify-content: flex-start; padding-left: calc((var(--portal-sidebar) - 26px - 2px - 18px) / 2) !important; }
+  html body .portal-shell.is-rail .portal-sidebar.desktop-only .portal-sidebar-head { justify-content: flex-end; gap: 0; padding-right: calc((var(--portal-sidebar) - 26px - 34px) / 2); }
+  html body .portal-shell.is-rail .portal-sidebar.desktop-only .portal-sidebar-head .brand-logo { display: block !important; flex: 0 1 0; width: 0; min-width: 0; overflow: hidden; visibility: hidden; white-space: nowrap; }
+  html body .portal-shell.is-rail .portal-sidebar.desktop-only .portal-sidebar-head .brand-logo * { white-space: nowrap; }
+  html body .portal-shell.is-rail .portal-sidebar.desktop-only .portal-nav-section-label { display: block !important; max-height: 0; margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; opacity: 0; overflow: hidden; }
+  html body .portal-shell.is-rail .portal-sidebar.desktop-only > .portal-sidebar-footer { justify-content: flex-start; align-items: flex-start; padding-left: calc((var(--portal-sidebar) - 26px - 44px) / 2); }
+  html body .portal-shell.is-rail .portal-sidebar.desktop-only > .portal-sidebar-footer > :is(button, a) { width: 44px; }
+}

@@ -1,5 +1,5 @@
 {
-  "version": "1.2.4",
+  "version": "1.2.5",
   "line": 2,
-  "description": "UPC 1.2.4: Proxmox node updates repair an interrupted dpkg run (Tik 1.9.1), no separator lines with rounded ends, gap between hover areas in the menu, safer input checks"
+  "description": "UPC 1.2.5: VM updates repair an interrupted dpkg run and survive a guest agent update (Tik 1.9.2), smooth sidebar collapse and expand"
 }

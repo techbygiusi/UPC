@@ -37,6 +37,8 @@ umlauts that fall on the border of two chunks.
 1.9.0: no change in the helper itself; same version as the agent (node backups).
 1.8.3: no change in the helper itself; same version as the agent (redirects count as not reachable).
 1.9.1: no change in the helper itself; same version as the agent (node updates repair an interrupted dpkg run).
+1.9.2: container updates and the check also see an interrupted dpkg run that left only a journal file in
+/var/lib/dpkg/updates (dpkg --audit stays empty, apt-get check on Debian 13 found nothing while apt-get update stopped).
 """
 import base64
 import codecs
@@ -50,7 +52,7 @@ import sys
 import threading
 import time
 
-HELPER_VERSION = '1.9.1'
+HELPER_VERSION = '1.9.2'
 PCT = '/usr/sbin/pct'
 LXC_INFO = '/usr/bin/lxc-info'
 CONF_DIR = '/etc/pve/lxc'
@@ -201,7 +203,7 @@ def run_task(vmid, encoded, progress):
 # 1.8.1: repair of an interrupted dpkg run (same text as LXC repair in the Portal, guestText.js)
 LXC_APT_REPAIR = r'''
   pm_opts="-o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
-  pm_broken() { [ -n "$(dpkg --audit 2>/dev/null)" ] || ! apt-get check >/dev/null 2>&1; }
+  pm_broken() { ls /var/lib/dpkg/updates 2>/dev/null | grep -q "^[0-9]" || [ -n "$(dpkg --audit 2>/dev/null)" ] || ! apt-get check >/dev/null 2>&1; }
   pm_repair() {
     echo "PM_REPAIR an earlier package installation was interrupted or left broken packages, repairing (dpkg --configure -a)"
     pm_try=0
@@ -223,7 +225,7 @@ if command -v apt-get >/dev/null 2>&1; then
   apt-get update -qq >/dev/null 2>&1 || echo PM_WARN=update-failed
   apt list --upgradable 2>/dev/null | sed -n 's#^\([^/]*\)/[^ ]* \([^ ]*\) [^ ]* \[upgradable from: \([^]]*\)\]#PM_PKG \1 \3 \2#p'
   apt list --upgradable 2>/dev/null | sed -n 's#^\([^/]*\)/.*#\1#p' | xargs -r dpkg-query -W -f='PM_SRC ${Package} ${source:Package}\n' 2>/dev/null
-  [ -n "$(dpkg --audit 2>/dev/null)" ] && echo PM_DPKG_BROKEN
+  { ls /var/lib/dpkg/updates 2>/dev/null | grep -q "^[0-9]" || [ -n "$(dpkg --audit 2>/dev/null)" ]; } && echo PM_DPKG_BROKEN
 elif command -v dnf >/dev/null 2>&1; then
   echo PM_MANAGER=dnf
   dnf -q check-update 2>/dev/null | awk 'NF==3 && $1 ~ /\./ {print "PM_PKG", $1, "-", $2}'

@@ -67,6 +67,7 @@ Everything else (Proxmox clusters, SMTP, users, App Store, Pangolin, Pocket ID, 
 | `PATCH_INSTALL_ALL` | `1` | `0` removes "Install all" from the lists of the Updates page, for the administrator and for users; each system is installed on its own. |
 | `PATCH_USER` | `1` | `0` hides the menu item "Updates" for users in "Share with friends" (they can then no longer check or install the updates of their own servers). Nothing runs in a user's server by itself either way. |
 | `PATCH_APT_REPAIR` | `1` | `0`: updates in VMs and update tasks no longer repair an interrupted dpkg run themselves (`dpkg --configure -a`). Containers repair it in the Tik; to avoid that, leave the Tik on 1.8.0. |
+| `PATCH_VM_DETACH` | `1` | `0`: updates in Linux VMs run directly under the QEMU guest agent again instead of their own systemd unit (`upc-patch-<id>`). An update of `qemu-guest-agent` can then stop apt halfway. |
 | `SEARCH_ACTIONS` | `1` | `0`: no actions (start, restart, snapshot, new container …) in the search (Ctrl K) for anybody, and no switch for them in the settings. |
 | `DASHBOARD_AVAILABILITY` | `1` | `0`: the monitoring no longer records the hourly availability of clusters, nodes and Pangolin; the tile "Availability 24 h" stays empty. |
 | `CLUSTER_HEALTH` | `1` | `0` hides the cluster health on the overview of "Only for me". |

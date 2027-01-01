@@ -47,11 +47,55 @@ export default function PortalShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   // 1.5.40: the sidebar can be collapsed to an icon rail; the choice is kept in the browser.
   const [rail, setRail] = useState(() => { try { return window.localStorage.getItem('portal-sidebar-rail') === '1'; } catch (_) { return false; } });
-  const toggleRail = () => setRail((current) => {
-    const next = !current;
-    try { window.localStorage.setItem('portal-sidebar-rail', next ? '1' : '0'); } catch (_) { /* storage unavailable */ }
-    return next;
-  });
+  // 1.5.163: opening and closing runs softly in three steps (texts out, width, texts in), see selfhosted.css
+  // „nav-anim“. A second click during the run turns it around; with prefers-reduced-motion it is instant.
+  const shellRef = useRef(null);
+  const railRef = useRef(rail);
+  railRef.current = rail;
+  const railRun = useRef({ timers: [], target: null });
+  const [navPhase, setNavPhase] = useState(''); // '' | 'nav-anim' | 'nav-anim nav-fading'
+  const toggleRail = () => {
+    const run = railRun.current;
+    run.timers.forEach((timer) => window.clearTimeout(timer));
+    run.timers = [];
+    const next = !(run.target ?? railRef.current);
+    run.target = null;
+    const store = () => {
+      try { window.localStorage.setItem('portal-sidebar-rail', next ? '1' : '0'); } catch (_) { /* storage unavailable */ }
+      railRef.current = next;
+      setRail(next);
+    };
+    const shell = shellRef.current;
+    const side = shell && shell.querySelector('.portal-sidebar.desktop-only');
+    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!shell || !side || !side.getClientRects().length || still) {
+      setNavPhase('');
+      if (next !== railRef.current) store();
+      return;
+    }
+    const ms = (name, fallback) => {
+      const value = String(window.getComputedStyle(shell).getPropertyValue(name)).trim();
+      const number = parseFloat(value);
+      if (!Number.isFinite(number)) return fallback;
+      return /ms$/.test(value) ? number : number * 1000;
+    };
+    const fade = ms('--nav-fade', 110);
+    const move = ms('--nav-move', 240);
+    const later = (fn, delay) => { run.timers.push(window.setTimeout(fn, delay)); };
+    const finish = () => {
+      setNavPhase('nav-anim');
+      later(() => setNavPhase(''), fade + 40);
+    };
+    if (next === railRef.current) { finish(); return; } // turned around before the width moved
+    run.target = next;
+    setNavPhase('nav-anim nav-fading');
+    later(() => {
+      run.target = null;
+      store();
+      later(finish, move);
+    }, fade);
+  };
+  useEffect(() => () => railRun.current.timers.forEach((timer) => window.clearTimeout(timer)), []);
   const setPageTransition = () => {}; // 1.3.117: page transitions removed (instant navigation)
   // 1.4.2: menu layout per account (list / rail / tabs), no collapsing.
   // 1.4.4: 'collapsible' (open/close sections) replaces the icon rail;
@@ -315,7 +359,7 @@ export default function PortalShell({
   const logoutLabel = language === 'de' ? 'Abmelden' : 'Log out';
 
   return (
-    <div className={`portal-shell${railOn ? ' is-rail' : ''}`}>
+    <div ref={shellRef} className={`portal-shell${railOn ? ' is-rail' : ''}${navPhase ? ` ${navPhase}` : ''}`}>
       <aside ref={sideRef} onScroll={countBelow} className={`portal-sidebar desktop-only${menuTight ? ' is-tight' : ''}`}>
         <div className="portal-sidebar-top">
           <div className="portal-sidebar-head">

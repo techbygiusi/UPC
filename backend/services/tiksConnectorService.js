@@ -9,8 +9,8 @@ const pending = new Map();
 const online = new Map();
 const connectorInfo = new Map();
 const connectorUpdates = new Map();
-const LATEST_CONNECTOR_VERSION = '1.9.1'; // 1.5.162 (1.9.1): node updates repair an interrupted dpkg run; 1.5.158 (1.9.0): action node_backup (node backups to a Proxmox Backup Server); 1.5.152: action node_template_send (template copies between nodes); 1.5.152 (1.8.3): redirect/login page of a reverse proxy counts as not reachable, fallback is used; 1.5.151: self-updates also over the fallback address; 1.5.149: container updates repair an interrupted dpkg run, live output keeps umlauts; 1.5.115: new portal address over https; 1.5.114: fallback address (portal IP); 1.5.113: action lxc_patch; 1.5.106 renamed to Tiks
-const LATEST_HELPER_VERSION = '1.9.1';
+const LATEST_CONNECTOR_VERSION = '1.9.2'; // 1.5.163 (1.9.2): dpkg repair also sees a journal file in /var/lib/dpkg/updates; 1.5.162 (1.9.1): node updates repair an interrupted dpkg run; 1.5.158 (1.9.0): action node_backup (node backups to a Proxmox Backup Server); 1.5.152: action node_template_send (template copies between nodes); 1.5.152 (1.8.3): redirect/login page of a reverse proxy counts as not reachable, fallback is used; 1.5.151: self-updates also over the fallback address; 1.5.149: container updates repair an interrupted dpkg run, live output keeps umlauts; 1.5.115: new portal address over https; 1.5.114: fallback address (portal IP); 1.5.113: action lxc_patch; 1.5.106 renamed to Tiks
+const LATEST_HELPER_VERSION = '1.9.2';
 // 1.5.149: the helper repairs an interrupted dpkg run in containers (dpkg --configure -a) before and after the installation
 const LXC_REPAIR_MIN_VERSION = '1.8.1';
 const NODE_REPAIR_MIN_VERSION = '1.9.1'; // 1.5.162: node updates repair an interrupted dpkg run (dpkg --configure -a)

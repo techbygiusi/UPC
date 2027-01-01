@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.5 (2027-01-01)
+
+- Updates: Linux VMs repair an interrupted dpkg run that left only a journal file, and an update of the guest agent no longer stops apt halfway.
+- Tik 1.9.2: the same journal check for containers and nodes.
+- Sidebar collapses and expands smoothly.
+
 ## 1.2.4 (2027-01-01)
 
 - Updates: Proxmox nodes repair an interrupted dpkg run themselves; needs Tik 1.9.1.
