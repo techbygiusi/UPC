@@ -75,7 +75,7 @@
     <header class="block-head reveal"><p class="label"><span>01</span> // See it running</p><h2>One portal for the whole cluster</h2></header>
     <div class="gallery reveal" data-gallery>
       <div class="stage">
-        <aside class="touch-quote"><span class="q" aria-hidden="true">&ldquo;</span><p>Works on touch devices too</p><small>Phone, tablet, touchscreen</small></aside>
+        <aside class="touch-quote"><span class="q" aria-hidden="true">&ldquo;</span><p>Works on touch devices too</p><small>Phone and tablet</small></aside>
         <button class="nav prev" aria-label="Previous screenshot" data-prev>‹</button>
         <figure class="frame" data-stage>
           <img src="shots/dashboard.webp" alt="" width="1920" height="1080" data-stage-img>
@@ -222,6 +222,10 @@ docker compose up -d --build</code></pre>
         <footer>Giusi</footer>
       </blockquote>
       <div class="roadmap reveal">
+        <div class="now-working">
+          <p class="side-title"><span class="now-dot" aria-hidden="true"></span>Working on right now</p>
+          <p>Polishing and fixing bugs, and a better experience on phones and tablets.</p>
+        </div>
         <p class="side-title">Roadmap</p>
         <p>UPC is still growing, and there are a few things I want to improve:</p>
         <ul>
@@ -244,7 +248,7 @@ docker compose up -d --build</code></pre>
     <div class="faq reveal">
       <details><summary>Does UPC run on the Proxmox node?</summary><p>No. Run it in a small VM or LXC, or on any machine with Docker that reaches the Proxmox API on port 8006. UPC only uses the API with a token.</p></details>
       <details><summary>Single node or cluster?</summary><p>Both. In a cluster the address of one node is enough; UPC finds the others. You can also connect several clusters.</p></details>
-      <details><summary>Do I need the Tiks?</summary><p>Only for work inside containers UPC cannot reach over the network: App Store installs, tasks, SSH keys and the file manager. <a href="docs/index.html#tiks">More</a>.</p></details>
+      <details><summary>What are Tiks and why do I need them?</summary><p>Tiks are small agents you install on your Proxmox nodes. You need them because the Proxmox API cannot run anything on a node or inside a container, and UPC does not log in over SSH. A Tik connects out to UPC over HTTPS and does that work for it: node and container updates, App Store installs, tasks, SSH keys and the file manager. Starting, stopping, consoles, backups and statistics go through the Proxmox API and work without Tiks. <a href="docs/index.html#tiks">More</a>.</p></details>
       <details><summary>How do I update UPC?</summary><p>From the portal: Admin · Portal settings · System update installs a new release and can go back to one of the last 5 versions. <a href="docs/index.html#updating">More</a>.</p></details>
       <details><summary>Will UPC restart my nodes?</summary><p>Never automatically. When an update needs a restart you get a warning on the dashboard and a mail with a link, and you decide.</p></details>
       <details><summary>Is UPC an official Proxmox product?</summary><p>No. UPC is an independent open source project and is not affiliated with or endorsed by Proxmox Server Solutions GmbH.</p></details>
