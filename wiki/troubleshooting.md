@@ -108,9 +108,9 @@ Set `TRUSTED_IP_HEADER` to match your setup (`none` without Cloudflare) and chec
 
 That is on purpose in "Share with friends": servers of users only reach the internet. See [Firewall and usage modes](firewall.md).
 
-## Do I need the Tiks?
+## What are Tiks and why do I need them?
 
-For everything the Proxmox API cannot do: node and container updates, App Store installations, tasks and scripts, SSH keys and the file manager. Starting, stopping, consoles, backups and statistics work without them. See [Tiks](tiks.md).
+Tiks are small agents you install on your Proxmox nodes. You need them because the Proxmox API cannot run anything on a node or inside a container, and UPC does not log in over SSH. A Tik connects out to UPC over HTTPS and does that work for it: node and container updates, App Store installations, tasks and scripts, SSH keys and the file manager. Starting, stopping, consoles, backups and statistics go through the Proxmox API and work without Tiks. See [Tiks](tiks.md).
 
 ## Is UPC an official Proxmox product?
 
