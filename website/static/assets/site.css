@@ -93,11 +93,17 @@ h1, h2, h3 { font-family: var(--display); color: var(--heading); text-transform:
 main { max-width: var(--max); margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
 .label { font: 500 12px var(--mono); color: var(--soft); text-transform: uppercase; letter-spacing: .16em; margin: 0 0 18px; }
 .label span { color: var(--neon); }
-.btn { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 24px; font: 700 14px var(--display); text-transform: uppercase; letter-spacing: .08em;
-  color: var(--heading); border: 1px solid var(--line-strong); background: transparent; transition: border-color .25s, background .25s, color .25s, box-shadow .25s;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
-.btn:hover { text-decoration: none; border-color: var(--neon); color: var(--neon); }
-.btn.primary { background: var(--neon); border-color: var(--neon); color: var(--on-neon); }
+/* outlined buttons draw their frame with ::before, a ring in the cut-corner shape. A border plus clip-path lost the
+   diagonal and, on a fractional pixel position, the whole bottom line. Only the filled button is clipped. */
+.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 24px; font: 700 14px var(--display); text-transform: uppercase; letter-spacing: .08em;
+  color: var(--heading); border: 0; background: transparent; transition: background .25s, color .25s, box-shadow .25s; }
+.btn::before { content: ""; position: absolute; inset: 0; background: var(--line-strong); pointer-events: none; transition: background .25s;
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 0,
+    1px 1px, 1px calc(100% - 1px), calc(100% - var(--cut) - .42px) calc(100% - 1px), calc(100% - 1px) calc(100% - var(--cut) - .42px), calc(100% - 1px) 1px, 1px 1px); }
+.btn:hover { text-decoration: none; color: var(--neon); }
+.btn:hover::before { background: var(--neon); }
+.btn.primary { background: var(--neon); color: var(--on-neon); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
+.btn.primary::before { display: none; }
 .btn.primary:hover { color: var(--on-neon); box-shadow: 0 0 28px rgba(197,255,58,.35); }
 .frame { position: relative; margin: 0; border: 1px solid var(--line-strong); background: var(--surface); }
 .frame::before, .frame::after { content: ""; position: absolute; width: 18px; height: 18px; border: 2px solid var(--neon); pointer-events: none; }
