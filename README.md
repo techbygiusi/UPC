@@ -77,7 +77,8 @@ feedback are always welcome!
 ```bash
 curl -fsSL https://get.docker.com | sh          # if Docker is not installed yet
 mkdir -p /opt/upc && cd /opt/upc
-curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/v1.0.0.tar.gz | tar xz --strip-components=1
+TAG=$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/techbygiusi/UPC/releases/latest | sed 's#.*/##')   # tag of the latest release
+curl -fsSL https://github.com/techbygiusi/UPC/archive/refs/tags/$TAG.tar.gz | tar xz --strip-components=1
 docker compose up -d --build
 ```
 
