@@ -10,6 +10,7 @@
  *   Windows (OpenSSH): administrators_authorized_keys for admins, else the user profile.
  */
 const crypto = require('crypto');
+const { trimChar } = require('../utils/safeText');
 const { get, all, run } = require('../config/database');
 
 const MAX_KEYS_PER_USER = 20;
@@ -62,7 +63,12 @@ function parsePublicKey(raw) {
   if (!text) throw httpError('Please paste a public key.');
   if (/PRIVATE KEY/.test(text)) throw httpError('This is a private key. Only paste the public key (the .pub file); keep the private key on your computer.');
   if (text.includes('\n')) throw httpError('Please paste exactly one key (one line).');
-  const match = text.match(/^(\S+)\s+([A-Za-z0-9+/]+={0,3})(?:\s+(.*))?$/);
+  // Split by hand: type, key data, optional comment (a regex here was open to ReDoS).
+  const typeEnd = text.search(/\s/);
+  const rest = typeEnd > 0 ? text.slice(typeEnd).trimStart() : '';
+  const blobEnd = rest.search(/\s/);
+  const parts = [text.slice(0, Math.max(typeEnd, 0)), blobEnd < 0 ? rest : rest.slice(0, blobEnd), blobEnd < 0 ? '' : rest.slice(blobEnd).trimStart()];
+  const match = typeEnd > 0 && /^[A-Za-z0-9+/]+={0,3}$/.test(parts[1]) ? [text, ...parts] : null;
   if (!match || !KEY_TYPES.includes(match[1])) throw httpError('Not a valid SSH public key. Supported: ed25519, RSA, ECDSA (with or without security key).');
   const [, type, blob] = match;
   let buffer;
@@ -73,7 +79,7 @@ function parsePublicKey(raw) {
     throw httpError('The key data does not match the key type.');
   }
   if (type === 'ssh-rsa' && buffer.length < 270) throw httpError('RSA keys need at least 2048 bits; ed25519 is recommended.');
-  const comment = String(match[3] || '').replace(/[^A-Za-z0-9@._+:-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 100);
+  const comment = trimChar(String(match[3] || '').replace(/[^A-Za-z0-9@._+:-]+/g, '-'), '-').slice(0, 100);
   const fingerprint = `SHA256:${crypto.createHash('sha256').update(buffer).digest('base64').replace(/=+$/, '')}`;
   return { type, blob, comment, line: comment ? `${type} ${blob} ${comment}` : `${type} ${blob}`, fingerprint };
 }

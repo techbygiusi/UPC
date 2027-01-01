@@ -76,7 +76,7 @@ An `exitCode` of `0` confirms the node can execute inside that guest. Otherwise,
 
 ## Updates
 
-Tiks have their own version, independent of UPC (current: agent **1.9.0**, helper **1.9.0**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
+Tiks have their own version, independent of UPC (current: agent **1.9.1**, helper **1.9.1**). Each node reports its versions with every heartbeat; UPC shows them in the **Tiks** section of the cluster.
 
 When a new UPC version brings a new Tik, click **Update** for one node or **Update all**. The node downloads the two scripts from your portal, checks their SHA-256 against the values UPC sends, replaces them and restarts the service. Running commands finish first. Nothing else on the node changes.
 
@@ -171,6 +171,16 @@ When a package installation in a container was interrupted, apt stops with "dpkg
 - Live output keeps umlauts that fall on the border of two output chunks.
 - **Update the Tiks:** admin area, **Clusters**, **Tiks**, **Update all** (or **Update** per node). Older Tiks keep working; UPC then asks to update the Tik when a container needs the repair.
 - **Without the repair:** leave the Tik on 1.8.0, or run it by hand in the container: `pct exec <vmid> -- dpkg --configure -a`.
+
+## Node updates repair an interrupted dpkg run
+
+The same repair runs on the Proxmox nodes themselves (agent 1.9.1 or newer). When **Install** on the Updates page finds an interrupted package installation on a node:
+
+- Before the installation, and once more after a failed one, the Tik runs `dpkg --configure -a` (existing config files are kept, `--force-confdef --force-confold`) and then `apt-get -f install --no-remove` (fixes dependencies, never removes a package). Then the installation runs again. The log shows the line `PM_REPAIR …`.
+- If another apt or dpkg run holds the lock (for example unattended-upgrades or the Proxmox web interface), it waits up to ten minutes.
+- The node is never restarted by the repair.
+- **Update the Tiks:** admin area, **Clusters**, **Tiks**, **Update all** (or **Update** per node). Older Tiks keep working; a failed node installation then says that the Tik must be updated.
+- **Without the repair:** `TIKS_NODE_APT_REPAIR=0` in `/etc/portal-tiks-connector.env` on the node (then `systemctl restart portal-tiks-connector`), `PATCH_APT_REPAIR=0` in the `.env` of UPC, or run it by hand on the node: `dpkg --configure -a`.
 
 ## Remove a Tik
 

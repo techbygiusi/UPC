@@ -2,11 +2,12 @@
 // Pangolin publications (http, automatic) and addresses that users add by hand. The starred address is the one
 // the "Open" button takes; it is stored in resources.manual_public_url, so older versions keep opening it.
 const { get, run, all } = require('../config/database');
+const { trimTrailingSlashes } = require('../utils/safeText');
 
 let schemaReady = null;
 
 function normalizeUrl(value) {
-  return String(value || '').trim().replace(/\/+$/, '').toLowerCase();
+  return trimTrailingSlashes(String(value || '').trim()).toLowerCase();
 }
 
 async function createSchema() {

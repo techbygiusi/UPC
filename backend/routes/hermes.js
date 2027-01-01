@@ -1,4 +1,5 @@
 const express = require('express');
+const { bearerToken } = require('../utils/safeText');
 const crypto = require('crypto');
 const router = express.Router();
 const { getDatabase, get, run, all } = require('../config/database');
@@ -69,8 +70,7 @@ function safeEqual(a, b) {
 router.use(async (req, res, next) => {
   try {
     const config = await getHermesConfig();
-    const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
-    const token = match?.[1]?.trim() || '';
+    const token = bearerToken(req.headers.authorization);
     if (!config.enabled || !config.portalToken || !safeEqual(token, config.portalToken)) {
       return res.status(401).json({ error: 'Unauthorized', message: 'Invalid Hermes Portal token' });
     }

@@ -8,6 +8,7 @@ EnvironmentFile=/etc/portal-tiks-connector.env (root-only):
   TIKS_CONNECTOR_TOKEN=generated-in-admin-portal
   TIKS_ALLOW_MANAGED=1   (optional, 1.3.0: tasks in containers tagged portal-managed)
   TIKS_ALLOW_NODE_PATCH=0 (optional, 1.5.0: refuse installing updates of this node from the Portal)
+  TIKS_NODE_APT_REPAIR=0 (optional, 1.9.1: node updates do not repair an interrupted dpkg run)
   TIKS_ALLOW_NODE_BACKUP=0 (optional, 1.9.0: refuse node backups from the Portal)
   TIKS_ALLOW_NODE_RESTORE=0 (optional, 1.9.0: refuse restoring files of a node backup from the Portal)
   PORTAL_FALLBACK_URL=http://192.168.1.20:3000 (optional, 1.7.1: second address of the Portal,
@@ -50,7 +51,7 @@ ROOT = os.environ.get('PORTAL_URL', '').rstrip('/')
 CLUSTER = env('CLUSTER_ID')
 NODE = env('NODE_NAME')
 TOKEN = env('CONNECTOR_TOKEN')
-CONNECTOR_VERSION = '1.9.0'  # 1.9.0: fixed action node_backup (backs up the system disk of this node to a Proxmox Backup Server, lists and restores files of such a backup); 1.8.4: fixed action node_template_send (copies a CT archive or ISO image of this node to the Portal, for template copies to other nodes); 1.8.3: a redirect or a non-JSON answer (login page of a reverse proxy) counts as not reachable, the fallback address is tried
+CONNECTOR_VERSION = '1.9.1'  # 1.9.1: node updates repair an interrupted dpkg run (dpkg --configure -a) before the installation and once more after a failed one; 1.9.0: fixed action node_backup (backs up the system disk of this node to a Proxmox Backup Server, lists and restores files of such a backup); 1.8.4: fixed action node_template_send (copies a CT archive or ISO image of this node to the Portal, for template copies to other nodes); 1.8.3: a redirect or a non-JSON answer (login page of a reverse proxy) counts as not reachable, the fallback address is tried
 # 1.2.2: an own User-Agent. Bot protection such as Cloudflare blocks the
 # default "Python-urllib" agent on some paths (seen: 403 on download and
 # update-result while poll worked).
@@ -83,14 +84,46 @@ ALLOW_LXC_PATCH = env('ALLOW_LXC_PATCH', '1').strip() != '0'
 os.environ['TIKS_ALLOW_LXC_PATCH'] = '1' if ALLOW_LXC_PATCH else '0'
 NODE_PATCH_SECONDS = 2 * 60 * 60
 NODE_PATCH_LOCK = threading.Lock()
-NODE_PATCH_SCRIPT = (
-    'export DEBIAN_FRONTEND=noninteractive APT_LISTCHANGES_FRONTEND=none; '
-    'apt-get update -q && apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade; code=$?; '
-    '[ -f /var/run/reboot-required ] && echo PM_REBOOT=1; '
-    'running=$(uname -r); newest=$(ls -1 /boot/vmlinuz-* 2>/dev/null | sed "s#/boot/vmlinuz-##" | sort -V | tail -n 1); '
-    '[ -n "$newest" ] && [ "$newest" != "$running" ] && echo PM_REBOOT=1; '
-    'exit $code'
-)
+# 1.9.1: an interrupted dpkg run ("dpkg was interrupted, you must manually run 'dpkg --configure -a'",
+# for example after a restart or a lost SSH session during apt) stopped every later installation until
+# someone ran the command by hand. Like container updates since 1.8.1 the script repairs it before the
+# installation and once more after a failed one: dpkg --configure -a (existing config files are kept),
+# then apt-get -f install without removing packages. Waits up to ten minutes for the apt lock.
+# TIKS_NODE_APT_REPAIR=0 on the node, or PATCH_APT_REPAIR=0 in the Portal (job command "no-repair"),
+# leaves the repair out.
+NODE_APT_REPAIR = env('NODE_APT_REPAIR', '1').strip() != '0'
+NODE_PATCH_REPAIR = r'''
+pm_broken() { [ -n "$(dpkg --audit 2>/dev/null)" ] || ! apt-get check >/dev/null 2>&1; }
+pm_repair() {
+  echo "PM_REPAIR an earlier package installation was interrupted or left broken packages, repairing (dpkg --configure -a)"
+  pm_try=0
+  while :; do
+    pm_out=$(LC_ALL=C dpkg --force-confdef --force-confold --configure -a 2>&1); pm_rc=$?
+    [ -n "$pm_out" ] && printf "%s\n" "$pm_out"
+    case "$pm_out" in *lock*) if [ $pm_try -lt 60 ]; then pm_try=$((pm_try+1)); sleep 10; continue; fi ;; esac
+    break
+  done
+  apt-get -y -q $pm_opts --no-remove -f install || pm_rc=1
+  return $pm_rc
+}
+'''
+NODE_PATCH_NO_REPAIR = 'pm_broken() { false; }\npm_repair() { true; }\n'
+
+
+def node_patch_script(repair):
+    return (
+        'export DEBIAN_FRONTEND=noninteractive APT_LISTCHANGES_FRONTEND=none\n'
+        'pm_opts="-o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"\n'
+        + (NODE_PATCH_REPAIR if repair else NODE_PATCH_NO_REPAIR) +
+        'pm_apt() { apt-get update -q $pm_opts && apt-get -y -q $pm_opts dist-upgrade; }\n'
+        'if pm_broken; then pm_repair; fi\n'
+        'pm_apt; code=$?\n'
+        'if [ $code -ne 0 ] && pm_broken; then pm_repair && { pm_apt; code=$?; }; fi\n'
+        '[ -f /var/run/reboot-required ] && echo PM_REBOOT=1\n'
+        'running=$(uname -r); newest=$(ls -1 /boot/vmlinuz-* 2>/dev/null | sed "s#/boot/vmlinuz-##" | sort -V | tail -n 1)\n'
+        '[ -n "$newest" ] && [ "$newest" != "$running" ] && echo PM_REBOOT=1\n'
+        'exit $code\n'
+    )
 
 
 # 1.7.1: fallback address. The agent always starts with PORTAL_URL. When the Portal cannot be reached
@@ -594,7 +627,8 @@ def execute_node_patch(job):
     try:
         # apt runs in its own transient systemd unit: if this agent restarts (for example an
         # agent update), the installation still finishes instead of being killed half way.
-        command = ['/bin/sh', '-c', NODE_PATCH_SCRIPT]
+        repair = NODE_APT_REPAIR and job.get('command') != 'no-repair'
+        command = ['/bin/sh', '-c', node_patch_script(repair)]
         if shutil.which('systemd-run'):
             command = ['systemd-run', '--quiet', '--collect', '--wait', '--pipe',
                        '--unit=portal-node-patch-{}'.format(job['id'][:12])] + command

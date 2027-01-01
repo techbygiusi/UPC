@@ -401,8 +401,9 @@ export default function ResourceAccessDetails({ resource, language = 'en', onRes
   };
 
   const serviceIp = resource.manualIp || resource.primaryIp || resource.detectedIp || resource.ip || '';
-  const publicUrl = canManageServiceLinks ? (websiteUrl || resource.publicUrl || resource.webUrl || '') : (resource.publicUrl || resource.webUrl || '');
-  const adminUrl = canManageServiceLinks ? (adminPageUrl || resource.adminUrl || '') : (resource.adminUrl || '');
+  // Only plain http(s) addresses become links (no "javascript:" from the input fields).
+  const publicUrl = safeHttpUrl(canManageServiceLinks ? (websiteUrl || resource.publicUrl || resource.webUrl || '') : (resource.publicUrl || resource.webUrl || ''));
+  const adminUrl = safeHttpUrl(canManageServiceLinks ? (adminPageUrl || resource.adminUrl || '') : (resource.adminUrl || ''));
 
   const connTitle = language === 'de' ? 'Verbindung' : 'Connection';
 

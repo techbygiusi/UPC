@@ -105,7 +105,7 @@ function normalizeCustomLxc(body = {}) {
   }
 
   if (mode === 'static') {
-    const ip = String(net.ip || '').trim().replace(/\/.*$/, '');
+    const ip = String(net.ip || '').trim().split('/')[0];
     if (ipToLong(ip) === null) throw badRequest('Please enter the IP address as IPv4, for example 192.168.20.50.');
     const fromIp = String(net.ip || '').includes('/') ? prefixFrom(String(net.ip).split('/')[1]) : null;
     const prefix = String(net.subnet ?? '').trim() ? prefixFrom(net.subnet) : fromIp;

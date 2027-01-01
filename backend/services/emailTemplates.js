@@ -128,7 +128,7 @@ function baseLayout({ language = 'en', theme = 'light', preheader = '', title, e
     : `Sent automatically by your portal <a href="${escapeHtml(home)}" style="color:${p.accent};text-decoration:none;">${homeLabel}</a>`;
   // status marker from statusPill(): becomes the square symbol above the title
   let status = null;
-  const body = String(bodyHtml || '').replace(/<div[^>]*>\s*<!--HP_STATUS\|([^|]*)\|([^|]*)\|([^>]*?)-->\s*<\/div>|<!--HP_STATUS\|([^|]*)\|([^|]*)\|([^>]*?)-->/, (...m) => {
+  const body = String(bodyHtml || '').replace(/<div[^>]{0,400}>\s{0,40}<!--HP_STATUS\|([^|]{0,40})\|([^|]{0,40})\|([^>]{0,300}?)-->\s{0,40}<\/div>|<!--HP_STATUS\|([^|]{0,40})\|([^|]{0,40})\|([^>]{0,300}?)-->/, (...m) => {
     status = { color: m[1] || m[4], symbol: m[2] || m[5], label: m[3] || m[6] };
     return '';
   });

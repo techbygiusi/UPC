@@ -1,6 +1,7 @@
 // 1.5.102: Proxmox Backup Server (PBS). Connections are stored by an administrator; the secret of the
 // API token is kept encrypted and never sent back to the browser. Talks to the PBS API (port 8007).
 const axios = require('axios');
+const { trimTrailingSlashes } = require('../utils/safeText');
 const https = require('https');
 const { get, all, run } = require('../config/database');
 const { encrypt, decrypt } = require('./cryptoService');
@@ -28,7 +29,7 @@ function ensureSchema() {
 const normFingerprint = (value) => String(value || '').trim().toUpperCase().replace(/[^0-9A-F]/g, '').replace(/(..)(?!$)/g, '$1:');
 
 function normalizeUrl(value) {
-  let url = String(value || '').trim().replace(/\/+$/, '');
+  let url = trimTrailingSlashes(String(value || '').trim());
   if (!url) throw httpError('The address of the Backup Server is required.');
   if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
   let parsed;

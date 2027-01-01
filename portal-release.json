@@ -1,5 +1,5 @@
 {
-  "version": "1.2.3",
+  "version": "1.2.4",
   "line": 2,
-  "description": "UPC 1.2.3: a Backup Server running as LXC or VM is patched through its guest and listed only under Backup Servers, set-up cluster preselected (otherwise alphabetical), App details thumbnails as high as the large picture, Orion icon follows the theme"
+  "description": "UPC 1.2.4: Proxmox node updates repair an interrupted dpkg run (Tik 1.9.1), no separator lines with rounded ends, gap between hover areas in the menu, safer input checks"
 }

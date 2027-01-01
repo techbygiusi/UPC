@@ -9,6 +9,7 @@
  * - admins may use it too; the password login stays as fallback
  */
 const crypto = require('crypto');
+const { trimTrailingSlashes } = require('../utils/safeText');
 const axios = require('axios');
 const { get, run } = require('../config/database');
 const { encrypt, decrypt } = require('./cryptoService');
@@ -33,7 +34,8 @@ async function ensureSchema() {
 
 function cleanUrl(value) {
   // 1.4.188: the discovery address pasted as issuer is fine too
-  const text = String(value || '').trim().replace(/\/\.well-known\/openid-configuration\/?$/i, '').replace(/\/+$/, '');
+  let text = trimTrailingSlashes(String(value || '').trim());
+  if (text.toLowerCase().endsWith('/.well-known/openid-configuration')) text = trimTrailingSlashes(text.slice(0, -'/.well-known/openid-configuration'.length));
   if (!text) return '';
   try {
     const url = new URL(text);

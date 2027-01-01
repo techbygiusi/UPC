@@ -21,7 +21,7 @@ function logError(err, req) {
     console.error(`Error: ${where} -> ${status} ${err?.message || ''}`);
     return;
   }
-  console.error(`Error: ${where} ->`, err?.stack || err?.message || String(err));
+  console.error('Error: %s ->', where, err?.stack || err?.message || String(err));
 }
 
 function errorHandler(err, req, res, next) {

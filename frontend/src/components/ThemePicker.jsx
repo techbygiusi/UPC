@@ -37,7 +37,7 @@ export function ThemeMini({ theme }) {
   const font = custom ? custom.fonts.heading : (t.d || 'Chakra Petch');
   const barColor = custom ? accent : (t.bar || accent);
   const card = (content) => (
-    <span className="upc-tt-card" style={{ background: c.surface, border: flat ? 0 : `1px solid ${c.line}`, borderTop: flat ? `2px solid ${c.heading}` : undefined, '--r': `${r}px`, paddingLeft: flat ? 0 : undefined }}>{content}</span>
+    <span className="upc-tt-card" style={{ background: c.surface, ...(flat ? { border: 0, borderTop: `2px solid ${c.heading}`, paddingLeft: 0 } : { border: `1px solid ${c.line}` }), '--r': `${flat ? 0 : r}px` }}>{content}</span>
   );
   // 1.5.145: a custom tile shows its background at the chosen strength
   const k = custom && Number.isFinite(Number(custom.backgroundStrength)) ? Number(custom.backgroundStrength) / 100 : 1;

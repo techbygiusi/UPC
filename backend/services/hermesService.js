@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { trimTrailingSlashes } = require('../utils/safeText');
 const axios = require('axios');
 const { get, run } = require('../config/database');
 const { encrypt, decrypt } = require('./cryptoService');
@@ -79,7 +80,7 @@ const DEFAULT_COMMAND = `You are the administrative assistant for this UPC.
 Use UPC connection whenever the administrator asks about portal services, clusters, backups, Public Access, sharing, App Store applications, audit information, credentials, service access, or platform updates. Start with read-only inspection and only use capabilities that the portal explicitly grants to you. Never bypass a disabled permission. Treat ownership transfers, restores, secret access, service mutations, and system updates as consequential actions and use them only when the administrator explicitly requested that exact change. Never reveal bearer tokens, API keys, passwords, or other secrets in normal chat output unless the administrator explicitly asks for that exact secret. When you run an SSH command, explain what you are going to do and return the relevant result without unnecessary raw output. Keep answers concise and focused on this portal.`;
 
 function normalizeApiUrl(value) {
-  const raw = String(value || '').trim().replace(/\/+$/, '');
+  const raw = trimTrailingSlashes(String(value || '').trim());
   if (!raw) return '';
   let parsed;
   try {
